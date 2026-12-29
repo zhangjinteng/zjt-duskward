@@ -1,9 +1,0 @@
-.DS_Store
-__pycache__/
-*.pyc
-# Local asset collection tools and their input
-/mirror.py
-/mirror_audio.py
-/mirror_uncovered.py
-/extra_assets.py
-/extra_assets.json
