@@ -7,3 +7,9 @@ __pycache__/
 /mirror_uncovered.py
 /extra_assets.py
 /extra_assets.json
+
+# Local development, build output and verification
+node_modules/
+dist/
+.work/
+*.tsbuildinfo

@@ -1,0 +1,315 @@
+import { createController, createInputBuffer } from '../input/controller.js'
+import { loadoutRules, loadoutName } from '../config/pairs.js'
+import { tierIcon } from './armory.js'
+import { e as wt } from '../skills/fusion.js'
+import { createLoadout, orderedWeapons } from '../core/loadout.ts'
+import { weapons } from '../config/roster.js'
+import { matchLabel, applyEvasion, createSkillButtons } from './skill-tips.js'
+import { createClassGrid } from './class-grid.js'
+import { createSkillPreview, createSkillList } from './skill-preview.js'
+
+var R = (e) => document.getElementById(e)
+
+function createArmory(e, t, i) {
+  let n = R('armory'),
+    r = R('gameBar'),
+    o = createClassGrid(R('classes'), weapons, q),
+    l = R('equip'),
+    a = R('equipFight'),
+    s = createSkillButtons(R('pairOptions'), R('reversePair'), K, o.choose),
+    c = createSkillPreview(e, () => G, S, J, fe),
+    u = createSkillList(e, c),
+    f = createInputBuffer(),
+    h = new Map(),
+    b = R('editCombo'),
+    m,
+    p,
+    d,
+    g,
+    v,
+    E,
+    P,
+    F,
+    x,
+    T,
+    M,
+    W,
+    k,
+    C,
+    I,
+    G,
+    j = () => !n.hidden
+  function X(w = I.opener) {
+    return h.get(w) ?? i.read(w)
+  }
+  function S() {
+    return p.skillPlan(I.opener, m.active ? m.draft : X())
+  }
+  function L() {
+    return orderedWeapons(I)[1]
+  }
+  function z() {
+    let w = L()
+    return w && p.skillPlan(w, X(w))
+  }
+  function J(w) {
+    let A = L()
+    if (m.active && !w.aerial) {
+      let _ = wt(w, S().skills, A, z()?.skills)
+      w = {
+        ...w,
+        description: _,
+      }
+    }
+    return E(w, d, g, !!A)
+  }
+  function fe(w, A, _) {
+    let $ = L()
+    if (!$)
+      return {
+        selected: _,
+      }
+    if (A === 'ult')
+      return {
+        selected: _,
+        partner: z(),
+      }
+    if (!w)
+      return {
+        selected: _,
+      }
+    let Q = p.skillPlan(I.opener),
+      re = p.skillPlan($)
+    return {
+      selected: Q,
+      partner: re,
+      steps: v(Q, re),
+    }
+  }
+  function y() {
+    !j() ||
+      !M ||
+      (c.full && c.refresh(), m.active ? m.refresh() : u(I.opener, applyEvasion(S().skills, g), z()))
+  }
+  b.onclick = () => {
+    ;(c.stop(), m.open(I.opener, X(), !!L()))
+  }
+  for (let w = 0; w < 30; w++) {
+    let A = document.createElement('i')
+    ;((A.style.left = 16 + ((w * 29) % 64) + '%'),
+      (A.style.animationDelay = -w * 0.65 + 's'),
+      (A.style.animationDuration = 3.7 + ((w * 11) % 6) + 's'),
+      R('hall').append(A))
+  }
+  function K(w) {
+    ;(c.stop(), (I = w))
+    let A = I.opener,
+      _ = L()
+    ;(s(A, _), (R('watchCombo').querySelector('b').textContent = _ ? loadoutName(I) + ' demo' : '预览连招'))
+    for (let $ of R('classes').children) $.toggleAttribute('data-reserve', $.value === _)
+    ;((R('openerIcon').innerHTML = tierIcon(A)),
+      (R('weaponName').textContent = weapons[A]),
+      (R('stagePortrait').className = 'portrait ' + A),
+      y())
+  }
+  function q(w) {
+    let A = I?.sets.length === 2 && I.sets.includes(w)
+    ;(K(A ? createLoadout(I.sets, w, loadoutRules) : createLoadout([w], w)), G?.select(w))
+  }
+  function D(w) {
+    w.persisted || (window.removeEventListener('pagehide', D), j() && U(), P?.dispose(), (W = k = null))
+  }
+  function U() {
+    ;(c.stop(),
+      e.skillAudio.dispose(),
+      h.clear(),
+      (C = I = null),
+      cancelAnimationFrame(F),
+      e.stopPreview(),
+      G?.dispose(),
+      (G = null),
+      (n.hidden = !0))
+  }
+  function V(w) {
+    if (!j()) return
+    let A = I,
+      _ = w === C.fight ? G?.outfitAssets : void 0,
+      $ = !1
+    for (let Q of A.sets) {
+      if (!w || w === C.cancel || !h.has(Q)) continue
+      let re = p.resolveBuild(Q, i.read(Q)),
+        Ae = h.get(Q)
+      ;(Ae.classic !== re.classic || Ae.order.some((Ve, Oe) => Ve !== re.order[Oe])) &&
+        (i.save(Q, Ae), ($ = !0))
+    }
+    ;(U(),
+      W.prepend(r),
+      (R('classNavigation').hidden = !0),
+      (r.querySelector('.identity').hidden = !1),
+      (W.hidden = !1),
+      k?.focus({
+        preventScroll: !0,
+      }),
+      (W = k = null),
+      w?.(A, $, _))
+  }
+  function ee() {
+    if (c.active) return c.stop()
+    if (m?.active) return m.cancel()
+    V(C.cancel)
+  }
+  function te(w) {
+    G?.turn(w)
+  }
+  function Ee(w) {
+    if (j()) {
+      if (!T && !e.active) {
+        let A = P.poll(Math.min((w - x) / 1e3, 0.08))
+        A &&
+          (A.look && te(A.look * A.dt * 4),
+          !m?.active &&
+            !c.full &&
+            (A.pressed.includes(4) ? o.browse(-1) : A.pressed.includes(5) && o.browse(1)),
+          f.update(A, {
+            root: n,
+            initial: m?.active ? m.initial : o.current,
+            back: ee,
+          }))
+      }
+      ;((x = w), j() && (F = requestAnimationFrame(Ee)))
+    }
+  }
+  ;((l.onclick = () => V(C.equip)),
+    (a.onclick = () => V(C.fight)),
+    (R('classBack').onclick = ee),
+    (R('turnLeft').onclick = () => te(-1)),
+    (R('turnRight').onclick = () => te(1)),
+    (R('recenter').onclick = () => te(0)),
+    window.addEventListener('pagehide', D),
+    e.onOpen(() => P?.reset()),
+    e.onChange(y),
+    t.listen((w) => {
+      ;((T = w), w && P?.reset(), G?.pause(w))
+    }),
+    n.addEventListener('keydown', (w) => {
+      if (w.defaultPrevented || w.ctrlKey || w.metaKey || w.altKey || w.isComposing) return
+      let { code: A } = w
+      if (A === 'Escape' && (c.active || w.repeat)) {
+        ;(w.preventDefault(), w.repeat || c.stop())
+        return
+      }
+      if (c.full) {
+        ;(e.bindings.actionFor(A) === 'audio' && !w.repeat && t.toggle(),
+          ((A !== 'Enter' && A !== 'Space') || w.repeat) && w.preventDefault())
+        return
+      }
+      if (m?.active) {
+        m.keydown(w)
+          ? w.preventDefault()
+          : A === 'KeyQ' || A === 'KeyE'
+            ? te(A === 'KeyQ' ? -1 : 1)
+            : e.bindings.actionFor(A) === 'audio' && !w.repeat && t.toggle()
+        return
+      }
+      if (o.keydown(A)) return w.preventDefault()
+      if (A === 'KeyQ' || A === 'KeyE') te(A === 'KeyQ' ? -1 : 1)
+      else if (A === 'Escape') ee()
+      else if (A === 'KeyF' && !w.repeat) V(C.fight ?? C.equip)
+      else if (e.bindings.actionFor(A) === 'audio' && !w.repeat) t.toggle()
+      else return
+      w.preventDefault()
+    }))
+  async function Bn(w, A) {
+    try {
+      let [{ registerSoloClasses: _ }, $, { createComboEditor: Q }, re, { soloSkillInfo: Ae }] =
+        await Promise.all([
+          import('../characters/solo.js'),
+          import('../skills/build.js'),
+          import('../ui/combo-editor.js'),
+          import('../skills/pair-preview.js'),
+          import('../ui/skill-details.js'),
+        ])
+      if (C !== w) return
+      ;(M || _(),
+        (p = $),
+        (E = Ae),
+        (v = re.pairedSteps),
+        (m ??= Q(
+          e,
+          (Oe) => {
+            ;(Oe && h.set(I.opener, Oe), y())
+          },
+          c,
+        )),
+        (b.disabled = !1),
+        (M = !0),
+        y())
+      let { createClassStage: Ve } = await import('../characters/class-stage.js')
+      if (C !== w) return
+      ;((G = Ve(R('classStage'), A)), G.pause(T), G.select(I.opener), (R('watchCombo').disabled = !1))
+    } catch (_) {
+      console.warn('职业预览暂不可用', _)
+    }
+  }
+  return {
+    get active() {
+      return j()
+    },
+    get weapon() {
+      return j() && M ? I.opener : void 0
+    },
+    get skills() {
+      return j() && M ? S().skills : void 0
+    },
+    get loadout() {
+      return j() ? I : void 0
+    },
+    get reserveSkills() {
+      return j() && M ? z()?.skills : void 0
+    },
+    get voiceWeapon() {
+      return j() ? I.opener : void 0
+    },
+    open(w, A, _) {
+      if (j()) return
+      let { boss: $, tier: Q, weapon: re } = w
+      ;((d = $.id),
+        (g = Q),
+        (C = _),
+        (R('watchCombo').disabled = !0),
+        (k = document.activeElement),
+        (W = r.parentElement),
+        (W.hidden = !0),
+        n.prepend(r),
+        (r.querySelector('.identity').hidden = !0),
+        (R('classNavigation').hidden = !1),
+        (l.hidden = !C.equip),
+        (a.hidden = !C.fight),
+        (l.className = C.fight ? 'secondary' : 'primary'),
+        (R('target').hidden = !$.load),
+        (R('target').innerHTML = $.load
+          ? matchLabel({
+              boss: $,
+              tier: Q,
+            })
+          : ''),
+        (n.dataset.boss = $.id),
+        (n.hidden = !1),
+        (I = A),
+        o.open(re, A?.opener),
+        Bn(_, w),
+        navigator.getGamepads &&
+          ((P ??= createController({
+            layout: e.layout,
+            onChange: y,
+            onCancel: f.reset,
+          })),
+          P.reset(),
+          f.reset(),
+          (x = performance.now()),
+          (F = requestAnimationFrame(Ee))))
+    },
+  }
+}
+
+export { createArmory }

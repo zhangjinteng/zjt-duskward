@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
-import { e as createLoader } from '../play/chunk-NMHYYV6G.js'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { gzipSync } from 'node:zlib'
+import { resolve } from 'node:path'
+import { gameModule } from './game-module.mjs'
+
+const assets = suffix => gameModule('core/assets.ts', 'chunk-NMHYYV6G.js', undefined, suffix)
+const { d: bindLoader, e: createLoader, f: fetchAsset, n: unpackAsset } = await assets()
+const assetRoot = process.env.DUSKWARD_BASELINE || process.env.DUSKWARD_DIST || 'public'
 
 const options = { timeout: 12000 }
 const path = '/assets/cast/boss.poses.pack'
@@ -125,4 +133,89 @@ test('clear(true) 取消进行中的读取，既不重试也不触发后续进�
   assert.equal(calls[0].signal.aborted, true)
   assert.equal(calls.length, 1)
   assert.equal(progress.length, before)
+})
+
+test('资源组保持清单次序，未登记路径直接回退到原地址', async () => {
+  const original = globalThis.document
+  const manifest = {
+    files: { '/z.pack': ['first', 30], '/a.pack': ['second', 45] },
+    groups: { kit: [1, 0] },
+  }
+  globalThis.document = {
+    getElementById: id => id === 'solo-assets'
+      ? { type: 'application/json', textContent: JSON.stringify(manifest) }
+      : null,
+  }
+  try {
+    const { a: url, b: size, c: group } = await assets('?manifest')
+    assert.deepEqual(group('kit'), ['/a.pack', '/z.pack'])
+    assert.equal(group('constructor'), undefined)
+    assert.equal(url('/a.pack'), '/play/second/a.pack')
+    assert.equal(size('/z.pack'), 30)
+    assert.equal(url('/other.pack'), '/other.pack')
+    assert.equal(size('/other.pack'), undefined)
+  } finally {
+    if (original === undefined) delete globalThis.document
+    else globalThis.document = original
+  }
+})
+
+test('取消一个读取者不会中断其他读取者共享的下载', options, async () => {
+  const download = Promise.withResolvers()
+  const { loader, calls } = simulate(() => download.promise)
+  const release = bindLoader(loader)
+  try {
+    const controller = new AbortController()
+    const first = fetchAsset(path, controller.signal)
+    const second = fetchAsset(path)
+    controller.abort()
+    await assert.rejects(first, { name: 'AbortError' })
+    assert.equal(calls[0].signal.aborted, false)
+    download.resolve(response())
+    assert.equal(await (await second).text(), payload)
+    assert.equal(calls.length, 1)
+  } finally {
+    release(true)
+  }
+})
+
+test('损坏的模型和动作头会在解码前报错', async () => {
+  const pack = hex => new Response(gzipSync(Buffer.from(hex, 'hex')))
+  await assert.rejects(unpackAsset(pack('44574731bdc607a1')), /Incomplete geometry header/)
+  await assert.rejects(unpackAsset(pack('44575031'), true), /Incomplete pose header/)
+  await assert.rejects(unpackAsset(pack('445750320000000001000000'), true), /Invalid pose data/)
+})
+
+// SHA-256 of the decoded bytes from the 53935be release. Each fixture exercises
+// a different codec or the plain glTF fallback and runs without a browser.
+const samples = [
+  ['DWG1', '2e9f7b65ec206ebf/assets/morrow/dynamics.bin.pack',
+    'f01c5df52236656e50b0e5059d2e74e096debf8e91a8b1d9a054992b478ea4a5'],
+  ['DWP1', 'fcce4815e9181fb0/assets/cast/hands.poses.pack',
+    '20f5f3d7bdacaaf5276695f7e941d96b08e2d562a3377479865c65bed2a7b57f'],
+  ['DWP2', 'ffb37409a2f9e00c/app/motions/hammer-unreal/ors-moves.pack',
+    'aa4564aa392140534860e72e47424e80a7d7454353d7fdb804147651dafee11e'],
+  ['glTF', 'ef44cddcdc2a7689/assets/wardrobe/rigs/male-hair-buzzcut.glb.pack',
+    'b27db293f390e6ed5e30ab75f5b259c43f7983bac5be48f128852f85649e4321'],
+]
+for (const [codec, file, expected] of samples) {
+  test(codec + ' 解码结果与原版资源字节一致', async () => {
+    const packed = await readFile(resolve(assetRoot, 'play', file))
+    const data = await unpackAsset(new Response(packed), codec.startsWith('DWP'))
+    assert.equal(createHash('sha256').update(new Uint8Array(data)).digest('hex'), expected)
+  })
+}
+
+test('奥瑞尔主干骨骼标识与实际模型一致', async () => {
+  const { lionSpine } = process.env.DUSKWARD_BASELINE
+    ? { lionSpine: ['Pelvis', 'Back', 'Chest', 'Neck', 'Head'] }
+    : await gameModule('animation/lion-rig.ts')
+  const path = '/assets/app/bosses/lion/lion.glb.pack'
+  const { files } = JSON.parse(await readFile(new URL('../src/config/solo-assets.json', import.meta.url)))
+  const pack = await readFile(resolve(assetRoot, 'play', files[path][0] + path))
+  const glb = Buffer.from(await unpackAsset(new Response(pack)))
+  assert.equal(glb.toString('ascii', 0, 4), 'glTF')
+  const model = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
+  const names = new Set(model.nodes.map(node => node.name))
+  for (const joint of lionSpine) assert.ok(names.has(joint), 'Missing joint ' + joint)
 })

@@ -1,0 +1,24 @@
+{
+  "name": "zjt-duskward",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "verify": "npm run test && npm run build && node scripts/verify-build.mjs && npm run test:dist",
+    "test:dist": "DUSKWARD_DIST=dist npm test",
+    "release": "node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

@@ -1,1 +1,0 @@
-function a(e){return e?new Promise((t,n)=>{e.throwIfAborted();let o=requestAnimationFrame(()=>{e.removeEventListener("abort",r),t()});function r(){cancelAnimationFrame(o),n(e.reason)}e.addEventListener("abort",r,{once:!0})}):new Promise(requestAnimationFrame)}export{a};
