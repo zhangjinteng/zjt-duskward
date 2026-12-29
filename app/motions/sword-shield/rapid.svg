@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".48" r=".68">
+      <stop stop-color="#b872ff"/><stop offset=".34" stop-color="#6733c3"/>
+      <stop offset=".72" stop-color="#2c1553"/><stop offset="1" stop-color="#100b30"/>
+    </radialGradient>
+    <linearGradient id="crest" x2=".14" y2="1">
+      <stop stop-color="#ffffe3"/><stop offset=".24" stop-color="#ffdf72"/>
+      <stop offset=".49" stop-color="#cd6e1c"/><stop offset=".76" stop-color="#fff3a1"/><stop offset="1" stop-color="#ee802e"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".23" y2="1">
+      <stop stop-color="white"/><stop offset=".27" stop-color="#bbeaff"/>
+      <stop offset=".63" stop-color="#b872ff"/><stop offset="1" stop-color="#6733c3"/>
+    </linearGradient>
+    <radialGradient id="fire">
+      <stop stop-color="#fff"/><stop offset=".24" stop-color="#fffed9"/>
+      <stop offset=".56" stop-color="#ffc157" stop-opacity=".86"/><stop offset="1" stop-color="#ff7900" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="6"/></filter>
+    <path id="spark" d="M0-36 4-5 28 0 4 5 0 36-4 5-28 0-4-5Z" fill="#fffdeb"/>
+    <g id="point">
+      <path fill="url(#edge)" stroke="#341659" stroke-width="6" d="M0 0-55 21-241 22-158 6-217-4-65-17Z"/>
+      <path fill="#5435bc" d="M-6 1-68 17-175 17-51 7Z"/>
+      <path fill="white" d="M-5 0-55-7-211-1-67-16ZM-58 4-176 12-201 18Z"/>
+      <path fill="url(#crest)" d="M-49-14-116-24-77-9ZM-49 13-118 29-80 10Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H256V256H0Z"/>
+  <path fill="#9555ff" d="M0 38 185 30 64 51ZM0 80 143 33 106 59ZM0 136 210 48 142 107ZM0 166 172 108 119 147ZM0 212 181 121 95 194ZM49 256 185 171 128 225Z"/>
+  <path fill="#ffc8ff" d="M0 118 75 86 46 107ZM26 243 98 190 63 224ZM106 250 201 154 183 184ZM23 65 147 17 64 56Z"/>
+  <use xlink:href="#point" transform="translate(179 36) rotate(-13) scale(.89 .76)"/>
+  <use xlink:href="#point" transform="translate(227 144) rotate(-29) scale(.78)"/>
+  <use xlink:href="#point" transform="translate(199 207) rotate(-23) scale(.57 .64)"/>
+  <path fill="none" stroke="#e6b8ff" stroke-width="21" filter="url(#glow)" d="M11 176 227 77"/>
+  <use xlink:href="#point" transform="translate(243 71) rotate(-24) scale(1.11 1.28)"/>
+  <path fill="#ebe4ff" d="M64 216 123 183 103 204ZM17 83 105 47 74 67ZM153 124 216 92 187 114ZM81 154 146 116 112 142Z"/>
+  <circle cx="221" cy="81" r="46" fill="url(#fire)"/>
+  <use xlink:href="#spark" transform="translate(221 81) rotate(-23) scale(1.87 1.25)"/>
+  <use xlink:href="#spark" transform="translate(173 38) rotate(-13) scale(.65)"/>
+  <use xlink:href="#spark" transform="translate(222 146) rotate(-29) scale(.9)"/>
+  <use xlink:href="#spark" transform="translate(196 208) rotate(-23) scale(.57)"/>
+</svg>

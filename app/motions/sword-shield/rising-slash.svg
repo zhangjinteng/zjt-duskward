@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sky" cx=".56" cy=".66" r=".74">
+      <stop stop-color="#ff692c"/><stop offset=".35" stop-color="#c4103c"/>
+      <stop offset=".73" stop-color="#610b35"/><stop offset="1" stop-color="#190928"/>
+    </radialGradient>
+    <linearGradient id="heat" x1=".24" y1="1" x2=".8" y2="0">
+      <stop stop-color="#f92f35"/><stop offset=".31" stop-color="#ff8c19"/>
+      <stop offset=".64" stop-color="#ffe35d"/><stop offset="1" stop-color="#fffcea"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".07" y2="1">
+      <stop stop-color="#fffbed"/><stop offset=".33" stop-color="#ffcf53"/>
+      <stop offset=".56" stop-color="#aa411a"/><stop offset=".8" stop-color="#ffc441"/><stop offset="1" stop-color="#fff0ab"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".16" y2="1">
+      <stop stop-color="#fffbd3"/><stop offset=".42" stop-color="#ffb335"/>
+      <stop offset=".7" stop-color="#ca5c32"/><stop offset="1" stop-color="#fffed9"/>
+    </linearGradient>
+    <radialGradient id="glint">
+      <stop stop-color="#fff"/><stop offset=".28" stop-color="#ffef85"/>
+      <stop offset=".6" stop-color="#ffa912" stop-opacity=".66"/><stop offset="1" stop-color="#ff7026" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="6"/></filter>
+    <path id="flare" fill="#fffde2" d="M0-34 4-5 30 0 4 4 0 34-4 4-30 0-4-5Z"/>
+    <path id="slash" d="M61 232C165 209 228 128 218 7Q233 47 226 93L241 64Q239 137 185 183L210 174Q171 219 61 232Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H256V256H0Z"/>
+  <path fill="#e31a43" d="M3 163 106 55 70 114 174 9 94 139 39 181 61 144ZM14 108 49 40 52 64ZM147 224 244 154 213 200 256 180 245 229Z"/>
+  <path fill="#ff7733" d="M10 154 101 59 56 121 62 104ZM89 74 131 17 122 43ZM229 200 250 167 246 188ZM4 202 48 155 31 183Z"/>
+  <path fill="#2f0b28" d="M0 231 86 217 138 221 196 206 181 220 256 209V256H0Z"/>
+  <path fill="#fd5638" d="M30 251 102 225 170 220 139 232 234 240 171 243 198 255 112 236ZM185 232 243 221 225 231Z"/>
+  <use xlink:href="#slash" fill="#ff9720" stroke="#ff7010" stroke-width="17" filter="url(#blur)"/>
+  <use xlink:href="#slash" fill="url(#heat)"/>
+  <path fill="#fffddc" d="M74 229C170 196 220 108 218 7 239 114 172 211 74 229ZM160 199Q219 153 236 102 221 166 160 199Z"/>
+  <path fill="#ffd75a" d="M99 207Q163 170 193 102 178 169 99 207ZM185 210Q233 183 252 110 246 180 185 210ZM232 47 234 13 242 30Z"/>
+  <path fill="#fff5ac" d="M54 229 99 219 80 205 113 217 145 203 136 216 198 214 124 227 158 239 102 232Z"/>
+  <ellipse cx="109" cy="223" rx="76" ry="24" fill="url(#glint)"/>
+  <use xlink:href="#flare" transform="translate(111 223) scale(1.84 .72)"/>
+  <g transform="translate(73 169) rotate(39)">
+    <path fill="#320b26" stroke="#ffbf65" stroke-width="4" d="M-10 4H10V55L14 64 0 78-14 64-10 55Z"/>
+    <path fill="url(#gold)" d="M-9 17 9 9V17L-9 25ZM-9 34 9 26V34L-9 42ZM-9 51 9 43V51L-9 59ZM0 57 11 64 0 74-11 64Z"/>
+    <path fill="url(#steel)" stroke="#290b28" stroke-width="7" d="M0-204 21-143 16-27 8 4H-8L-16-27-21-143Z"/>
+    <path fill="#fff" d="M0-198 0-14-13-34-18-142ZM0-198 18-142 13-35 10-136Z"/>
+    <path fill="#fff7ad" d="M4-124 10-91 5-47Z"/>
+    <path fill="url(#gold)" stroke="#320b28" stroke-width="5" d="M-58-27-24-14 0-19 24-14 58-27 46-4 19 5 0 23-19 5-46-4Z"/>
+    <path fill="#fffbc2" d="M-52-22-22-10-10-12-30-4ZM52-22 22-10 10-12 30-4Z"/>
+    <path fill="#bf1039" stroke="#55102c" stroke-width="3" d="M0-22 16-4 0 15-16-4Z"/>
+    <path fill="#ff8d49" d="M0-20V1L-12-4Z"/>
+    <use xlink:href="#flare" transform="translate(0 -6) scale(.37)"/>
+  </g>
+  <path fill="#ffeb80" d="M52 54 59 29 64 48 57 61ZM16 91 34 70 27 89ZM193 226 213 203 208 218ZM163 241 184 244 181 251ZM124 176 140 153 136 170Z"/>
+  <circle cx="152" cy="46" r="30" fill="url(#glint)"/>
+  <use xlink:href="#flare" transform="translate(152 46)"/>
+  <use xlink:href="#flare" transform="translate(211 126) scale(.63)"/>
+  <use xlink:href="#flare" transform="translate(26 122) scale(.42)"/>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sanctum" cx=".5" cy=".62" r=".66">
+      <stop stop-color="#baffcc"/><stop offset=".41" stop-color="#12b99e"/>
+      <stop offset=".73" stop-color="#08545e"/><stop offset="1" stop-color="#080c2b"/>
+    </radialGradient>
+    <linearGradient id="gold" x1=".42" y1="0" x2=".6" y2="1">
+      <stop stop-color="#fffad4"/><stop offset=".18" stop-color="#ffe681"/>
+      <stop offset=".4" stop-color="#c57826"/><stop offset=".61" stop-color="#fff6ac"/><stop offset="1" stop-color="#ffbb45"/>
+    </linearGradient>
+    <linearGradient id="enamel" x1=".32" y1="0" x2=".73" y2="1">
+      <stop stop-color="#16898e"/><stop offset=".39" stop-color="#0b3156"/>
+      <stop offset=".68" stop-color="#101439"/><stop offset="1" stop-color="#0b635f"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff"/><stop offset=".21" stop-color="#ecffda"/>
+      <stop offset=".6" stop-color="#86ffce" stop-opacity=".7"/><stop offset="1" stop-color="#27ffd9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="7"/></filter>
+    <path id="barrier" d="M12 194V114Q12 56 93 23L61 47 69 47Q26 81 26 128V173Z"/>
+    <path id="wing" d="M126 112 72 73 84 106 108 115 83 113 97 132 120 133Z"/>
+    <path id="crest" d="M128 25Q157 52 208 51L200 129Q192 180 128 225 64 180 56 129L48 51Q99 52 128 25Z"/>
+    <path id="spark" d="M0-36 4-5 29 0 4 4 0 36-4 4-29 0-4-5Z"/>
+  </defs>
+  <path fill="url(#sanctum)" d="M0 0H256V256H0Z"/>
+  <g fill="#4dffcf" opacity=".58">
+    <path d="M33 196 42 13 54 179ZM71 172 90 2 89 176ZM168 162 163 0 187 165ZM205 179 226 53 219 197Z"/>
+    <path d="M1 22 17 161 7 211ZM254 0 249 191 235 146Z"/>
+  </g>
+  <g fill="#b9fff0">
+    <use xlink:href="#barrier"/>
+    <use xlink:href="#barrier" transform="translate(256) scale(-1 1)"/>
+  </g>
+  <path fill="#072434" d="M0 213 54 204 30 180 90 201 128 202 186 197 221 177 203 206 256 213V256H0Z"/>
+  <ellipse cx="128" cy="214" rx="108" ry="15" fill="none" stroke="#52ffdc" stroke-width="8" filter="url(#glow)"/>
+  <path fill="#aaffd6" d="M5 213Q40 197 102 198 65 201 31 212 117 237 225 212L181 200Q235 202 251 214 134 253 5 213Z"/>
+  <use xlink:href="#crest" fill="#33ffd0" stroke="#59ffce" stroke-width="12" filter="url(#glow)"/>
+  <use xlink:href="#crest" fill="url(#gold)" stroke="#0a2141" stroke-width="6"/>
+  <path fill="url(#enamel)" stroke="#fffcbd" stroke-width="3" d="M128 45Q154 66 192 66L185 130Q180 167 128 205 76 167 71 130L64 66Q102 66 128 45Z"/>
+  <path fill="#0b1439" opacity=".7" d="M128 45Q154 66 192 66L185 130Q180 167 128 205Z"/>
+  <g fill="url(#gold)">
+    <use xlink:href="#wing"/>
+    <use xlink:href="#wing" transform="translate(256) scale(-1 1)"/>
+    <path d="M128 57 143 114 128 193 113 114Z"/>
+  </g>
+  <path fill="#083b5c" d="M128 77 147 115 128 160 109 115Z"/>
+  <path fill="#38ffdc" d="M128 85 141 115 128 151 115 115Z"/>
+  <circle cx="128" cy="114" r="44" fill="url(#light)"/>
+  <g fill="#fff">
+    <use xlink:href="#spark" transform="translate(128 114) scale(1.65 1.22)"/>
+    <use xlink:href="#spark" transform="translate(57 57) rotate(-23) scale(.74)"/>
+    <use xlink:href="#spark" transform="translate(192 155) rotate(25) scale(.54)"/>
+  </g>
+  <path fill="#ffe698" d="M8 172 26 198 20 180ZM30 139 43 171 43 155ZM239 142 246 119 237 128ZM221 159 210 184 222 173ZM128 6 132 14 128 21 124 14Z"/>
+</svg>

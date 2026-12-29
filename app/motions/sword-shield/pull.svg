@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".56" r=".62">
+      <stop stop-color="#befeff"/><stop offset=".23" stop-color="#28b8da"/><stop offset=".57" stop-color="#17487e"/><stop offset="1" stop-color="#05091d"/>
+    </radialGradient>
+    <linearGradient id="gold" x1=".21" y1=".1" x2=".84" y2=".83">
+      <stop stop-color="#fff"/><stop offset=".31" stop-color="#ffd86a"/><stop offset=".52" stop-color="#c0741a"/><stop offset=".79" stop-color="#fff7bd"/><stop offset="1" stop-color="#dd710e"/>
+    </linearGradient>
+    <g id="chain" fill="none" stroke-linecap="round">
+      <path d="M128 9V135" stroke="#10264b" stroke-width="14"/>
+      <path d="M128 3V134" stroke="url(#gold)" stroke-width="10"/>
+      <g stroke="#feeca4" stroke-width="8"><rect x="116" y="22" width="24" height="43" rx="12"/><rect x="116" y="79" width="24" height="43" rx="12"/></g>
+    </g>
+  </defs>
+  <path fill="url(#bg)" d="M0 0H256V256H0Z"/>
+  <path fill="#48f7ff" d="M0 117 89 125 0 94ZM19 3 96 111 63 40ZM59 0 120 135 83 9ZM205 0 153 109 188 64ZM256 91 154 139 256 115ZM0 204 123 140 0 168ZM256 213 140 141 256 173Z"/>
+  <use href="#chain"/><use href="#chain" transform="rotate(57 128 128)"/><use href="#chain" transform="rotate(-57 128 128)"/>
+  <path fill="#091435" stroke="url(#gold)" stroke-width="12" d="M128 98Q159 127 201 127Q194 207 128 246Q62 207 55 127Q97 127 128 98Z"/>
+  <path fill="url(#gold)" d="M78 141 123 163 128 116 133 163 178 141 152 185 128 227 104 185Z"/>
+  <path fill="#64faff" stroke="#f2ffff" stroke-width="4" d="M128 143 148 171 128 202 108 171Z"/>
+</svg>

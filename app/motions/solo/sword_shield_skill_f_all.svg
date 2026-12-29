@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".48" r=".68">
+      <stop stop-color="#ff6120"/><stop offset=".34" stop-color="#cb2b15"/>
+      <stop offset=".72" stop-color="#53122d"/><stop offset="1" stop-color="#1f0c29"/>
+    </radialGradient>
+    <linearGradient id="crest" x2=".14" y2="1">
+      <stop stop-color="#ffffe3"/><stop offset=".24" stop-color="#ffdf72"/>
+      <stop offset=".49" stop-color="#cd6e1c"/><stop offset=".76" stop-color="#fff3a1"/><stop offset="1" stop-color="#ee802e"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".23" y2="1">
+      <stop stop-color="white"/><stop offset=".27" stop-color="#ffd33f"/>
+      <stop offset=".63" stop-color="#ff6120"/><stop offset="1" stop-color="#cb2b15"/>
+    </linearGradient>
+    <radialGradient id="fire">
+      <stop stop-color="#fff"/><stop offset=".24" stop-color="#fffed9"/>
+      <stop offset=".56" stop-color="#ffc157" stop-opacity=".86"/><stop offset="1" stop-color="#ff7900" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="6"/></filter>
+    <path id="spark" d="M0-36 4-5 28 0 4 5 0 36-4 5-28 0-4-5Z" fill="#fffdeb"/>
+    <g id="flame">
+      <path fill="url(#edge)" stroke="#ff7121" stroke-width="2" d="M73 217Q7 207 0 137L24 154Q2 103 27 43 18 100 51 126L55 92 109 188Z"/>
+      <path fill="#ff3204" d="M10 156 32 172 25 106 51 177 64 158 95 203Z"/>
+      <path fill="#fff194" d="M3 138 43 166 29 166ZM15 63 27 13 33 47ZM9 83Q16 126 46 137L50 153ZM55 109 64 137 58 136Z"/>
+    </g>
+    <path id="shield" d="M128 16 154 37 213 52 202 119Q193 144 128 212 63 144 54 119L43 52 102 37Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H256V256H0Z"/>
+  <path fill="#ec541a" d="M12 0 41 115 42 36ZM70 0 106 118 85 0ZM152 0 141 86 175 0ZM218 0 201 96 248 0Z"/>
+  <use xlink:href="#flame"/>
+  <use xlink:href="#flame" transform="translate(256 0) scale(-1 1)"/>
+  <use xlink:href="#shield" stroke="#ff9b12" stroke-width="16" fill="#df5010" filter="url(#glow)"/>
+  <use xlink:href="#shield" fill="url(#crest)" stroke="#320d2d" stroke-width="6"/>
+  <path fill="#341332" d="M128 36 149 51 198 63 190 111 171 143 128 190 85 143 66 111 58 63 107 51Z"/>
+  <path fill="#632036" d="M128 41 94 108 71 98 62 64 111 54ZM130 41 171 98 186 93 194 64 150 54Z"/>
+  <path fill="url(#crest)" d="M128 38 146 95 188 75 156 117 175 112 128 191 81 112 100 117 68 75 110 95Z"/>
+  <path fill="#510d20" d="M128 63 152 112 128 155 104 112Z"/>
+  <path fill="url(#edge)" d="M128 80 144 111 128 142 112 111Z"/>
+  <path fill="#280720" d="M0 193 61 209 43 197 120 211 187 199 170 216 256 190 256 256H0Z"/>
+  <path fill="#ff720a" d="M4 222 128 188 256 224 183 219 203 248 132 228 65 252 92 218Z"/>
+  <path fill="#fff8a2" d="M0 217 81 200 44 164 116 192 128 143 140 192 212 164 175 200 256 217 137 212 128 253 119 212Z"/>
+  <circle cx="128" cy="201" r="52" fill="url(#fire)"/>
+  <use xlink:href="#spark" transform="translate(128 201) scale(3.4 1.35)"/>
+  <use xlink:href="#spark" transform="translate(65 51) scale(.67)"/>
+  <use xlink:href="#spark" transform="translate(128 106) scale(.53)"/>
+</svg>

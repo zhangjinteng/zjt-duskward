@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="night" cx=".6" cy=".45" r=".61">
+      <stop stop-color="#0c767b"/>
+      <stop offset=".44" stop-color="#02465d"/>
+      <stop offset=".82" stop-color="#060f2a"/>
+      <stop offset="1" stop-color="#010819"/>
+    </radialGradient>
+    <linearGradient id="aegis" x1=".3" y1="0" x2=".73" y2=".98">
+      <stop stop-color="#019bfd"/>
+      <stop offset=".25" stop-color="#08edeb"/>
+      <stop offset=".53" stop-color="#e5ffff"/>
+      <stop offset=".8" stop-color="#16ffdb"/>
+      <stop offset="1" stop-color="#038bff"/>
+    </linearGradient>
+    <linearGradient id="glare" x1="0" y1=".08" x2=".88" y2=".95">
+      <stop stop-color="#ff9030"/>
+      <stop offset=".38" stop-color="#ffe8a0"/>
+      <stop offset=".64" stop-color="#fff"/>
+      <stop offset="1" stop-color="#ffc65a"/>
+    </linearGradient>
+    <radialGradient id="flash">
+      <stop stop-color="#fff"/>
+      <stop offset=".22" stop-color="#fffdc7"/>
+      <stop offset=".46" stop-color="#ffed9a" stop-opacity=".77"/>
+      <stop offset="1" stop-color="#ff9d33" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="mist" x="-.5" y="-.5" width="2" height="2" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="light" x="-.5" y="-.5" width="2" height="2" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="3.3"/>
+    </filter>
+    <path id="star" d="M0-19 2-3 14 0 2 2 0 19-2 2-14 0-2-3Z"/>
+    <path id="guard" d="M57 13Q184 35 168 146L160 131Q158 198 81 246Q123 197 122 142L113 163Q138 59 57 13Z"/>
+    <path id="echo" d="M14 36Q91 48 108 105L88 94Q118 143 80 194L81 180Q70 207 16 226Q102 168 63 104L85 127Q73 63 14 36Z"/>
+    <path id="return" d="M252 58 196 90 210 74 145 113 180 157 167 131 255 211 206 147 223 156 173 111 226 96 212 96Z"/>
+    <path id="hit" d="M152 45 167 95 189 82 176 103 222 115 174 121 192 156 161 132 143 189 144 133 112 142 134 121 42 101 133 104 104 63 146 94Z"/>
+  </defs>
+  <path fill="url(#night)" d="M0 0H256V256H0Z"/>
+  <path fill="#07a7c2" opacity=".48" d="M61 12 98 35 94 19 146 42 130 20Q195 42 203 111L218 65 200 134 224 128 175 201 183 171 99 239 110 218 18 246 75 186 33 207 67 143 34 108 84 121 26 50 71 61Z" filter="url(#mist)"/>
+  <path fill="#1e71cf" d="M5 55 52 90 35 84 64 125 50 119 74 141 60 135 70 175 12 211 40 160 23 181 36 134ZM41 29 71 36 65 30 100 49 74 28ZM126 241 176 187 163 211 194 186Z"/>
+  <use xlink:href="#echo" fill="#039aff" stroke="#00acf8" stroke-width="14" filter="url(#mist)"/>
+  <use xlink:href="#echo" fill="url(#aegis)" opacity=".79"/>
+  <path fill="#031b38" d="M22 48Q149 84 86 200L108 175 72 222Q198 146 100 55L114 79Z"/>
+  <use xlink:href="#guard" fill="#03ffde" stroke="#02dff0" stroke-width="10" filter="url(#mist)"/>
+  <use xlink:href="#guard" fill="#0afdf4" stroke="#03f5f7" stroke-width="6" filter="url(#light)"/>
+  <use xlink:href="#guard" fill="url(#aegis)"/>
+  <path fill="#039cba" d="M86 28Q160 74 132 169L147 127 144 149Q153 76 119 57L130 62ZM114 205 141 168 135 181 147 160Q134 195 114 205"/>
+  <path fill="#ecfffc" d="M62 15Q161 41 161 130L155 122Q152 184 86 242Q158 171 143 91L150 104Q141 45 62 15M23 41Q102 69 95 123Q95 72 23 41M39 215Q85 182 88 149Q85 190 39 215"/>
+  <path stroke="#6cffff" fill="none" stroke-width="1.7" d="M40 25Q79 36 102 65M10 66Q68 97 63 155M4 229Q64 212 74 189M95 3Q170 37 176 86M113 242Q173 189 172 142M80 232Q113 200 113 178"/>
+  <use xlink:href="#return" fill="#f79024" stroke="#ffab2c" stroke-width="12" filter="url(#mist)"/>
+  <use xlink:href="#return" fill="url(#glare)"/>
+  <path fill="white" d="M255 72 150 115 240 195 165 112ZM220 68 249 34 241 56ZM200 168 214 182 234 218Z"/>
+  <circle cx="155" cy="113" r="68" fill="url(#flash)"/>
+  <use xlink:href="#hit" fill="#ffde66" filter="url(#light)"/>
+  <use xlink:href="#hit" fill="#fff6c7"/>
+  <path fill="white" d="M9 98 140 106 123 87 151 102 156 33 161 109 238 116 166 119 180 139 154 120 143 179 146 120Z"/>
+  <path fill="#7ffffd" d="M177 51 184 27 184 44ZM45 106 24 86 32 103ZM13 174 50 148 41 162ZM49 241 68 216 65 229ZM159 221 183 192 168 216ZM101 96 93 79 99 86Z"/>
+  <path fill="#ffde85" d="M196 44 214 14 211 34ZM167 57 164 29 173 46ZM203 129 246 132 226 138ZM173 173 194 221 175 196ZM193 199 194 187 206 206Z"/>
+  <g fill="#fff">
+    <use xlink:href="#star" transform="translate(92 115) rotate(-12) scale(.64)"/>
+    <use xlink:href="#star" transform="translate(114 42) rotate(18) scale(.7)"/>
+    <use xlink:href="#star" transform="translate(131 192) rotate(21) scale(.89)"/>
+  </g>
+</svg>

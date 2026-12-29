@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sky" cy=".43" r=".71">
+      <stop stop-color="#ed7e33"/><stop offset=".43" stop-color="#981933"/>
+      <stop offset=".74" stop-color="#300d2d"/><stop offset="1" stop-color="#080720"/>
+    </radialGradient>
+    <radialGradient id="moon" cx=".36" cy=".23" r=".76">
+      <stop stop-color="#fffff1"/><stop offset=".65" stop-color="#fff6b3"/>
+      <stop offset=".89" stop-color="#ffba55"/><stop offset="1" stop-color="#f04d22"/>
+    </radialGradient>
+    <linearGradient id="fire" x1=".05" y1=".36" x2="1" y2=".86">
+      <stop stop-color="#ec111d"/><stop offset=".28" stop-color="#ff7a00"/>
+      <stop offset=".68" stop-color="#ffea8a"/><stop offset=".95" stop-color="#fff"/><stop offset="1" stop-color="#ffe699"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="white"/><stop offset=".16" stop-color="#fffbc6"/>
+      <stop offset=".43" stop-color="#ffaa24" stop-opacity=".85"/><stop offset="1" stop-color="#ff6200" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="bloom" x="-60%" width="220%" y="-60%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+    <path id="arc" d="M31 134C-4 247 279 188 227 98 341 195 0 285 20 161Z"/>
+    <path id="star" d="M0-25 3-3 25 0 3 3 0 25-3 3-25 0-3-3Z" fill="#fffded"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H256V256H0Z"/>
+  <g fill="none" stroke="#fa862e">
+    <circle cx="126" cy="107" r="84" opacity=".58"/>
+    <circle cx="126" cy="107" r="91" opacity=".29" stroke-dasharray="3 8"/>
+    <path d="M45 70Q31 92 40 154M216 94Q219 38 134 14M85 18Q23 52 25 101" opacity=".7"/>
+  </g>
+  <circle cx="126" cy="107" r="68" fill="#ff8724" filter="url(#bloom)"/>
+  <circle cx="126" cy="107" r="66" fill="url(#moon)" stroke="#fffbce" stroke-width="3"/>
+  <path fill="#eb5928" opacity=".21" d="m153 53 21 17 13 28-10-7-3 18-11-13-7-16-18-6 12-4zM84 69 75 95 67 111 67 86ZM132 123 164 112 154 138 113 162 91 140Z"/>
+  <g transform="rotate(-17 128 128)">
+    <path fill="#430a2a" d="M-8 144Q53 105 173 117L86 133Q151 136 273 94L257 183Q38 302-8 146Z"/>
+    <path fill="#ff4828" d="M-10 136Q19 100 110 92 27 108-10 158M2 158Q51 115 179 119 54 129 2 171M112 225Q241 204 270 133 252 207 112 225"/>
+    <path fill="#ff931a" d="M11 168Q63 129 151 138 54 146 11 168M86 165Q207 139 224 92 211 146 86 165"/>
+    <path fill="#ffc54a" d="M31 162Q66 137 183 128 48 155 71 168Z"/>
+    <use xlink:href="#arc" stroke="#ff5014" stroke-width="15" filter="url(#bloom)"/>
+    <use xlink:href="#arc" fill="url(#fire)"/>
+    <path d="M36 175C77 226 268 165 232 108 296 182 70 234 36 175Z" fill="#fffde0"/>
+    <path d="M12 145C-8 269 254 201 254 138M21 129Q40 105 107 102" fill="none" stroke="#ffac43" stroke-width="2"/>
+    <circle cx="198" cy="172" r="51" fill="url(#light)"/>
+    <use xlink:href="#star" transform="translate(198 172) rotate(-7) scale(1.6 2)"/>
+  </g>
+  <use xlink:href="#star" transform="translate(73 66) rotate(15) scale(.88)"/>
+  <use xlink:href="#star" transform="translate(40 189) scale(.66)"/>
+  <path fill="#ffd37d" d="M212 59 234 31 221 55ZM22 96 18 70 28 92ZM69 235 102 221 90 232ZM182 222 221 193 210 210ZM236 66 251 53 248 61Z"/>
+</svg>

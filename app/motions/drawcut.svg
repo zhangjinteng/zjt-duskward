@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="night" cx=".58" cy=".55" r=".68">
+      <stop stop-color="#bd3c2b"/><stop offset=".53" stop-color="#340d22"/><stop offset="1" stop-color="#080820"/>
+    </radialGradient>
+    <linearGradient id="fire" x2=".93" y2=".35">
+      <stop stop-color="#cc0331" stop-opacity=".12"/><stop offset=".38" stop-color="#ff4111"/>
+      <stop offset=".67" stop-color="#ffdd79"/><stop offset=".86" stop-color="#fffefc"/><stop offset="1" stop-color="#ffc344"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#ffe5ae"/><stop offset=".25" stop-color="#b73516"/><stop offset=".45" stop-color="#ff9c32"/>
+      <stop offset=".65" stop-color="#fff399"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <radialGradient id="spark">
+      <stop stop-color="white"/><stop offset=".13" stop-color="#fff7c4"/>
+      <stop offset=".34" stop-color="#ffc12d" stop-opacity=".88"/><stop offset="1" stop-color="#ff4000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shine" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="5"/></filter>
+    <path id="cut" d="M-30 180Q147 125 252 7Q178 129-30 180Z"/>
+    <path id="glint" d="M0-36 3-3 34 0 3 3 0 36-3 3-34 0-3-3Z" fill="#fffce7"/>
+  </defs>
+  <path fill="url(#night)" d="M0 0H256V256H0Z"/>
+  <g fill="#ff6132" opacity=".5">
+    <path d="M0 126 135 83 8 137ZM0 171 162 106 28 171ZM27 224 205 122 97 198ZM59 244 201 145 171 174Z"/>
+    <path d="M70 256 211 154 62 256ZM11 110 135 76 23 111ZM3 185 65 172 0 192Z"/>
+  </g>
+  <g fill="none" stroke="#ff7434">
+    <path d="M-2 151Q151 109 226 15M-3 205Q169 149 247 56M59 255Q181 196 259 87"/>
+    <path d="M40 235Q176 179 266 44M-7 124Q88 100 131 64" opacity=".5" stroke-width="3"/>
+  </g>
+  <g fill="url(#fire)">
+    <use xlink:href="#cut" stroke="#fe3100" stroke-width="12" filter="url(#shine)"/>
+    <use xlink:href="#cut"/>
+    <use xlink:href="#cut" transform="translate(4 37) rotate(7 130 100)" stroke="#f9300d" stroke-width="7" filter="url(#shine)"/>
+    <use xlink:href="#cut" transform="translate(4 37) rotate(7 130 100)"/>
+  </g>
+  <path d="M16 166Q169 105 246 14 162 117 16 166ZM42 199Q180 159 250 72 189 161 42 199Z" fill="#fffdd8"/>
+  <path d="M-8 251 95 153 115 156Q172 116 217 57L200 94Q161 136 113 170L4 263Z" fill="#110923" stroke="#fe912f" stroke-width="3"/>
+  <path d="M91 157Q169 116 227 36L215 72Q169 137 106 174Z" fill="url(#steel)"/>
+  <path d="M101 168Q181 119 221 52Q179 131 109 174Z" fill="white"/>
+  <path d="M67 129Q111 156 126 202L113 198Q93 157 63 143Z" fill="#160921" stroke="#ffd073" stroke-width="4"/>
+  <path d="M28 220 55 215 45 200 70 201 59 185 87 189" stroke="#ff932a" stroke-width="5" fill="none"/>
+  <circle cx="160" cy="123" r="55" fill="url(#spark)"/>
+  <use xlink:href="#glint" transform="translate(160 123) rotate(13) scale(1.55 1.85)"/>
+  <use xlink:href="#glint" transform="translate(195 73) scale(.48)"/>
+  <g fill="#ffd077"><path d="M96 42 101 65 91 52ZM153 27 141 56 144 32ZM186 197 199 222 187 214ZM227 166 250 158 238 167ZM45 75 60 89 49 86Z"/>
+    <circle cx="42" cy="111" r="3"/><circle cx="150" cy="195" r="2"/><circle cx="199" cy="175" r="3"/>
+  </g>
+</svg>

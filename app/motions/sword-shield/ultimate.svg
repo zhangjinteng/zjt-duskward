@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="dawn" cx=".5" cy=".6" r=".65">
+      <stop stop-color="#fff3a1"/><stop offset=".39" stop-color="#ee8e29"/>
+      <stop offset=".69" stop-color="#7a342e"/><stop offset=".89" stop-color="#271337"/><stop offset="1" stop-color="#0b0a2b"/>
+    </radialGradient>
+    <radialGradient id="sun" cx=".5" cy=".48" r=".57">
+      <stop stop-color="#0a0c33"/><stop offset=".67" stop-color="#291538"/>
+      <stop offset=".87" stop-color="#72312a"/><stop offset="1" stop-color="#ffbc46"/>
+    </radialGradient>
+    <linearGradient id="rays" x2="0" y2="1">
+      <stop stop-color="#ffb63b" stop-opacity=".1"/><stop offset=".38" stop-color="#ffdc72"/>
+      <stop offset=".8" stop-color="#fffeda"/><stop offset="1" stop-color="#ffb63b"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".12" y2="1">
+      <stop stop-color="#fffce1"/><stop offset=".26" stop-color="#ffec89"/>
+      <stop offset=".52" stop-color="#f28a13"/><stop offset=".82" stop-color="#ffe370"/><stop offset="1" stop-color="#ffffe1"/>
+    </linearGradient>
+    <radialGradient id="flare">
+      <stop stop-color="#fff"/><stop offset=".32" stop-color="#fffad1"/>
+      <stop offset=".56" stop-color="#ffda59" stop-opacity=".94"/><stop offset="1" stop-color="#ff9500" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="7"/></filter>
+    <g id="blade">
+      <path fill="#291630" stroke="#fd9c21" stroke-width="2" d="M0-184 12-167 8-144 39-154 25-122 17-120 14-50 0 0-14-50-17-120-25-122-39-154-8-144-12-167Z"/>
+      <path fill="url(#gold)" d="M0-180 9-167 4-142 36-150 22-128 13-125 12-48 0-5-12-48-13-125-22-128-36-150-4-142-9-167Z"/>
+      <path fill="#fffef0" d="M0-112V-5L-11-55-12-125ZM-32-146-2-135-20-136ZM32-146 2-135 20-136Z"/>
+      <path fill="#8e441f" d="M0-151 15-134 0-106-15-134Z"/>
+      <path fill="#93fff3" d="M0-143 8-134 0-118-8-134Z"/>
+    </g>
+    <path id="crown" d="M0 113 52 151 38 114 87 154 79 116 128 166 177 116 169 154 218 114 204 151 256 113 196 191 128 218 60 191Z"/>
+    <path id="spark" d="M0-36 4-5 29 0 4 4 0 36-4 4-29 0-4-5Z"/>
+  </defs>
+  <path fill="url(#dawn)" d="M0 0H256V256H0Z"/>
+  <path fill="url(#rays)" d="M6 38 88 135 0 90 23 89ZM250 38 168 135 256 90 233 89ZM34 0 102 83 63 13 73 43ZM222 0 154 83 193 13 183 43ZM91 0 128 91 165 0 145 78 109 78Z"/>
+  <circle cx="128" cy="111" r="87" fill="#ffef80" stroke="#ffba1c" stroke-width="15" filter="url(#glow)"/>
+  <circle cx="128" cy="111" r="87" fill="url(#sun)" stroke="#fff9ba" stroke-width="5"/>
+  <circle cx="128" cy="111" r="98" fill="none" stroke="#ffd160" stroke-width="2" stroke-dasharray="20 5 3 6"/>
+  <use xlink:href="#crown" fill="#fabc31" stroke="#ffb124" stroke-width="12" filter="url(#glow)"/>
+  <use xlink:href="#crown" fill="url(#gold)"/>
+  <path fill="#5a2533" d="M0 147Q128 254 256 147L207 208 128 237 49 208Z"/>
+  <path fill="#0f1234" d="M0 180 89 206 62 174 128 211 194 174 167 206 256 180V256H0Z"/>
+  <use xlink:href="#blade" transform="translate(78 179) rotate(-35) scale(.57)"/>
+  <use xlink:href="#blade" transform="translate(178 179) rotate(35) scale(.57)"/>
+  <use xlink:href="#blade" transform="translate(101 188) rotate(-17) scale(.81)"/>
+  <use xlink:href="#blade" transform="translate(155 188) rotate(17) scale(.81)"/>
+  <use xlink:href="#blade" transform="translate(128 209) scale(1.13)"/>
+  <path fill="#ffbd37" d="M0 217 98 200 44 179 110 190 128 154 146 190 212 179 158 200 256 217 160 213 214 252 137 220 128 256 119 220 42 252 96 213Z"/>
+  <circle cx="128" cy="202" r="63" fill="url(#flare)"/>
+  <g fill="#fffdeb">
+    <use xlink:href="#spark" transform="translate(128 203) scale(3.55 1.4)"/>
+    <use xlink:href="#spark" transform="translate(128 58) scale(.78)"/>
+    <use xlink:href="#spark" transform="translate(49 69) rotate(-20) scale(.5)"/>
+    <use xlink:href="#spark" transform="translate(207 69) rotate(20) scale(.5)"/>
+    <path d="M30 240 102 207 89 220ZM226 240 154 207 167 220ZM15 186 32 199 19 198ZM241 186 237 198 224 199Z"/>
+  </g>
+</svg>

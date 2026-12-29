@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".48" r=".68">
+      <stop stop-color="#06eac3"/><stop offset=".34" stop-color="#056589"/>
+      <stop offset=".72" stop-color="#102c57"/><stop offset="1" stop-color="#07152f"/>
+    </radialGradient>
+    <linearGradient id="crest" x2=".14" y2="1">
+      <stop stop-color="#ffffe3"/><stop offset=".24" stop-color="#ffdf72"/>
+      <stop offset=".49" stop-color="#cd6e1c"/><stop offset=".76" stop-color="#fff3a1"/><stop offset="1" stop-color="#ee802e"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".23" y2="1">
+      <stop stop-color="white"/><stop offset=".27" stop-color="#9ffff4"/>
+      <stop offset=".63" stop-color="#06eac3"/><stop offset="1" stop-color="#056589"/>
+    </linearGradient>
+    <radialGradient id="fire">
+      <stop stop-color="#fff"/><stop offset=".24" stop-color="#fffed9"/>
+      <stop offset=".56" stop-color="#ffc157" stop-opacity=".86"/><stop offset="1" stop-color="#ff7900" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="6"/></filter>
+    <path id="spark" d="M0-36 4-5 28 0 4 5 0 36-4 5-28 0-4-5Z" fill="#fffdeb"/>
+    <path id="shield" d="M84 68 123 37 194 52 194 88Q178 154 68 209 47 157 50 98Z"/>
+    <g id="glass">
+      <path fill="url(#edge)" d="M2-65 31-17 0 7-20-12Z"/>
+      <path fill="#1779ac" d="M0-59 24-17-2 0 11-24Z"/>
+      <path fill="#fffdd2" d="M-1-59-14-13 0-24Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H256V256H0Z"/>
+  <path fill="#0be7ce" opacity=".75" d="M0 50 94 20 5 73ZM0 104 155 34 0 133ZM0 154 122 77 0 215ZM13 256 159 138 74 238ZM101 256 171 195 149 236Z"/>
+  <path fill="#adffff" d="M1 86 99 42 0 76ZM0 143 44 107 33 131ZM13 249 79 196 61 218ZM72 242 134 185 104 221Z"/>
+  <path fill="#38ffe3" stroke="#0acede" filter="url(#glow)" stroke-width="16" d="M32 231Q197 145 216 34 217 176 32 231"/>
+  <use xlink:href="#shield" fill="url(#crest)" stroke="#111a41" stroke-width="7"/>
+  <path fill="#102849" d="M94 75 127 51 182 62 178 93Q160 140 75 190 60 155 63 104Z"/>
+  <path fill="#13778b" d="M65 111 125 59 174 68 109 101 71 151Z"/>
+  <path fill="url(#crest)" d="M172 65 128 97 96 81 98 118 69 146 97 135 78 179 124 133 158 137 143 106Z"/>
+  <path fill="#194560" d="M147 81 121 132 89 153 109 105Z"/>
+  <path fill="#8afff2" d="M139 91 118 126 98 143 113 109Z"/>
+  <path fill="url(#edge)" d="M22 248Q186 173 203 34L233 72 219 93 233 100 201 135 207 151 147 177 163 182Z"/>
+  <path fill="#fff" d="M61 226Q198 139 204 41 222 149 61 226Z"/>
+  <use xlink:href="#glass" transform="translate(205 162) rotate(54) scale(.83)"/>
+  <use xlink:href="#glass" transform="translate(172 188) rotate(87) scale(.52)"/>
+  <use xlink:href="#glass" transform="translate(205 53) rotate(30) scale(.79)"/>
+  <use xlink:href="#glass" transform="translate(145 213) rotate(81) scale(.43)"/>
+  <use xlink:href="#glass" transform="translate(226 79) rotate(24) scale(.59)"/>
+  <circle cx="191" cy="113" r="45" fill="url(#fire)"/>
+  <use xlink:href="#spark" transform="translate(191 113) rotate(21) scale(1.46)"/>
+  <use xlink:href="#spark" transform="translate(99 55) scale(.52)"/>
+</svg>

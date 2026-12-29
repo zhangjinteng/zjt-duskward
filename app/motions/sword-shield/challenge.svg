@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".44" r=".67">
+      <stop stop-color="#ffb243"/><stop offset=".38" stop-color="#bf2835"/><stop offset=".8" stop-color="#2e0b32"/><stop offset="1" stop-color="#080824"/>
+    </radialGradient>
+    <linearGradient id="glow" x2=".24" y2="1">
+      <stop stop-color="#fff"/><stop offset=".28" stop-color="#ffb243"/><stop offset=".67" stop-color="#bf2835"/><stop offset="1" stop-color="#fcffff"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".18" y2="1">
+      <stop stop-color="#ffffda"/><stop offset=".3" stop-color="#ffda58"/><stop offset=".6" stop-color="#be5c1f"/><stop offset=".82" stop-color="#ffe77e"/><stop offset="1" stop-color="#fffab6"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#fff"/><stop offset=".3" stop-color="#fffece"/><stop offset=".52" stop-color="#ffb243" stop-opacity=".8"/><stop offset="1" stop-color="#bf2835" stop-opacity="0"/>
+    </radialGradient>
+    <g id="spark">
+      <circle r="53" fill="url(#aura)"/>
+      <path fill="#fff" d="M0-55 6-6 47 0 6 6 0 55-6 6-47 0-6-6Z"/>
+    </g>
+    <g id="plate">
+      <path fill="url(#gold)" stroke="#141445" stroke-width="7" d="M0-91Q44-60 76-68L62 9Q54 53 0 89-54 53-62 9L-76-68Q-44-60 0-91Z"/>
+      <path fill="#09173c" d="M0-73Q39-52 59-53L47 6Q41 44 0 71-41 44-47 6L-59-53Q-39-52 0-73Z"/>
+      <path fill="url(#glow)" d="M0-67 12-14 43-36 22 6 8 11 0 57-8 11-22 6-43-36-12-14Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H256V256H0Z"/>
+  <path fill="url(#gold)" d="M3 25 80 132 31 109ZM253 25 176 132 225 109ZM60 0 98 97 87 13ZM196 0 158 97 169 13Z"/>
+  <use xlink:href="#plate" transform="translate(128 162) scale(1.08)"/>
+  <path fill="#331236" stroke="url(#gold)" stroke-width="7" d="M52 53Q128-18 204 53 128 124 52 53Z"/>
+  <circle cx="128" cy="53" r="30" fill="url(#glow)"/>
+  <path fill="#41091a" d="M128 25 138 53 128 81 118 53Z"/>
+  <path fill="#ffcb85" d="M6 153 68 178 33 177ZM250 153 188 178 223 177Z"/>
+  <use xlink:href="#spark" transform="translate(128 155) scale(0.73)"/>
+  <use xlink:href="#spark" transform="translate(115 40) scale(0.33)"/>
+  <use xlink:href="#spark" transform="translate(48 99) scale(0.41)"/>
+</svg>
