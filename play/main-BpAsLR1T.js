@@ -1,0 +1,1 @@
+import{startGame as a}from"./core/bootstrap-D8K2QsLm.js";function e(n,r){const t=document.getElementById(n);if(!(t instanceof r))throw new Error("Missing game element #"+n);return t}await a({query:new URLSearchParams(location.search),scene:e("scene",HTMLCanvasElement),selection:e("selection",HTMLElement),overlay:e("overlay",HTMLElement)});
