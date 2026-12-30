@@ -1,3 +1,9 @@
+// 按武器收录动作片段、采样参数与配套特效。修改片段标识时核对技能引用和挂点轨迹。
+import {
+  shieldSkillInfoData,
+  fistSkillInfoData,
+  greatswordSkillInfoData,
+} from './weapon-descriptions.ts'
 import { v as aa, x as ia } from './attack-preview.js'
 import {
   M as la,
@@ -7,11 +13,11 @@ import {
   c as T,
   d as k,
   e as M,
-  f as v,
-  g as zt,
+  f as vector33,
+  g as vector322,
   h as I,
 } from '../effects/brush-strokes.js'
-import { Ic as Q1 } from '../vendor/three-webgl.js'
+import { Ic as Vector3 } from '../vendor/three-webgl.js'
 import { clamp, smoothStep01 } from '../combat/unit.js'
 import { cueCounts, cueFiles } from './labels.js'
 import {
@@ -23,19 +29,19 @@ import {
   lerp,
   easeOutCubic,
   q as TAU,
-} from '../animation/idle.js'
-import { defineGetters } from '../core/exports.js'
+} from '../animation/idle.ts'
+import { defineGetters } from '../core/exports.ts'
 function Ue(t, o, s, e, n, r, c, a, l, i, d = 0) {
   let p = o.distanceTo(s),
     h = t.v().copy(o),
     u = t.v()
-  for (let f = 1; f <= i; f++) {
-    let m = r * 31 + f * 5,
-      _ = f === i ? 1 : (f - 0.36 + 0.72 * I(m)) / i,
-      g = Math.sin(_ * Math.PI),
+  for (let index = 1; index <= i; index++) {
+    let m = r * 31 + index * 5,
+      _ = index === i ? 1 : (index - 0.36 + 0.72 * I(m)) / i,
+      sine = Math.sin(_ * Math.PI),
       b = 0.59 * Math.sin(_ * 9 + r) + 0.27 * Math.cos(_ * 21 - r),
       w = 0.41 * Math.sin(m + d) + 0.8 * (I(m + 1) - 0.5)
-    u.lerpVectors(o, s, _).addScaledVector(e, p * 0.088 * g * (b + w))
+    u.lerpVectors(o, s, _).addScaledVector(e, p * 0.088 * sine * (b + w))
     let y = n * (0.91 + 0.15 * b) * (1 - 0.65 * _)
     ;(t.line(h, u, y * 4.2, a, c * 0.26),
       t.line(h, u, y, a, c * 2.3),
@@ -49,20 +55,20 @@ function R0(t, o, s, e, n, r, c, a) {
   let i = easeOutCubic(e / 0.24) * k(e, 0.923, 0.52),
     d = i * a * (0.58 + 0.88 * I(n + 8)),
     p = (0.18 + 0.1 * I(n + 49)) * a * Math.sqrt(i),
-    h = t.offset(o, s, d * 0.62).addScaledVector(v, d),
+    h = t.offset(o, s, d * 0.62).addScaledVector(vector33, d),
     u,
     f
-  for (let m = 0; m <= 5; m++) {
-    let _ = n + (m * TAU) / 5,
-      g = t.v(Math.cos(_), 0, Math.sin(_)),
+  for (let index = 0; index <= 5; index++) {
+    let angle = n + (index * TAU) / 5,
+      g = t.v(Math.cos(angle), 0, Math.sin(angle)),
       b = t.offset(o, g, p),
-      w = 0.49 + I(n + (m % 5)) * 0.33,
+      w = 0.49 + I(n + (index % 5)) * 0.33,
       y = t
         .v()
         .lerpVectors(o, h, w)
         .addScaledVector(g, p * 0.77)
-    if (m) {
-      let V = l * (0.22 + 0.54 * I(n + m * 7))
+    if (index) {
+      let V = l * (0.22 + 0.54 * I(n + index * 7))
       ;(t.veil.quad(u, f, y, b, r, V, T.silk, 0, 1),
         t.veil.quad(f, h, h, y, c, V, T.silk, 0, 1),
         t.light.line(b, y, 0.012 * a, r, 1.4 * l),
@@ -76,20 +82,20 @@ function ua(t, o, s, e, n, r = 1) {
   if (s < 0 || s >= 1.3) return
   let c = t.floor(o, 0.032),
     a = M(s, 0, 0.066, 0.29, 1.19),
-    l = easeOutCubic(s / 0.48)
+    fraction = easeOutCubic(s / 0.48)
   t.mist(c, s, 2 * r, e, 9)
   for (let i = 0; i < 8; i += t.reduced ? 2 : 1) {
-    let d = (TAU * (i + 0.45 * I(i + 43))) / 8,
-      p = t.v(Math.sin(d), 0, Math.cos(d)),
-      h = t.v(-p.z, 0, p.x),
+    let angle = (TAU * (i + 0.45 * I(i + 43))) / 8,
+      position = t.v(Math.sin(angle), 0, Math.cos(angle)),
+      h = t.v(-position.z, 0, position.x),
       u = (1.56 + 1.38 * I(i + 13)) * r,
-      f = t.offset(c, p, u * l)
+      f = t.offset(c, position, u * fraction)
     Ue(t, c, f, h, 0.044 * r, i, a, e, n, 13)
     let m = 0.058 + 0.19 * I(i + 2),
-      _ = t.offset(c, p, u * easeOutCubic(m / 0.48)),
+      _ = t.offset(c, position, u * easeOutCubic(m / 0.48)),
       g = s - m
-    if (g <= 0 || (R0(t, _, p, g, i * 17, e, n, r), t.reduced)) continue
-    let b = t.offset(_, p, 0.45 * r).addScaledVector(h, 0.65 * r)
+    if (g <= 0 || (R0(t, _, position, g, i * 17, e, n, r), t.reduced)) continue
+    let b = t.offset(_, position, 0.45 * r).addScaledVector(h, 0.65 * r)
     ;(Ue(t, _, b, h, 0.021 * r, i + 76, a * k(g, 0, 0.1), e, n, 6),
       t.burst(_, g, n, 13, 4.1 * r, {
         life: 0.71,
@@ -103,41 +109,41 @@ function F0(t, o, s, e, n, r, c) {
   if (!a) return
   let l = t.reduced ? 0.48 : 0.81 + 0.18 * Math.sin(s * 38 + c),
     i = t.reduced ? 0 : s * 13,
-    d = c * 2.4,
-    p = t.v(Math.cos(d), 0, Math.sin(d)),
-    h = t.v(-p.z, 0, p.x),
-    u = t.offset(o, v, 5.65 * r).addScaledVector(p, 1.46 * r),
-    f = t.offset(o, v, 1.32 * r).addScaledVector(p, -0.41 * r),
-    m = t.offset(o, v, 3.41 * r).addScaledVector(h, 0.55 * r),
+    angle = c * 2.4,
+    position = t.v(Math.cos(angle), 0, Math.sin(angle)),
+    h = t.v(-position.z, 0, position.x),
+    u = t.offset(o, vector33, 5.65 * r).addScaledVector(position, 1.46 * r),
+    f = t.offset(o, vector33, 1.32 * r).addScaledVector(position, -0.41 * r),
+    m = t.offset(o, vector33, 3.41 * r).addScaledVector(h, 0.55 * r),
     _ = a * l
   if (
     (Ue(t, o, f, h, 0.058 * r, c + 16, _, e, n, 9, i),
-    Ue(t, f, m, p, 0.047 * r, c + 52, _, e, n, 10, i),
+    Ue(t, f, m, position, 0.047 * r, c + 52, _, e, n, 10, i),
     Ue(t, m, u, h, 0.042 * r, c + 93, _, e, n, 12, i),
     !t.reduced)
   )
-    for (let g = 0; g < 3; g++) {
-      let b = g === 0 ? f : m,
-        w = g === 2 ? h : p,
-        y = g === 1 ? -1.7 : 1.41,
-        V = t.offset(b, w, y * r).addScaledVector(v, -0.95 * r)
-      Ue(t, b, V, p, 0.021 * r, c + 119 + g * 6, _ * 0.58, e, n, 10, -i)
+    for (let index = 0; index < 3; index++) {
+      let b = index === 0 ? f : m,
+        w = index === 2 ? h : position,
+        y = index === 1 ? -1.7 : 1.41,
+        V = t.offset(b, w, y * r).addScaledVector(vector33, -0.95 * r)
+      Ue(t, b, V, position, 0.021 * r, c + 119 + index * 6, _ * 0.58, e, n, 10, -i)
     }
 }
 function fa(t, o, s, e, n, r = 1) {
   if (!(s < 0 || s >= 1.3))
-    for (let c = 0; c < (t.reduced ? 1 : 3); c++) {
-      let a = s - c * 0.137
+    for (let index = 0; index < (t.reduced ? 1 : 3); index++) {
+      let a = s - index * 0.137
       if (a < 0) continue
-      let l = c ? 0.76 * r : r,
-        i = c ? t.v((c === 1 ? -1.34 : 1.21) * r, 0.029, (c === 1 ? -0.68 : 0.49) * r).add(t.floor(o)) : o
-      ;(F0(t, i, a, e, n, l, c),
+      let l = index ? 0.76 * r : r,
+        i = index ? t.v((index === 1 ? -1.34 : 1.21) * r, 0.029, (index === 1 ? -0.68 : 0.49) * r).add(t.floor(o)) : o
+      ;(F0(t, i, a, e, n, l, index),
         t.glint(i, 0.43 * l, n, k(a, 0.44, 0.034)),
         t.wave(t.floor(i), a, 1.54 * l, 0.61, e, 0.72),
         t.burst(i, a, n, 29, 6.3 * l, {
           life: 0.71,
           lift: 0.95,
-          seed: 125 * c,
+          seed: 125 * index,
         }))
     }
 }
@@ -148,21 +154,21 @@ function D0(t, o, s, e, n, r, c, a) {
     p = t.v(),
     h = t.v(),
     u = 58
-  for (let f = 0; f <= u; f++) {
-    let m = f / u,
-      _ = s + m * 6.35,
+  for (let index = 0; index <= u; index++) {
+    let m = index / u,
+      angle = s + m * 6.35,
       g = n * (0.22 + 0.84 * m * m),
-      b = Math.sin(Math.PI * m)
-    ;(d.set(Math.cos(_), 0, Math.sin(_)),
+      sine = Math.sin(Math.PI * m)
+    ;(d.set(Math.cos(angle), 0, Math.sin(angle)),
       p
         .copy(o)
         .addScaledVector(d, g)
-        .addScaledVector(v, e * m),
+        .addScaledVector(vector33, e * m),
       h
         .copy(p)
-        .addScaledVector(d, -n * 0.14 * b)
-        .addScaledVector(v, -0.21 * e * b),
-      f && (t.veil.ribbon(l, h, p, i, c, r, (f - 1) / u, m), t.line(i, p, 0.018 * n * b, a, r * b * 1.37)),
+        .addScaledVector(d, -n * 0.14 * sine)
+        .addScaledVector(vector33, -0.21 * e * sine),
+      index && (t.veil.ribbon(l, h, p, i, c, r, (index - 1) / u, m), t.line(i, p, 0.018 * n * sine, a, r * sine * 1.37)),
       l.copy(h),
       i.copy(p))
   }
@@ -171,25 +177,25 @@ function ma(t, o, s, e, n, r = 1) {
   if (s < 0 || s >= 1.3) return
   let c = M(s, 0, 0.117, 0.35, 1.11),
     a = t.reduced ? 0.42 : 1,
-    l = easeOutCubic(s / 0.72),
+    fraction = easeOutCubic(s / 0.72),
     i = t.floor(o, 0.024 + 0.28 * o.y + 0.71 * r * k(s, 0.5, 1.21)),
-    d = r * (0.44 + l * 1.91),
-    p = r * (0.35 + l * 1.14 + 0.83 * k(s, 0.31, 0.99)),
-    h = -a * (s * 4 + 7.5 * l)
-  if (c) for (let u = 0; u < 3; u++) D0(t, i, h + (u * TAU) / 3, d, p, c * a, u === 2 ? n : e, n)
+    d = r * (0.44 + fraction * 1.91),
+    p = r * (0.35 + fraction * 1.14 + 0.83 * k(s, 0.31, 0.99)),
+    h = -a * (s * 4 + 7.5 * fraction)
+  if (c) for (let index = 0; index < 3; index++) D0(t, i, h + (index * TAU) / 3, d, p, c * a, index === 2 ? n : e, n)
   if (!t.reduced)
-    for (let u = 0; u < 82; u++) {
-      let f = s - 0.28 * I(u * 7),
+    for (let index2 = 0; index2 < 82; index2++) {
+      let f = s - 0.28 * I(index2 * 7),
         m = M(f, 0.04, 0.22, 0.42, 0.99)
       if (!m) continue
-      let _ = I(u + 166),
+      let _ = I(index2 + 166),
         g = (0.21 + 2.2 * _) * r * easeOutCubic(f / 0.7),
-        b = h + u * 2.4,
+        angle = h + index2 * 2.4,
         w = (0.31 + _ * 1.26 + 1.12 * k(f, 0.41, 1.01)) * r,
-        y = t.v(w * Math.cos(b), g, w * Math.sin(b)).add(i),
-        V = b + 0.027 + 0.19 * I(u + 76) * m,
-        S = t.v(w * Math.cos(V), g * 0.89, w * Math.sin(V)).add(i)
-      t.light.line(S, y, 0.018 * r, u % 3 ? e : n, m * 2.14)
+        y = t.v(w * Math.cos(angle), g, w * Math.sin(angle)).add(i),
+        angle2 = angle + 0.027 + 0.19 * I(index2 + 76) * m,
+        S = t.v(w * Math.cos(angle2), g * 0.89, w * Math.sin(angle2)).add(i)
+      t.light.line(S, y, 0.018 * r, index2 % 3 ? e : n, m * 2.14)
     }
 }
 function H0(t, o, s, e, n, r, c, a, l, i) {
@@ -199,20 +205,20 @@ function H0(t, o, s, e, n, r, c, a, l, i) {
     u = t.v(),
     f = t.v(),
     m = 15
-  for (let _ = 0; _ <= m; _++) {
-    let g = _ / m,
-      b = Math.sin(g * Math.PI),
+  for (let index = 0; index <= m; index++) {
+    let g = index / m,
+      sine = Math.sin(g * Math.PI),
       w = r * (0.32 + 0.76 * g + 0.71 * n),
-      y = r * b * (0.12 - 0.047 * g)
+      y = r * sine * (0.12 - 0.047 * g)
     ;(u
       .copy(o)
       .addScaledVector(s, w)
-      .addScaledVector(d, r * 0.17 * b)
+      .addScaledVector(d, r * 0.17 * sine)
       .addScaledVector(e, -y),
       f.copy(u).addScaledVector(e, y * 2),
-      _ &&
-        (t.veil.quad(p, u, f, h, a, c, T.silk, (_ - 1) / m, g),
-        i && t.line(h, f, 0.017 * r * b, l, c * b * 1.41)),
+      index &&
+        (t.veil.quad(p, u, f, h, a, c, T.silk, (index - 1) / m, g),
+        i && t.line(h, f, 0.017 * r * sine, l, c * sine * 1.41)),
       p.copy(u),
       h.copy(f))
   }
@@ -222,20 +228,20 @@ function _a(t, o, s, e, n, r = 1) {
   if (s < 0 || s >= 1.3) return
   let c = t.reduced ? 17 : 43,
     a = t.reduced ? 0.21 : 1,
-    l = t.offset(o, v, 0.34 * easeOutCubic(s / 0.41) * r),
+    l = t.offset(o, vector33, 0.34 * easeOutCubic(s / 0.41) * r),
     i = Math.max(-0.98, -o.y / (1.89 * r)),
     d = k(s, 0.16, 1.1)
-  for (let p = 0; p < c; p++) {
-    let h = s - I(p + 27) * 0.137,
-      u = M(h, 0, 0.11, 0.24 + 0.18 * I(p + 63), 1.09)
+  for (let index = 0; index < c; index++) {
+    let h = s - I(index + 27) * 0.137,
+      u = M(h, 0, 0.11, 0.24 + 0.18 * I(index + 63), 1.09)
     if (!u) continue
-    let f = i + ((0.99 - i) * (p + 0.5)) / c,
-      m = p * 2.39996 + d * a,
-      _ = Math.sqrt(1 - f * f),
-      g = t.v(Math.sin(m) * _, f, Math.cos(m) * _),
-      b = t.v(Math.cos(m), 0, -Math.sin(m)),
-      w = (0.67 + 0.61 * I(p + 202)) * r * easeOutCubic(h / 0.46)
-    H0(t, l, g, b, d, w, u * 0.88, p % 4 ? e : n, n, p % 2 === 0)
+    let f = i + ((0.99 - i) * (index + 0.5)) / c,
+      angle = index * 2.39996 + d * a,
+      root = Math.sqrt(1 - f * f),
+      g = t.v(Math.sin(angle) * root, f, Math.cos(angle) * root),
+      b = t.v(Math.cos(angle), 0, -Math.sin(angle)),
+      w = (0.67 + 0.61 * I(index + 202)) * r * easeOutCubic(h / 0.46)
+    H0(t, l, g, b, d, w, u * 0.88, index % 4 ? e : n, n, index % 2 === 0)
   }
   t.burst(l, s, n, 71, 6.1 * r, {
     gravity: 2,
@@ -245,25 +251,25 @@ function _a(t, o, s, e, n, r = 1) {
   })
 }
 var B0 = [0.93, 0.95, 1]
-function G0(t, o, s, e, n, r, c) {
+function G0(t, o, s, e, n, r, angle) {
   let a = M(e, -0.09, 0.026, 0.092, 0.55)
   if (!a) return
-  let l = easeOutCubic((e + 0.09) / 0.56),
-    i = r * (0.75 + l),
-    d = t.v().crossVectors(v, s).normalize(),
-    p = t.v().copy(d).multiplyScalar(Math.cos(c)).addScaledVector(v, Math.sin(c)),
+  let fraction = easeOutCubic((e + 0.09) / 0.56),
+    i = r * (0.75 + fraction),
+    d = t.v().crossVectors(vector33, s).normalize(),
+    p = t.v().copy(d).multiplyScalar(Math.cos(angle)).addScaledVector(vector33, Math.sin(angle)),
     h,
     u
-  for (let f = 0; f <= 60; f++) {
-    let m = f / 60,
-      _ = (m - 0.5) * 3.14,
-      g = Math.cos(_) ** 1.36,
-      b = (0.92 * l + Math.cos(_) - 1.33) * i,
-      w = t.offset(o, p, i * Math.sin(_)).addScaledVector(s, b),
+  for (let index = 0; index <= 60; index++) {
+    let m = index / 60,
+      angle2 = (m - 0.5) * 3.14,
+      g = Math.cos(angle2) ** 1.36,
+      b = (0.92 * fraction + Math.cos(angle2) - 1.33) * i,
+      w = t.offset(o, p, i * Math.sin(angle2)).addScaledVector(s, b),
       y = t.offset(w, s, -0.44 * g * r)
     ;((y.y -= 0.1 * g),
-      f &&
-        (t.veil.ribbon(h, y, w, u, n, a, (f - 1) / 60, m),
+      index &&
+        (t.veil.ribbon(h, y, w, u, n, a, (index - 1) / 60, m),
         t.line(u, w, (0.005 + 0.015 * g) * r, n, a * g * 1.9)),
       (h = y),
       (u = w))
@@ -272,23 +278,23 @@ function G0(t, o, s, e, n, r, c) {
 function U0(t, o, s, e, n, r, c) {
   let a = M(e, -0.08, 0.02, 0.075, 0.46)
   if (!a) return
-  let l = easeOutCubic((e + 0.08) / 0.48),
+  let fraction = easeOutCubic((e + 0.08) / 0.48),
     i = t.offset(o, s, -c * 1.27),
-    d = t.offset(o, s, c * (l * 1.49 + 0.13))
+    d = t.offset(o, s, c * (fraction * 1.49 + 0.13))
   ;(t.light.line(i, d, 0.14 * c, n, a * 1.15), t.light.line(i, d, 0.027 * c, r, a * 3.2))
-  let p = t.v().crossVectors(v, s).normalize()
-  for (let h = 0; h < 3; h++) {
+  let p = t.v().crossVectors(vector33, s).normalize()
+  for (let index = 0; index < 3; index++) {
     let u
-    for (let f = 0; f <= 38; f++) {
-      let m = f / 38,
-        _ = (h * TAU) / 3 + m * 7.2 - l * 4,
-        g = c * Math.sin(Math.PI * m) * (0.18 + 0.23 * l),
+    for (let index2 = 0; index2 <= 38; index2++) {
+      let m = index2 / 38,
+        angle = (index * TAU) / 3 + m * 7.2 - fraction * 4,
+        g = c * Math.sin(Math.PI * m) * (0.18 + 0.23 * fraction),
         b = t
           .v()
           .lerpVectors(i, d, m)
-          .addScaledVector(p, g * Math.cos(_))
-          .addScaledVector(v, g * Math.sin(_))
-      ;(f && t.line(u, b, 0.022 * c, h ? n : r, a * g * 5), (u = b))
+          .addScaledVector(p, g * Math.cos(angle))
+          .addScaledVector(vector33, g * Math.sin(angle))
+      ;(index2 && t.line(u, b, 0.022 * c, index ? n : r, a * g * 5), (u = b))
     }
   }
 }
@@ -299,10 +305,10 @@ function ga(t, o, s, e, n, r, c) {
     i = t.offset(o, s, -l),
     d = t.offset(o, s, l)
   if ((t.light.line(i, d, 0.126 * c, n, 0.93 * a), t.light.line(i, d, 0.014 * c, r, 4.32 * a), !t.reduced))
-    for (let p = 0; p < 12; p++) {
-      let h = t.offset(o, s, (I(p) - 0.5) * l * 1.41)
-      h.y += (I(p + 34) - 0.5) * (0.12 + e)
-      let u = t.offset(h, s, l * 0.34 * I(p + 66))
+    for (let index = 0; index < 12; index++) {
+      let h = t.offset(o, s, (I(index) - 0.5) * l * 1.41)
+      h.y += (I(index + 34) - 0.5) * (0.12 + e)
+      let u = t.offset(h, s, l * 0.34 * I(index + 66))
       t.light.line(h, u, 0.007, n, a * 1.48)
     }
 }
@@ -313,30 +319,30 @@ function Mr(t, o, s, e) {
         o.shield.distanceToSquared(s.shield) > o.tip.distanceToSquared(s.tip)
 }
 function ba(t, o, s, e, n, r, c, a, l) {
-  let { tip: i, base: d, shield: p, forward: h } = o,
+  let { tip, base, shield, forward } = o,
     u = t.t - s,
     f = t.at(u - 0.047),
     m = t.at(u + 0.047),
-    { reach: _, dual: g, fists: b, weight: w, shielded: y } = n,
+    { reach, dual, fists, weight, shielded } = n,
     V = Mr(n, f, m, l),
-    S = t.v().copy(V ? p : i)
+    S = t.v().copy(V ? shield : tip)
   ;((S.y = Math.max(0.076, S.y)), t.target && n.aimContact?.(S, t.target, l))
-  let L = t
+  let axis = t
     .v()
     .subVectors(V ? m.shield : m.tip, V ? f.shield : f.tip)
     .normalize()
-  L.lengthSq() || L.copy(h)
-  let Z = M(s, -0.28 * w, -0.099, 0.06, 0.32),
-    Q = w * 0.194,
-    j = Math.max(0, u - 0.221 * w)
+  axis.lengthSq() || axis.copy(forward)
+  let Z = M(s, -0.28 * weight, -0.099, 0.06, 0.32),
+    Q = weight * 0.194,
+    j = Math.max(0, u - 0.221 * weight)
   if (
-    (b ||
-      (t.trail(j, u + 0.098, Q, _, r, a * (V ? 0.42 : 0.87)),
-      g && t.trail(j, u + 0.098, Q, _, c, a * (V ? 0.9 : 0.55), !0)),
+    (fists ||
+      (t.trail(j, u + 0.098, Q, reach, r, a * (V ? 0.42 : 0.87)),
+      dual && t.trail(j, u + 0.098, Q, reach, c, a * (V ? 0.9 : 0.55), !0)),
     Z)
   ) {
     let P = V ? t.current.shield : t.current.tip
-    if ((t.glint(P, b ? 0.36 : 0.195, r, Z * a), b || (y && V))) {
+    if ((t.glint(P, fists ? 0.36 : 0.195, r, Z * a), fists || (shielded && V))) {
       let A = t.at(t.t - 0.09)
       t.light.line(V ? A.shield : A.tip, P, 0.151, r, Z)
     } else t.light.line(t.current.base, t.current.tip, 0.065, r, Z * 0.85)
@@ -345,7 +351,7 @@ function ba(t, o, s, e, n, r, c, a, l) {
   if (
     (t.flash(S, s, a * 0.86, c),
     t.burst(S, s, r, 61, 7.1 * a, {
-      axis: L,
+      axis,
       spread: 1.23,
       seed: l * 81,
       life: 0.72,
@@ -355,42 +361,42 @@ function ba(t, o, s, e, n, r, c, a, l) {
       seed: l * 111,
       life: 0.49,
     }),
-    S.y < 0.67 || w > 1.23)
+    S.y < 0.67 || weight > 1.23)
   ) {
     let P = t.floor(S)
     ;(t.wave(P, s, 1.97 * a, 0.61, r, a), t.mist(P, s, 1.26 * a, r, 8))
   }
-  if ((n.impact?.(t, S, L, o, s, n, a, l, e), e === 'lance')) {
-    let P = t.v().subVectors(i, d).normalize()
-    ;((P.dot(h) < 0.54 || b) && P.copy(h), U0(t, S, P, s, r, c, a))
+  if ((n.impact?.(t, S, axis, o, s, n, a, l, e), e === 'lance')) {
+    let P = t.v().subVectors(tip, base).normalize()
+    ;((P.dot(forward) < 0.54 || fists) && P.copy(forward), U0(t, S, P, s, r, c, a))
   } else if (e === 'crescent') {
-    let P = Math.atan2(L.y, Math.hypot(L.x, L.z))
-    G0(t, S, h, s, r, a, P)
+    let angle = Math.atan2(axis.y, Math.hypot(axis.x, axis.z))
+    G0(t, S, forward, s, r, a, angle)
   } else if (
     !n.crossWidth &&
     (e === 'slash' || e === 'flare') &&
-    (ga(t, S, L, s, r, c, b ? 0.42 * a : a), e === 'flare')
+    (ga(t, S, axis, s, r, c, fists ? 0.42 * a : a), e === 'flare')
   ) {
-    let P = t.v().crossVectors(L, h).normalize()
-    ga(t, S, P, s - 0.06, c, B0, a * (b ? 0.32 : 0.72))
+    let P = t.v().crossVectors(axis, forward).normalize()
+    ga(t, S, P, s - 0.06, c, B0, a * (fists ? 0.32 : 0.72))
   }
   return S
 }
 function wa(t, o, s, e, n, r) {
-  let c = t.offset(o.root, v, 1.04),
+  let c = t.offset(o.root, vector33, 1.04),
     a = M(s, -0.49, -0.12, 0.18, 0.94),
-    l = o.forward,
-    i = t.v().crossVectors(v, l).normalize(),
+    forward = o.forward,
+    i = t.v().crossVectors(vector33, forward).normalize(),
     d = r * (1.06 + 0.34 * k(s, -0.32, 0.22)),
-    p = t.offset(c, l, 0.76)
+    p = t.offset(c, forward, 0.76)
   return (
     a &&
-      (t.veil.plane(p, i, v, d, d, e, a, T.seal, t.t * 0.54),
-      t.veil.plane(p, i, v, d, d, n, a * 0.49, T.surge, s),
-      t.arc(p, l, d * 0.8, t.t * 2, 4.47, 0.04, e, a * 1.23),
+      (t.veil.plane(p, i, vector33, d, d, e, a, T.seal, t.t * 0.54),
+      t.veil.plane(p, i, vector33, d, d, n, a * 0.49, T.surge, s),
+      t.arc(p, forward, d * 0.8, t.t * 2, 4.47, 0.04, e, a * 1.23),
       t.flash(p, s, 0.83, n),
       t.burst(p, s, e, 73, 4.8, {
-        axis: l,
+        axis: forward,
         seed: 59,
       }),
       t.illuminate(p, e, a * 1.2)),
@@ -399,7 +405,7 @@ function wa(t, o, s, e, n, r) {
 }
 function va(t, o, s, e, n, r) {
   let c = M(s, -0.48, -0.021, 0.16, 0.95),
-    a = t.offset(o.root, v, 1.06),
+    a = t.offset(o.root, vector33, 1.06),
     l = t.offset(a, o.forward, 0.27)
   if (!c) return l
   let i = t.floor(o.root),
@@ -411,7 +417,7 @@ function va(t, o, s, e, n, r) {
     t.flash(l, s, 0.63, n),
     t.wave(i, s, d * 1.84, 0.7, e, 0.51),
     t.burst(i, s, n, 64, 4.7, {
-      axis: v,
+      axis: vector33,
       spread: 0.74,
       gravity: 0.85,
       life: 1.15,
@@ -440,104 +446,104 @@ function ya(t, o, s, e, n) {
 }
 function kr(t, o, s, e, n, r = t.forward.clone(), c) {
   if (n.aim) return n.aim(r, e)
-  let a = n.beats[e],
+  let beat = n.beats[e],
     l = ya(t, o, s, e, r)
-  a === 'barrage'
+  beat === 'barrage'
     ? ((c ??= t.forward.clone()),
-      c.crossVectors(r, Math.abs(r.y) > 0.98 ? zt : v).normalize(),
+      c.crossVectors(r, Math.abs(r.y) > 0.98 ? vector322 : vector33).normalize(),
       c.cross(r),
       r.multiplyScalar(2.36).addScaledVector(c, (I(71 * e) - 0.5) * 0.23))
     : r.multiplyScalar(2.36)
   let i = Ma(l, t.root, r)
-  return (a === 'storm' && (i.y = 0.035), i)
+  return (beat === 'storm' && (i.y = 0.035), i)
 }
 function Oe(t, o, s, e, n) {
   let r = s === 'throw' && t.at(n.hits[e] - 0.045),
     c = kr(o, r, s, e, n, t.v(), t.v())
   return (t.target && c.set(t.target.x, t.target.y + c.y, t.target.z), c)
 }
-function O0(t, o, s, e, n, r, c, a) {
-  let l = t.v(),
+function O0(t, o, s, e, tint, accent, scale, a) {
+  let axis = t.v(),
     i = e === 'throw' && t.at(t.t - s - 0.045),
-    d = ya(o, i, e, a, l),
-    p = t
+    origin = ya(o, i, e, a, axis),
+    side = t
       .v()
-      .crossVectors(l, Math.abs(l.y) > 0.98 ? zt : v)
+      .crossVectors(axis, Math.abs(axis.y) > 0.98 ? vector322 : vector33)
       .normalize(),
-    h = t.v().crossVectors(p, l),
+    vertical = t.v().crossVectors(side, axis),
     u = M(s, -0.18, -0.018, 0.008, 0.16) * (t.reduced ? 0.42 : 1)
   if (u) {
     let f = s < 0 ? t.current : o,
-      m = d === o.shield ? f.shield : f.tip,
-      _ = c * (0.12 + 0.2 * u)
+      m = origin === o.shield ? f.shield : f.tip,
+      _ = scale * (0.12 + 0.2 * u)
     if (e === 'bow') {
-      let g = t.offset(m, f.normal, 0.24 * c)
-      ;(t.light.line(f.base, g, 0.065 * c, n, u * 0.89), t.light.line(f.base, g, 0.012 * c, r, u * 2.4))
+      let g = t.offset(m, f.normal, 0.24 * scale)
+      ;(t.light.line(f.base, g, 0.065 * scale, tint, u * 0.89), t.light.line(f.base, g, 0.012 * scale, accent, u * 2.4))
     }
-    ;(t.glint(m, _, r, u * 1.3), t.light.flare(m, _, _, n, 0.48 * u), t.illuminate(m, n, u * c))
+    ;(t.glint(m, _, accent, u * 1.3), t.light.flare(m, _, _, tint, 0.48 * u), t.illuminate(m, tint, u * scale))
   }
   if (s > 0 && s < 0.29 && !t.reduced) {
-    let f = (0.08 + 0.36 * easeOutCubic(s / 0.29)) * c
-    ;(t.veil.plane(t.offset(d, l, s * 0.9), p, h, f, f, n, k(s, 0.29, 0.006), T.surge, s),
-      t.burst(d, s, r, 12, 4, {
-        axis: l,
+    let f = (0.08 + 0.36 * easeOutCubic(s / 0.29)) * scale
+    ;(t.veil.plane(t.offset(origin, axis, s * 0.9), side, vertical, f, f, tint, k(s, 0.29, 0.006), T.surge, s),
+      t.burst(origin, s, accent, 12, 4, {
+        axis,
         spread: 0.58,
         life: 0.29,
         seed: a * 41,
       }))
   }
   return {
-    origin: d,
-    axis: l,
-    side: p,
-    vertical: h,
-    tint: n,
-    accent: r,
-    scale: c,
+    origin,
+    axis,
+    side,
+    vertical,
+    tint,
+    accent,
+    scale,
     index: a,
   }
 }
 function Vr(t, o, s, e, n) {
-  let { origin: r, axis: c, side: a, vertical: l } = o,
-    i = t.v().copy(c).multiplyScalar(2.36).addScaledVector(a, e).addScaledVector(l, n)
-  return Ma(r, s, i)
+  let { origin, axis, side, vertical } = o,
+    i = t.v().copy(axis).multiplyScalar(2.36).addScaledVector(side, e).addScaledVector(vertical, n)
+  return Ma(origin, s, i)
 }
-function Ma(t, o, s) {
-  let e = t.x - o.x,
-    n = t.z - o.z,
-    r = s.x ** 2 + s.z ** 2,
-    c = e * s.x + n * s.z,
+function Ma(position, position2, position3) {
+  let e = position.x - position2.x,
+    n = position.z - position2.z,
+    r = position3.x ** 2 + position3.z ** 2,
+    c = e * position3.x + n * position3.z,
     a = e * e + n * n - 2.48 ** 2,
     l = r < 0.001 ? 1 : clampRef((Math.sqrt(Math.max(0, c * c - r * a)) - c) / r),
-    i = s.multiplyScalar(l).add(t)
-  return ((i.y = clampRef(i.y, 0.07, o.y + 2.28)), i)
+    i = position3.multiplyScalar(l).add(position)
+  return ((i.y = clampRef(i.y, 0.07, position2.y + 2.28)), i)
 }
 function gn(t, o, s, e, n, r, c, a, l, i, d) {
   if (e <= 0 || e >= n + r || t.reduced) return
-  let { origin: p, side: h, vertical: u } = o,
+  let { origin, side, vertical } = o,
     f = clampRef(e / n),
     m = clampRef((e - r) / n),
     _ = M(e, 0, 0.035, n, n + r)
   if (_ < 0.001) return
   let g = Math.ceil(18 + 28 * Math.abs(a)),
-    b = t.v().subVectors(s, p).cross(t.v().subVectors(t.light.eye, p)).normalize(),
+    b = t.v().subVectors(s, origin).cross(t.v().subVectors(t.light.eye, origin)).normalize(),
     w = t.v(),
     y = t.v(),
     V = t.v(),
     S = t.v(),
     L = t.v()
-  for (let Z = 0; Z <= g; Z++) {
-    let Q = Z / g,
+  for (let index = 0; index <= g; index++) {
+    let Q = index / g,
       j = m + Q * (f - m),
-      P = i + a * TAU * j,
+      angle = i + a * TAU * j,
       A = l * Math.sin(Math.PI * j)
-    w.lerpVectors(p, s, j)
-      .addScaledVector(h, Math.cos(P) * A)
-      .addScaledVector(u, Math.sin(P) * A)
+    w.lerpVectors(origin, s, j)
+      .addScaledVector(side, Math.cos(angle) * A)
+      .addScaledVector(vertical, Math.sin(angle) * A)
     let F = c * Math.sin(Math.PI * Q) ** 0.72 * (0.54 + 0.52 * Q)
     ;(S.copy(w).addScaledVector(b, -F),
       L.copy(w).addScaledVector(b, F),
-      Z && t.veil.quad(y, S, L, V, d, _, T.silk, (Z - 1) / g, Q))
+      index && t.veil.quad(y, S, L, V, d, _, T.silk, (index - 1) / g, Q))
     let H = y,
       G = V
     ;((y = S), (V = L), (S = H), (L = G))
@@ -545,16 +551,16 @@ function gn(t, o, s, e, n, r, c, a, l, i, d) {
 }
 function _n(t, o, s, e, n, r, c, a = !1) {
   if (e <= 0 || e >= n + r) return
-  let { origin: l, tint: i, accent: d, side: p, vertical: h } = o,
+  let { origin, tint, accent, side, vertical } = o,
     u = clampRef(e / n),
-    f = t.v().lerpVectors(l, s, u),
-    m = t.v().lerpVectors(l, s, clampRef((e - r) / n)),
+    f = t.v().lerpVectors(origin, s, u),
+    m = t.v().lerpVectors(origin, s, clampRef((e - r) / n)),
     _ = M(e, 0, 0.022, n, n + r) * (t.reduced ? 0.44 : 1)
   if (
-    (t.light.line(m, f, c * 2.2, i, 0.49 * _),
-    t.light.line(m, f, c * 0.62, i, _ * 1.4),
-    t.light.line(m, f, c * 0.135, d, _ * 2.7),
-    t.glint(f, c * 1.74, d, _),
+    (t.light.line(m, f, c * 2.2, tint, 0.49 * _),
+    t.light.line(m, f, c * 0.62, tint, _ * 1.4),
+    t.light.line(m, f, c * 0.135, accent, _ * 2.7),
+    t.glint(f, c * 1.74, accent, _),
     !a || t.reduced)
   )
     return
@@ -562,101 +568,101 @@ function _n(t, o, s, e, n, r, c, a = !1) {
   g.setLength(Math.min(g.length(), 0.38, c * 4.5))
   let b = t.offset(f, g, -1),
     w = t.offset(f, g, -0.64)
-  for (let y of [p, h]) {
+  for (let y of [side, vertical]) {
     let V = t.offset(w, y, c),
       S = t.offset(w, y, -c)
-    ;(t.light.quad(b, V, f, S, i, _ * 1.3, vt.flare),
-      t.light.line(V, f, c * 0.14, d, _ * 2),
-      t.light.line(S, f, c * 0.14, d, _ * 2))
+    ;(t.light.quad(b, V, f, S, tint, _ * 1.3, vt.flare),
+      t.light.line(V, f, c * 0.14, accent, _ * 2),
+      t.light.line(S, f, c * 0.14, accent, _ * 2))
   }
 }
 function bn(t, o, s, e, n, r) {
   if (e < 0 || e > 0.89) return
-  let { tint: c, accent: a, origin: l, scale: i, index: d } = o,
-    p = n * i,
-    h = t.v().subVectors(l, s).normalize(),
+  let { tint, accent, origin, scale, index } = o,
+    p = n * scale,
+    axis = t.v().subVectors(origin, s).normalize(),
     u = t
       .v()
-      .crossVectors(h, Math.abs(h.y) > 0.98 ? zt : v)
+      .crossVectors(axis, Math.abs(axis.y) > 0.98 ? vector322 : vector33)
       .normalize(),
-    f = t.v().crossVectors(h, u),
+    f = t.v().crossVectors(axis, u),
     m = k(e, 0.47, 0),
     _ = (0.11 + 0.96 * easeOutCubic(e / 0.46)) * p,
     g = t.floor(s)
-  ;(t.light.disc(g, p * 1.13, c, 0.32 * m, vt.flare),
-    n > 0.55 ? t.flash(s, e, p, a) : t.glint(s, p * 0.67, a, m),
+  ;(t.light.disc(g, p * 1.13, tint, 0.32 * m, vt.flare),
+    n > 0.55 ? t.flash(s, e, p, accent) : t.glint(s, p * 0.67, accent, m),
     t.reduced ||
-      (t.veil.plane(s, u, f, _, _, c, m * 1.46, T.surge, e * 2), t.wave(g, e, 1.35 * p, 0.51, c, 0.72 * n)),
-    t.burst(s, e, c, Math.ceil(41 * n), 6 * p, {
-      axis: h,
+      (t.veil.plane(s, u, f, _, _, tint, m * 1.46, T.surge, e * 2), t.wave(g, e, 1.35 * p, 0.51, tint, 0.72 * n)),
+    t.burst(s, e, tint, Math.ceil(41 * n), 6 * p, {
+      axis,
       lift: 0.38,
       spread: 1.35,
       life: 0.76,
       size: p,
-      seed: d * 97 + r,
+      seed: index * 97 + r,
     }),
     n > 0.55 &&
-      (t.burst(s, e, a, 21, 5 * p, {
+      (t.burst(s, e, accent, 21, 5 * p, {
         lift: 0.63,
         gravity: 4.6,
         life: 0.84,
         size: p,
         seed: 70 + r,
       }),
-      t.mist(s, e * 1.58, p * 0.88, c, 7)))
+      t.mist(s, e * 1.58, p * 0.88, tint, 7)))
 }
 function W0(t, o, s, e, n) {
-  let { scale: r, tint: c, accent: a, index: l } = o,
+  let { scale, tint, accent, index } = o,
     i = t.reduced ? 1 : n ? 5 : 3
-  for (let d = 0; d < i; d++) {
-    let p = Math.ceil(d / 2) * (d % 2 ? -1 : 1),
-      h = 71 * l + d * 12,
-      u = n ? 0.012 * Math.abs(p) : d * 0.054,
+  for (let index2 = 0; index2 < i; index2++) {
+    let p = Math.ceil(index2 / 2) * (index2 % 2 ? -1 : 1),
+      h = 71 * index + index2 * 12,
+      u = n ? 0.012 * Math.abs(p) : index2 * 0.054,
       f = n ? Gs.volley + 0.021 * Math.abs(p) : Gs.barrage,
       m = Vr(t, o, s, p * (n ? 0.74 : 0.103), n ? p * 0.46 : (I(h) - 0.5) * 0.23),
       _ = e - u,
-      g = (n ? (d ? 0.033 : 0.052) : 0.048) * r
+      g = (n ? (index2 ? 0.033 : 0.052) : 0.048) * scale
     ;(_n(t, o, m, _, f, n ? 0.115 : 0.096, g, n),
-      gn(t, o, m, _, f, 0.19, g, 0, n ? 0.13 : 0.026, d * 1.3, d % 2 ? a : c),
-      bn(t, o, m, _ - f, d ? 0.39 : n ? 0.81 : 0.61, h))
+      gn(t, o, m, _, f, 0.19, g, 0, n ? 0.13 : 0.026, index2 * 1.3, index2 % 2 ? accent : tint),
+      bn(t, o, m, _ - f, index2 ? 0.39 : n ? 0.81 : 0.61, h))
   }
 }
 function E0(t, o, s, e) {
-  let { origin: n, side: r, axis: c, tint: a, accent: l, scale: i } = o,
-    d = t.offset(n, c, 1.36).addScaledVector(v, 2.45)
-  _n(t, o, d, e, 0.145, 0.21, 0.071 * i)
-  for (let p = 0; p < (t.reduced ? 1 : 3); p++) {
-    let h = p === 0 ? 0 : p === 1 ? -1 : 1,
+  let { origin, side, axis, tint, accent, scale } = o,
+    d = t.offset(origin, axis, 1.36).addScaledVector(vector33, 2.45)
+  _n(t, o, d, e, 0.145, 0.21, 0.071 * scale)
+  for (let index = 0; index < (t.reduced ? 1 : 3); index++) {
+    let h = index === 0 ? 0 : index === 1 ? -1 : 1,
       u = t.floor(Vr(t, o, s, h * 0.91, 0), 0.035),
-      f = e - 0.145 - p * 0.063,
+      f = e - 0.145 - index * 0.063,
       m = Gs.storm - 0.145,
       _ = M(f, -0.115, 0.06, m, m + 0.25)
     if (_ && !t.reduced) {
-      let w = (0.89 - 0.46 * k(f, -0.115, m)) * i
-      t.veil.disc(u, w, l, 0.92 * _, T.seal, f * 2.3)
+      let w = (0.89 - 0.46 * k(f, -0.115, m)) * scale
+      t.veil.disc(u, w, accent, 0.92 * _, T.seal, f * 2.3)
     }
-    let g = t
-        .offset(u, v, 3.4)
-        .addScaledVector(r, h * 0.93)
-        .addScaledVector(c, -0.55),
+    let origin2 = t
+        .offset(u, vector33, 3.4)
+        .addScaledVector(side, h * 0.93)
+        .addScaledVector(axis, -0.55),
       b = {
         ...o,
-        origin: g,
+        origin: origin2,
       }
-    ;(_n(t, b, u, f, m, 0.21, (p ? 0.081 : 0.146) * i, !0),
-      gn(t, b, u, f, m, 0.34, 0.13 * i, 0.7, 0.17, p * 2.4, a),
-      bn(t, b, u, f - m, p ? 0.49 : 1.04, p * 83))
+    ;(_n(t, b, u, f, m, 0.21, (index ? 0.081 : 0.146) * scale, !0),
+      gn(t, b, u, f, m, 0.34, 0.13 * scale, 0.7, 0.17, index * 2.4, tint),
+      bn(t, b, u, f - m, index ? 0.49 : 1.04, index * 83))
   }
 }
 function Y0(t, o, s, e, n) {
-  let { origin: r, side: c, vertical: a, tint: l, accent: i, scale: d } = o,
+  let { origin, side, vertical, tint, accent, scale } = o,
     p = n ? Gs.flare : Gs.lance,
-    h = (n ? 0.087 : 0.152) * d,
+    h = (n ? 0.087 : 0.152) * scale,
     u = n ? 0.27 : 0.38
   _n(t, o, s, e, p, u, h, !0)
   let f = e * (n ? 11 : -4)
-  for (let b = 0; b < 3; b++) {
-    let w = (b * TAU) / 3 + f
+  for (let index = 0; index < 3; index++) {
+    let w = (index * TAU) / 3 + f
     if (
       (gn(
         t,
@@ -667,57 +673,57 @@ function Y0(t, o, s, e, n) {
         u,
         h * (n ? 1.46 : 0.77),
         n ? 1.29 : 0.44,
-        d * (n ? 0.32 : 0.14),
+        scale * (n ? 0.32 : 0.14),
         w,
-        b === 1 ? i : l,
+        index === 1 ? accent : tint,
       ),
       n || t.reduced)
     )
       continue
-    let y = 0.18 + b * 0.28,
+    let y = 0.18 + index * 0.28,
       V = e - p * y,
       S = M(V, 0, 0.033, 0.074, 0.29),
-      L = (0.08 + 0.41 * easeOutCubic(V / 0.27)) * d,
-      Z = t.v().lerpVectors(r, s, y)
-    t.veil.plane(Z, c, a, L, L, i, S * 0.91, T.surge, V)
+      L = (0.08 + 0.41 * easeOutCubic(V / 0.27)) * scale,
+      Z = t.v().lerpVectors(origin, s, y)
+    t.veil.plane(Z, side, vertical, L, L, accent, S * 0.91, T.surge, V)
   }
   let m = e - p
   if ((bn(t, o, s, m, n ? 0.89 : 1.07, 17), m <= 0 || m >= 0.39 || t.reduced)) return
-  let _ = t.v().subVectors(s, r).normalize()
+  let _ = t.v().subVectors(s, origin).normalize()
   if (!n) {
     let b = t.offset(s, _, 0.97 * easeOutCubic(m / 0.12))
-    t.light.line(s, b, h * 0.53, l, 1.62 * k(m, 0.39, 0.045))
+    t.light.line(s, b, h * 0.53, tint, 1.62 * k(m, 0.39, 0.045))
     return
   }
-  let g = (0.12 + 0.63 * easeOutCubic(m / 0.39)) * d
-  for (let b = 0; b < 3; b++)
-    t.arc(s, _, g, f + (b * TAU) / 3, 1.57, 0.033, b ? l : i, 1.62 * k(m, 0.39, 0.033), 22)
+  let g = (0.12 + 0.63 * easeOutCubic(m / 0.39)) * scale
+  for (let index2 = 0; index2 < 3; index2++)
+    t.arc(s, _, g, f + (index2 * TAU) / 3, 1.57, 0.033, index2 ? tint : accent, 1.62 * k(m, 0.39, 0.033), 22)
 }
 function K0(t, o, s, e) {
-  let { origin: n, side: r, vertical: c, axis: a, tint: l, accent: i, scale: d } = o,
-    p = Gs.nova,
-    h = e - p,
-    u = t.v().lerpVectors(n, s, clampRef(e / p)),
-    f = M(e, 0, 0.09, p - 0.043, p + 0.145) * (t.reduced ? 0.45 : 1),
-    m = d * (0.13 + 0.18 * f)
+  let { origin, side, vertical, axis, tint, accent, scale } = o,
+    nova = Gs.nova,
+    h = e - nova,
+    u = t.v().lerpVectors(origin, s, clampRef(e / nova)),
+    f = M(e, 0, 0.09, nova - 0.043, nova + 0.145) * (t.reduced ? 0.45 : 1),
+    m = scale * (0.13 + 0.18 * f)
   f &&
-    (t.light.flare(u, m * 1.78, m * 1.78, l, f * 0.78),
-    t.light.flare(u, m * 0.86, m * 0.86, i, f * 1.88),
-    t.glint(u, m, i, f),
-    t.illuminate(u, l, f * 1.28))
-  for (let b = 0; b < 3 && !t.reduced; b++) {
-    let w = (TAU * b) / 3 + 6 * e
-    if ((gn(t, o, s, e, p, 0.38, 0.1 * d, 0.76, m, w, b ? l : i), !f)) continue
+    (t.light.flare(u, m * 1.78, m * 1.78, tint, f * 0.78),
+    t.light.flare(u, m * 0.86, m * 0.86, accent, f * 1.88),
+    t.glint(u, m, accent, f),
+    t.illuminate(u, tint, f * 1.28))
+  for (let index = 0; index < 3 && !t.reduced; index++) {
+    let angle = (TAU * index) / 3 + 6 * e
+    if ((gn(t, o, s, e, nova, 0.38, 0.1 * scale, 0.76, m, angle, index ? tint : accent), !f)) continue
     let y = t
-      .offset(a, r, 1.74 * Math.sin(w))
-      .addScaledVector(c, 1.74 * Math.cos(w))
+      .offset(axis, side, 1.74 * Math.sin(angle))
+      .addScaledVector(vertical, 1.74 * Math.cos(angle))
       .normalize()
-    t.arc(u, y, m * 1.16, w * 2, TAU * 0.91, 0.021 * d, b ? l : i, 1.85 * f, 38)
+    t.arc(u, y, m * 1.16, angle * 2, TAU * 0.91, 0.021 * scale, index ? tint : accent, 1.85 * f, 38)
   }
   if ((bn(t, o, s, h, 1.19, 123), h < 0 || h > 0.76 || t.reduced)) return
-  let _ = (1.17 + 0.53 * easeOutCubic(h / 0.76)) * d,
+  let _ = (1.17 + 0.53 * easeOutCubic(h / 0.76)) * scale,
     g = M(h, 0, 0.064, 0.13, 0.76)
-  ;(t.veil.flare(s, _, _, l, 0.52 * g, T.impact, h), t.wave(t.floor(s), h - 0.085, _ * 1.29, 0.63, i, 0.84))
+  ;(t.veil.flare(s, _, _, tint, 0.52 * g, T.impact, h), t.wave(t.floor(s), h - 0.085, _ * 1.29, 0.63, accent, 0.84))
 }
 function ka(t, o, s, e, n, r, c, a, l) {
   if (s < -0.22 || s >= 1.2) return
@@ -736,39 +742,39 @@ var J0 = {
   storm: fa,
 }
 function Va(t, o, s, e, n, r, c) {
-  let { hits: a, style: l, charge: i } = s,
-    d = a[e],
-    p = t.t - d,
+  let { hits, style, charge } = s,
+    hit = hits[e],
+    p = t.t - hit,
     h = t.t - s.contacts[e]
   if (p < -0.52 || h > 1.33) return
-  let u = t.at(d),
-    f = e === a.length - 1,
-    m = (f ? 1.03 : 0.69) * (i ? 0.73 + n * 0.49 : 1),
-    _ = o.tint,
-    g = o.accent,
+  let u = t.at(hit),
+    f = e === hits.length - 1,
+    m = (f ? 1.03 : 0.69) * (charge ? 0.73 + n * 0.49 : 1),
+    tint = o.tint,
+    accent = o.accent,
     b
-  if (l === 'rally') b = va(t, u, p, _, g, m)
-  else if (l === 'ward') b = wa(t, u, p, _, g, m)
+  if (style === 'rally') b = va(t, u, p, tint, accent, m)
+  else if (style === 'ward') b = wa(t, u, p, tint, accent, m)
   else if (r) {
     let w = o.source ?? 'offhand'
-    if ((s.projectile || ka(t, u, p, r, w, _, g, m, e), !s.projectile && !s.impact)) return
+    if ((s.projectile || ka(t, u, p, r, w, tint, accent, m, e), !s.projectile && !s.impact)) return
     ;((b = Oe(t, u, w, e, s)), s.projectile?.(t, b, u, h, e, m, s))
-  } else ((b = ba(t, u, p, c, o, _, g, m, e)), f && s.finisher !== !1 && J0[l]?.(t, b, p, _, g, m))
+  } else ((b = ba(t, u, p, c, o, tint, accent, m, e)), f && s.finisher !== !1 && J0[style]?.(t, b, p, tint, accent, m))
   h >= -0.52 && s.impact?.(t, b, u, h, e, m, s)
 }
 function Ut(t, o) {
-  return o.map((s, e) => {
+  return o.map((s, index) => {
     let n = {
         ...t,
         offhand: s.offhand,
         tint: s.tint ?? t.tint,
         accent: s.accent ?? t.accent,
       },
-      { style: r, hits: c, charge: a } = s,
-      l = (_, g) => (Mr(n, _.sample(c[g] - 0.047), _.sample(c[g] + 0.047), g) ? -1 : 1),
+      { style, hits, charge } = s,
+      handAt = (_, g) => (Mr(n, _.sample(hits[g] - 0.047), _.sample(hits[g] + 0.047), g) ? -1 : 1),
       i = n.fists
         ? {
-            handAt: l,
+            handAt,
           }
         : void 0
     if (s.draw)
@@ -777,45 +783,45 @@ function Ut(t, o) {
         accent: n.accent,
         ...s,
         ...i,
-        order: e,
+        order: index,
       })
-    if (s.strikes && s.strikes.length !== c.length) throw new Error('Incomplete strikes for ' + s.clip)
-    let d = c.map((_, g) => {
-        if (!((!n.source && !s.shots?.includes(g)) || r === 'rally' || r === 'ward'))
-          return g === c.length - 1 ? r : g % 2 && c[g + 1] - _ >= 0.27 ? 'flare' : 'barrage'
+    if (s.strikes && s.strikes.length !== hits.length) throw new Error('Incomplete strikes for ' + s.clip)
+    let d = hits.map((hit, index2) => {
+        if (!((!n.source && !s.shots?.includes(index2)) || style === 'rally' || style === 'ward'))
+          return index2 === hits.length - 1 ? style : index2 % 2 && hits[index2 + 1] - hit >= 0.27 ? 'flare' : 'barrage'
       }),
-      p = s.contacts ?? c.map((_, g) => _ + (Gs[d[g]] ?? 0)),
-      h = c.map(
-        (_, g) =>
-          d[g] ?? (g === c.length - 1 || r === 'ward' || r === 'rally' ? r : n.cuts[g % n.cuts.length]),
+      contacts = s.contacts ?? hits.map((hit, index2) => hit + (Gs[d[index2]] ?? 0)),
+      beats = hits.map(
+        (hit, index2) =>
+          d[index2] ?? (index2 === hits.length - 1 || style === 'ward' || style === 'rally' ? style : n.cuts[index2 % n.cuts.length]),
       ),
-      u = h.map((_, g) => d[g] ?? s.strikes?.[g] ?? _),
+      u = beats.map((beat, index2) => d[index2] ?? s.strikes?.[index2] ?? beat),
       m = {
         ...s,
-        order: e,
+        order: index,
         ranged: !!n.source,
-        contacts: p,
+        contacts,
         ...i,
-        beats: h,
+        beats,
         view: void 0,
         tint: n.tint,
         accent: n.accent,
-        chargeAt: s.chargeAt ?? (s.shots?.length && a ? 'shield' : 'tip'),
+        chargeAt: s.chargeAt ?? (s.shots?.length && charge ? 'shield' : 'tip'),
         impactPoint(_, g) {
-          let b = _.sample(c[g])
+          let b = _.sample(hits[g])
           if (d[g]) {
-            let w = n.source === 'throw' && _.sample(c[g] - 0.045)
+            let w = n.source === 'throw' && _.sample(hits[g] - 0.045)
             return kr(b, w, n.source ?? 'offhand', g, m)
           }
-          return r === 'ward' || r === 'rally'
+          return style === 'ward' || style === 'rally'
             ? b.root
-            : (n.fists || n.dual || n.shielded) && l(_, g) < 0
+            : (n.fists || n.dual || n.shielded) && handAt(_, g) < 0
               ? b.shield
               : b.tip
         },
         draw(_, g = 1) {
           m.cast?.(_, g, m)
-          for (let b = 0; b < c.length; b++) Va(_, n, m, b, g, d[b], u[b])
+          for (let index2 = 0; index2 < hits.length; index2++) Va(_, n, m, index2, g, d[index2], u[index2])
         },
         drawShot(_, g) {
           Va(_, n, m, g, 1, d[g], u[g])
@@ -824,75 +830,75 @@ function Ut(t, o) {
     return Object.freeze(m)
   })
 }
-function tt([t, o], s, ...e) {
+function tt([tint, accent], signature, ...beats) {
   return {
-    tint: t,
-    accent: o,
-    signature: s,
-    beats: e,
+    tint,
+    accent,
+    signature,
+    beats,
   }
 }
 function Us(t, o) {
   return Ut(
     t,
-    o.map(({ effect: s, ...e }) => {
+    o.map(({ effect, ...e }) => {
       if (e.draw) return e
       if (
-        s?.beats.length !== e.hits.length ||
-        typeof s.signature != 'function' ||
-        s.beats.some((i) => typeof i != 'function')
+        effect?.beats.length !== e.hits.length ||
+        typeof effect.signature != 'function' ||
+        effect.beats.some((beat) => typeof beat != 'function')
       )
         throw new Error('Missing choreography for ' + e.clip)
-      let { tint: n, accent: r, beats: c, signature: a } = s,
-        l = e.hits.map((i, d) => Math.min(0.51, 0.84 * (i - (e.hits[d - 1] ?? 0))))
+      let { tint, accent, beats, signature } = effect,
+        l = e.hits.map((hit, index) => Math.min(0.51, 0.84 * (hit - (e.hits[index - 1] ?? 0))))
       return {
         finisher: !1,
-        strikes: c.map((i, d) =>
-          d === c.length - 1 && ['lance', 'ward', 'rally'].includes(e.style) ? e.style : 'contact',
+        strikes: beats.map((beat, index) =>
+          index === beats.length - 1 && ['lance', 'ward', 'rally'].includes(e.style) ? e.style : 'contact',
         ),
         ...e,
-        tint: n,
-        accent: r,
-        impact(i, d, p, h, u, f) {
-          let { forward: m } = p,
-            _ = i.v().crossVectors(v, m),
-            g = (u + 1) / c.length,
-            b = f * (0.85 + 0.15 * g),
-            w = (0.58 + 0.42 * g) * (i.reduced ? 0.36 : 1),
-            y = u === c.length - 1,
-            V = e.hits[u],
-            S =
-              (t.dual || t.shielded) && d.distanceToSquared(p.shield) < d.distanceToSquared(p.tip)
+        tint,
+        accent,
+        impact(i, point, frame, age, u, f) {
+          let { forward } = frame,
+            side = i.v().crossVectors(vector33, forward),
+            progress = (u + 1) / beats.length,
+            b = f * (0.85 + 0.15 * progress),
+            power = (0.58 + 0.42 * progress) * (i.reduced ? 0.36 : 1),
+            y = u === beats.length - 1,
+            hit = e.hits[u],
+            hand =
+              (t.dual || t.shielded) && point.distanceToSquared(frame.shield) < point.distanceToSquared(frame.tip)
                 ? 'shield'
                 : 'tip',
-            L = i
+            swing = i
               .v()
-              .subVectors(i.point(V + 0.042, S), i.point(V - 0.042, S))
+              .subVectors(i.point(hit + 0.042, hand), i.point(hit - 0.042, hand))
               .normalize()
-          L.lengthSq() || L.copy(m)
-          let Z = k(h, -l[u], 0),
-            Q = Z * k(h, 0.062, -0.055),
+          swing.lengthSq() || swing.copy(forward)
+          let windup = k(age, -l[u], 0),
+            charge = windup * k(age, 0.062, -0.055),
             j = {
               fx: i,
-              point: d,
-              frame: p,
-              forward: m,
-              side: _,
-              tint: n,
-              accent: r,
-              age: h,
+              point,
+              frame,
+              forward,
+              side,
+              tint,
+              accent,
+              age,
               size: b,
-              power: w,
-              swing: L,
-              hand: S,
-              windup: Z,
-              charge: Q,
+              power,
+              swing,
+              hand,
+              windup,
+              charge,
               last: y,
-              progress: g,
+              progress,
               index: u,
-              time: V,
+              time: hit,
             }
-          ;(c[u](j), a(j))
+          ;(beats[u](j), signature(j))
         },
       }
     }),
@@ -910,100 +916,100 @@ function kt(t, o) {
       age: s.age - t,
     })
 }
-function Jt({ fx: t, side: o }, s) {
-  return t.v().copy(o).multiplyScalar(Math.cos(s)).addScaledVector(v, Math.sin(s))
+function Jt({ fx: t, side }, angle) {
+  return t.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(vector33, Math.sin(angle))
 }
-function bt(t, o, s, e, n = t.tint, r = t.accent) {
-  let { fx: c, power: a } = t
-  if (o * a < 0.002) return
+function bt(t, o, s, e, tint = t.tint, accent = t.accent) {
+  let { fx: c, power } = t
+  if (o * power < 0.002) return
   let l = c.v(),
     i = c.v(),
     d = c.v(),
     p = c.v()
-  for (let h = 0; h <= s; h++) {
-    let u = h / s,
-      f = Math.sin(Math.PI * u)
-    ;(e(i, l, u, f),
-      h &&
-        (c.veil.quad(d, l, i, p, n, o * a, T.silk, (h - 1) / s, u),
-        r && c.line(p, i, 0.013 * f, r, o * a * f * 1.7)),
+  for (let index = 0; index <= s; index++) {
+    let u = index / s,
+      sine = Math.sin(Math.PI * u)
+    ;(e(i, l, u, sine),
+      index &&
+        (c.veil.quad(d, l, i, p, tint, o * power, T.silk, (index - 1) / s, u),
+        accent && c.line(p, i, 0.013 * sine, accent, o * power * sine * 1.7)),
       d.copy(l),
       p.copy(i))
   }
 }
 function Vt(t, o, s, e = 0.58, n = 0.57) {
   return (r) => {
-    let { fx: c, age: a, point: l, forward: i, size: d } = r,
-      p = (a + 0.032) / n,
-      h = M(p, 0, 0.13, 0.32, 1)
+    let { fx: c, age, point, forward, size } = r,
+      progress = (age + 0.032) / n,
+      h = M(progress, 0, 0.13, 0.32, 1)
     if (!h) return
     let u = Jt(r, t),
       f = Jt(r, t + Math.PI / 2),
-      m = s * (0.65 * p + 0.35 * easeOutCubic(p)),
-      _ = o * d * (0.24 + 0.76 * easeOutCubic(p * 1.55)),
-      g = c.offset(l, i, m * d)
+      m = s * (0.65 * progress + 0.35 * easeOutCubic(progress)),
+      _ = o * size * (0.24 + 0.76 * easeOutCubic(progress * 1.55)),
+      g = c.offset(point, forward, m * size)
     bt(r, h * 0.85, 44, (b, w, y, V) => {
-      let S = (y - 0.5) * 2.85,
-        L = _ * (1 - Math.cos(S))
+      let angle = (y - 0.5) * 2.85,
+        L = _ * (1 - Math.cos(angle))
       ;(b
         .copy(g)
-        .addScaledVector(u, _ * Math.sin(S))
-        .addScaledVector(i, -0.63 * L)
+        .addScaledVector(u, _ * Math.sin(angle))
+        .addScaledVector(forward, -0.63 * L)
         .addScaledVector(f, L * e),
         w
           .copy(b)
-          .addScaledVector(i, -0.22 * _ * V)
+          .addScaledVector(forward, -0.22 * _ * V)
           .addScaledVector(f, 0.17 * e * _ * V))
     })
   }
 }
-function ue(t, o, s, e, n, r, c, a, l = t.tint) {
-  let { side: i, forward: d } = t
+function ue(t, o, s, e, n, r, c, a, tint = t.tint) {
+  let { side, forward } = t
   bt(
     t,
     a,
     42,
     (p, h, u, f) => {
-      let m = e + u * n,
-        _ = Math.cos(m),
-        g = Math.sin(m),
+      let angle = e + u * n,
+        cosine = Math.cos(angle),
+        sine = Math.sin(angle),
         b = s * (0.67 + 0.33 * u)
       ;(p
         .copy(o)
-        .addScaledVector(i, b * _)
-        .addScaledVector(d, b * g)
-        .addScaledVector(v, r * u),
+        .addScaledVector(side, b * cosine)
+        .addScaledVector(forward, b * sine)
+        .addScaledVector(vector33, r * u),
         h
           .copy(p)
-          .addScaledVector(i, -0.32 * c * _ * f)
-          .addScaledVector(d, -0.32 * c * g * f)
-          .addScaledVector(v, -c * f))
+          .addScaledVector(side, -0.32 * c * cosine * f)
+          .addScaledVector(forward, -0.32 * c * sine * f)
+          .addScaledVector(vector33, -c * f))
     },
-    l,
+    tint,
   )
 }
 function ao(t, o, s = 0) {
   return (e) => {
-    let { fx: n, age: r, size: c, point: a } = e,
-      l = M(r, -0.046, 0.044, 0.17, 0.68)
+    let { fx: n, age, size, point } = e,
+      l = M(age, -0.046, 0.044, 0.17, 0.68)
     if (!l) return
-    let i = easeOutCubic((r + 0.046) / 0.64),
-      d = n.offset(a, v, s * i * 0.47 * c),
-      p = i * (n.reduced ? 0.7 : 3.2)
-    ue(e, d, o * c * (0.27 + 0.73 * i), t + p, 5.38, s * c * i, 0.33 * c, l * 0.71)
+    let fraction = easeOutCubic((age + 0.046) / 0.64),
+      d = n.offset(point, vector33, s * fraction * 0.47 * size),
+      p = fraction * (n.reduced ? 0.7 : 3.2)
+    ue(e, d, o * size * (0.27 + 0.73 * fraction), t + p, 5.38, s * size * fraction, 0.33 * size, l * 0.71)
   }
 }
 function bs(t, o, s = 1) {
   return (e) => {
-    let { fx: n, age: r, size: c, tint: a, accent: l } = e,
-      i = M(r, -0.5, -0.17, -0.054, 0.15)
+    let { fx: n, age, size, tint, accent } = e,
+      i = M(age, -0.5, -0.17, -0.054, 0.15)
     if (!i) return
-    let d = k(r, -0.49, 0.08),
+    let d = k(age, -0.49, 0.08),
       p = n.v().lerpVectors(n.current.root, n.current.tip, d),
-      h = t * c * (1 - 0.85 * d),
+      h = t * size * (1 - 0.85 * d),
       u = s * (n.reduced ? 0.52 : 1.3 + d * 4)
-    for (let f = 0; f < 2; f++)
-      ue(e, p, h, u + Math.PI * f, s * 4.93, o * (1 - d), h * 0.19, 0.55 * i, f ? a : l)
+    for (let index = 0; index < 2; index++)
+      ue(e, p, h, u + Math.PI * index, s * 4.93, o * (1 - d), h * 0.19, 0.55 * i, index ? tint : accent)
   }
 }
 var X0 = 0.04,
@@ -1026,85 +1032,85 @@ var X0 = 0.04,
       slant: [0.55, -0.43, 0.22, -0.61][o % 4],
     }),
   )
-function N0(t, o, s, e = !1) {
-  let n = o - mo,
-    r = Lr.findLastIndex((d) => d.time <= o),
-    c = n >= 0 ? n : o - (Lr[r]?.time ?? 0),
+function N0(actor, time, s, e = !1) {
+  let n = time - mo,
+    r = Lr.findLastIndex((d) => d.time <= time),
+    c = n >= 0 ? n : time - (Lr[r]?.time ?? 0),
     a = r < 0 || s ? 0 : M(c, 0, 0.027, 0.045, 0.09),
-    l = M(o, 0.14, 0.38, ts, mo),
+    l = M(time, 0.14, 0.38, ts, mo),
     i = k(n, 0, 0.45)
-  ;((t.x = a * (r % 2 ? -0.103 : 0.103)),
-    (t.y = l * (e ? 1.32 : 0.54) + 0.073 * a + (e ? 0.95 * k(n, 0.32, 0) * k(o, ts, mo) : 0)),
-    (t.z = (s ? 0.24 : 0.96) * i),
-    (t.opacity = 0.31 * M(o, 0.03, 0.17, mo + 0.23, e ? 2.56 : 2.91)),
-    (t.flash = 0.27 * a + 0.56 * M(n, -0.016, 0.031, 0.067, 0.28)),
-    r < 0 ? setClip(t, 'idle_combat', o, !0) : setClip(t, 'hit_combat_f', c + 0.055))
+  ;((actor.x = a * (r % 2 ? -0.103 : 0.103)),
+    (actor.y = l * (e ? 1.32 : 0.54) + 0.073 * a + (e ? 0.95 * k(n, 0.32, 0) * k(time, ts, mo) : 0)),
+    (actor.z = (s ? 0.24 : 0.96) * i),
+    (actor.opacity = 0.31 * M(time, 0.03, 0.17, mo + 0.23, e ? 2.56 : 2.91)),
+    (actor.flash = 0.27 * a + 0.56 * M(n, -0.016, 0.031, 0.067, 0.28)),
+    r < 0 ? setClip(actor, 'idle_combat', time, !0) : setClip(actor, 'hit_combat_f', c + 0.055))
 }
 var x0 = (t) => 0.83 * k(t, mo + 0.26, ts)
 function t4(t) {
   return () => {
-    let o = createActor(112, 'hero', 0, 0, Math.PI),
-      s = createActor(0, 'hero', 0, -3.2, 0)
-    ;((s.weapon = 'nodachi'), (o.motionPreview = !0), (o.previewTarget = !0))
-    let e = [s, ...[102, 103].map((r) => createActor(r, 'hero', s.x, s.z, s.yaw))],
+    let actor = createActor(112, 'hero', 0, 0, Math.PI),
+      actor2 = createActor(0, 'hero', 0, -3.2, 0)
+    ;((actor2.weapon = 'nodachi'), (actor.motionPreview = !0), (actor.previewTarget = !0))
+    let e = [actor2, ...[102, 103].map((actorId) => createActor(actorId, 'hero', actor2.x, actor2.z, actor2.yaw))],
       n = {
         center: {
-          x: o.x,
-          z: o.z,
+          x: actor.x,
+          z: actor.z,
         },
-        angle: Math.atan2(s.z - o.z, s.x - o.x),
+        angle: Math.atan2(actor2.z - actor.z, actor2.x - actor.x),
         from: {
-          x: s.x,
-          z: s.z,
-          y: s.y,
+          x: actor2.x,
+          z: actor2.z,
+          y: actor2.y,
         },
       }
-    return (r, c, a) => {
-      let l = r.clock
-      aa(e, n, l)
-      let i = t ? x0(l) : 0
-      if (((s.y += i), (s.motionPreview = !a || c), (r.actors.length = 1), (r.actors[0] = r.hero = s), !!a)) {
-        for (let d = 1; d < e.length; d++) {
-          let p = e[d]
+    return (r, motionPreview, a) => {
+      let clock = r.clock
+      aa(e, n, clock)
+      let i = t ? x0(clock) : 0
+      if (((actor2.y += i), (actor2.motionPreview = !a || motionPreview), (r.actors.length = 1), (r.actors[0] = r.hero = actor2), !!a)) {
+        for (let index = 1; index < e.length; index++) {
+          let p = e[index]
           ;((p.y += i),
-            (p.motionPreview = c),
-            c && (p.opacity *= 0.26),
+            (p.motionPreview = motionPreview),
+            motionPreview && (p.opacity *= 0.26),
             p.opacity > 0.001 && r.actors.push(p))
         }
-        ;(N0(o, l, c, t), o.opacity > 0.001 && r.actors.push(o))
+        ;(N0(actor, clock, motionPreview, t), actor.opacity > 0.001 && r.actors.push(actor))
       }
     }
   }
 }
 function o4(t) {
-  let { fx: o, point: s, tint: e, accent: n, power: r } = t
-  for (let { time: c, angle: a, slant: l } of Lr) {
-    let i = o.t - c,
+  let { fx: o, point, tint, accent, power } = t
+  for (let { time, angle, slant } of Lr) {
+    let i = o.t - time,
       d = M(i, -0.066, 0.012, 0.049, 0.263)
     if (!d) continue
-    let p = o.offset(s, v, 1.54),
-      h = o.v(Math.cos(a), 0, Math.sin(a)),
-      u = o.v(-h.z, 0, h.x),
+    let p = o.offset(point, vector33, 1.54),
+      axis = o.v(Math.cos(angle), 0, Math.sin(angle)),
+      u = o.v(-axis.z, 0, axis.x),
       f = k(i, -0.063, 0.056),
       m = k(i, 0.034, 0.33)
-    bt(t, d * 0.78, 40, (g, b, w, y) => {
-      let V = lerp(1 - m, 1 - f, w),
-        S = Math.sin(V * Math.PI)
+    bt(t, d * 0.78, 40, (g, b, fraction, y) => {
+      let V = lerp(1 - m, 1 - f, fraction),
+        sine = Math.sin(V * Math.PI)
       ;(g
         .copy(p)
-        .addScaledVector(h, V * 6.46 - 3.23)
-        .addScaledVector(u, 0.59 * S)
-        .addScaledVector(v, l * (2 * V - 1) + 0.38 * (1 - S)),
+        .addScaledVector(axis, V * 6.46 - 3.23)
+        .addScaledVector(u, 0.59 * sine)
+        .addScaledVector(vector33, slant * (2 * V - 1) + 0.38 * (1 - sine)),
         b
           .copy(g)
-          .addScaledVector(v, -0.42 * y)
+          .addScaledVector(vector33, -0.42 * y)
           .addScaledVector(u, -0.29 * y))
     })
     let _ = o.offset(p, u, 0.56)
-    ;(o.glint(_, 0.34, n, r * d),
-      o.flash(p, i, 0.55, n),
-      o.burst(_, i, e, 26, 6.72, {
-        axis: h,
+    ;(o.glint(_, 0.34, accent, power * d),
+      o.flash(p, i, 0.55, accent),
+      o.burst(_, i, tint, 26, 6.72, {
+        axis,
         lift: 0.07,
         life: 0.33,
         spread: 0.81,
@@ -1112,168 +1118,168 @@ function o4(t) {
   }
 }
 function s4(t, o, s) {
-  let { fx: e, power: n, age: r, tint: c, accent: a } = t,
-    l = M(r, -0.04, 0.081, 0.173, 0.72)
+  let { fx: e, power, age, tint, accent } = t,
+    l = M(age, -0.04, 0.081, 0.173, 0.72)
   if (!l) return
-  let i = e.offset(o, v, 0.14 + 7.6 * l)
-  ;(e.light.line(o, i, 0.063, a, n * 1.07 * l, vt.shaft, 0, 1),
-    e.light.line(o, i, 0.37, c, n * l * 1.22, vt.shaft, 0, 1),
+  let i = e.offset(o, vector33, 0.14 + 7.6 * l)
+  ;(e.light.line(o, i, 0.063, accent, power * 1.07 * l, vt.shaft, 0, 1),
+    e.light.line(o, i, 0.37, tint, power * l * 1.22, vt.shaft, 0, 1),
     bt(t, l * 0.71, 62, (h, u, f, m) => {
-      let _ = s + f * 10.36 - r * 9,
+      let angle = s + f * 10.36 - age * 9,
         g = 0.24 + 0.43 * f
-      ;(h.lerpVectors(o, i, f).addScaledVector(e.v(Math.cos(_), 0, Math.sin(_)), g),
-        u.copy(h).addScaledVector(v, -0.74 * m))
+      ;(h.lerpVectors(o, i, f).addScaledVector(e.v(Math.cos(angle), 0, Math.sin(angle)), g),
+        u.copy(h).addScaledVector(vector33, -0.74 * m))
     }))
-  let d = e.v(),
+  let position = e.v(),
     p = e.v()
   for (let h = 0; h < 43; h += e.reduced ? 4 : 1) {
-    let u = (h / 43 + r + 1) % 1,
-      f = s + h * 2.4 + 5.2 * u,
+    let u = (h / 43 + age + 1) % 1,
+      angle = s + h * 2.4 + 5.2 * u,
       m = 0.43 + 0.26 * Math.cos(h * 5.36)
-    ;(d.lerpVectors(o, i, u),
-      (d.x += m * Math.cos(f)),
-      (d.z += m * Math.sin(f)),
-      p.copy(d).addScaledVector(v, 0.19 + 0.127 * Math.sin(h * 4.25)),
-      e.light.line(d, p, 0.014, Sr, n * l * Math.sin(u * Math.PI) * 2.23))
+    ;(position.lerpVectors(o, i, u),
+      (position.x += m * Math.cos(angle)),
+      (position.z += m * Math.sin(angle)),
+      p.copy(position).addScaledVector(vector33, 0.19 + 0.127 * Math.sin(h * 4.25)),
+      e.light.line(position, p, 0.014, Sr, power * l * Math.sin(u * Math.PI) * 2.23))
   }
-  e.wave(o, r, 1.63, 0.67, We, n)
+  e.wave(o, age, 1.63, 0.67, We, power)
 }
 function e4(t, o) {
-  let { fx: s, point: e, age: n, tint: r, accent: c, power: a } = t,
+  let { fx: s, point, age, tint, accent, power } = t,
     l = k(s.t, X0, 0.226),
-    i = k(n, o ? 0.64 : 0.93, 0.052)
+    i = k(age, o ? 0.64 : 0.93, 0.052)
   if (!i || !l) return
   let d = 3.3 * (o ? 1 - 0.68 * k(s.t, q1, mo) : 1),
     p = o ? k(s.t, q1, mo) * 1.37 : 0,
-    h = s.v(),
+    from = s.v(),
     u = s.v()
   for (let f of j1) {
-    let m = f + p
-    ;(h.set(d * Math.cos(m), 0.04, d * Math.sin(m)).add(e),
-      u.set(d * Math.cos(m + TAU / 3), 0.04, d * Math.sin(m + TAU / 3)).add(e),
-      u.lerp(h, 1 - l),
-      s.line(h, u, 0.018, c, 2.29 * i * a),
-      s.light.line(h, u, 0.108, r, 0.88 * i * a),
-      s.glint(h, 0.28, c, 1.14 * i * l * a),
-      s.veil.disc(h, 0.57 * l, r, i * a, T.seal, -s.t),
-      o || s4(t, h, m))
+    let angle = f + p
+    ;(from.set(d * Math.cos(angle), 0.04, d * Math.sin(angle)).add(point),
+      u.set(d * Math.cos(angle + TAU / 3), 0.04, d * Math.sin(angle + TAU / 3)).add(point),
+      u.lerp(from, 1 - l),
+      s.line(from, u, 0.018, accent, 2.29 * i * power),
+      s.light.line(from, u, 0.108, tint, 0.88 * i * power),
+      s.glint(from, 0.28, accent, 1.14 * i * l * power),
+      s.veil.disc(from, 0.57 * l, tint, i * power, T.seal, -s.t),
+      o || s4(t, from, angle))
   }
 }
 function n4(t) {
-  let { fx: o, point: s, age: e, power: n, tint: r, accent: c } = t,
+  let { fx: o, point, age, power, tint, accent } = t,
     a = M(o.t, q1 - 0.14, ts - 0.046, ts, mo + 0.105)
   if (!a) return
   let l = k(o.t, ts, mo),
-    i = o.offset(s, v, 5.76 - 5.51 * l),
+    i = o.offset(point, vector33, 5.76 - 5.51 * l),
     d = 2.81 * (0.19 + 0.81 * a)
-  o.veil.disc(i, d, r, a * n, T.seal, e * 1.38)
-  for (let p = 0; p < 36; p++) {
-    let h = (TAU * p) / 36 + e * 1.38,
-      u = o.v(Math.cos(h), 0, Math.sin(h)),
-      f = o.offset(i, u, d * (p % 3 ? 1.04 : 1.2))
-    if ((o.line(o.offset(i, u, d * 0.9), f, 0.022, c, 2.36 * a * n), p % 12 === 0)) {
-      let m = o.offset(s, u, 1.58)
-      ;(o.light.line(m, f, 0.096, r, a * n * 1.42), o.glint(f, 0.31, c, a * n))
+  o.veil.disc(i, d, tint, a * power, T.seal, age * 1.38)
+  for (let index = 0; index < 36; index++) {
+    let angle = (TAU * index) / 36 + age * 1.38,
+      u = o.v(Math.cos(angle), 0, Math.sin(angle)),
+      f = o.offset(i, u, d * (index % 3 ? 1.04 : 1.2))
+    if ((o.line(o.offset(i, u, d * 0.9), f, 0.022, accent, 2.36 * a * power), index % 12 === 0)) {
+      let m = o.offset(point, u, 1.58)
+      ;(o.light.line(m, f, 0.096, tint, a * power * 1.42), o.glint(f, 0.31, accent, a * power))
     }
   }
 }
 function r4(t) {
-  let { fx: o, point: s, age: e, tint: n, accent: r, power: c } = t
+  let { fx: o, point, age, tint, accent, power } = t
   if (
-    (o.wave(s, e, 6, 1.12, n, 1.19 * c),
-    o.wave(s, e - 0.124, 4.32, 0.91, r, 0.81 * c),
-    o.mist(s, e, 3.33, $0, 16),
-    o.burst(s, e, We, 172, 10.03, {
+    (o.wave(point, age, 6, 1.12, tint, 1.19 * power),
+    o.wave(point, age - 0.124, 4.32, 0.91, accent, 0.81 * power),
+    o.mist(point, age, 3.33, $0, 16),
+    o.burst(point, age, We, 172, 10.03, {
       gravity: 5.6,
       life: 1.28,
       lift: 0.98,
     }),
-    !(e < 0 || e > 1.32))
+    !(age < 0 || age > 1.32))
   )
     for (let a of j1)
-      bt(t, M(e, 0, 0.084, 0.28, 1.17) * 0.81, 51, (l, i, d, p) => {
-        let h = a + (d - 0.5) * 2.61,
-          u = (2.92 + p * 1.41) * easeOutCubic(e / 0.78)
-        ;(l.set(u * Math.cos(h), 0.12 + 1.12 * p * k(e, 0.91, 0.21), u * Math.sin(h)).add(s),
+      bt(t, M(age, 0, 0.084, 0.28, 1.17) * 0.81, 51, (l, i, d, p) => {
+        let angle = a + (d - 0.5) * 2.61,
+          u = (2.92 + p * 1.41) * easeOutCubic(age / 0.78)
+        ;(l.set(u * Math.cos(angle), 0.12 + 1.12 * p * k(age, 0.91, 0.21), u * Math.sin(angle)).add(point),
           i
             .copy(l)
-            .lerp(s, 0.19 * p)
-            .addScaledVector(v, -0.71 * p))
+            .lerp(point, 0.19 * p)
+            .addScaledVector(vector33, -0.71 * p))
       })
 }
 function c4(t) {
-  let { fx: o, point: s, age: e, power: n, accent: r, tint: c } = t,
-    a = M(e, -0.083, 0.05, 0.2, 0.71)
+  let { fx: o, point, age, power, accent, tint } = t,
+    a = M(age, -0.083, 0.05, 0.2, 0.71)
   if (!a) return
-  let l = easeOutCubic((e + 0.083) / 0.64),
-    i = o.offset(s, v, 1.4)
-  for (let d of j1) {
-    for (let h = -3; h <= 3; h++) {
-      let u = o.v(Math.cos(d), 0, Math.sin(d)),
-        f = o.v(-u.z, 0, u.x)
+  let fraction = easeOutCubic((age + 0.083) / 0.64),
+    i = o.offset(point, vector33, 1.4)
+  for (let angle of j1) {
+    for (let index = -3; index <= 3; index++) {
+      let position = o.v(Math.cos(angle), 0, Math.sin(angle)),
+        f = o.v(-position.z, 0, position.x)
       bt(
         t,
         a * 0.81,
         29,
         (m, _, g, b) => {
-          let w = (0.28 + 3.51 * l) * g,
-            y = (0.24 + h * 0.135) * w - b * l
+          let w = (0.28 + 3.51 * fraction) * g,
+            y = (0.24 + index * 0.135) * w - b * fraction
           ;(m
             .copy(i)
-            .addScaledVector(u, w * (1 - 0.053 * Math.abs(h)))
-            .addScaledVector(f, w * h * 0.186)
-            .addScaledVector(v, y),
+            .addScaledVector(position, w * (1 - 0.053 * Math.abs(index)))
+            .addScaledVector(f, w * index * 0.186)
+            .addScaledVector(vector33, y),
             _.copy(m)
-              .addScaledVector(v, -0.49 * b)
+              .addScaledVector(vector33, -0.49 * b)
               .addScaledVector(f, -0.14 * b))
         },
-        h % 2 ? c : We,
-        h % 2 ? null : r,
+        index % 2 ? tint : We,
+        index % 2 ? null : accent,
       )
     }
-    let p = o.v(Math.cos(d) * 2.37, 0.034, s.z + Math.sin(d) * 2.37)
-    ;(o.wave(p, e - 0.1, 2.65, 0.61, c, n),
-      o.burst(p, e - 0.15, We, 34, 6.77, {
+    let p = o.v(Math.cos(angle) * 2.37, 0.034, point.z + Math.sin(angle) * 2.37)
+    ;(o.wave(p, age - 0.1, 2.65, 0.61, tint, power),
+      o.burst(p, age - 0.15, We, 34, 6.77, {
         lift: 1.1,
         life: 0.61,
       }))
   }
-  o.burst(i, e, r, 147, 9.71, {
+  o.burst(i, age, accent, 147, 9.71, {
     gravity: 5.22,
     life: 0.72,
   })
 }
 function a4(t, o) {
-  let { fx: s, point: e, power: n, age: r, tint: c, accent: a } = t,
+  let { fx: s, point, power, age, tint, accent } = t,
     l = k(s.t, q1 - 0.093, mo),
     i = M(s.t, q1 - 0.134, ts, mo - 0.061, mo + 0.11),
-    d = M(r, 0.012, 0.102, 0.31, o ? 0.68 : 1.18)
+    d = M(age, 0.012, 0.102, 0.31, o ? 0.68 : 1.18)
   if (!(!i && !d))
-    for (let p of j1) {
-      let h = s.v(Math.cos(p), 0, Math.sin(p)),
-        u = s.v(-h.z, 0, h.x),
-        f = s.offset(e, h, 3.28)
+    for (let angle of j1) {
+      let position = s.v(Math.cos(angle), 0, Math.sin(angle)),
+        u = s.v(-position.z, 0, position.x),
+        f = s.offset(point, position, 3.28)
       if (i) {
-        let m = s.offset(e, v, 5.13 - 5 * k(s.t, ts, mo))
+        let m = s.offset(point, vector33, 5.13 - 5 * k(s.t, ts, mo))
         bt(t, i * 0.73, 43, (_, g, b, w) => {
           let y = b * l
           ;(_.lerpVectors(f, m, y)
             .addScaledVector(u, w * (o ? -1.67 : 0.82))
-            .addScaledVector(v, 2.67 * w * (1 - l)),
+            .addScaledVector(vector33, 2.67 * w * (1 - l)),
             g
               .copy(_)
-              .addScaledVector(h, 0.43 * w)
+              .addScaledVector(position, 0.43 * w)
               .addScaledVector(u, 0.23 * w))
         })
       }
       if (!(!d || s.reduced))
-        for (let m = 0; m < 7; m++) {
-          let _ = m / 3 - 1,
-            g = easeOutCubic(r / (0.61 + 0.22 * Math.abs(_))),
-            b = s.offset(e, h, 3.43 * g).addScaledVector(u, _ * g * 1.64)
-          b.y += o ? 1.26 * (1 - g) - 0.61 * g : g * (0.44 + 0.34 * Math.cos(m * 3.3))
-          let w = s.offset(b, h, -0.84 + 0.49 * g).addScaledVector(v, o ? 0.89 : 0.11)
-          ;(s.light.line(w, b, 0.042, c, n * d * 1.62), s.glint(b, 0.094, a, d * n))
+        for (let index = 0; index < 7; index++) {
+          let _ = index / 3 - 1,
+            fraction = easeOutCubic(age / (0.61 + 0.22 * Math.abs(_))),
+            b = s.offset(point, position, 3.43 * fraction).addScaledVector(u, _ * fraction * 1.64)
+          b.y += o ? 1.26 * (1 - fraction) - 0.61 * fraction : fraction * (0.44 + 0.34 * Math.cos(index * 3.3))
+          let w = s.offset(b, position, -0.84 + 0.49 * fraction).addScaledVector(vector33, o ? 0.89 : 0.11)
+          ;(s.light.line(w, b, 0.042, tint, power * d * 1.62), s.glint(b, 0.094, accent, d * power))
         }
     }
 }
@@ -1293,21 +1299,21 @@ function za(t) {
       let s = k(o, 0.26, 0),
         e = M(o, 0, 0.26, 2.19, 3.17),
         n = M(o, 1.23, ts, 1.76, 2.14),
-        r = {
+        center = {
           x: 0,
           y: 1.08 + e * 0.67 + n * 0.86 + (t ? 0.7 * k(o, 2.27, ts) : 0),
           z: -2.37 * s - 1.26 * k(o, 2.23, 3.14),
         }
       return {
         distance: 1.23 + 0.63 * s + 1.12 * e + 0.24 * n,
-        center: r,
+        center,
       }
     },
     draw(o) {
-      let s = o.v(0, t ? 0.86 : 0.031, 0),
+      let point = o.v(0, t ? 0.86 : 0.031, 0),
         e = {
           fx: o,
-          point: s,
+          point,
           age: o.t - mo,
           power: o.reduced ? 0.31 : 1,
           tint: t ? Sa : We,
@@ -1315,7 +1321,7 @@ function za(t) {
         }
       ;(e4(e, t),
         o4(e),
-        o.flash(o.offset(s, v, 0.43), e.age, 1.51, e.accent),
+        o.flash(o.offset(point, vector33, 0.43), e.age, 1.51, e.accent),
         n4(e),
         a4(e, t),
         t ? c4(e) : r4(e))
@@ -1389,55 +1395,55 @@ function l4(t, o, s) {
       t(0.029, 'wind', 0.21, 1.33)
   }
 }
-function Uu(t, o, s = t.rate) {
-  let e = Math.min(o - t.offset, t.gate ?? 1 / 0) / s
+function Uu(t, o, rate = t.rate) {
+  let e = Math.min(o - t.offset, t.gate ?? 1 / 0) / rate
   return t.sync ? e : Math.min(e, 1.27)
 }
 function Qa(t, o) {
-  let { clip: s, hits: e, contacts: n = e, charge: r, voice: c } = t,
-    a = c.pattern?.(s),
+  let { clip, hits, contacts = hits, charge, voice } = t,
+    a = voice.pattern?.(clip),
     l = [],
     i = 0
-  for (let u of s) i = (Math.imul(i, 31) + u.charCodeAt(0)) >>> 0
-  let d = c.pitch * (1 + ((i % 151) - 75) * 0.001),
+  for (let clipItem of clip) i = (Math.imul(i, 31) + clipItem.charCodeAt(0)) >>> 0
+  let pitch = voice.pitch * (1 + ((i % 151) - 75) * 0.001),
     p = 0
-  function h(u, f, m, _ = 1, g = 0, b = !1) {
+  function h(u, f, level, rate = 1, pan = 0, impact = !1) {
     let w = f === 'hit_hero' ? p++ : l.length,
       y = cueCounts[f] && cueFiles(f)[(i + w) % cueCounts[f]],
-      V = Za[y] ?? Za[f]
+      gate = Za[y] ?? Za[f]
     l.push({
       at: Math.max(0, u),
       name: y ?? f,
       offset: i4[y] ?? 0,
-      gate: V,
-      level: m,
-      rate: _,
-      pan: g,
-      impact: b,
+      gate,
+      level,
+      rate,
+      pan,
+      impact,
     })
   }
   for (let u of a?.cues ?? []) h(...u)
-  r && h(0.032, 'sk_trinity_charge', 0.16, d * 1.11)
-  for (let [u, f] of n.entries()) {
+  charge && h(0.032, 'sk_trinity_charge', 0.16, pitch * 1.11)
+  for (let [u, f] of contacts.entries()) {
     let m = l.length,
-      _ = u === e.length - 1,
-      g = f > e[u] && (t.ranged || t.shots?.includes(u)),
+      _ = u === hits.length - 1,
+      g = f > hits[u] && (t.ranged || t.shots?.includes(u)),
       b = a?.contacts[u] ?? t.beats?.[u] ?? t.style,
       w = b === 'ward' || b === 'bash',
       y = b === 'rally',
-      V = u > 0 && e[u] - e[u - 1] < 0.28,
+      V = u > 0 && hits[u] - hits[u - 1] < 0.28,
       S = _ ? 1 : V ? 0.53 : 0.72,
-      L = d * (1 + (((i + u * 73) % 9) - 4) * 0.021) * (_ ? 0.949 : 1.04),
+      L = pitch * (1 + (((i + u * 73) % 9) - 4) * 0.021) * (_ ? 0.949 : 1.04),
       Z = (u % 2 ? -1 : 1) * (_ ? 0.113 : 0.283),
       Q = V ? 0.096 : 0.172
-    ;(h(e[u] - Q, 'wind', 0.27 * S, (0.132 / Q) * L, -Z),
-      V || h(e[u] - 0.206, c.swing, 0.31 * S, L, -Z),
-      g && h(e[u], c.shot, 0.57 * S, L, -Z))
-    let j = w ? 'block' : y ? 'surge' : c.hit
+    ;(h(hits[u] - Q, 'wind', 0.27 * S, (0.132 / Q) * L, -Z),
+      V || h(hits[u] - 0.206, voice.swing, 0.31 * S, L, -Z),
+      g && h(hits[u], voice.shot, 0.57 * S, L, -Z))
+    let j = w ? 'block' : y ? 'surge' : voice.hit
     ;(h(f, j, (w ? 0.31 : 0.43) * S, w ? 0.74 * L : L, Z),
       h(f, 'depth', (y ? 0.21 : 0.5) * S, Math.sqrt(L), 0, !0))
     let P = l.length
-    ;(!y && c.edge !== 'depth' && h(f, c.edge, 0.27 * S, L, Z),
+    ;(!y && voice.edge !== 'depth' && h(f, voice.edge, 0.27 * S, L, Z),
       l4(
         (A, F, H, G = 1, J = Z) => {
           h(f + A, F, H * S, G * Math.sqrt(L), J)
@@ -1451,29 +1457,29 @@ function Qa(t, o) {
     t.soundLayers && l.push(...t.soundLayers(t)),
     {
       cues: l.sort((u, f) => u.at - f.at),
-      pitch: d,
-      charge: r,
+      pitch,
+      charge,
     }
   )
 }
 function P1(t, o, s) {
-  return function (n, r, c, a) {
-    let { section: l = 0, cursor: i = 0 } = c,
-      { cues: d } = s?.[l] ?? o,
-      p = i
-    for (; p < d.length && d[p].at <= a;) p++
-    i !== p &&
-      ((c.cursor = p),
-      n.emit('skillAudio', r, r.x, r.y, r.z, {
+  return function (battle, position, c, time) {
+    let { section = 0, cursor = 0 } = c,
+      { cues } = s?.[section] ?? o,
+      cursor2 = cursor
+    for (; cursor2 < cues.length && cues[cursor2].at <= time;) cursor2++
+    cursor !== cursor2 &&
+      ((c.cursor = cursor2),
+      battle.emit('skillAudio', position, position.x, position.y, position.z, {
         technique: t.clip,
-        section: l,
-        from: i,
-        to: p,
-        time: a,
+        section,
+        from: cursor,
+        to: cursor2,
+        time,
       }))
   }
 }
-function wn(t, o, s) {
+function wn(t, voice, s) {
   let e = t.contacts ?? t.hits,
     n = s?.map(() => ({
       cues: [],
@@ -1487,44 +1493,44 @@ function wn(t, o, s) {
     },
     l = [],
     i = [],
-    d = new WeakSet(),
-    p = Qa(
+    weakSet = new WeakSet(),
+    score = Qa(
       {
         ...t,
-        voice: o,
+        voice,
       },
       (_, g, b, w) => {
         s ? a(_, g, b) : t.ranged && (l[_] = g.filter((y) => y.at >= b))
-        for (let y of g) y.at >= b && d.add(y)
+        for (let y of g) y.at >= b && weakSet.add(y)
         i[_] = w
       },
     )
-  if (n) for (let _ of p.cues) (r.get(_) ?? c(_.at)).cues.push(_)
+  if (n) for (let cue of score.cues) (r.get(cue) ?? c(cue.at)).cues.push(cue)
   let h = e.at(-1),
-    u = P1(t, p, n)
+    advance = P1(t, score, n)
   function f(_, g, b) {
     if (g.contact != null) {
       if (b) return
       for (let L of l[g.contact]) _.play(L, Math.max(0, L.at - g.time))
       return
     }
-    let w = n?.[g.section] ?? p,
+    let w = n?.[g.section] ?? score,
       y = w.last ?? h,
-      { cues: V } = w
-    if (V[g.from].at > y) return
-    let S = g.time >= y ? V.length : g.to
-    for (let L = g.from; L < S; L++) {
-      let Z = b ? b.get(V[L]) : V[L]
+      { cues } = w
+    if (cues[g.from].at > y) return
+    let S = g.time >= y ? cues.length : g.to
+    for (let index = g.from; index < S; index++) {
+      let Z = b ? b.get(cues[index]) : cues[index]
       Z && _.play(Z, Math.max(0, Z.at - g.time))
     }
   }
   function m(_, g) {
     let b = g ?? _,
-      w = new Map()
-    for (let S of p.cues) {
-      if (d.has(S) || S.name.startsWith('hit_hero_')) continue
-      let L = b.windup(S)
-      L && w.set(S, L)
+      map = new Map()
+    for (let cue2 of score.cues) {
+      if (weakSet.has(cue2) || cue2.name.startsWith('hit_hero_')) continue
+      let L = b.windup(cue2)
+      L && map.set(cue2, L)
     }
     let y = g
         ? []
@@ -1537,32 +1543,32 @@ function wn(t, o, s) {
       V = g ? g.score.cues : y.flat()
     return {
       score: {
-        ...p,
-        cues: [...w.values(), ...V],
+        ...score,
+        cues: [...map.values(), ...V],
       },
-      play: (S, L) => f(S, L, w),
+      play: (S, L) => f(S, L, map),
       contact(S, L, Z) {
         b.play(S, L, Z)
-        let { index: Q } = L
-        if (y[Q]) for (let j of y[Q]) S.play(j, j.at - e[Q])
+        let { index } = L
+        if (y[index]) for (let j of y[index]) S.play(j, j.at - e[index])
       },
     }
   }
   return {
     clip: t.clip,
-    score: p,
-    advance: u,
+    score,
+    advance,
     play: f,
     swings: m,
   }
 }
-function D(t, o, s, e = 1) {
+function D(t, o, angle, e = 1) {
   let n = t
       .v()
-      .crossVectors(o, Math.abs(o.y) > 0.98 ? zt : v)
+      .crossVectors(o, Math.abs(o.y) > 0.98 ? vector322 : vector33)
       .normalize(),
     r = t.v().crossVectors(o, n)
-  return n.multiplyScalar(e * Math.cos(s)).addScaledVector(r, e * Math.sin(s))
+  return n.multiplyScalar(e * Math.cos(angle)).addScaledVector(r, e * Math.sin(angle))
 }
 function ct(t, o, s, e, n, r = 22) {
   if (s < 0.002 || t.reduced) return
@@ -1577,9 +1583,9 @@ function ct(t, o, s, e, n, r = 22) {
     f = t.v(),
     m = t.v()
   ;(n(a, 0), c.copy(a))
-  for (let _ = 0; _ <= r; _++) {
-    let g = _ / r
-    _ < r && n(l, (_ + 1) / r)
+  for (let index = 0; index <= r; index++) {
+    let g = index / r
+    index < r && n(l, (index + 1) / r)
     let b = Math.sin(Math.PI * g) ** 0.76
     ;(d
       .subVectors(l, c)
@@ -1589,7 +1595,7 @@ function ct(t, o, s, e, n, r = 22) {
       p.copy(d),
       f.subVectors(a, d),
       m.addVectors(a, d),
-      _ && t.veil.quad(h, f, m, u, o, s, T.silk, (_ - 1) / r, g),
+      index && t.veil.quad(h, f, m, u, o, s, T.silk, (index - 1) / r, g),
       c.copy(a),
       a.copy(l))
     let w = h,
@@ -1611,20 +1617,20 @@ function St(t, o, s, e, n, r, c) {
     t.line(p, l, n * 0.22, r, c),
     t.line(a, h, n * 0.11, r, c * 0.7))
 }
-function Xt(t, o, s, e, n, r = 0, c = t.axis) {
-  let { fx: a, point: l, tint: i, accent: d, bloom: p, fade: h, size: u } = t
-  if (!h) return
-  let f = p * s * u
-  for (let m = 0; m < o; m++) {
-    let _ = (m * TAU) / o + r,
-      g = D(a, c, _),
-      b = a.offset(l, g, f).addScaledVector(c, u * n * p),
-      w = a.offset(l, g, 0.14 * f),
+function Xt(t, o, s, e, n, r = 0, axis = t.axis) {
+  let { fx: a, point, tint, accent, bloom, fade, size } = t
+  if (!fade) return
+  let f = bloom * s * size
+  for (let index = 0; index < o; index++) {
+    let _ = (index * TAU) / o + r,
+      g = D(a, axis, _),
+      b = a.offset(point, g, f).addScaledVector(axis, size * n * bloom),
+      w = a.offset(point, g, 0.14 * f),
       y = a
         .v()
-        .crossVectors(g, c)
+        .crossVectors(g, axis)
         .multiplyScalar(e * f)
-    ;(O(a, w, b, y, 0.095 * u, m % 3 ? i : d, 0.93 * h), St(a, b, g, 0.18 * u, 0.025 * u, d, 0.92 * h))
+    ;(O(a, w, b, y, 0.095 * size, index % 3 ? tint : accent, 0.93 * fade), St(a, b, g, 0.18 * size, 0.025 * size, accent, 0.92 * fade))
   }
 }
 function $t(t, o, s, e, n, r, c, a, l, i) {
@@ -1636,47 +1642,47 @@ function $t(t, o, s, e, n, r, c, a, l, i) {
     i,
     a,
     (h, u) => {
-      let f = r * TAU * u,
+      let angle = r * TAU * u,
         m = 0.55 + 0.52 * Math.sin(Math.PI * u)
       h.copy(o)
         .addScaledVector(s, n * u)
-        .addScaledVector(d, m * Math.cos(f))
-        .addScaledVector(p, m * Math.sin(f))
+        .addScaledVector(d, m * Math.cos(angle))
+        .addScaledVector(p, m * Math.sin(angle))
     },
     Math.ceil(24 + 32 * Math.abs(r)),
   )
 }
-function Ot(t, o, s, e, n = !1) {
+function Ot(tint, accent, s, e, n = !1) {
   return {
-    tint: t,
-    accent: o,
+    tint,
+    accent,
     cast(r, c, a) {
       r.reduced || e?.(r, c, a)
     },
-    impact(r, c, a, l, i, d, p) {
-      if (r.reduced || l > 0.97) return
-      let h = i === p.hits.length - 1,
-        f = p.shots?.includes(i) || (n && i % 2 === 1) ? a.shield : a.tip,
-        m = r.v().subVectors(c, f)
-      m.lengthSq() < 0.01 ? m.copy(a.forward) : m.normalize()
-      let _ = d * (h ? 1 : 0.84 + (0.19 * i) / p.hits.length),
-        g = M(l, 0, 0.046, 0.105, h ? 0.66 : 0.42),
-        b = easeOutCubic(l / (h ? 0.54 : 0.4))
+    impact(r, point, frame, age, i, d, skill) {
+      if (r.reduced || age > 0.97) return
+      let h = i === skill.hits.length - 1,
+        origin = skill.shots?.includes(i) || (n && i % 2 === 1) ? frame.shield : frame.tip,
+        axis = r.v().subVectors(point, origin)
+      axis.lengthSq() < 0.01 ? axis.copy(frame.forward) : axis.normalize()
+      let _ = d * (h ? 1 : 0.84 + (0.19 * i) / skill.hits.length),
+        fade = M(age, 0, 0.046, 0.105, h ? 0.66 : 0.42),
+        fraction = easeOutCubic(age / (h ? 0.54 : 0.4))
       s({
         fx: r,
-        point: c,
-        frame: a,
-        age: l,
+        point,
+        frame,
+        age,
         index: i,
         size: _,
         last: h,
-        axis: m,
-        origin: f,
-        fade: g,
-        bloom: b,
-        tint: p.tint,
-        accent: p.accent,
-        skill: p,
+        axis,
+        origin,
+        fade,
+        bloom: fraction,
+        tint: skill.tint,
+        accent: skill.accent,
+        skill,
       })
     },
   }
@@ -1686,53 +1692,53 @@ function Qt(t, o) {
     aim(s, e) {
       return s.set(...t[e])
     },
-    projectile(s, e, n, r, c, a, l) {
-      let i = l.contacts[c] - l.hits[c],
-        d = c === l.hits.length - 1,
-        p = l.shots || c % 2,
+    projectile(s, point, frame, age, c, scale, skill) {
+      let flight = skill.contacts[c] - skill.hits[c],
+        d = c === skill.hits.length - 1,
+        p = skill.shots || c % 2,
         h = p ? 'shield' : 'tip',
-        u = n[h],
-        f = s.v().subVectors(e, u).normalize(),
-        m = p ? n.normal : s.v().subVectors(n.tip, n.base).normalize(),
-        { tint: _, accent: g } = l,
-        b = r + i,
-        w = r < -i ? s.current[h] : u,
+        origin = frame[h],
+        axis = s.v().subVectors(point, origin).normalize(),
+        direction = p ? frame.normal : s.v().subVectors(frame.tip, frame.base).normalize(),
+        { tint, accent } = skill,
+        b = age + flight,
+        w = age < -flight ? s.current[h] : origin,
         y = M(b, -0.18, -0.015, 0.02, 0.108)
-      if ((s.glint(w, 0.24 * a, g, y), s.flash(e, r, a * (d ? 0.91 : 0.69), g), s.reduced)) {
-        s.line(u, e, 0.036, _, M(r, -i, -0.023, 0.017, 0.157))
+      if ((s.glint(w, 0.24 * scale, accent, y), s.flash(point, age, scale * (d ? 0.91 : 0.69), accent), s.reduced)) {
+        s.line(origin, point, 0.036, tint, M(age, -flight, -0.023, 0.017, 0.157))
         return
       }
-      let V = D(s, f, 0),
-        S = s.v().crossVectors(V, f).normalize()
+      let side = D(s, axis, 0),
+        vertical = s.v().crossVectors(side, axis).normalize()
       ;(o({
         fx: s,
-        point: e,
-        frame: n,
-        age: r,
+        point,
+        frame,
+        age,
         index: c,
         last: d,
-        scale: a,
-        skill: l,
-        tint: _,
-        accent: g,
-        origin: u,
-        axis: f,
-        side: V,
-        vertical: S,
-        direction: m,
-        flight: i,
+        scale,
+        skill,
+        tint,
+        accent,
+        origin,
+        axis,
+        side,
+        vertical,
+        direction,
+        flight,
       }),
-        !(r < 0 || r > 0.81) &&
-          (s.burst(e, r, _, d ? 56 : 24, 6.8 * a, {
-            axis: f,
+        !(age < 0 || age > 0.81) &&
+          (s.burst(point, age, tint, d ? 56 : 24, 6.8 * scale, {
+            axis,
             spread: 0.85,
             lift: 0.43,
             life: 0.65,
             seed: c * 257,
-            size: 1.24 * a,
+            size: 1.24 * scale,
           }),
-          s.burst(e, r, g, d ? 27 : 14, 4.7 * a, {
-            axis: s.v().copy(f).negate(),
+          s.burst(point, age, accent, d ? 27 : 14, 4.7 * scale, {
+            axis: s.v().copy(axis).negate(),
             spread: 1.17,
             life: 0.44,
             seed: 56 + c * 121,
@@ -1743,88 +1749,88 @@ function Qt(t, o) {
 function dt(
   t,
   {
-    arc: o = 0,
-    bend: s = 0,
-    twist: e = 0,
-    phase: n = 0,
-    width: r = 0.068,
-    radius: c = 0,
-    delay: a = 0,
-    linger: l = 0.2,
-    origin: i = t.origin,
-    end: d = t.point,
-    tint: p = t.tint,
-    accent: h = t.accent,
+    arc = 0,
+    bend = 0,
+    twist = 0,
+    phase = 0,
+    width = 0.068,
+    radius = 0,
+    delay = 0,
+    linger = 0.2,
+    origin = t.origin,
+    end = t.point,
+    tint = t.tint,
+    accent = t.accent,
   } = {},
 ) {
-  let { fx: u, flight: f, scale: m, side: _, vertical: g, direction: b } = t,
-    w = t.age + f - a
-  if (w <= 0 || w >= f + l) return
-  let y = M(w, 0, Math.min(0.035, f * 0.5), f, f + l),
-    V = clampRef(w / f),
-    S = clampRef((w - l) / f),
-    L = Math.min(0.53, i.distanceTo(d) * 0.28),
+  let { fx: u, flight, scale, side, vertical, direction } = t,
+    w = t.age + flight - delay
+  if (w <= 0 || w >= flight + linger) return
+  let y = M(w, 0, Math.min(0.035, flight * 0.5), flight, flight + linger),
+    V = clampRef(w / flight),
+    S = clampRef((w - linger) / flight),
+    L = Math.min(0.53, origin.distanceTo(end) * 0.28),
     Z = (F, H) => {
       let G = S + (V - S) * H,
         J = 4 * G * (1 - G),
-        rt = n + G * TAU * e
-      ;(F.lerpVectors(i, d, G)
-        .addScaledVector(b, L * (1 - G) ** 3 * J)
-        .addScaledVector(_, J * (s + c * Math.cos(rt)))
-        .addScaledVector(g, J * c * Math.sin(rt)),
-        (F.y += J * o))
+        angle = phase + G * TAU * twist
+      ;(F.lerpVectors(origin, end, G)
+        .addScaledVector(direction, L * (1 - G) ** 3 * J)
+        .addScaledVector(side, J * (bend + radius * Math.cos(angle)))
+        .addScaledVector(vertical, J * radius * Math.sin(angle)),
+        (F.y += J * arc))
     },
-    Q = m * r,
-    j = 18 + Math.ceil(32 * Math.abs(e))
-  ct(u, p, y, Q * 1.55, Z, j)
+    Q = scale * width,
+    j = 18 + Math.ceil(32 * Math.abs(twist))
+  ct(u, tint, y, Q * 1.55, Z, j)
   let P = u.v(),
     A = u.v()
   Z(P, 0)
-  for (let F = 1; F <= j; F++) {
-    Z(A, F / j)
-    let H = y * Math.sin((Math.PI * (F - 0.5)) / j)
-    ;(u.line(P, A, Q * 1.24, p, H * 0.57), u.line(P, A, Q * 0.237, h, H * 1.76), P.copy(A))
+  for (let index = 1; index <= j; index++) {
+    Z(A, index / j)
+    let H = y * Math.sin((Math.PI * (index - 0.5)) / j)
+    ;(u.line(P, A, Q * 1.24, tint, H * 0.57), u.line(P, A, Q * 0.237, accent, H * 1.76), P.copy(A))
   }
-  u.glint(P, Q * 2.12, h, y * 0.81)
+  u.glint(P, Q * 2.12, accent, y * 0.81)
 }
 function Tt(...t) {
   return (o, s) => {
-    let e = t.map(({ beats: n, lift: r, push: c, offset: a = 0, delay: l = 0 }, i) => {
-      let d = n.map((b) => s.contacts[b] + l),
+    let e = t.map(({ beats, lift, push, offset = 0, delay = 0 }, index) => {
+      let d = beats.map((beat) => s.contacts[beat] + delay),
         p = d[0],
         h = d.at(-1),
-        u = o.sample(s.hits[n.at(-1)]),
-        f = n.map((b) => s.impactPoint(o, b)),
-        m = f.at(-1).clone().sub(u.root).setY(0).normalize(),
-        _ = m.clone().cross(v)
-      for (let b of f) b.addScaledVector(_, a).setY(Math.max(0, b.y - 1.55))
-      let g = createActor(114 + i, 'hero', 0, 0, Math.atan2(-m.x, -m.z))
+        u = o.sample(s.hits[beats.at(-1)]),
+        f = beats.map((beat) => s.impactPoint(o, beat)),
+        position = f.at(-1).clone().sub(u.root).setY(0).normalize(),
+        position2 = position.clone().cross(vector33)
+      for (let b of f) b.addScaledVector(position2, offset).setY(Math.max(0, b.y - 1.55))
+      let actor = createActor(114 + index, 'hero', 0, 0, Math.atan2(-position.x, -position.z))
       return (b, w) => {
-        let y = b.clock,
-          V = y - h,
+        let clock = b.clock,
+          V = clock - h,
           S = Math.min(b.clip.seconds, h + 0.92)
         if (
-          ((g.opacity = 0.31 * M(y, Math.max(p - 0.63, 0), p - 0.04, Math.max(h, S - 0.27), S)),
-          g.opacity <= 0.001)
+          ((actor.opacity = 0.31 * M(clock, Math.max(p - 0.63, 0), p - 0.04, Math.max(h, S - 0.27), S)),
+          actor.opacity <= 0.001)
         )
           return
-        let L = d.findLastIndex((rt) => rt <= y),
-          Z = L < 0 ? 0 : y - d[L],
-          Q = f[Math.max(0, L)],
-          j = f[L + 1] ?? Q,
-          P = L < 0 || L === d.length - 1 ? 0 : k(y, d[L], d[L + 1]),
+        let L = d.findLastIndex((rt) => rt <= clock),
+          Z = L < 0 ? 0 : clock - d[L],
+          position3 = f[Math.max(0, L)],
+          position4 = f[L + 1] ?? position3,
+          P = L < 0 || L === d.length - 1 ? 0 : k(clock, d[L], d[L + 1]),
           A = L < 0 ? 0 : M(Z, 0, 0.057, 0.093, 0.25),
           F = w ? 0.24 : 0.54 + 0.46 * (b.charge ?? 1),
-          H = clampRef(V / (0.19 + Math.sqrt(r * 0.17))),
-          G = F * (c * easeOutCubic(H) + 0.09 * A),
+          progress = clampRef(V / (0.19 + Math.sqrt(lift * 0.17))),
+          G = F * (push * easeOutCubic(progress) + 0.09 * A),
           J = 0.093 * A * F * (L % 2 ? 1 : -1)
-        ;((g.x = Q.x + (j.x - Q.x) * P + m.x * G + _.x * J),
-          (g.z = Q.z + (j.z - Q.z) * P + m.z * G + _.z * J),
-          (g.y = (Q.y + (j.y - Q.y) * P) * (1 - H) + F * 4 * r * H * (1 - H)),
-          (g.flash = 0.48 * A),
-          l && s.hitResponse && (g.impactTime = d[L]),
-          L === -1 ? setClip(g, 'idle_combat', y, !0) : setClip(g, 'hit_combat_f', Z + 0.034),
-          b.actors.push(g))
+        ;((actor.x = position3.x + (position4.x - position3.x) * P + position.x * G + position2.x * J),
+          (actor.z = position3.z + (position4.z - position3.z) * P + position.z * G + position2.z * J),
+          (actor.y = (position3.y + (position4.y - position3.y) * P) * (1 - progress) + F * 4 * lift * progress * (1 - progress)),
+          (actor.flash = 0.48 * A),
+          delay && s.hitResponse && (actor.impactTime = d[L]),
+          L === -1 ? setClip(actor, 'idle_combat', clock, !0) : setClip(actor, 'hit_combat_f', Z + 0.034),
+          b.actors.push(actor))
       }
     })
     return (n, r) => {
@@ -1837,17 +1843,17 @@ var po = 'shield',
   Go = 'tip',
   qa = 'gun_skill_l_jumptwistshot_a_all',
   d4 = 'gun_skill_l_jumptwistshot_b_all'
-function Dt(t, o, s, e, n, r, c = 'direct', a = 0) {
+function Dt(fire, land, hand, barrel, hit, point, kind = 'direct', target = 0) {
   return {
-    fire: t,
-    land: o,
-    hand: s,
-    barrel: e,
-    hit: n,
-    point: r,
-    kind: c,
-    target: a,
-    weight: c === 'spin' ? 0.78 : c === 'drop' ? 1.15 : 1,
+    fire,
+    land,
+    hand,
+    barrel,
+    hit,
+    point,
+    kind,
+    target,
+    weight: kind === 'spin' ? 0.78 : kind === 'drop' ? 1.15 : 1,
   }
 }
 var p4 = [
@@ -1878,16 +1884,16 @@ var p4 = [
   ]
 function vn(t) {
   if (t.rounds || (t.clip !== qa && t.clip !== d4)) return t
-  let o = t.clip === qa ? p4 : h4
+  let rounds = t.clip === qa ? p4 : h4
   return {
     ...t,
-    rounds: o,
+    rounds,
     tapCount: t.hits.length,
     pauses: [0.775, 1.456, 2.262],
-    hits: o.map((s) => s.fire),
-    contacts: o.map((s) => s.land),
-    targetAnchors: o.map((s) => s.hand),
-    hitStops: o.map((s, e) => (e === o.length - 1 ? 0.041 : s.kind === 'spin' ? 0.006 : 0.014)),
+    hits: rounds.map((round) => round.fire),
+    contacts: rounds.map((round) => round.land),
+    targetAnchors: rounds.map((round) => round.hand),
+    hitStops: rounds.map((round, index) => (index === rounds.length - 1 ? 0.041 : round.kind === 'spin' ? 0.006 : 0.014)),
   }
 }
 var Ee = 0.044
@@ -1907,51 +1913,51 @@ function T1(t, o, s, e, n, r, c, a) {
   let h = t.v(),
     u = t.v()
   p(h, 0)
-  for (let f = 1; f <= 8; f++) (p(u, f / 8), t.line(h, u, a * 0.32, c, d * 2.35), h.copy(u))
+  for (let index = 1; index <= 8; index++) (p(u, index / 8), t.line(h, u, a * 0.32, c, d * 2.35), h.copy(u))
   t.glint(u, a * 2.1, c, d)
 }
 function u4(t, o, s, e, n, r, c) {
-  let a = c.rounds[n],
-    l = s[a.hand],
-    i = a.land - a.fire,
-    d = t.t - a.fire,
-    p = a.hand === po ? c.accent : c.tint,
-    h = a.kind === 'drop',
-    u = a.kind === 'spin',
+  let round = c.rounds[n],
+    l = s[round.hand],
+    i = round.land - round.fire,
+    d = t.t - round.fire,
+    p = round.hand === po ? c.accent : c.tint,
+    h = round.kind === 'drop',
+    u = round.kind === 'spin',
     f = h ? 1.17 : u ? 0.75 : 0.93
   if ((t.flash(o, e, f, p), t.reduced)) {
     t.line(l, o, 0.034, p, M(e, -i, -0.02, 0.014, 0.12))
     return
   }
   if (d < 0 || e > 0.48) return
-  let m = a.hand === po ? s.normal : t.v().subVectors(s.tip, s.base).normalize()
+  let m = round.hand === po ? s.normal : t.v().subVectors(s.tip, s.base).normalize()
   if (h) {
-    let _ = t.target ? t.offset(t.target, v, 3.56) : t.v(0.08, 3.56, 2.14),
+    let _ = t.target ? t.offset(t.target, vector33, 3.56) : t.v(0.08, 3.56, 2.14),
       g = 0.082
-    a.barrel != null && T1(t, l, _, t.offset(l, m, 1.67), d, g, c.accent, 0.15)
+    round.barrel != null && T1(t, l, _, t.offset(l, m, 1.67), d, g, c.accent, 0.15)
     let b = t.v().lerpVectors(_, o, 0.33)
-    ;((b.x += t.target ? [0, -1.24, 1.24][a.target] : (o.x - _.x) * 1.12),
-      T1(t, _, o, b, d - g, i - g, a.target ? c.accent : c.tint, 0.147),
+    ;((b.x += t.target ? [0, -1.24, 1.24][round.target] : (o.x - _.x) * 1.12),
+      T1(t, _, o, b, d - g, i - g, round.target ? c.accent : c.tint, 0.147),
       t.mist(o, e * 2.8, 0.9, c.tint, 6))
-  } else if (a.kind === 'bank') {
+  } else if (round.kind === 'bank') {
     let _ = t.offset(l, m, (l.y - t.floorY - 0.042) / Math.max(0.24, -m.y)),
       g = d - Ee
     ;(T1(t, l, _, t.v().lerpVectors(l, _, 0.5), d, Ee, p, 0.1),
-      T1(t, _, o, t.v().lerpVectors(_, o, 0.5).addScaledVector(v, 0.72), g, i - Ee, p, 0.108),
+      T1(t, _, o, t.v().lerpVectors(_, o, 0.5).addScaledVector(vector33, 0.72), g, i - Ee, p, 0.108),
       t.wave(_, g, 0.88, 0.28, p),
       t.burst(_, g, p, 18, 5.9, {
-        axis: v,
+        axis: vector33,
         life: 0.29,
         seed: 81 * n,
       }),
       g >= 0 && t.glint(_, 0.35, p, k(g, 0.15, 0.022)))
   } else {
-    let _ = u ? 0.43 : a.kind === 'high' ? 2.15 : 1.21,
+    let _ = u ? 0.43 : round.kind === 'high' ? 2.15 : 1.21,
       g = t.offset(l, m, _)
-    ;((g.y += u ? 0 : a.kind === 'finish' ? -0.45 : 0.32), T1(t, l, o, g, d, i, p, u ? 0.089 : 0.125))
+    ;((g.y += u ? 0 : round.kind === 'finish' ? -0.45 : 0.32), T1(t, l, o, g, d, i, p, u ? 0.089 : 0.125))
   }
   t.burst(o, e, p, u ? 14 : 26, 5.8, {
-    axis: h ? v : t.v().subVectors(o, l).normalize(),
+    axis: h ? vector33 : t.v().subVectors(o, l).normalize(),
     life: 0.37,
     lift: 0.33,
     seed: 173 * n,
@@ -1964,15 +1970,15 @@ function f4(t, o, s) {
       ct(t, n === po ? s.accent : s.tint, 0.72 * e, 0.055, (r, c) => t.point(t.t - 0.105 * (1 - c), n, r), 13)
 }
 function ja(t) {
-  let { rounds: o } = t,
-    s = [...new Set(o.map((e) => e.target))]
+  let { rounds } = t,
+    s = [...new Set(rounds.map((round) => round.target))]
   return {
     projectile: u4,
     cast: f4,
-    aim: (e, n) => e.fromArray(o[n].point),
+    aim: (e, n) => e.fromArray(rounds[n].point),
     spawnTargets: Tt(
       ...s.map((e) => ({
-        beats: o.flatMap((n, r) => (n.target === e ? [r] : [])),
+        beats: rounds.flatMap((round, index) => (round.target === e ? [index] : [])),
         lift: s.length > 1 ? 0.13 : 0.24,
         push: s.length > 1 ? 0.46 : 0.76,
       })),
@@ -2047,22 +2053,22 @@ function g4(t, o, s, e) {
       i && o(c.land + 0.018, 'tails', 2, 0.28, 1.13, -0.1))
   }
 }
-function os(t, o, s, e, n, r, c) {
-  let [a, l] = m4[o]
+function os(t, o, s, level, rate, pan, c) {
+  let [a, fallback] = m4[o]
   return {
     at: t,
     name: '/app/motions/gunner/' + o + '.mp3',
     offset: s * a,
     gate: a - 0.008,
-    fallback: l,
-    level: e,
-    rate: n,
-    pan: r,
+    fallback,
+    level,
+    rate,
+    pan,
     ...c,
   }
 }
 function Pa(t) {
-  let { clip: o, hits: s, contacts: e, charge: n, voice: r, rounds: c } = vn(t),
+  let { clip, hits, contacts, charge, voice, rounds } = vn(t),
     a = []
   function l(g, b, w, y, V, S, L) {
     a.push(os(g, b, w, y, V, S, L))
@@ -2077,38 +2083,38 @@ function Pa(t) {
   }
   let p = () => ({
     cues: a.sort((g, b) => g.at - b.at),
-    pitch: r.pitch,
-    charge: n,
+    pitch: voice.pitch,
+    charge,
   })
-  if (c) return (g4(c, l, i, d), p())
-  let h = o === 'gun_skill_c_d_merge',
-    u = o === 'gun_skill_d_airspinatk_all',
-    f = o === 'gun_atk_4comboshoot_b_all',
-    m = o === 'gun_skill_b_all' || o === 'gun_skill_k_uppercut_b',
-    _ = e.at(-1)
-  n
+  if (rounds) return (g4(rounds, l, i, d), p())
+  let h = clip === 'gun_skill_c_d_merge',
+    u = clip === 'gun_skill_d_airspinatk_all',
+    f = clip === 'gun_atk_4comboshoot_b_all',
+    m = clip === 'gun_skill_b_all' || clip === 'gun_skill_k_uppercut_b',
+    _ = contacts.at(-1)
+  charge
     ? (i(0.12, 3, 0.23, 0.84, 0.16),
-      l(n - 0.77, 'tails', 3, 0.26, 0.87, -0.15, {
+      l(charge - 0.77, 'tails', 3, 0.26, 0.87, -0.15, {
         sync: !0,
       }),
-      i(n - 0.62, 5, 0.12, 0.88, -0.08),
-      i(n + 0.004, 2, 0.21, 0.25 / (s[0] - n - 0.004), 0.09))
+      i(charge - 0.62, 5, 0.12, 0.88, -0.08),
+      i(charge + 0.004, 2, 0.21, 0.25 / (hits[0] - charge - 0.004), 0.09))
     : h || u
       ? (i(0.009, 0, 0.23, u ? 1.21 : 0.98, -0.2),
         h &&
-          (i(e[0], 4, 0.18, 0.76, 0.24),
-          l(e[0], 'tails', 3, 0.26, 1.14, -0.24, {
+          (i(contacts[0], 4, 0.18, 0.76, 0.24),
+          l(contacts[0], 'tails', 3, 0.26, 1.14, -0.24, {
             sync: !0,
             follow: 0,
           })),
         i(_ - 0.255, 2, 0.28, 1, -0.11))
-      : i(Math.max(0.01, s[0] - 0.34), s[0] > 0.49 ? 3 : 0, 0.151, 1.17, -0.13)
-  for (let [g, b] of s.entries()) {
-    let w = e[g],
-      y = w - b,
-      V = g === s.length - 1,
+      : i(Math.max(0.01, hits[0] - 0.34), hits[0] > 0.49 ? 3 : 0, 0.151, 1.17, -0.13)
+  for (let [g, b] of hits.entries()) {
+    let contact = contacts[g],
+      y = contact - b,
+      V = g === hits.length - 1,
       S = g % 2 ? -1 : 1,
-      L = _4[o][g],
+      L = _4[clip][g],
       Z = u ? 1.12 - g * 0.047 : [1, 0.98, 1.06, 0.94, 1.02, 0.96][g],
       Q = V ? 0.5 : L >= 6 ? 0.45 : u || h ? 0.345 : 0.404
     if (
@@ -2124,7 +2130,7 @@ function Pa(t) {
       P = j ? (h ? 0 : u ? 1 : 2) : V ? 6 + (g % 2) : (L + g * 2) % 6
     if (
       (l(
-        w,
+        contact,
         j ? 'collapse' : 'contacts',
         P,
         j ? 0.78 : V ? 0.61 : u ? 0.31 : 0.38,
@@ -2135,31 +2141,31 @@ function Pa(t) {
           impact: !0,
         },
       ),
-      o === 'gun_skill_g_rapid_explosion_all' &&
+      clip === 'gun_skill_g_rapid_explosion_all' &&
         g % 2 === 1 &&
-        l(w, 'tails', 2, V ? 0.32 : 0.24, 1.31 - g * 0.085, S * 0.19, {
+        l(contact, 'tails', 2, V ? 0.32 : 0.24, 1.31 - g * 0.085, S * 0.19, {
           follow: g,
         }),
       (h || u) && !V)
     ) {
-      let A = Math.min(0.075, (s[g + 1] - w) * 0.31)
+      let A = Math.min(0.075, (hits[g + 1] - contact) * 0.31)
       ;(d(b + A, g % 4, 0.148, -0.42 * S), d(b + 2 * A, (g + 1) % 4, 0.111, 0.43 * S))
-    } else if (o === 'gun_atk_8combo_all' || o === 'gun_atk_2combo_all') {
-      let A = o === 'gun_atk_8combo_all' ? 0.024 : 0.055,
+    } else if (clip === 'gun_atk_8combo_all' || clip === 'gun_atk_2combo_all') {
+      let A = clip === 'gun_atk_8combo_all' ? 0.024 : 0.055,
         F = (A === 0.055 ? 0.26 : -0.31) * S
       ;(l(b + A, 'barrels', (L + 3) % 6, 0.28, 1.08 / Z, F),
-        l(w + A, 'contacts', (L + g + 3) % 6, V ? 0.38 : 0.29, 1.09 * Z, -F, {
+        l(contact + A, 'contacts', (L + g + 3) % 6, V ? 0.38 : 0.29, 1.09 * Z, -F, {
           follow: g,
         }))
     } else
       V &&
       ['gun_skill_b_all', 'gun_skill_e_ex_all', 'gun_skill_j_uppercut_a', 'gun_skill_k_uppercut_b'].includes(
-        o,
+        clip,
       )
         ? l(b, 'barrels', (L + 2) % 6, 0.24, 1.13, -0.29 * S)
         : V &&
-          o === 'gun_skill_a_spinner_all' &&
-          (l(b + 0.026, 'barrels', 1, 0.29, 1.14, -0.31), l(w + 0.026, 'contacts', 4, 0.31, 0.98, 0.18))
+          clip === 'gun_skill_a_spinner_all' &&
+          (l(b + 0.026, 'barrels', 1, 0.29, 1.14, -0.31), l(contact + 0.026, 'contacts', 4, 0.31, 0.98, 0.18))
   }
   if (((h || u || f || m) && l(_ + 0.017, 'tails', 2, 0.32, u ? 1.21 : 0.93, 0.08), u)) {
     l(_ + 0.157, 'tails', 1, 0.214, 0.94, -0.32)
@@ -2170,26 +2176,26 @@ function Pa(t) {
       l(_ + 0.13, 'tails', 1, 0.172, 0.72, -0.37))
   else if (f) (l(_ + 0.063, 'contacts', 3, 0.43, 1.03, -0.42), l(_ + 0.126, 'contacts', 7, 0.54, 0.89, 0.42))
   else if (m) l(_ + 0.089, 'contacts', 6, 0.35, 0.86, -0.18)
-  else if (o === 'gun_skill_g_rapid_explosion_all' || o === 'gun_skill_h_360d_twistshoot') {
-    let g = o === 'gun_skill_h_360d_twistshoot'
-    for (let b = 0; b < (g ? 5 : 4); b++) {
-      let w = _ + (g ? 0.047 + b * 0.034 : 0.106 + b * 0.033)
+  else if (clip === 'gun_skill_g_rapid_explosion_all' || clip === 'gun_skill_h_360d_twistshoot') {
+    let g = clip === 'gun_skill_h_360d_twistshoot'
+    for (let index = 0; index < (g ? 5 : 4); index++) {
+      let w = _ + (g ? 0.047 + index * 0.034 : 0.106 + index * 0.033)
       g
-        ? d(w, b % 4, 0.17, b * 0.27 - 0.54)
-        : l(w, 'contacts', b, 0.23, 1.17 - b * 0.109, b % 2 ? -0.39 : 0.39)
+        ? d(w, index % 4, 0.17, index * 0.27 - 0.54)
+        : l(w, 'contacts', index, 0.23, 1.17 - index * 0.109, index % 2 ? -0.39 : 0.39)
     }
   } else
-    o === 'gun_atk_8combo_all'
-      ? (l(e[2] + 0.076, 'tails', 0, 0.22, 0.85, -0.26, {
+    clip === 'gun_atk_8combo_all'
+      ? (l(contacts[2] + 0.076, 'tails', 0, 0.22, 0.85, -0.26, {
           follow: 2,
         }),
-        i(s[3] - 0.48, 3, 0.24, 0.98, 0.22),
+        i(hits[3] - 0.48, 3, 0.24, 0.98, 0.22),
         l(_ + 0.08, 'tails', 1, 0.16, 1.2, 0.42))
-      : o === 'gun_atk_3combo_all'
-        ? (i(s.at(-1) - 0.74, 3, 0.29, 0.83, -0.21), i(s.at(-1) - 0.255, 2, 0.24, 1, 0.12))
-        : o === 'gun_skill_a_spinner_all'
+      : clip === 'gun_atk_3combo_all'
+        ? (i(hits.at(-1) - 0.74, 3, 0.29, 0.83, -0.21), i(hits.at(-1) - 0.255, 2, 0.24, 1, 0.12))
+        : clip === 'gun_skill_a_spinner_all'
           ? d(_ + 0.026, 3, 0.27, -0.31)
-          : o === 'gun_skill_i_boosterattack' && i(0.29, 4, 0.27, 1.42, 0.21)
+          : clip === 'gun_skill_i_boosterattack' && i(0.29, 4, 0.27, 1.42, 0.21)
   return p()
 }
 var b4 = {
@@ -2202,17 +2208,17 @@ var b4 = {
   ult: [0, 2, 5, 3, 1, 4],
 }
 function w4(t, o) {
-  return o.map((s, e) => {
-    let n = e === o.length - 1 && t !== 'ult',
-      r = t === 'ult' || (t === 'tempest' && e > 0 && !n),
-      c = e % 2 ? -1 : 1,
-      a = [1, 0.95, 1.07, 0.98, 1.04, 0.91, 1.02][e],
+  return o.map((s, index) => {
+    let n = index === o.length - 1 && t !== 'ult',
+      r = t === 'ult' || (t === 'tempest' && index > 0 && !n),
+      c = index % 2 ? -1 : 1,
+      a = [1, 0.95, 1.07, 0.98, 1.04, 0.91, 1.02][index],
       l = t === 'starfall' || (t === 'tempest' && n),
-      i = os(0, 'barrels', s, n ? 0.42 : r ? 0.235 : 0.32, a, c * 0.24),
-      d = os(
+      muzzle = os(0, 'barrels', s, n ? 0.42 : r ? 0.235 : 0.32, a, c * 0.24),
+      hit = os(
         0,
         l ? 'collapse' : 'contacts',
-        l ? 2 : n ? 6 + (e % 2) : (s + 2 * e) % 6,
+        l ? 2 : n ? 6 + (index % 2) : (s + 2 * index) % 6,
         n ? 0.55 : r ? 0.3 : 0.37,
         1 / a,
         -c * 0.08,
@@ -2220,12 +2226,12 @@ function w4(t, o) {
           impact: !0,
         },
       )
-    r && ((i.gate = 0.115), (d.gate = 0.135))
-    let p = n || !e ? os(0.04, 'tails', n ? 2 : 0, n ? 0.21 : 0.095, 1.17, -0.14 * c) : null
+    r && ((muzzle.gate = 0.115), (hit.gate = 0.135))
+    let tail = n || !index ? os(0.04, 'tails', n ? 2 : 0, n ? 0.21 : 0.095, 1.17, -0.14 * c) : null
     return {
-      muzzle: i,
-      hit: d,
-      tail: p,
+      muzzle,
+      hit,
+      tail,
     }
   })
 }
@@ -2238,11 +2244,11 @@ var zr = Object.fromEntries(Object.entries(b4).map(([t, o]) => [t, w4(t, o)])),
   }
 function Ta(t) {
   if (t.kind === 'finish') return yn
-  let { skill: o, index: s = 0, crown: e } = t,
-    n = zr[o]
+  let { skill, index = 0, crown } = t,
+    n = zr[skill]
   if (!n) return
-  let r = o === 'ult' && !t.fusion ? Math.floor(s / 3) : s
-  return n[e != null ? (r + 1 + (s % 3)) % n.length : r]
+  let r = skill === 'ult' && !t.fusion ? Math.floor(index / 3) : index
+  return n[crown != null ? (r + 1 + (index % 3)) % n.length : r]
 }
 var v4 = {
   plate: ['fists/plate-1.mp3', 'fists/plate-2.mp3'],
@@ -2251,7 +2257,7 @@ var v4 = {
 function h6(t) {
   let o = v4[t] ?? [],
     s = 0,
-    e = {
+    score = {
       cues: [
         {
           name: 'depth',
@@ -2262,23 +2268,23 @@ function h6(t) {
       ],
     }
   function n(c, a, l) {
-    let { armored: i, side: d, weight: p } = l.impact,
-      h = a.level * (i ? 0.83 : 1),
-      u = d * 0.08
+    let { armored, side, weight } = l.impact,
+      level = a.level * (armored ? 0.83 : 1),
+      pan = side * 0.08
     ;(c.play({
       ...a,
-      level: h,
-      pan: u,
+      level,
+      pan,
       contact: !0,
     }),
       o.length &&
         c.play(
           {
             name: o[s++ % o.length],
-            pan: u,
-            level: h * (t === 'plate' ? 0.52 : 0.66),
-            gate: i ? 0.078 : 0.095 + p * 0.12,
-            rate: (1.26 - 0.32 * p) * (i ? 1.11 : 1),
+            pan,
+            level: level * (t === 'plate' ? 0.52 : 0.66),
+            gate: armored ? 0.078 : 0.095 + weight * 0.12,
+            rate: (1.26 - 0.32 * weight) * (armored ? 1.11 : 1),
           },
           0.007,
         ))
@@ -2293,131 +2299,131 @@ function h6(t) {
         impact: !0,
       })
     else if (a.impact) {
-      let { hit: l, tail: i } = Ta(a) ?? yn
-      ;(n(c, l, a), i && c.play(i, i.at))
+      let { hit, tail } = Ta(a) ?? yn
+      ;(n(c, hit, a), tail && c.play(tail, tail.at))
     }
   }
   return {
-    score: e,
+    score,
     play: r,
     strike: n,
   }
 }
-function Ia(t, o) {
-  let s = Pa({
+function Ia(t, voice) {
+  let score = Pa({
       ...t,
-      voice: o,
+      voice,
     }),
-    { contacts: e, clip: n } = t,
-    r = e.map(() => []),
-    c = new Set()
-  for (let i of s.cues) {
-    let d = i.impact ? i.beat : (i.follow ?? (i.at > e.at(-1) ? e.length - 1 : null))
-    d == null ? c.add(i) : r[d].push(i)
+    { contacts, clip } = t,
+    r = contacts.map(() => []),
+    set = new Set()
+  for (let cue of score.cues) {
+    let d = cue.impact ? cue.beat : (cue.follow ?? (cue.at > contacts.at(-1) ? contacts.length - 1 : null))
+    d == null ? set.add(cue) : r[d].push(cue)
   }
-  function a(i, { from: d, to: p, time: h }, u) {
-    let f = e.at(-1)
-    if (!u && s.cues[d].at > f) return
-    let m = !u && h >= f ? s.cues.length : p
-    for (let _ = d; _ < m; _++) {
-      let g = s.cues[_]
-      ;(!u || c.has(g)) && i.play(g, Math.max(0, g.at - h))
+  function a(i, { from, to: p, time }, u) {
+    let f = contacts.at(-1)
+    if (!u && score.cues[from].at > f) return
+    let m = !u && time >= f ? score.cues.length : p
+    for (let index = from; index < m; index++) {
+      let cue2 = score.cues[index]
+      ;(!u || set.has(cue2)) && i.play(cue2, Math.max(0, cue2.at - time))
     }
   }
   function l(i) {
     function d(p, h) {
-      for (let u of r[h.index]) u.impact ? i.strike(p, u, h) : p.play(u, u.at - e[h.index])
+      for (let u of r[h.index]) u.impact ? i.strike(p, u, h) : p.play(u, u.at - contacts[h.index])
     }
     return {
-      score: s,
+      score,
       play: (p, h) => a(p, h, !0),
       contact: d,
     }
   }
   return {
-    clip: n,
-    score: s,
-    advance: P1(t, s),
+    clip,
+    score,
+    advance: P1(t, score),
     play: a,
     swings: l,
   }
 }
-function u6({ skills: t, paired: o }, s) {
-  let e = new Set(),
+function u6({ skills, paired }, s) {
+  let set = new Set(),
     n = {
       cues: [],
     },
-    r = t.find((p) => p.id === 'starfall'),
+    r = skills.find((skill) => skill.id === 'starfall'),
     c = os(0, 'motion', 3, 0.23, 0.86, 0.13),
     a = {
       arc: os(0, 'motion', 0, 0.16, 1.14, -0.24),
       sky: os(0, 'motion', 4, 0.22, 0.92, 0.26),
     }
-  for (let p of t) {
-    if (p.technique) continue
-    let h = p.id === 'guard' ? 'counter' : p.id
-    zr[h] && e.add(h)
+  for (let skill of skills) {
+    if (skill.technique) continue
+    let h = skill.id === 'guard' ? 'counter' : skill.id
+    zr[h] && set.add(h)
   }
-  ;(o && e.add('ult'),
+  ;(paired && set.add('ult'),
     r && ((n.charge = r.perfectStart), (n.pitch = 0.91), n.cues.push(c)),
-    e.has('arc') && n.cues.push(a.arc),
-    (e.has('sky') || e.has('tempest')) && n.cues.push(a.sky))
-  for (let p of e) for (let { muzzle: h, hit: u, tail: f } of zr[p]) (n.cues.push(h, u), f && n.cues.push(f))
-  e.has('ult') && n.cues.push(yn.hit, yn.tail)
-  let l = new Set(),
+    set.has('arc') && n.cues.push(a.arc),
+    (set.has('sky') || set.has('tempest')) && n.cues.push(a.sky))
+  for (let p of set) for (let { muzzle, hit, tail } of zr[p]) (n.cues.push(muzzle, hit), tail && n.cues.push(tail))
+  set.has('ult') && n.cues.push(yn.hit, yn.tail)
+  let set2 = new Set(),
     i = !1
   function d(p, h) {
-    l.clear()
-    let { attack: u, clock: f, events: m, weapon: _ } = p,
-      b = r && _ === 'gunner' && u?.id === 'starfall' && u.release == null
+    set2.clear()
+    let { attack, clock, events, weapon } = p,
+      b = r && weapon === 'gunner' && attack?.id === 'starfall' && attack.release == null
     ;(b
-      ? (i || h.play(c), h.charge(n.pitch, Math.min(1, (f - u.start) / n.charge)))
+      ? (i || h.play(c), h.charge(n.pitch, Math.min(1, (clock - attack.start) / n.charge)))
       : i && h.charge(null, null),
       (i = b))
-    for (let w of m) {
-      let { actor: y, kind: V, skill: S } = w
-      if (w.technique || !y || !(isHero(y) || isPrimaryEcho(y)) || (w.weapon ?? y.weapon ?? _) !== 'gunner')
+    for (let event of events) {
+      let { actor, kind, skill: skill2 } = event
+      if (event.technique || !actor || !(isHero(actor) || isPrimaryEcho(actor)) || (event.weapon ?? actor.weapon ?? weapon) !== 'gunner')
         continue
-      if (a[V] && (e.has(V) || (V === 'sky' && e.has('tempest')))) {
-        ;(h.play(a[V]), l.add(w))
+      if (a[kind] && (set.has(kind) || (kind === 'sky' && set.has('tempest')))) {
+        ;(h.play(a[kind]), set2.add(event))
         continue
       }
-      let L = V === 'finish' ? 'ult' : S
-      if ((V !== 'bolt' && V !== 'finish') || !e.has(L)) continue
-      let Z = Ta(w)
+      let L = kind === 'finish' ? 'ult' : skill2
+      if ((kind !== 'bolt' && kind !== 'finish') || !set.has(L)) continue
+      let Z = Ta(event)
       Z &&
-        (l.add(w),
+        (set2.add(event),
         Z.muzzle && h.play(Z.muzzle),
-        !s && w.impact && (h.play(Z.hit), Z.tail && h.play(Z.tail, Z.tail.at)))
+        !s && event.impact && (h.play(Z.hit), Z.tail && h.play(Z.tail, Z.tail.at)))
     }
   }
   return {
-    scores: e.size ? [n] : [],
+    scores: set.size ? [n] : [],
     update: d,
-    covers: (p) => l.has(p),
+    covers: (p) => set2.has(p),
   }
 }
-var y4 = new Set(['hit', 'heavy', 'cut', 'bolt', 'finish'])
+var set3 = new Set(['hit', 'heavy', 'cut', 'bolt', 'finish'])
 function Ca(t) {
   let o = t.damage ?? t.impactPower
-  if (!y4.has(t.kind) || !(o > 0)) return null
-  let s = t.armor < 1,
-    e = t.kind === 'finish' ? 1 : Math.min(1, Math.sqrt(o / 150)),
+  if (!set3.has(t.kind) || !(o > 0)) return null
+  let armored = t.armor < 1,
+    weight = t.kind === 'finish' ? 1 : Math.min(1, Math.sqrt(o / 150)),
     n = t.index % 2 ? -1 : 1,
-    r = t.hand === 'left' ? -1 : t.hand === 'right' ? 1 : n,
+    side = t.hand === 'left' ? -1 : t.hand === 'right' ? 1 : n,
     c = t.kind === 'cut' || (t.kind === 'bolt' && !t.finisher),
-    a = e * e * (c ? 0.65 : 1) * (s ? 0.55 : 1)
+    kick = weight * weight * (c ? 0.65 : 1) * (armored ? 0.55 : 1)
   return {
-    weight: e,
-    side: r,
-    armored: s,
-    kick: a,
+    weight,
+    side,
+    armored,
+    kick,
     overhead: !!t.overhead,
   }
 }
 var mp = {}
 defineGetters(mp, {
-  details: () => Zi,
+  details: () => shieldSkillInfo,
   icons: () => ji,
   skills: () => fp,
   voice: () => qi,
@@ -2431,14 +2437,14 @@ var W = [1, 0.306, 0.038],
   wt = [0.29, 0.076, 1]
 function mt(t, o, s = C) {
   if (!o) return
-  let { base: e, tip: n } = t.current
-  ;(t.line(e, n, 0.092, s, 0.64 * o), t.line(e, n, 0.016, Y, 2 * o), t.glint(n, 0.18, s, o))
+  let { base, tip } = t.current
+  ;(t.line(base, tip, 0.092, s, 0.64 * o), t.line(base, tip, 0.016, Y, 2 * o), t.glint(tip, 0.18, s, o))
 }
 function _t(t, o, s, e = C) {
   if (!o) return
-  let { shield: n, normal: r, up: c } = t.current,
-    a = t.v().crossVectors(c, r).normalize(),
-    l = t.offset(n, r, 0.09)
+  let { shield, normal, up: c } = t.current,
+    a = t.v().crossVectors(c, normal).normalize(),
+    l = t.offset(shield, normal, 0.09)
   ;(t.veil.plane(l, a, c, s, s, e, o, T.seal, t.t * 0.46), t.glint(l, 0.4, R, o * 0.87))
 }
 function Io(t, o, s, e = 1) {
@@ -2461,20 +2467,20 @@ function ot(t, o, s, e, n = U) {
 function Nt(t, o, s, e, n, r, c, a = 1) {
   if (!n || t.reduced) return
   let l = t.v(),
-    i = t.v()
-  for (let d = 0; d < c; d++) {
-    let p = 6 * d,
+    position = t.v()
+  for (let index = 0; index < c; index++) {
+    let p = 6 * index,
       h = (I(p) + t.t * (0.45 + I(p + 1) * 0.87)) % 1,
-      u = I(p + 2) * TAU + a * h * 1.45,
+      angle = I(p + 2) * TAU + a * h * 1.45,
       f = s * (0.32 + I(p + 3) * 0.68) * (1 - 0.32 * h),
       m = 0.005 + 0.012 * I(p + 4),
       _ = Math.sin(h * Math.PI) * n
-    ;(l.set(Math.cos(u) * f, e * h, Math.sin(u) * f).add(o),
-      i.copy(l).addScaledVector(v, m * 4),
-      (i.x -= Math.sin(u) * a * m * f * 1.7),
-      (i.z += Math.cos(u) * a * m * f * 1.7),
-      t.line(l, i, m, r, _ * 2.3),
-      d % 6 === 0 && t.light.flare(l, m * 6, m * 6, r, _, vt.star))
+    ;(l.set(Math.cos(angle) * f, e * h, Math.sin(angle) * f).add(o),
+      position.copy(l).addScaledVector(vector33, m * 4),
+      (position.x -= Math.sin(angle) * a * m * f * 1.7),
+      (position.z += Math.cos(angle) * a * m * f * 1.7),
+      t.line(l, position, m, r, _ * 2.3),
+      index % 6 === 0 && t.light.flare(l, m * 6, m * 6, r, _, vt.star))
   }
 }
 var Ye = 0.552,
@@ -2482,29 +2488,29 @@ var Ye = 0.552,
   Zr = 0.806,
   ws = 1.144,
   Qr = [-1, 0, 1]
-function qr(t, o, s) {
+function qr(position, o, s) {
   let e = 0.036 * Math.abs(o),
     n = k(s, Zr + e, ws + e),
     r = M(s, ws + e - 0.08, ws + e, ws + e + 0.02, 1.36 + e)
-  ;((t.x = o * (1.68 - 0.6 * n + 0.24 * Math.sin(Math.PI * n))), (t.y = 0.38 * Math.sin(Math.PI * n)))
+  ;((position.x = o * (1.68 - 0.6 * n + 0.24 * Math.sin(Math.PI * n))), (position.y = 0.38 * Math.sin(Math.PI * n)))
   let c = 5.12 + 0.89 * o - 0.29 * Math.abs(o),
     a = 2.06 - 0.26 * Math.abs(o) + 0.23 * o
-  t.z = c + (a - c) * n - 0.19 * r
+  position.z = c + (a - c) * n - 0.19 * r
 }
 function M4() {
   let t = Qr.map((o) => createActor(103 + o, 'hero', 0, 0, Math.PI))
   return (o) => {
-    let s = o.clock
-    for (let e = 0; e < t.length; e++) {
-      let n = t[e],
-        r = Qr[e],
+    let clock = o.clock
+    for (let index = 0; index < t.length; index++) {
+      let actor = t[index],
+        r = Qr[index],
         c = Math.abs(r) * 0.036,
-        a = s - jr - c
-      ;(qr(n, r, s),
-        (n.yaw = Math.PI + 0.45 * r),
-        (n.opacity = M(s, 0, 0.23, 1.432, 1.697) * 0.29),
-        setClip(n, 'hit_combat_f', Math.max(0, a)),
-        (o.actors[e + 1] = n))
+        a = clock - jr - c
+      ;(qr(actor, r, clock),
+        (actor.yaw = Math.PI + 0.45 * r),
+        (actor.opacity = M(clock, 0, 0.23, 1.432, 1.697) * 0.29),
+        setClip(actor, 'hit_combat_f', Math.max(0, a)),
+        (o.actors[index + 1] = actor))
     }
   }
 }
@@ -2512,7 +2518,7 @@ function k4(t, o, s, e, n, r) {
   let c = t.v().subVectors(s, o),
     a = c.length(),
     l = c.normalize(),
-    i = t.v().crossVectors(l, v).normalize(),
+    i = t.v().crossVectors(l, vector33).normalize(),
     d = t.v().crossVectors(i, l).normalize(),
     p = 23,
     h = a / p,
@@ -2521,30 +2527,30 @@ function k4(t, o, s, e, n, r) {
     m = t.v(),
     _ = t.v(),
     g = t.v()
-  for (let b = 0; b < p; b++) {
-    let w = (b + 0.5) / p,
-      y = (b * Math.PI) / 2 + r * 0.6 + t.t * 3.9,
+  for (let index = 0; index < p; index++) {
+    let w = (index + 0.5) / p,
+      angle = (index * Math.PI) / 2 + r * 0.6 + t.t * 3.9,
       V = Math.sin(Math.PI * w) * (1 - n),
-      S = r + w * 7 - 16 * t.t
+      angle2 = r + w * 7 - 16 * t.t
     ;(f
       .lerpVectors(o, s, w)
-      .addScaledVector(i, V * Math.sin(S) * 0.3)
-      .addScaledVector(d, V * (0.36 * Math.cos(S) - 0.32)),
+      .addScaledVector(i, V * Math.sin(angle2) * 0.3)
+      .addScaledVector(d, V * (0.36 * Math.cos(angle2) - 0.32)),
       u.copy(l).multiplyScalar(0.71 * h),
       m
         .copy(i)
-        .multiplyScalar(Math.cos(y))
-        .addScaledVector(d, Math.sin(y))
+        .multiplyScalar(Math.cos(angle))
+        .addScaledVector(d, Math.sin(angle))
         .multiplyScalar(Math.min(0.058, 0.34 * h)))
     let L = Math.max(0, 1 - Math.abs((1 - w) * 2.8 - (t.t - 0.75) * 7))
     _.copy(f).add(u)
-    for (let Z = 1; Z <= 10; Z++) {
-      let Q = (TAU * Z) / 10
-      ;(g.copy(f).addScaledVector(u, Math.cos(Q)).addScaledVector(m, Math.sin(Q)),
-        t.line(_, g, 0.011, Z < 6 ? R : C, (0.91 + L * 1.7) * e),
+    for (let index2 = 1; index2 <= 10; index2++) {
+      let angle3 = (TAU * index2) / 10
+      ;(g.copy(f).addScaledVector(u, Math.cos(angle3)).addScaledVector(m, Math.sin(angle3)),
+        t.line(_, g, 0.011, index2 < 6 ? R : C, (0.91 + L * 1.7) * e),
         _.copy(g))
     }
-    b % 4 === 1 && t.glint(f, 0.068 + 0.1 * L, $, e * 0.76)
+    index % 4 === 1 && t.glint(f, 0.068 + 0.1 * L, $, e * 0.76)
   }
   t.light.line(o, s, 0.087, U, n * e * 0.29)
 }
@@ -2553,7 +2559,7 @@ function V4(t, o, s) {
     n = Math.abs(o) * 0.036,
     r = t.v()
   qr(r, o, e)
-  let c = t.offset(r, v, 0.97),
+  let c = t.offset(r, vector33, 0.97),
     a = jr + n,
     l = e - a,
     i = M(e, a - 0.032, a + 0.044, 1.141, 1.432),
@@ -2561,7 +2567,7 @@ function V4(t, o, s) {
     p = M(e, Ye - 0.03, Ye + 0.098, 1.087, 1.31),
     h = t.floor(r),
     u = M(e, 0.13, 0.48, 1.15, 1.55)
-  if ((ot(t, h, 0.87, 0.24 * u, U), t.arc(h, v, 0.49, o + e * 2.48, 5.71, 0.017, C, 1.49 * u, 32), p)) {
+  if ((ot(t, h, 0.87, 0.24 * u, U), t.arc(h, vector33, 0.49, o + e * 2.48, 5.71, 0.017, C, 1.49 * u, 32), p)) {
     let _ = k(e, Ye, a),
       g = t.v().lerpVectors(s, c, _)
     g.y += 0.44 * Math.sin(_ * Math.PI)
@@ -2575,10 +2581,10 @@ function V4(t, o, s) {
       t.arc(c, b, _, g * e * 8, 5.63, 0.025, g < 0 ? C : $, 2.26 * i, 36)
     }
     if (!t.reduced && e > 0.825)
-      for (let g = 0; g < 16; g++) {
-        let b = t.v(I(g + 93) - 0.5, I(g + 41) * 1.43 + 0.15, 0).add(r),
+      for (let index = 0; index < 16; index++) {
+        let b = t.v(I(index + 93) - 0.5, I(index + 41) * 1.43 + 0.15, 0).add(r),
           w = t.v().copy(b)
-        ;((w.z += I(g * 21) * 1.27 * M(e, 0.79, 0.92, 1.084, 1.238)), t.light.line(b, w, 0.026, R, i * 0.68))
+        ;((w.z += I(index * 21) * 1.27 * M(e, 0.79, 0.92, 1.084, 1.238)), t.light.line(b, w, 0.026, R, i * 0.68))
       }
   }
   let f = t.v()
@@ -2595,18 +2601,18 @@ function V4(t, o, s) {
 function S4(t) {
   let {
       t: o,
-      current: { shield: s, root: e },
+      current: { shield, root },
     } = t,
     n = M(o, 0.022, 0.371, 0.552, 0.85),
     r = M(o, 0.441, 0.617, 1.076, 1.37),
     c = t.v(0, 0.027, 1.83)
   ;(_t(t, n * 0.73, 0.4 + 0.31 * n, C),
-    t.illuminate(s, $, 1.61 * r),
-    Nt(t, e, 1.24, 1.83, n, $, 48),
+    t.illuminate(shield, $, 1.61 * r),
+    Nt(t, root, 1.24, 1.83, n, $, 48),
     t.flash(t.at(Ye).shield, o - Ye, 0.72, C))
-  for (let i of Qr) V4(t, i, s)
+  for (let i of Qr) V4(t, i, shield)
   let a = o - ws
-  ;(t.flash(t.offset(c, v, 0.82), a, 0.83, Y), t.wave(c, a, 2.51, 0.53, $, 1.05))
+  ;(t.flash(t.offset(c, vector33, 0.82), a, 0.83, Y), t.wave(c, a, 2.51, 0.53, $, 1.05))
   let l = M(o, 0.762, 1.114, 1.238, 1.644)
   ;(t.veil.disc(c, 1.49 + 0.43 * k(a, 0.22, -0.18), C, l * 0.76, T.seal, -o * 0.46),
     t.burst(c, a, C, 82, 6.4, {
@@ -2647,25 +2653,25 @@ var Ke = 0.666,
     [1.62, 1.94],
   ]
 function L4() {
-  let t = Ra.map(([o, s], e) => createActor(106 + e, 'hero', o, s, 0))
+  let t = Ra.map(([spawnX, spawnZ], index) => createActor(106 + index, 'hero', spawnX, spawnZ, 0))
   return (o) => {
-    let s = o.clock
-    for (let [e, n] of t.entries()) {
-      let r = k(s, fe - 0.04, fe + 0.18)
-      ;((n.yaw = Math.atan2(-n.x, -n.z) + (e === 2 ? -1.75 : 1.75) * (1 - r)),
-        (n.opacity = 0.4 * M(s, 0, 0.26, 1.093, 1.316)),
-        setClip(n, 'idle_combat', s + 0.13 * e, !0),
-        (o.actors[e + 1] = n))
+    let clock = o.clock
+    for (let [e, actor] of t.entries()) {
+      let r = k(clock, fe - 0.04, fe + 0.18)
+      ;((actor.yaw = Math.atan2(-actor.x, -actor.z) + (e === 2 ? -1.75 : 1.75) * (1 - r)),
+        (actor.opacity = 0.4 * M(clock, 0, 0.26, 1.093, 1.316)),
+        setClip(actor, 'idle_combat', clock + 0.13 * e, !0),
+        (o.actors[e + 1] = actor))
     }
   }
 }
 function z4(t, o, s) {
-  let e = t.offset(o, v, 2.09 + 0.16 * k(t.t, 0.81, 0.98)),
+  let e = t.offset(o, vector33, 2.09 + 0.16 * k(t.t, 0.81, 0.98)),
     n = 0.34 * s
   for (let r of [-1, 1]) {
     let c
-    for (let a = 0; a <= 25; a++) {
-      let l = a / 25,
+    for (let index = 0; index <= 25; index++) {
+      let l = index / 25,
         i = t.offset(e, t.light.right, n * (2 * l - 1))
       ;(i.addScaledVector(t.light.up, r * n * Math.sin(l * Math.PI) * 0.56),
         c && (t.line(c, i, 0.055, I1, s), t.line(c, i, 0.016, C, s * 2.4)),
@@ -2678,27 +2684,27 @@ function z4(t, o, s) {
 function Z4(t) {
   let {
       t: o,
-      current: { root: s, shield: e },
+      current: { root, shield },
     } = t,
     n = M(o, 0.12, 0.54, 0.748, 1.15)
-  ;(_t(t, n, 0.46 + 0.24 * n, C), t.illuminate(e, W, 1.23 * n), Nt(t, s, 0.93, 2.31, n, W, 65))
-  let r = t.at(Ke).shield
-  ;(t.flash(r, o - Ke, 0.95, C), t.wave(t.floor(r), o - Ke, 3.54, 0.51, W, 1.32))
+  ;(_t(t, n, 0.46 + 0.24 * n, C), t.illuminate(shield, W, 1.23 * n), Nt(t, root, 0.93, 2.31, n, W, 65))
+  let shield2 = t.at(Ke).shield
+  ;(t.flash(shield2, o - Ke, 0.95, C), t.wave(t.floor(shield2), o - Ke, 3.54, 0.51, W, 1.32))
   let c = M(o, 0.81, 0.89, 1.09, 1.31)
   for (let [a, l] of Ra) {
     let i = t.v(a, 0.028, l),
-      d = t.offset(i, v, 0.98),
+      d = t.offset(i, vector33, 0.98),
       p = k(o, Ke, fe),
       h = M(o, Ke, 0.72, 0.85, 1.09)
     if (h) {
       let u, f
-      for (let m = 0; m <= 36; m++) {
-        let _ = m / 36,
+      for (let index = 0; index <= 36; index++) {
+        let _ = index / 36,
           g = _ * p,
-          b = t.v().lerpVectors(r, d, g)
+          b = t.v().lerpVectors(shield2, d, g)
         b.y += 0.52 * Math.sin(g * Math.PI)
-        let w = t.offset(b, v, 0.26 * Math.sin(_ * Math.PI))
-        ;(m && t.veil.ribbon(u, b, w, f, W, h, (m - 1) / 36, _), (u = b), (f = w))
+        let w = t.offset(b, vector33, 0.26 * Math.sin(_ * Math.PI))
+        ;(index && t.veil.ribbon(u, b, w, f, W, h, (index - 1) / 36, _), (u = b), (f = w))
       }
       t.glint(u, 0.17, Y, h)
     }
@@ -2710,9 +2716,9 @@ function Z4(t) {
       t.flash(d, o - fe, 0.53, W),
       c)
     ) {
-      ;(z4(t, i, c), ot(t, i, 0.78, c * 0.45, I1), t.arc(i, v, 0.5, o * 3, 6.17, 0.018, W, c * 2.5))
+      ;(z4(t, i, c), ot(t, i, 0.78, c * 0.45, I1), t.arc(i, vector33, 0.5, o * 3, 6.17, 0.018, W, c * 2.5))
       let u = t.v(-a, 0, -l).normalize(),
-        f = t.v().crossVectors(u, v),
+        f = t.v().crossVectors(u, vector33),
         m = t.offset(i, u, 0.67 + 0.47 * k(o, fe, 1.22))
       for (let _ of [-1, 1]) {
         let g = t.offset(m, u, -0.28).addScaledVector(f, _ * 0.17)
@@ -2740,44 +2746,44 @@ var Fa = {
 var Je = 1.064,
   C1 = 1.54,
   Xe = [0.049, 0.94, 0.46],
-  Mn = 1.85,
-  kn = 0.65,
-  Pr = 2.47,
-  Tr = 3.25,
+  spawnX2 = 1.85,
+  spawnZ2 = 0.65,
+  spawnX3 = 2.47,
+  spawnZ3 = 3.25,
   Da = 0.64
 function Q4() {
-  let t = createActor(110, 'hero', Mn, kn, 0)
-  t.previewTarget = !1
-  let o = createActor(111, 'hero', Pr, Tr, Math.atan2(Mn - Pr, kn - Tr))
+  let actor = createActor(110, 'hero', spawnX2, spawnZ2, 0)
+  actor.previewTarget = !1
+  let actor2 = createActor(111, 'hero', spawnX3, spawnZ3, Math.atan2(spawnX2 - spawnX3, spawnZ2 - spawnZ3))
   return (s, e) => {
-    let n = s.clock
-    ;((t.opacity = 0.4 * M(n, 0, 0.32, 2.61, 3.24)), setClip(t, 'idle_combat', n, !0))
-    let r = n - Da + 0.386
-    ;((o.opacity = 0.39 * M(n, 0, 0.21, 1.38, 1.98)),
-      r < 0 || r > 0.94 ? setClip(o, 'idle_combat', n, !0) : setClip(o, 'combo_attack_01_01', r))
-    let c = M(n - C1, 0, 0.043, 0.091, 0.24)
-    ;((s.hero.pitch = e ? 0 : -0.078 * c), (s.hero.flash = 0.28 * c), (s.actors[1] = t), (s.actors[2] = o))
+    let clock = s.clock
+    ;((actor.opacity = 0.4 * M(clock, 0, 0.32, 2.61, 3.24)), setClip(actor, 'idle_combat', clock, !0))
+    let time = clock - Da + 0.386
+    ;((actor2.opacity = 0.39 * M(clock, 0, 0.21, 1.38, 1.98)),
+      time < 0 || time > 0.94 ? setClip(actor2, 'idle_combat', clock, !0) : setClip(actor2, 'combo_attack_01_01', time))
+    let c = M(clock - C1, 0, 0.043, 0.091, 0.24)
+    ;((s.hero.pitch = e ? 0 : -0.078 * c), (s.hero.flash = 0.28 * c), (s.actors[1] = actor), (s.actors[2] = actor2))
   }
 }
 function q4(t, o, s, e) {
-  let n = t.offset(o, v, 1),
+  let n = t.offset(o, vector33, 1),
     r = 0.57 + 0.17 * s + 0.14 * e
   ;(ot(t, o, 1.15, 0.45 * s, Xe), t.veil.disc(o, r * 1.16, Xe, s * 0.86, T.seal, t.t * 0.58))
   let c, a
-  for (let i = 0; i <= 52; i++) {
-    let d = i / 52,
-      p = (d - 0.5) * 4.81 * k(t.t, 0.21, 0.64),
-      h = t.v(r * Math.sin(p), 0, r * Math.cos(p)).add(o),
+  for (let index = 0; index <= 52; index++) {
+    let d = index / 52,
+      angle = (d - 0.5) * 4.81 * k(t.t, 0.21, 0.64),
+      h = t.v(r * Math.sin(angle), 0, r * Math.cos(angle)).add(o),
       u = t.v().lerpVectors(h, n, 0.23)
-    ;((u.y += 2.04 + 0.12 * Math.cos(p * 5)),
-      i &&
-        (t.veil.quad(c, h, u, a, Xe, 0.43 * s, T.glass, (i - 1) / 26 - 1, d * 2 - 1, e),
+    ;((u.y += 2.04 + 0.12 * Math.cos(angle * 5)),
+      index &&
+        (t.veil.quad(c, h, u, a, Xe, 0.43 * s, T.glass, (index - 1) / 26 - 1, d * 2 - 1, e),
         t.line(a, u, 0.014, R, s * 1.24)),
       (c = h),
       (a = u))
   }
-  let l = t.offset(n, v, 1.26)
-  for (let i of [v, t.light.right]) {
+  let l = t.offset(n, vector33, 1.26)
+  for (let i of [vector33, t.light.right]) {
     let d = t.offset(l, i, -0.19),
       p = t.offset(l, i, 0.19)
     t.light.line(d, p, 0.056, Xe, s * 3.1)
@@ -2786,19 +2792,19 @@ function q4(t, o, s, e) {
 function j4(t) {
   let {
       t: o,
-      current: { shield: s },
+      current: { shield },
     } = t,
-    e = t.v(Mn, 0.023, kn),
-    n = t.v(Mn, 1.15, kn + 0.7),
-    r = t.at(C1).shield,
+    e = t.v(spawnX2, 0.023, spawnZ2),
+    n = t.v(spawnX2, 1.15, spawnZ2 + 0.7),
+    shield2 = t.at(C1).shield,
     c = M(o, 0.19, 0.69, 2.17, 2.84),
     a = k(o, Je, C1),
     l = o - C1,
     i = M(o, 0.81, 1.12, 1.54, 2.12)
-  ;(c && q4(t, e, c, a), _t(t, c, 0.5 + 0.41 * i, $), t.illuminate(s, U, 1.31 * c))
+  ;(c && q4(t, e, c, a), _t(t, c, 0.5 + 0.41 * i, $), t.illuminate(shield, U, 1.31 * c))
   let d = M(o, 0.61, 0.76, Je, 1.195)
   if (d) {
-    let p = t.v(Pr, 1.37, Tr),
+    let p = t.v(spawnX3, 1.37, spawnZ3),
       h = t.v().lerpVectors(p, n, k(o, Da, Je)),
       u = t.v().lerpVectors(p, n, k(o, 0.787, 1.19))
     ;(t.light.line(u, h, 0.19, W, d * 1.67), t.light.line(u, h, 0.048, Y, d * 2.69), t.glint(h, 0.27, W, d))
@@ -2808,35 +2814,35 @@ function j4(t) {
       gravity: 1.9,
       life: 0.53,
     }))
-  for (let p = 0; p < 3 && c; p++) {
+  for (let index = 0; index < 3 && c; index++) {
     let h, u
-    for (let f = 0; f <= 44; f++) {
-      let m = f / 44,
-        _ = Math.sin(m * Math.PI),
-        g = TAU * (p / 3 + m) - 5.1 * o,
-        b = t.v().lerpVectors(n, s, m)
-      ;((b.y += (0.34 + 0.16 * Math.cos(g)) * _), (b.z += (0.48 + 0.17 * Math.sin(g)) * _))
-      let w = t.offset(b, v, 0.089 * _),
+    for (let index2 = 0; index2 <= 44; index2++) {
+      let m = index2 / 44,
+        sine = Math.sin(m * Math.PI),
+        angle = TAU * (index / 3 + m) - 5.1 * o,
+        position = t.v().lerpVectors(n, shield, m)
+      ;((position.y += (0.34 + 0.16 * Math.cos(angle)) * sine), (position.z += (0.48 + 0.17 * Math.sin(angle)) * sine))
+      let w = t.offset(position, vector33, 0.089 * sine),
         y = Math.exp(-Math.abs(a - m) * 11) * i
-      ;(f &&
-        (t.veil.ribbon(h, b, w, u, p ? $ : C, c * 0.49 + y, (f - 1) / 44, m),
-        t.line(h, b, 0.011, R, _ * (c * 0.67 + 2.34 * y))),
-        (h = b),
+      ;(index2 &&
+        (t.veil.ribbon(h, position, w, u, index ? $ : C, c * 0.49 + y, (index2 - 1) / 44, m),
+        t.line(h, position, 0.011, R, sine * (c * 0.67 + 2.34 * y))),
+        (h = position),
         (u = w))
     }
   }
   if (i) {
-    let p = t.v().lerpVectors(n, s, a)
-    ;((p.y += 0.34 * Math.sin(Math.PI * a)),
-      (p.z += 0.48 * Math.sin(Math.PI * a)),
-      t.glint(p, 0.29, Y, i * k(o, 0.99, 1.15)))
+    let position2 = t.v().lerpVectors(n, shield, a)
+    ;((position2.y += 0.34 * Math.sin(Math.PI * a)),
+      (position2.z += 0.48 * Math.sin(Math.PI * a)),
+      t.glint(position2, 0.29, Y, i * k(o, 0.99, 1.15)))
   }
-  ;(t.flash(r, l, 1.07, R),
-    t.burst(r, l, C, 86, 7.2, {
+  ;(t.flash(shield2, l, 1.07, R),
+    t.burst(shield2, l, C, 86, 7.2, {
       axis: t.v(0, 0.33, 1),
       life: 0.86,
     }),
-    t.wave(t.floor(r), l, 2.16, 0.74, $),
+    t.wave(t.floor(shield2), l, 2.16, 0.74, $),
     t.wave(e, l - 0.18, 1.64, 0.67, Xe))
 }
 var Ha = {
@@ -2862,57 +2868,57 @@ var Ha = {
 }
 var vs = 0.69,
   A1 = 1.162
-function Ir(t, o) {
+function Ir(position, o) {
   let s = k(o, vs, A1)
-  ;((t.x = 0.23), (t.y = 0.48 * Math.sin(s * Math.PI)), (t.z = 1.59 + 2.74 * easeOutCubic((o - vs) / 0.61)))
+  ;((position.x = 0.23), (position.y = 0.48 * Math.sin(s * Math.PI)), (position.z = 1.59 + 2.74 * easeOutCubic((o - vs) / 0.61)))
 }
 function P4() {
-  let t = createActor(111, 'hero', 0, 0, Math.PI)
+  let actor = createActor(111, 'hero', 0, 0, Math.PI)
   return (o) => {
-    let s = o.clock
-    ;(Ir(t, s),
-      (t.opacity = 0.41 * M(s, 0, 0.22, 1.33, 1.566)),
-      s < vs ? setClip(t, 'idle_combat', s, !0) : setClip(t, 'hit_combat_f', s - vs),
-      (o.actors[1] = t))
+    let clock = o.clock
+    ;(Ir(actor, clock),
+      (actor.opacity = 0.41 * M(clock, 0, 0.22, 1.33, 1.566)),
+      clock < vs ? setClip(actor, 'idle_combat', clock, !0) : setClip(actor, 'hit_combat_f', clock - vs),
+      (o.actors[1] = actor))
   }
 }
 function T4(t) {
   let {
       t: o,
-      current: { shield: s },
+      current: { shield },
     } = t,
     e = M(o, 0.06, 0.57, vs, 1.08),
     n = o - vs,
-    r = t.at(vs).shield,
+    shield2 = t.at(vs).shield,
     c = t.v()
   Ir(c, o)
   let a = t.floor(c),
-    l = t.offset(c, v, 0.93),
+    l = t.offset(c, vector33, 0.93),
     i = M(n, -0.022, 0.072, 0.3, 0.58)
   if (
     (_t(t, e, 0.49 + 0.22 * e),
-    t.illuminate(s, U, 1.86 * e),
+    t.illuminate(shield, U, 1.86 * e),
     t.trail(0.53, 0.733, 0.18, 0.39, C, 0.76, !0),
-    t.flash(r, n, 1.23, R),
-    Io(t, r, n, 1.16),
-    t.wave(t.floor(r), n, 2.17, 0.53, C),
+    t.flash(shield2, n, 1.23, R),
+    Io(t, shield2, n, 1.16),
+    t.wave(t.floor(shield2), n, 2.17, 0.53, C),
     i)
   ) {
     let h = t.v(0, 0, 1),
       u = t.v(1, 0, 0)
-    for (let f = 0; f < 3; f++) {
-      let m = easeOutCubic((n - f * 0.046) / 0.46),
-        _ = 0.22 + m * (1.17 - 0.22 * f),
-        g = t.offset(l, h, -0.29 - 0.47 * f * m),
-        b = f === 1 ? C : $
-      ;(t.veil.plane(g, u, v, _, _, b, i * 0.85 * m, T.surge, n),
-        t.arc(g, h, _ * 0.91, o * 5 + f, 5.27, 0.014, b, i * 1.55 * m))
+    for (let index = 0; index < 3; index++) {
+      let fraction = easeOutCubic((n - index * 0.046) / 0.46),
+        _ = 0.22 + fraction * (1.17 - 0.22 * index),
+        g = t.offset(l, h, -0.29 - 0.47 * index * fraction),
+        b = index === 1 ? C : $
+      ;(t.veil.plane(g, u, vector33, _, _, b, i * 0.85 * fraction, T.surge, n),
+        t.arc(g, h, _ * 0.91, o * 5 + index, 5.27, 0.014, b, i * 1.55 * fraction))
     }
-    for (let f = 0; f < 12; f++) {
-      let m = f * 2.4,
-        _ = t.v(0.38 * Math.cos(m), 0.38 * Math.sin(m), 0).add(r),
-        g = t.v(0.7 * Math.cos(m), 0.7 * Math.sin(m), -0.32).add(l)
-      t.light.line(_, g, 0.029, f % 3 ? U : C, i * 0.87)
+    for (let index2 = 0; index2 < 12; index2++) {
+      let angle = index2 * 2.4,
+        _ = t.v(0.38 * Math.cos(angle), 0.38 * Math.sin(angle), 0).add(shield2),
+        g = t.v(0.7 * Math.cos(angle), 0.7 * Math.sin(angle), -0.32).add(l)
+      t.light.line(_, g, 0.029, index2 % 3 ? U : C, i * 0.87)
     }
   }
   let d = t.v()
@@ -2942,16 +2948,16 @@ var Ba = {
   spawnTargets: P4,
   draw: T4,
 }
-function io(t, o, s, e, n, r, c, a = t.tint, l = 0.58) {
+function io(t, o, s, e, n, r, c, tint = t.tint, l = 0.58) {
   if (n <= 0 || n >= 1 + l || c < 0.002) return
-  let { fx: i, accent: d, power: p } = t,
+  let { fx: i, accent, power } = t,
     h = Math.max(0, n - l),
     u = Math.min(1, n),
     f = i.v(),
     m = i.v(),
     _ = i.v(),
     g = i.v().subVectors(e, o).normalize(),
-    b = i.v().crossVectors(g, Math.abs(g.y) > 0.9 ? t.side : v),
+    b = i.v().crossVectors(g, Math.abs(g.y) > 0.9 ? t.side : vector33),
     w = i.v().crossVectors(g, b).normalize(),
     y = c * M(n, 0, 0.23, 0.96, 1 + l)
   ;(bt(
@@ -2968,11 +2974,11 @@ function io(t, o, s, e, n, r, c, a = t.tint, l = 0.58) {
           .addScaledVector(b, 0.53 * r * Z),
         L === 1 && _.copy(V))
     },
-    a,
+    tint,
   ),
-    y > 0.01 && i.glint(_, Math.abs(r) * 0.63 + 0.053, d, y * p * 0.88))
+    y > 0.01 && i.glint(_, Math.abs(r) * 0.63 + 0.053, accent, y * power * 0.88))
 }
-function ss(t, o, s, e, n, r, c, a = t.tint) {
+function ss(t, o, s, e, n, r, c, tint = t.tint) {
   if (c < 0.002) return
   bt(
     t,
@@ -2986,50 +2992,50 @@ function ss(t, o, s, e, n, r, c, a = t.tint) {
         .addScaledVector(e, u),
         d.copy(i).addScaledVector(e, -1.73 * u))
     },
-    a,
+    tint,
     null,
   )
   let l = t.fx.offset(o, s, 0.32 * n)
   t.fx.light.line(o, l, 0.34 * r, t.accent, 1.36 * t.power * c)
 }
 function Cr(t, o, s, e, n, r, c) {
-  let { fx: a, tint: l, accent: i, power: d } = t,
-    p = M(n, 0, 0.031, 0.092, 0.49) * d
+  let { fx: a, tint, accent, power } = t,
+    p = M(n, 0, 0.031, 0.092, 0.49) * power
   if (!p) return
-  let h = easeOutCubic(n / 0.127),
+  let fraction = easeOutCubic(n / 0.127),
     u = a.reduced ? 0 : k(n, 0.021, 0.44) * 4.1,
     f = a.v().copy(o),
     m = a.v(),
     _ = a.v()
-  for (let g = 1; g <= 21; g++) {
-    let b = (h * g) / 21,
-      w = Math.sin(b * Math.PI),
-      y = r * w * (Math.cos(11 * b) + 0.47 * Math.sin(g * 5.2 + u) + 0.36 * Math.sin(g * 3.2 - u))
+  for (let index = 1; index <= 21; index++) {
+    let b = (fraction * index) / 21,
+      sine = Math.sin(b * Math.PI),
+      y = r * sine * (Math.cos(11 * b) + 0.47 * Math.sin(index * 5.2 + u) + 0.36 * Math.sin(index * 3.2 - u))
     m.lerpVectors(o, s, b).addScaledVector(e, y)
     let V = c * (1 - 0.63 * b)
-    ;(a.line(f, m, V * 3.8, l, p * 0.53),
-      a.line(f, m, V, i, p * 2.4),
-      g % 5 === 0 &&
+    ;(a.line(f, m, V * 3.8, tint, p * 0.53),
+      a.line(f, m, V, accent, p * 2.4),
+      index % 5 === 0 &&
         (_.copy(m)
           .addScaledVector(e, y * 1.43)
-          .addScaledVector(v, -0.3),
-        a.light.line(m, _, V * 0.73, l, p * 1.9)),
+          .addScaledVector(vector33, -0.3),
+        a.light.line(m, _, V * 0.73, tint, p * 1.9)),
       f.copy(m))
   }
-  a.glint(s, 0.29 * t.size, i, p * h)
+  a.glint(s, 0.29 * t.size, accent, p * fraction)
 }
 function es(t, o, s, e, n, r, c, a) {
   if (!r || e <= 0) return
-  let l = t.v().subVectors(s, o).normalize(),
-    i = t.v(-l.z, 0, l.x)
+  let position = t.v().subVectors(s, o).normalize(),
+    i = t.v(-position.z, 0, position.x)
   ;(i.lengthSq() < 0.001 && (i.x = 1), i.normalize())
-  let d = t.v().crossVectors(l, i).multiplyScalar(Math.abs(l.y))
+  let d = t.v().crossVectors(position, i).multiplyScalar(Math.abs(position.y))
   function p(h, u, f, m, _, g, b) {
     if (!m) {
       let V = e * g
       ;(t.line(h, u, V * 3.7, n, 0.38 * r * g),
         t.line(h, u, V, n, 3.73 * r),
-        !b && Math.abs(l.y) > 0.4 && t.line(h, u, V * 0.39, R, 1.36 * r))
+        !b && Math.abs(position.y) > 0.4 && t.line(h, u, V * 0.39, R, 1.36 * r))
       return
     }
     let w = I(f) - 0.5,
@@ -3041,7 +3047,7 @@ function es(t, o, s, e, n, r, c, a) {
     if ((p(h, y, f * 3 + 5, m - 1, _ * 0.61, g, b), !b && m === 3 && !t.reduced)) {
       let V = t
         .offset(y, i, Math.sign(w) * a * (0.47 + I(f + 3) * 0.8))
-        .addScaledVector(l, a * (0.77 + I(f + 4)))
+        .addScaledVector(position, a * (0.77 + I(f + 4)))
       p(y, V, f + 951, 2, _ * 0.74, g * 0.56, !0)
     }
     p(y, u, f * 3 + 11, m - 1, _ * 0.55, g * 0.77, b)
@@ -3050,11 +3056,11 @@ function es(t, o, s, e, n, r, c, a) {
 }
 function bo(t, o, s, e, n, r, c = 9) {
   if (!(s <= 0 || !n))
-    for (let a = 0; a < c; a++) {
-      let l = (TAU * (a + I(a + 11) * 0.63)) / c,
-        i = e * (0.62 + 0.61 * I(a + 30)) * k(s, 0, 0.28),
-        d = t.v(i * Math.sin(l), 0, i * Math.cos(l)).add(o)
-      es(t, o, d, 0.024, r, n, a + 1, 0.14 * i)
+    for (let index = 0; index < c; index++) {
+      let angle = (TAU * (index + I(index + 11) * 0.63)) / c,
+        i = e * (0.62 + 0.61 * I(index + 30)) * k(s, 0, 0.28),
+        d = t.v(i * Math.sin(angle), 0, i * Math.cos(angle)).add(o)
+      es(t, o, d, 0.024, r, n, index + 1, 0.14 * i)
     }
 }
 function Co(t, o, s, e) {
@@ -3063,89 +3069,89 @@ function Co(t, o, s, e) {
     r = t.v(),
     c = t.v(),
     a = t.v()
-  for (let l = 0; l < 44; l++) {
-    let i = I(l + 712) * TAU,
-      d = s * (1.1 + I(l + 108)),
-      p = d * (2.54 + I(l + 228) * 3.2 - 5.3 * d)
+  for (let index = 0; index < 44; index++) {
+    let angle = I(index + 712) * TAU,
+      d = s * (1.1 + I(index + 108)),
+      p = d * (2.54 + I(index + 228) * 3.2 - 5.3 * d)
     if (p <= 0) continue
-    let h = (0.21 + d * (1.32 + 2.45 * I(l + 11))) * e
-    n.set(h * Math.cos(i), p * e, h * Math.sin(i)).add(o)
-    let u = i + d * 9,
-      f = (0.014 + I(l) ** 3 * 0.069) * e
-    ;(r.set(Math.cos(u) * f, f * Math.sin(u), 0.3 * f).add(n),
-      a.set(-Math.cos(u) * f, -f * Math.sin(u), -0.3 * f).add(n),
-      c.set(-f * 0.57 * Math.sin(u), f * 0.57 * Math.cos(u), -0.54 * f).add(n))
+    let h = (0.21 + d * (1.32 + 2.45 * I(index + 11))) * e
+    n.set(h * Math.cos(angle), p * e, h * Math.sin(angle)).add(o)
+    let angle2 = angle + d * 9,
+      f = (0.014 + I(index) ** 3 * 0.069) * e
+    ;(r.set(Math.cos(angle2) * f, f * Math.sin(angle2), 0.3 * f).add(n),
+      a.set(-Math.cos(angle2) * f, -f * Math.sin(angle2), -0.3 * f).add(n),
+      c.set(-f * 0.57 * Math.sin(angle2), f * 0.57 * Math.cos(angle2), -0.54 * f).add(n))
     let m = k(d, 0.98, 0.16)
-    ;(t.line(r, a, f * 0.66, W, 1.25 * m), t.line(r, c, f * 0.19, l % 3 ? C : R, m * 3.4))
+    ;(t.line(r, a, f * 0.66, W, 1.25 * m), t.line(r, c, f * 0.19, index % 3 ? C : R, m * 3.4))
   }
 }
 var Ga = [1, 0.055, 0.029],
   I4 = [0.93, 0.084, 0.39]
 function ys(t, o) {
   return (s) => {
-    let { fx: e, point: n, forward: r, tint: c, accent: a, age: l, power: i } = s,
-      d = i * M(l, -0.091, 0.028, 0.092, 0.49)
+    let { fx: e, point, forward, tint, accent, age, power } = s,
+      d = power * M(age, -0.091, 0.028, 0.092, 0.49)
     if (!d) return
-    let p = t * (0.39 + 0.84 * easeOutCubic((l + 0.09) / 0.56)),
+    let p = t * (0.39 + 0.84 * easeOutCubic((age + 0.09) / 0.56)),
       h = Jt(s, o),
       u = Jt(s, o + Math.PI / 2),
-      f = e.offset(n, r, 0.44 * easeOutCubic(l / 0.35))
-    ;(e.veil.plane(f, h, u, p, p, c, d, T.seal, l * 1.22), e.arc(f, r, 0.89 * p, o + l, 4.12, 0.028, a, d))
+      f = e.offset(point, forward, 0.44 * easeOutCubic(age / 0.35))
+    ;(e.veil.plane(f, h, u, p, p, tint, d, T.seal, age * 1.22), e.arc(f, forward, 0.89 * p, o + age, 4.12, 0.028, accent, d))
   }
 }
 function Ao(t, o, s, e, n = 0.09) {
   return (r) => {
-    let { fx: c, point: a, forward: l, age: i, size: d, tint: p } = r
-    if (!(i <= 0 || i > 0.63))
-      for (let h = 0; h < t; h++) {
-        let u = h - (t - 1) / 2,
+    let { fx: c, point, forward, age, size, tint } = r
+    if (!(age <= 0 || age > 0.63))
+      for (let index = 0; index < t; index++) {
+        let u = index - (t - 1) / 2,
           f = Jt(r, o + s * u),
-          m = i - 0.021 * Math.abs(u),
+          m = age - 0.021 * Math.abs(u),
           _ = M(m, 0, 0.058, 0.148, 0.46),
-          g = e * d * easeOutCubic(m / 0.52) * (1 - 0.054 * Math.abs(u)),
-          b = c.offset(a, f, g).addScaledVector(l, g * 0.43)
+          g = e * size * easeOutCubic(m / 0.52) * (1 - 0.054 * Math.abs(u)),
+          b = c.offset(point, f, g).addScaledVector(forward, g * 0.43)
         b.y += n * easeOutCubic(m / 0.29) - 1.21 * m * m
-        let w = c.v().crossVectors(l, f)
-        ;(ss(r, b, f, w, 0.69 * d, 0.065 * d, _, p), io(r, a, c.offset(a, w, 0.31 * u), b, m * 3.1, 0.124, _))
+        let w = c.v().crossVectors(forward, f)
+        ;(ss(r, b, f, w, 0.69 * size, 0.065 * size, _, tint), io(r, point, c.offset(point, w, 0.31 * u), b, m * 3.1, 0.124, _))
       }
   }
 }
 function Os(t, o) {
-  return ({ fx: s, point: e, age: n, tint: r, power: c }) => {
-    if (n <= 0 || n >= 0.91) return
-    let a = s.floor(e, 0.037)
-    ;(bo(s, a, n, t, c * k(n, 0.84, 0.09), r, o),
-      Co(s, a, n, 0.44 * t),
-      ot(s, a, t, c * k(n, 0.62, 0) * 0.5, r))
+  return ({ fx: s, point, age, tint, power }) => {
+    if (age <= 0 || age >= 0.91) return
+    let a = s.floor(point, 0.037)
+    ;(bo(s, a, age, t, power * k(age, 0.84, 0.09), tint, o),
+      Co(s, a, age, 0.44 * t),
+      ot(s, a, t, power * k(age, 0.62, 0) * 0.5, tint))
   }
 }
 function Ms(t, o) {
   return (s) => {
-    let { fx: e, point: n, forward: r, age: c, power: a, size: l, tint: i, accent: d } = s,
-      p = M(c, -0.134, 0.011, 0.084, 0.57) * a
+    let { fx: e, point, forward, age, power, size, tint, accent } = s,
+      p = M(age, -0.134, 0.011, 0.084, 0.57) * power
     if (!p) return
-    let h = easeOutCubic((c + 0.13) / 0.53),
-      u = e.offset(n, r, h * t * l),
-      f = e.offset(n, r, -0.69),
+    let fraction = easeOutCubic((age + 0.13) / 0.53),
+      u = e.offset(point, forward, fraction * t * size),
+      f = e.offset(point, forward, -0.69),
       m = Jt(s, o)
     for (let _ of [-1, 1]) {
-      let g = e.offset(f, m, _ * 0.37 * l),
-        b = e.offset(n, m, _ * (0.71 - 0.46 * h))
-      io(s, g, b, u, (c + 0.14) * 2.43, 0.22, p, i, 0.87)
+      let g = e.offset(f, m, _ * 0.37 * size),
+        b = e.offset(point, m, _ * (0.71 - 0.46 * fraction))
+      io(s, g, b, u, (age + 0.14) * 2.43, 0.22, p, tint, 0.87)
     }
-    ;(e.light.line(f, u, 0.043, d, p * 1.63), e.glint(u, 0.22 * l, d, p))
+    ;(e.light.line(f, u, 0.043, accent, p * 1.63), e.glint(u, 0.22 * size, accent, p))
   }
 }
 function Vn(t, o = 0) {
-  return ({ fx: s, point: e, side: n, tint: r, accent: c, age: a, power: l }) => {
-    let i = a - o,
-      d = M(i, -0.034, 0.019, 0.089, 0.387) * l
+  return ({ fx: s, point, side, tint, accent, age, power }) => {
+    let i = age - o,
+      d = M(i, -0.034, 0.019, 0.089, 0.387) * power
     if (!d) return
-    let p = s.offset(e, v, 4.9).addScaledVector(n, t)
-    ;(es(s, p, e, 0.023, r, d, 123 + Math.round(t * 21), 0.42),
-      es(s, e, s.floor(e), 0.012, c, d, 14, 0.23),
-      s.burst(e, i, c, 32, 6.14, {
-        axis: n,
+    let p = s.offset(point, vector33, 4.9).addScaledVector(side, t)
+    ;(es(s, p, point, 0.023, tint, d, 123 + Math.round(t * 21), 0.42),
+      es(s, point, s.floor(point), 0.012, accent, d, 14, 0.23),
+      s.burst(point, i, accent, 32, 6.14, {
+        axis: side,
         spread: 1.62,
         life: 0.51,
       }))
@@ -3153,111 +3159,111 @@ function Vn(t, o = 0) {
 }
 function R1(t, o, s, e) {
   return (n) => {
-    let { fx: r, age: c, frame: a, size: l } = n,
-      i = M(c, -0.125, 0.051, 0.19, 0.76)
+    let { fx: r, age, frame, size } = n,
+      i = M(age, -0.125, 0.051, 0.19, 0.76)
     if (!i) return
-    let d = t * l * (0.44 + 0.56 * easeOutCubic((c + 0.12) / 0.56)),
-      p = r.offset(a.root, v, 0.31),
-      h = c * (r.reduced ? 1 : e)
+    let d = t * size * (0.44 + 0.56 * easeOutCubic((age + 0.12) / 0.56)),
+      p = r.offset(frame.root, vector33, 0.31),
+      h = age * (r.reduced ? 1 : e)
     ;(ue(n, p, d, h, s * TAU, o, 0.38, i),
       ue(n, p, d * 0.91, h + Math.PI, s * TAU * 0.87, o * 0.79, 0.19, i * 0.88, n.accent))
   }
 }
-function Ln({ fx: t, power: o, charge: s, tint: e, accent: n, hand: r, progress: c }) {
-  r === 'shield' ? _t(t, s * o, 0.42 + c * 0.24, n) : mt(t, s * o, e)
+function Ln({ fx: t, power, charge, tint, accent, hand, progress }) {
+  hand === 'shield' ? _t(t, charge * power, 0.42 + progress * 0.24, accent) : mt(t, charge * power, tint)
 }
 function Ua(t) {
   if ((Ln(t), !t.last)) return
-  let { fx: o, point: s, age: e, side: n, forward: r, power: c } = t,
-    a = M(e, 0.016, 0.14, 0.19, 0.64)
+  let { fx: o, point, age, side, forward, power } = t,
+    a = M(age, 0.016, 0.14, 0.19, 0.64)
   for (let l of [-1, 1]) {
-    let i = o.offset(s, n, l * 1.27).addScaledVector(v, 0.75),
-      d = o.offset(s, n, -l * 1.27).addScaledVector(v, -0.84)
-    io(t, i, o.offset(s, r, 0.72), d, (e + 0.01) * 3.84, 0.28, a * c, l > 0 ? C : Y, 0.99)
+    let i = o.offset(point, side, l * 1.27).addScaledVector(vector33, 0.75),
+      d = o.offset(point, side, -l * 1.27).addScaledVector(vector33, -0.84)
+    io(t, i, o.offset(point, forward, 0.72), d, (age + 0.01) * 3.84, 0.28, a * power, l > 0 ? C : Y, 0.99)
   }
 }
 function Sn(t) {
-  let { fx: o, age: s, frame: e, power: n, tint: r, charge: c, point: a, last: l, index: i } = t
-  if (l) {
-    let d = 1.32 * easeOutCubic(s / 0.26),
-      p = M(s, -0.054, 0.05, 0.109, 0.51)
+  let { fx: o, age, frame, power, tint, charge, point, last, index } = t
+  if (last) {
+    let d = 1.32 * easeOutCubic(age / 0.26),
+      p = M(age, -0.054, 0.05, 0.109, 0.51)
     bt(t, p, 32, (h, u, f, m) => {
-      ;(h.lerpVectors(e.shield, a, f).addScaledVector(v, d * m), u.copy(h).addScaledVector(v, -0.38 * m))
+      ;(h.lerpVectors(frame.shield, point, f).addScaledVector(vector33, d * m), u.copy(h).addScaledVector(vector33, -0.38 * m))
     })
-  } else if (i === 0) {
-    _t(o, n * c, 0.75, r)
-    let d = o.offset(e.shield, e.normal, 1.98)
-    io(t, d, o.offset(e.shield, v, 0.23), e.shield, (s + 0.31) / 0.31, 0.123, 1, C)
-  } else mt(o, c, R)
+  } else if (index === 0) {
+    _t(o, power * charge, 0.75, tint)
+    let d = o.offset(frame.shield, frame.normal, 1.98)
+    io(t, d, o.offset(frame.shield, vector33, 0.23), frame.shield, (age + 0.31) / 0.31, 0.123, 1, C)
+  } else mt(o, charge, R)
 }
 function Oa(t) {
-  let { fx: o, point: s, age: e, forward: n, tint: r, last: c, power: a, side: l } = t
-  if ((Ln(t), !c || e <= 0 || e > 0.91)) return
-  let i = o.floor(s, 0.054)
+  let { fx: o, point, age, forward, tint, last, power, side } = t
+  if ((Ln(t), !last || age <= 0 || age > 0.91)) return
+  let i = o.floor(point, 0.054)
   for (let d of [-1, 1]) {
-    let p = o.offset(i, n, easeOutCubic(e / 0.37) * 2.16).addScaledVector(l, 0.62 * d)
-    es(o, i, p, 0.027, r, a * k(e, 0.86, 0.13), d * 235, 0.26)
-    for (let h = 0; h < 5; h++) {
-      let u = e - h * 0.056,
+    let p = o.offset(i, forward, easeOutCubic(age / 0.37) * 2.16).addScaledVector(side, 0.62 * d)
+    es(o, i, p, 0.027, tint, power * k(age, 0.86, 0.13), d * 235, 0.26)
+    for (let index = 0; index < 5; index++) {
+      let u = age - index * 0.056,
         f = M(u, 0, 0.069, 0.11, 0.56),
-        m = o.offset(v, l, d * 0.37).normalize(),
-        _ = o.offset(i, n, 0.49 * h).addScaledVector(l, d * 0.19 * h),
-        g = o.offset(_, m, f * (0.54 + h * 0.23))
-      ;(ss(t, g, m, n, 0.87, 0.23, f), o.glint(g, 0.14, Y, f))
+        m = o.offset(vector33, side, d * 0.37).normalize(),
+        _ = o.offset(i, forward, 0.49 * index).addScaledVector(side, d * 0.19 * index),
+        g = o.offset(_, m, f * (0.54 + index * 0.23))
+      ;(ss(t, g, m, forward, 0.87, 0.23, f), o.glint(g, 0.14, Y, f))
     }
   }
 }
 function Wa(t) {
-  let { fx: o, age: s, charge: e, power: n, point: r, frame: c, tint: a, index: l, last: i } = t,
-    d = o.offset(c.tip, v, 0.55),
-    p = o.current.shield
-  ;(es(o, p, i ? d : o.current.tip, i ? 0.022 : 0.011, a, e * n, 57 + l, 0.127),
-    i && s > 0 && o.wave(o.floor(r), s - 0.093, 2.47, 0.59, R))
+  let { fx: o, age, charge, power, point, frame, tint, index, last } = t,
+    d = o.offset(frame.tip, vector33, 0.55),
+    shield = o.current.shield
+  ;(es(o, shield, last ? d : o.current.tip, last ? 0.022 : 0.011, tint, charge * power, 57 + index, 0.127),
+    last && age > 0 && o.wave(o.floor(point), age - 0.093, 2.47, 0.59, R))
 }
 function Ea(t) {
-  let { fx: o, frame: s, point: e, age: n, charge: r, power: c, tint: a, accent: l, last: i } = t
-  if ((_t(o, r * c, i ? 0.72 : 0.51, a), !i || o.reduced)) return
-  let d = easeOutCubic(n / 0.51),
-    p = M(n, 0, 0.048, 0.17, 0.56)
-  for (let h = -2; h <= 2; h++) {
+  let { fx: o, frame, point, age, charge, power, tint, accent, last } = t
+  if ((_t(o, charge * power, last ? 0.72 : 0.51, tint), !last || o.reduced)) return
+  let fraction = easeOutCubic(age / 0.51),
+    p = M(age, 0, 0.048, 0.17, 0.56)
+  for (let index = -2; index <= 2; index++) {
     let u = o
         .v()
-        .copy(s.forward)
-        .applyAxisAngle(v, h * 0.66),
-      f = o.v().crossVectors(v, u),
-      m = o.offset(e, u, d * 1.38),
-      _ = 0.11 + d * 0.39
-    o.veil.plane(m, f, v, _, _ * 1.34, a, p, T.glass, n)
-    let g = o.offset(m, v, _)
-    ;(o.glint(g, 0.154, l, p), o.line(o.offset(g, f, -_), o.offset(g, f, _), 0.021, l, p * 1.38))
+        .copy(frame.forward)
+        .applyAxisAngle(vector33, index * 0.66),
+      f = o.v().crossVectors(vector33, u),
+      m = o.offset(point, u, fraction * 1.38),
+      _ = 0.11 + fraction * 0.39
+    o.veil.plane(m, f, vector33, _, _ * 1.34, tint, p, T.glass, age)
+    let g = o.offset(m, vector33, _)
+    ;(o.glint(g, 0.154, accent, p), o.line(o.offset(g, f, -_), o.offset(g, f, _), 0.021, accent, p * 1.38))
   }
 }
 function Ya(t) {
   Ln(t)
-  let { fx: o, frame: s, age: e, point: n, index: r, tint: c, time: a, power: l } = t
-  if (!r || o.reduced) return
-  let i = o.floor(o.at(a - 0.29).root, 0.114),
-    d = l * M(e, -0.27, -0.04, 0.084, 0.44)
+  let { fx: o, frame, age, point, index, tint, time, power } = t
+  if (!index || o.reduced) return
+  let i = o.floor(o.at(time - 0.29).root, 0.114),
+    d = power * M(age, -0.27, -0.04, 0.084, 0.44)
   for (let p of [-1, 1]) {
-    let h = o.offset(s.root, t.side, p * 1.24)
-    io(t, i, h, n, (e + 0.27) * 2.91, 0.195, d, p < 0 ? c : Y)
+    let h = o.offset(frame.root, t.side, p * 1.24)
+    io(t, i, h, point, (age + 0.27) * 2.91, 0.195, d, p < 0 ? tint : Y)
   }
 }
 function Ka(t) {
-  let { fx: o, frame: s, windup: e, age: n, charge: r, tint: c, power: a } = t,
-    l = o.current.shield,
-    i = o.current.tip,
-    d = 0.51 * (1 - e)
+  let { fx: o, frame, windup, age, charge, tint, power } = t,
+    shield = o.current.shield,
+    tip = o.current.tip,
+    d = 0.51 * (1 - windup)
   for (let p of [-1, 1]) {
     let h = o
       .v()
-      .lerpVectors(l, i, 0.63)
-      .addScaledVector(s.up, p * (d + 0.21))
-    io(t, l, h, i, e * 1.09, 0.154, a * r, c, 0.79)
+      .lerpVectors(shield, tip, 0.63)
+      .addScaledVector(frame.up, p * (d + 0.21))
+    io(t, shield, h, tip, windup * 1.09, 0.154, power * charge, tint, 0.79)
   }
-  t.last && o.mist(o.floor(t.point), n * 1.44, 1.43, c, 9)
+  t.last && o.mist(o.floor(t.point), age * 1.44, 1.43, tint, 9)
 }
-var xt = {
+var battle2 = {
   triple: tt([C, R], Ua, Vt(-0.56, 1.32, 0.41), Vt(0.43, 1.56, 0.28), Ao(6, 0.69, 1.05, 1.49)),
   follow: tt([U, Y], Sn, ys(0.72, 0.07), Vt(0.69, 0.98, 0.51), Ms(1.82, 0.29)),
   heavy: tt([Ga, C], Oa, Os(0.91, 4), Ao(4, 1.57, 0.41, 1.29), Os(1.71, 7)),
@@ -3375,7 +3381,7 @@ var C4 = {
       label: 'Triple cut',
       style: 'flare',
       hits: [0.4, 0.92, 1.688],
-      effect: xt.triple,
+      effect: battle2.triple,
       offhand: [],
     },
     {
@@ -3389,7 +3395,7 @@ var C4 = {
         distance: 1.21,
         lead: 0.56,
       },
-      effect: xt.follow,
+      effect: battle2.follow,
       offhand: [0],
       reaction: {
         lift: 0.27,
@@ -3407,7 +3413,7 @@ var C4 = {
         distance: 1.18,
         lead: 0.34,
       },
-      effect: xt.heavy,
+      effect: battle2.heavy,
       offhand: [2],
       reaction: {
         lift: 0.56,
@@ -3425,7 +3431,7 @@ var C4 = {
         distance: 1.3,
         lead: 0.23,
       },
-      effect: xt.fourth,
+      effect: battle2.fourth,
       offhand: [],
       reaction: {
         lift: 0.37,
@@ -3443,7 +3449,7 @@ var C4 = {
         distance: 1.18,
         lead: 0.18,
       },
-      effect: xt.twin,
+      effect: battle2.twin,
       offhand: [0, 1],
       reaction: {
         lift: 0.54,
@@ -3455,7 +3461,7 @@ var C4 = {
       label: 'Forward cuts',
       style: 'crescent',
       hits: [0.8, 1.417, 2.05, 2.417],
-      effect: xt.forward,
+      effect: battle2.forward,
       offhand: [],
     },
     {
@@ -3469,7 +3475,7 @@ var C4 = {
         distance: 1.16,
         lead: 0.52,
       },
-      effect: xt.shatter,
+      effect: battle2.shatter,
       offhand: [0, 2],
       reaction: {
         lift: 0.63,
@@ -3487,7 +3493,7 @@ var C4 = {
         distance: 1.25,
         lead: 0.4,
       },
-      effect: xt.pursuit,
+      effect: battle2.pursuit,
       offhand: [],
       reaction: {
         lift: 0.27,
@@ -3499,7 +3505,7 @@ var C4 = {
       label: 'Guard and sweep',
       style: 'flare',
       hits: [0.483, 1.017, 1.383, 1.793],
-      effect: xt.guard,
+      effect: battle2.guard,
       offhand: [0],
     },
     {
@@ -3507,7 +3513,7 @@ var C4 = {
       label: 'Staggered strikes',
       style: 'lance',
       hits: [1.1, 1.383, 2.55, 3.35],
-      effect: xt.stagger,
+      effect: battle2.stagger,
       offhand: [],
     },
     {
@@ -3521,7 +3527,7 @@ var C4 = {
         distance: 1.24,
         lead: 0.62,
       },
-      effect: xt.rush,
+      effect: battle2.rush,
       offhand: [],
       reaction: {
         lift: 0.68,
@@ -3533,7 +3539,7 @@ var C4 = {
       label: 'Quick triple',
       style: 'storm',
       hits: [0.4, 0.833, 1.2],
-      effect: xt.quick,
+      effect: battle2.quick,
       offhand: [],
     },
     {
@@ -3547,7 +3553,7 @@ var C4 = {
         distance: 1.23,
         lead: 0.53,
       },
-      effect: xt.advance,
+      effect: battle2.advance,
       offhand: [],
       reaction: {
         lift: 0.56,
@@ -3559,7 +3565,7 @@ var C4 = {
       label: 'Counter flurry',
       style: 'crescent',
       hits: [0.267, 0.55, 1.2, 1.55, 1.917],
-      effect: xt.flurry,
+      effect: battle2.flurry,
       offhand: [0],
     },
     {
@@ -3567,7 +3573,7 @@ var C4 = {
       label: 'Triple slash',
       style: 'cyclone',
       hits: [0.317, 0.75, 1.25],
-      effect: xt.spin,
+      effect: battle2.spin,
       offhand: [],
     },
     {
@@ -3581,7 +3587,7 @@ var C4 = {
         distance: 1.28,
         lead: 0.65,
       },
-      effect: xt.riposte,
+      effect: battle2.riposte,
       offhand: [0],
       reaction: {
         lift: 0.29,
@@ -3593,7 +3599,7 @@ var C4 = {
       label: 'Sweeping strikes',
       style: 'flare',
       hits: [0.5, 0.817, 1.25],
-      effect: xt.sweep,
+      effect: battle2.sweep,
       offhand: [],
     },
   ])
@@ -3601,21 +3607,21 @@ function ko(t, o, s, e, n, r, c, a, l = 20) {
   if (a < 0.001) return
   let i = t.v().subVectors(e, o),
     d = t.v().subVectors(s, o).cross(i)
-  d.lengthSq() < 1e-4 && d.crossVectors(i, Math.abs(i.y) > 0.98 * i.length() ? zt : v)
+  d.lengthSq() < 1e-4 && d.crossVectors(i, Math.abs(i.y) > 0.98 * i.length() ? vector322 : vector33)
   let p = t.v().crossVectors(i, d).setLength(n),
     h = o,
     u = o
-  for (let f = 1; f <= l; f++) {
-    let m = f / l,
-      _ = Math.sin(Math.PI * m),
+  for (let index = 1; index <= l; index++) {
+    let m = index / l,
+      sine = Math.sin(Math.PI * m),
       g = t
         .v()
         .addScaledVector(o, (1 - m) ** 2)
         .addScaledVector(s, 2 * m * (1 - m))
         .addScaledVector(e, m * m),
-      b = t.offset(g, p, _ * (1.3 - 0.6 * m))
-    ;(t.veil.quad(h, b, g, u, r, a, T.silk, (f - 1) / l, m),
-      t.line(u, g, 0.014 * _, c, a * 1.65 * _),
+      b = t.offset(g, p, sine * (1.3 - 0.6 * m))
+    ;(t.veil.quad(h, b, g, u, r, a, T.silk, (index - 1) / l, m),
+      t.line(u, g, 0.014 * sine, c, a * 1.65 * sine),
       (h = b),
       (u = g))
   }
@@ -3625,18 +3631,18 @@ function $e(t, o, s, e, n, r, c, a) {
   let l = t.v().subVectors(s, o).normalize(),
     i = t
       .v()
-      .crossVectors(l, Math.abs(l.y) > 0.98 ? zt : v)
+      .crossVectors(l, Math.abs(l.y) > 0.98 ? vector322 : vector33)
       .normalize(),
     d = t.v().crossVectors(l, i),
     p = t.v().lerpVectors(o, s, 0.43),
     h
-  for (let u = 0; u <= 4; u++) {
-    let f = n + (u * Math.PI) / 2,
-      m = t.offset(p, i, e * Math.cos(f)).addScaledVector(d, e * Math.sin(f))
-    ;(u &&
-      (t.light.quad(o, h, s, m, r, a * (u % 2 ? 0.2 : 0.64), vt.flare),
+  for (let index = 0; index <= 4; index++) {
+    let angle = n + (index * Math.PI) / 2,
+      m = t.offset(p, i, e * Math.cos(angle)).addScaledVector(d, e * Math.sin(angle))
+    ;(index &&
+      (t.light.quad(o, h, s, m, r, a * (index % 2 ? 0.2 : 0.64), vt.flare),
       t.light.line(o, m, e * 0.057, c, a * 0.7),
-      t.light.line(m, s, e * 0.081, u % 2 ? c : r, a * (u % 2 ? 1.64 : 0.93))),
+      t.light.line(m, s, e * 0.081, index % 2 ? c : r, a * (index % 2 ? 1.64 : 0.93))),
       (h = m))
   }
   ;(t.light.line(o, s, e * 0.65, r, a * 0.95), t.glint(s, e * 0.55, c, a * 0.92))
@@ -3645,45 +3651,45 @@ var Ne = [0.018, 0.95, 0.71]
 function A4(t, o, s) {
   let n = 1.46 + 2.38 * k(t.t, 0.62, 0.16)
   for (let a of [-1, 1])
-    for (let i = 0; i < 4; i++) {
-      let d = i / 3 - 0.5,
+    for (let index = 0; index < 4; index++) {
+      let d = index / 3 - 0.5,
         p = t.v(a * (1.04 + d * 0.28), d * 1.84, -n * (1 - 0.32 * d)).add(o),
         h = t.v(a * 1.22, d * 1.57, -0.11).add(o),
         u = t.v(a * 0.04, d * 0.9, 0.24).add(o)
-      ko(t, p, h, u, 0.26, i % 2 ? U : Ne, R, s * 0.73)
+      ko(t, p, h, u, 0.26, index % 2 ? U : Ne, R, s * 0.73)
     }
   let r = t.v(0, 0, 0.275).add(o)
   t.glint(r, 0.26, R, s * 0.84)
   let c = t.v(0, 0, 1)
-  for (let a = 0; a < 3; a++) {
-    let l = (a * TAU) / 3 - t.t * 6
+  for (let index2 = 0; index2 < 3; index2++) {
+    let l = (index2 * TAU) / 3 - t.t * 6
     ;(t.arc(o, c, 0.77, l, 1.71, 0.035, $, s * 1.47, 24),
       t.arc(o, c, 0.87, l + 0.1, 1.26, 0.016, C, s * 1.83, 24))
   }
 }
 function R4(t, o, s) {
-  let e = easeOutCubic(s / 0.59),
+  let fraction = easeOutCubic(s / 0.59),
     n = k(s, 0.46, 0.042),
-    r = t.offset(o.shield, o.forward, 0.53 * e),
-    c = 0.44 + 1.21 * e
-  t.veil.plane(r, t.v(1), v, c, c, Ne, n, T.surge, s)
+    r = t.offset(o.shield, o.forward, 0.53 * fraction),
+    c = 0.44 + 1.21 * fraction
+  t.veil.plane(r, t.v(1), vector33, c, c, Ne, n, T.surge, s)
   for (let a = 0; a < 27; a += t.reduced ? 3 : 1) {
-    let l = ((a + I(a) * 0.62) * TAU) / 27,
-      i = t.v(Math.cos(l), Math.sin(l), 0),
-      d = s / (0.31 + I(a + 21) * 0.281),
-      p = easeOutCubic(d),
-      h = (0.042 + I(a + 34) * 0.062) * M(d, 0, 0.14, 0.29, 0.9),
-      u = t.offset(o.shield, i, 0.32 + p * (1.56 + 0.36 * I(a + 71)))
-    if (((u.z += 0.13 + p * (I(a + 40) - 0.15) * 2.28), (u.y += 1.43 * s - 5.3 * s * s), u.y <= 0 || !h))
+    let angle = ((a + I(a) * 0.62) * TAU) / 27,
+      i = t.v(Math.cos(angle), Math.sin(angle), 0),
+      progress = s / (0.31 + I(a + 21) * 0.281),
+      fraction2 = easeOutCubic(progress),
+      h = (0.042 + I(a + 34) * 0.062) * M(progress, 0, 0.14, 0.29, 0.9),
+      position = t.offset(o.shield, i, 0.32 + fraction2 * (1.56 + 0.36 * I(a + 71)))
+    if (((position.z += 0.13 + fraction2 * (I(a + 40) - 0.15) * 2.28), (position.y += 1.43 * s - 5.3 * s * s), position.y <= 0 || !h))
       continue
-    let f = t.offset(u, i, h * 3.5)
-    ;((f.z += h * Math.sin(d * 6 + l) * 3), $e(t, u, f, h, l + s * 7, a % 2 ? U : Ne, R, n))
+    let f = t.offset(position, i, h * 3.5)
+    ;((f.z += h * Math.sin(progress * 6 + angle) * 3), $e(t, position, f, h, angle + s * 7, a % 2 ? U : Ne, R, n))
   }
 }
 function Xa(t) {
   let {
       t: o,
-      current: { root: s, shield: e },
+      current: { root, shield },
     } = t,
     n = o - 0.835,
     r = M(o, 0.252, 0.382, 0.793, 0.935),
@@ -3703,10 +3709,10 @@ function Xa(t) {
       life: 0.39,
       seed: 159,
     }),
-    t.illuminate(e, Ne, 2.2 * r),
+    t.illuminate(shield, Ne, 2.2 * r),
     t.trail(0.21, 0.463, 0.234, 0.26, $, 0.56),
-    ot(t, t.floor(s), 1.51, 0.55 * r, U),
-    r && A4(t, e, r),
+    ot(t, t.floor(root), 1.51, 0.55 * r, U),
+    r && A4(t, shield, r),
     t.flash(a.shield, n, 1.22, R),
     t.burst(a.shield, n, Ne, 88, 7.3, {
       axis: a.forward,
@@ -3724,41 +3730,41 @@ function Xa(t) {
 var zn = [0.048, 0.56, 1],
   Ar = [0.086, 0.131, 1]
 function F4(t, o, s) {
-  for (let e = -6; e <= 6; e++) {
-    let n = Math.abs(e),
+  for (let index = -6; index <= 6; index++) {
+    let n = Math.abs(index),
       r = s - 0.041 * n,
       c = M(r, 0, 0.103, 0.49, 0.94)
     if (!c) continue
-    let a = 0.32 * e + 0.08 * (I(e + 31) - 0.5),
-      l = t.v(Math.sin(a), 0, Math.cos(a)),
-      i = 0.3 + I(e + 61) * 0.54 + 0.2 * n,
-      d = (0.45 + 0.2 * I(e + 45) + 0.94 * (1 - n / 6)) * (e % 2 ? 0.76 : 1),
+    let angle = 0.32 * index + 0.08 * (I(index + 31) - 0.5),
+      axis = t.v(Math.sin(angle), 0, Math.cos(angle)),
+      i = 0.3 + I(index + 61) * 0.54 + 0.2 * n,
+      d = (0.45 + 0.2 * I(index + 45) + 0.94 * (1 - n / 6)) * (index % 2 ? 0.76 : 1),
       p = easeOutCubic(r / 0.22) * k(r, 0.95, 0.46),
-      h = t.offset(o, l, i),
-      u = t.offset(h, l, (0.53 + 0.48 * d) * p)
+      h = t.offset(o, axis, i),
+      u = t.offset(h, axis, (0.53 + 0.48 * d) * p)
     u.y += d * p
-    let f = e % 2 ? Ar : zn
-    ;($e(t, h, u, 0.27 * Math.sqrt(d) * p, e * 2.4, f, R, c),
+    let f = index % 2 ? Ar : zn
+    ;($e(t, h, u, 0.27 * Math.sqrt(d) * p, index * 2.4, f, R, c),
       t.wave(h, r, 0.76, 0.34, R, 0.65),
       t.burst(h, r, R, 14, 5.7, {
-        axis: l,
+        axis,
         life: 0.52,
         lift: 0.92,
-        seed: 511 + e * 19,
+        seed: 511 + index * 19,
       }))
-    let m = t.offset(h, l, 0.61)
+    let m = t.offset(h, axis, 0.61)
     ;((m.y += d * 0.61),
       t.burst(m, r - 0.48, zn, 18, 2.9, {
         life: 0.45,
         gravity: 4,
-        seed: 124 + e * 17,
+        seed: 124 + index * 17,
       }))
   }
 }
 function $a(t) {
   let {
       t: o,
-      current: { tip: s, root: e },
+      current: { tip, root },
     } = t,
     n = o - 0.57,
     r = t.at(0.57),
@@ -3767,13 +3773,13 @@ function $a(t) {
     l = M(n, -0.055, 0.09, 0.42, 1.14)
   if (
     (mt(t, a + l * 0.68, R),
-    t.illuminate(s, U, 2.8 * a + 1.85 * l),
+    t.illuminate(tip, U, 2.8 * a + 1.85 * l),
     t.trail(0.001, 0.28, 0.16, 0.25, zn, 0.48),
     t.trail(0.363, 0.579, 0.32, 0.45, Ar),
     a)
   )
     for (let i of [-1, 1]) {
-      let d = t.v(i * 0.88, 1.68, -0.57).add(e),
+      let d = t.v(i * 0.88, 1.68, -0.57).add(root),
         p = t.v(i * 1.43, 4.96, -1.98),
         h = t.v(i * 0.4, 4.11, -0.23)
       ko(t, p, h, d, 0.36, U, R, a * 0.61)
@@ -3784,7 +3790,7 @@ function $a(t) {
     t.mist(c, n, 2.61, [0.16, 0.4, 0.66], 19),
     ot(t, c, 2.57, 0.69 * l, U),
     t.burst(c, n, R, 94, 8, {
-      axis: v,
+      axis: vector33,
       spread: 0.77,
       lift: 0.03,
       life: 0.94,
@@ -3798,24 +3804,24 @@ function $a(t) {
 function Zn(t, o, s, e, n) {
   let r = t.t - o
   if (r < -0.085 || r >= 0.47) return
-  let { base: c, tip: a, forward: l } = t.at(o),
+  let { base, tip, forward } = t.at(o),
     i = M(r, -0.085, -0.009, 0.023, 0.31),
-    d = easeOutCubic((r + 0.1) / 0.46),
-    p = t.v().subVectors(a, c).normalize(),
-    h = t.offset(c, p, -0.61 + 0.76 * d),
-    u = t.offset(a, p, -0.76 + 1.53 * d),
-    f = s * 2.4,
-    m = t.v().lerpVectors(h, u, 0.39)
-  ;((m.x += 0.36 * Math.cos(f)),
-    (m.y += 0.36 * Math.sin(f)),
-    ko(t, h, m, u, 0.23, e, n, i * 0.66, 12),
+    fraction = easeOutCubic((r + 0.1) / 0.46),
+    p = t.v().subVectors(tip, base).normalize(),
+    h = t.offset(base, p, -0.61 + 0.76 * fraction),
+    u = t.offset(tip, p, -0.76 + 1.53 * fraction),
+    angle = s * 2.4,
+    position = t.v().lerpVectors(h, u, 0.39)
+  ;((position.x += 0.36 * Math.cos(angle)),
+    (position.y += 0.36 * Math.sin(angle)),
+    ko(t, h, position, u, 0.23, e, n, i * 0.66, 12),
     t.light.line(h, u, 0.135, e, 0.43 * i),
     t.light.line(h, u, 0.025, n, 2.4 * i))
   let _ = k(r, 0.21, 0) * k(r, -0.058, 0)
-  ;(t.illuminate(a, e, _ * 1.46),
-    s % 4 === 3 ? t.flash(a, r, 0.39, n) : t.glint(a, 0.23, n, _),
-    t.burst(a, r, e, 19, 5.7, {
-      axis: l,
+  ;(t.illuminate(tip, e, _ * 1.46),
+    s % 4 === 3 ? t.flash(tip, r, 0.39, n) : t.glint(tip, 0.23, n, _),
+    t.burst(tip, r, e, 19, 5.7, {
+      axis: forward,
       life: 0.39,
       spread: 1.44,
       seed: 557 * s,
@@ -3824,62 +3830,62 @@ function Zn(t, o, s, e, n) {
 var F1 = [0.249, 0.381, 0.548, 0.7, 0.873, 1.01, 1.184, 1.346, 1.5, 1.645, 1.819, 1.969]
 function D4(t, o) {
   let s = k(t.t, 2.12, 2.97)
-  for (let e = 0; e < 6; e++) {
-    let n = F1[2 * e + 1],
+  for (let index = 0; index < 6; index++) {
+    let n = F1[2 * index + 1],
       r = t.t - n,
       c = M(t.t, n, n + 0.26, 3.068, 3.252)
     if (!c) continue
-    let a = (e * TAU) / 6 + 0.91 * t.t + s * 2.4,
+    let angle = (index * TAU) / 6 + 0.91 * t.t + s * 2.4,
       l = 0.85 + 0.11 * Math.sin(r * 4),
-      i = t.v(l * Math.cos(a), l * Math.sin(a), -0.42 + 0.36 * Math.cos(2 * a)).add(o),
-      d = k(t.t, 2.82 + 0.027 * (e % 3), 3.198),
-      p = t.at(3.2).tip,
+      i = t.v(l * Math.cos(angle), l * Math.sin(angle), -0.42 + 0.36 * Math.cos(2 * angle)).add(o),
+      to2 = k(t.t, 2.82 + 0.027 * (index % 3), 3.198),
+      tip = t.at(3.2).tip,
       h = t
         .v()
         .lerpVectors(t.at(n).tip, i, easeOutCubic(r / 0.61))
-        .lerp(p, d),
-      u = t.v().subVectors(p, i).normalize(),
+        .lerp(tip, to2),
+      u = t.v().subVectors(tip, i).normalize(),
       f = t.offset(h, u, -(0.51 + 0.54 * s) * c),
-      m = e % 2 ? C : R
-    $e(t, f, h, 0.105 * c, a, m, Y, c)
-    let _ = t.offset(f, u, -1.6 * d)
-    if ((t.light.line(_, h, 0.081, m, d * c), r < 0.7)) {
-      let g = t.at(n).tip,
-        b = t.offset(i, v, 0.48)
-      ko(t, g, b, h, 0.17, m, Y, 0.62 * c * k(r, 0.7, 0.14))
+      m = index % 2 ? C : R
+    $e(t, f, h, 0.105 * c, angle, m, Y, c)
+    let _ = t.offset(f, u, -1.6 * to2)
+    if ((t.light.line(_, h, 0.081, m, to2 * c), r < 0.7)) {
+      let tip2 = t.at(n).tip,
+        b = t.offset(i, vector33, 0.48)
+      ko(t, tip2, b, h, 0.17, m, Y, 0.62 * c * k(r, 0.7, 0.14))
     }
   }
 }
 function H4(t, o, s) {
   let e = M(s, -0.17, 0.018, 0.21, 0.86)
   if (!e) return
-  let n = easeOutCubic((s + 0.17) / 0.73),
-    r = t.offset(o.tip, o.forward, -0.68 + 3.06 * n),
-    c = t.offset(o.base, o.forward, -2.26 + 1.47 * n)
+  let fraction = easeOutCubic((s + 0.17) / 0.73),
+    r = t.offset(o.tip, o.forward, -0.68 + 3.06 * fraction),
+    c = t.offset(o.base, o.forward, -2.26 + 1.47 * fraction)
   ;(t.light.line(c, r, 0.31, W, 0.41 * e), t.light.line(c, r, 0.044, Y, 2.14 * e))
-  for (let a = 0; a < 6; a++) {
-    let l = (TAU * a) / 6 + s * 4.21,
-      i = t.v(Math.cos(l), Math.sin(l), 0),
-      d = t.offset(o.tip, i, 0.35 + n * 1.01),
-      p = t.offset(c, i, 0.58 * (1 - n))
-    ko(t, p, d, r, 0.35, a % 2 ? W : R, C, 0.82 * e)
+  for (let index = 0; index < 6; index++) {
+    let angle = (TAU * index) / 6 + s * 4.21,
+      i = t.v(Math.cos(angle), Math.sin(angle), 0),
+      d = t.offset(o.tip, i, 0.35 + fraction * 1.01),
+      p = t.offset(c, i, 0.58 * (1 - fraction))
+    ko(t, p, d, r, 0.35, index % 2 ? W : R, C, 0.82 * e)
   }
   t.glint(r, 0.33, Y, e)
 }
 function Na(t) {
   let {
       t: o,
-      current: { root: s, tip: e },
+      current: { root, tip },
     } = t,
     n = M(o, 0.063, 0.31, 2.77, 3.62),
     r = M(o, 2.06, 2.56, 3.3, 4.1)
-  ;(mt(t, 0.66 * n + 0.49 * r, C), ot(t, t.floor(s), 1.64, 0.26 * n + 0.38 * r, W))
+  ;(mt(t, 0.66 * n + 0.49 * r, C), ot(t, t.floor(root), 1.64, 0.26 * n + 0.38 * r, W))
   for (let [i, d] of F1.entries()) Zn(t, d, i, i % 2 ? R : W, C)
-  ;(o < 3.252 && D4(t, t.offset(s, v, 1.18)),
+  ;(o < 3.252 && D4(t, t.offset(root, vector33, 1.18)),
     _t(t, M(o, 2.133, 2.51, 2.87, 3.087), 0.79, C),
     t.trail(2.141, 2.409, 0.2, 0.24, C, 0.53),
     t.trail(2.718, 3.171, 0.28, 0.48, W, 0.91),
-    t.illuminate(e, W, r * 1.73))
+    t.illuminate(tip, W, r * 1.73))
   let c = t.at(2.868)
   ;(t.flash(c.shield, o - 2.868, 0.64, R), t.wave(t.floor(c.root), o - 2.868, 1.72, 0.47, R))
   let a = o - 3.2,
@@ -3901,40 +3907,40 @@ function Na(t) {
     a > 0 && a < 0.86)
   ) {
     let i = 0.26 + 1.42 * easeOutCubic(a / 0.86)
-    t.veil.plane(l.tip, zt, v, i, i, C, k(a, 0.86, 0.11), T.surge, a)
+    t.veil.plane(l.tip, vector322, vector33, i, i, C, k(a, 0.86, 0.11), T.surge, a)
   }
   ;(t.mist(t.floor(t.at(3.61).root), o - 3.62, 1.78, [0.17, 0.096, 0.025]),
     t.trail(4.36, 4.66, 0.179, 0.29, C, 0.61))
 }
 var me = [0.74, 0.37, 1],
-  Qn = [0.25, 0.38, 0.55, 0.7, 0.875, 1.01, 1.175, 1.35, 1.5, 1.65, 1.825, 1.975, 2.15, 2.272, 2.45, 2.6]
+  targetTimes = [0.25, 0.38, 0.55, 0.7, 0.875, 1.01, 1.175, 1.35, 1.5, 1.65, 1.825, 1.975, 2.15, 2.272, 2.45, 2.6]
 function B4(t, o, s) {
-  for (let e = 0; e < 3; e++) {
+  for (let index = 0; index < 3; index++) {
     let n
-    for (let r = 0; r <= 56; r++) {
-      let c = r / 56,
-        a = Math.sin(c * Math.PI),
-        l = (e * TAU) / 3 + c * 4.5 - t.t * 6,
+    for (let index2 = 0; index2 <= 56; index2++) {
+      let c = index2 / 56,
+        sine = Math.sin(c * Math.PI),
+        angle = (index * TAU) / 3 + c * 4.5 - t.t * 6,
         i = 0.79 * (1 - c) + 0.2,
-        d = t.v(i * Math.cos(l), i * Math.sin(l), -0.31 + c * 2.4).add(o)
-      ;(r && t.line(n, d, 0.014 * a, e % 2 ? me : wt, a * s * 1.85), (n = d))
+        d = t.v(i * Math.cos(angle), i * Math.sin(angle), -0.31 + c * 2.4).add(o)
+      ;(index2 && t.line(n, d, 0.014 * sine, index % 2 ? me : wt, sine * s * 1.85), (n = d))
     }
   }
 }
 function xa(t) {
-  let { root: o } = t.current,
+  let { root } = t.current,
     s = M(t.t, 0.063, 0.34, 2.52, 2.92)
   ;(mt(t, 0.79 * s, me),
-    ot(t, t.floor(o), 1.47, s * 0.42, wt),
-    s && !t.reduced && B4(t, t.offset(o, v, 1), s))
-  for (let [l, i] of Qn.entries()) {
+    ot(t, t.floor(root), 1.47, s * 0.42, wt),
+    s && !t.reduced && B4(t, t.offset(root, vector33, 1), s))
+  for (let [l, i] of targetTimes.entries()) {
     Zn(t, i, l, l % 3 ? wt : me, l % 4 ? R : C)
     let d = t.t - i
     if (d < 0 || d > 0.4) continue
-    let { tip: p, forward: h } = t.at(i)
+    let { tip, forward } = t.at(i)
     t.arc(
-      p,
-      h,
+      tip,
+      forward,
       0.15 + 0.54 * easeOutCubic(d / 0.37),
       l * 2.4 + d * 7,
       3.81,
@@ -3944,26 +3950,26 @@ function xa(t) {
       26,
     )
   }
-  let e = Qn.at(-1),
+  let e = targetTimes.at(-1),
     n = t.t - e,
-    { tip: r, forward: c } = t.at(e),
+    { tip: tip2, forward: forward2 } = t.at(e),
     a = M(n, -0.03, 0.076, 0.13, 0.58)
   if (a) {
     let l = 0.29 + 1.12 * easeOutCubic(n / 0.54),
-      i = t.offset(r, c, n * 0.75)
-    t.veil.plane(i, zt, v, l, l, wt, a * 1.23, T.surge, n)
+      i = t.offset(tip2, forward2, n * 0.75)
+    t.veil.plane(i, vector322, vector33, l, l, wt, a * 1.23, T.surge, n)
   }
-  ;(t.flash(r, n, 1.12, me),
-    t.burst(r, n, wt, 61, 8.5, {
-      axis: c,
+  ;(t.flash(tip2, n, 1.12, me),
+    t.burst(tip2, n, wt, 61, 8.5, {
+      axis: forward2,
       life: 0.7,
       seed: 24,
     }),
-    t.burst(r, n, C, 38, 8, {
+    t.burst(tip2, n, C, 38, 8, {
       life: 0.55,
       seed: 98,
     }),
-    t.wave(t.floor(r), n, 1.94, 0.62, me),
+    t.wave(t.floor(tip2), n, 1.94, 0.62, me),
     t.trail(2.77, 3.24, 0.19, 0.39, wt, 0.67),
     t.trail(3.26, 3.62, 0.18, 0.22, me, 0.51))
 }
@@ -3974,43 +3980,43 @@ function G4(t, o, s, e) {
   let n = D1 - qn,
     r = M(e, -n, 0.008, 0.092, 0.394)
   if (!r) return
-  let c = t.at(0.54).tip,
+  let tip = t.at(0.54).tip,
     a = e < 0 ? 0.5 * ((t.t - qn) / n) ** 1.65 : 0.5 + 0.5 * easeOutCubic(e / 0.069),
     l = k(e, 0.059, 0.403),
-    i = easeOutCubic(e / 0.38),
-    d = t.v().lerpVectors(o, c, 0.5),
+    fraction = easeOutCubic(e / 0.38),
+    d = t.v().lerpVectors(o, tip, 0.5),
     p = t.v().subVectors(s, d),
-    h = t.v().subVectors(c, o).multiplyScalar(0.5),
+    h = t.v().subVectors(tip, o).multiplyScalar(0.5),
     u = t.v(),
     f = t.v(),
     m = t.v(),
     _ = t.v(),
     g = t.v(),
-    b = t.v(),
+    position = t.v(),
     w = t.v(),
     y = t.reduced ? 26 : 56
-  for (let V = 0; V <= y; V++) {
-    let S = V / y,
-      L = Math.PI * (l + S * (a - l)),
-      Z = Math.sin(Math.PI * S),
-      Q = (0.16 + 0.46 * r) * Z ** 0.8
+  for (let index = 0; index <= y; index++) {
+    let S = index / y,
+      angle = Math.PI * (l + S * (a - l)),
+      sine = Math.sin(Math.PI * S),
+      Q = (0.16 + 0.46 * r) * sine ** 0.8
     if (
-      (w.copy(p).multiplyScalar(Math.sin(L)).addScaledVector(h, -Math.cos(L)),
-      b.copy(d).addScaledVector(w, 1 + 0.23 * i),
-      (b.y += i * (0.35 - 0.18 * Math.cos(L))),
-      (b.z += i * (0.38 + 0.21 * Math.cos(L))),
+      (w.copy(p).multiplyScalar(Math.sin(angle)).addScaledVector(h, -Math.cos(angle)),
+      position.copy(d).addScaledVector(w, 1 + 0.23 * fraction),
+      (position.y += fraction * (0.35 - 0.18 * Math.cos(angle))),
+      (position.z += fraction * (0.38 + 0.21 * Math.cos(angle))),
       w.normalize(),
-      m.copy(b).addScaledVector(w, -Q * 0.86),
-      _.copy(b).addScaledVector(w, Q * 0.14),
-      V)
+      m.copy(position).addScaledVector(w, -Q * 0.86),
+      _.copy(position).addScaledVector(w, Q * 0.14),
+      index)
     ) {
-      let j = r * Math.sin((Math.PI * (V - 0.5)) / y)
-      ;(t.veil.quad(u, m, _, f, _e, 1.52 * r, T.silk, (V - 1) / y, S),
-        t.line(g, b, 0.058 * j, W, 2.1 * j),
-        t.line(g, b, 0.014 * j, Y, 3.1 * j),
+      let j = r * Math.sin((Math.PI * (index - 0.5)) / y)
+      ;(t.veil.quad(u, m, _, f, _e, 1.52 * r, T.silk, (index - 1) / y, S),
+        t.line(g, position, 0.058 * j, W, 2.1 * j),
+        t.line(g, position, 0.014 * j, Y, 3.1 * j),
         t.reduced || t.line(f, _, 0.01 * j, C, 1.29 * j))
     }
-    ;(g.copy(b), u.copy(m), f.copy(_))
+    ;(g.copy(position), u.copy(m), f.copy(_))
   }
 }
 function U4(t, o, s) {
@@ -4018,11 +4024,11 @@ function U4(t, o, s) {
   let e = t.v(),
     n = t.v(),
     r = t.v()
-  for (let c = 0; c < 17; c++) {
-    let a = s - I(c + 79) * 0.065,
-      l = M(a, 0, 0.048, 0.113, 0.29 + 0.22 * I(c + 40))
+  for (let index = 0; index < 17; index++) {
+    let a = s - I(index + 79) * 0.065,
+      l = M(a, 0, 0.048, 0.113, 0.29 + 0.22 * I(index + 40))
     l &&
-      (r.set((I(c + 31) - 0.5) * 3.3, 3.4 + 5.3 * I(c), 3 * I(c + 13) - 1),
+      (r.set((I(index + 31) - 0.5) * 3.3, 3.4 + 5.3 * I(index), 3 * I(index + 13) - 1),
       e.copy(o).addScaledVector(r, a),
       (e.y -= 9 * a * a),
       n.copy(e).addScaledVector(r, -0.052 * l),
@@ -4034,14 +4040,14 @@ function U4(t, o, s) {
 function ti(t) {
   let {
       t: o,
-      current: { tip: s },
+      current: { tip },
     } = t,
     e = o - D1,
     n = t.floor(t.at(qn).tip, 0.044),
-    r = t.at(D1).tip,
+    tip2 = t.at(D1).tip,
     c = M(o, 0, 0.32, 0.55, 0.91)
   ;(mt(t, c, _e),
-    t.illuminate(s, _e, c * 1.36),
+    t.illuminate(tip, _e, c * 1.36),
     t.trail(0.05, 0.31, 0.14, 0.18, W, 0.54),
     t.trail(0.315, 0.528, 0.127, 0.18, _e, 0.76),
     t.trail(0.82, 0.99, 0.14, 0.13, C, 0.4),
@@ -4052,40 +4058,40 @@ function ti(t) {
       life: 0.48,
       lift: 0.13,
     }),
-    G4(t, n, r, e),
-    t.flash(r, e, 0.92, Y),
-    t.burst(r, e, _e, 56, 8.2, {
-      axis: v,
+    G4(t, n, tip2, e),
+    t.flash(tip2, e, 0.92, Y),
+    t.burst(tip2, e, _e, 56, 8.2, {
+      axis: vector33,
       spread: 0.53,
       life: 0.55,
       seed: 32,
     }),
-    t.burst(r, e, C, 38, 6, {
-      axis: v,
+    t.burst(tip2, e, C, 38, 6, {
+      axis: vector33,
       gravity: 6,
       life: 0.62,
       seed: 64,
     }),
-    U4(t, r, e))
+    U4(t, tip2, e))
 }
 var Pn = [1, 0.032, 0.012],
   jn = [1, 0.116, 0.014]
 function O4(t, o, s) {
-  for (let e = 0; e < 15; e++) {
-    let n = s - 0.065 * I(e + 25),
+  for (let index = 0; index < 15; index++) {
+    let n = s - 0.065 * I(index + 25),
       r = M(n, 0.006, 0.147, 0.207, 0.75)
     if (!r) continue
-    let c = easeOutCubic(n / 0.6),
-      a = (TAU * (e + 0.31 * I(e + 9))) / 15,
-      l = t.v(Math.cos(a), 0, Math.sin(a)),
-      i = t.offset(o, l, 0.34 + 0.73 * c),
-      d = t.offset(o, l, 0.8 + 0.76 * c),
-      p = t.offset(o, l, 0.51 + c * (1.47 + I(e + 60))),
-      h = (1.1 + I(e + 34) * 1.57) * (0.81 + 0.31 * l.x),
-      u = easeOutCubic(n / 0.26)
-    ;((d.y += h * u * k(n, 0.81, 0.17)),
-      (p.y += h * 0.78 * u * k(n, 0.59, 0.12)),
-      ko(t, i, d, p, 0.16 + 0.17 * I(e + 97), e % 3 ? Pn : W, C, r * 0.86),
+    let fraction = easeOutCubic(n / 0.6),
+      angle = (TAU * (index + 0.31 * I(index + 9))) / 15,
+      l = t.v(Math.cos(angle), 0, Math.sin(angle)),
+      i = t.offset(o, l, 0.34 + 0.73 * fraction),
+      d = t.offset(o, l, 0.8 + 0.76 * fraction),
+      p = t.offset(o, l, 0.51 + fraction * (1.47 + I(index + 60))),
+      h = (1.1 + I(index + 34) * 1.57) * (0.81 + 0.31 * l.x),
+      fraction2 = easeOutCubic(n / 0.26)
+    ;((d.y += h * fraction2 * k(n, 0.81, 0.17)),
+      (p.y += h * 0.78 * fraction2 * k(n, 0.59, 0.12)),
+      ko(t, i, d, p, 0.16 + 0.17 * I(index + 97), index % 3 ? Pn : W, C, r * 0.86),
       t.glint(p, 0.079, W, r))
   }
 }
@@ -4093,22 +4099,22 @@ function W4(t, o, s, e) {
   if (t.reduced) return
   let n = t.v(),
     r = t.v()
-  for (let c = 0; c < 86; c++) {
-    let a = (s * 0.86 + I(c + 3)) % 1,
-      l = I(c + 35) * TAU + 0.21 * a,
-      i = (0.57 + I(c + 81) * 1.76) * easeOutCubic(s / 0.41),
-      d = a * (0.62 + I(c + 17) * 1.86)
-    ;(n.set(Math.sin(l) * i, d, Math.cos(l) * i).add(o),
-      r.copy(n).addScaledVector(v, -0.024 - 0.081 * I(c + 48)))
+  for (let index = 0; index < 86; index++) {
+    let a = (s * 0.86 + I(index + 3)) % 1,
+      angle = I(index + 35) * TAU + 0.21 * a,
+      i = (0.57 + I(index + 81) * 1.76) * easeOutCubic(s / 0.41),
+      d = a * (0.62 + I(index + 17) * 1.86)
+    ;(n.set(Math.sin(angle) * i, d, Math.cos(angle) * i).add(o),
+      r.copy(n).addScaledVector(vector33, -0.024 - 0.081 * I(index + 48)))
     let p = e * Math.sin(Math.PI * a)
-    ;(t.light.line(n, r, 0.008 + 0.024 * I(c + 27), c % 3 ? W : C, 2.7 * p),
-      c % 4 === 0 && t.light.flare(n, 0.094, 0.079, Pn, p * 0.54))
+    ;(t.light.line(n, r, 0.008 + 0.024 * I(index + 27), index % 3 ? W : C, 2.7 * p),
+      index % 4 === 0 && t.light.flare(n, 0.094, 0.079, Pn, p * 0.54))
   }
 }
 function oi(t) {
   let {
       t: o,
-      current: { shield: s },
+      current: { shield },
     } = t,
     e = o - 0.875,
     n = t.floor(t.at(0.875).shield, 0.046),
@@ -4117,7 +4123,7 @@ function oi(t) {
   if (
     (_t(t, r, 0.48 + 0.58 * k(o, 0.33, 0.816), W),
     t.trail(0.094, 0.79, 0.22, 0.37, Pn, 0.73),
-    t.illuminate(s, jn, 2.07 * r + 1.3 * c),
+    t.illuminate(shield, jn, 2.07 * r + 1.3 * c),
     ot(t, n, 3.53, c * 0.53, Pn),
     t.flash(n, e, 1.58, W),
     t.wave(n, e, 3.56, 0.66, jn, 1.5),
@@ -4139,7 +4145,7 @@ function oi(t) {
   ;(t.flash(n, a, 0.76, jn),
     t.wave(n, a, 2.24, 0.42, W, 1.22),
     t.burst(n, a, C, 54, 5.3, {
-      axis: v,
+      axis: vector33,
       spread: 1.12,
       gravity: 7.4,
       life: 0.69,
@@ -4150,7 +4156,7 @@ function oi(t) {
     t.flash(t.at(2.083).shield, l, 0.76, Y),
     t.wave(n, l, 2.55, 0.53, W),
     t.burst(n, l, C, 64, 5.6, {
-      axis: v,
+      axis: vector33,
       gravity: 3,
       life: 0.61,
       seed: 447,
@@ -4226,7 +4232,7 @@ var si = [
     icon: '/app/motions/sword-shield/rapid.svg',
     hits: [0.25, 0.875, 1.5, 2.15],
     contacts: [0.7, 1.35, 1.975, 2.6],
-    targetTimes: Qn,
+    targetTimes,
     draw: xa,
     view: {
       turn: -1.9,
@@ -4259,35 +4265,35 @@ function E4(t, o, s, e) {
     r = t.t - n,
     c = In + 0.067 * o
   if (r < 0 || t.t > c + 0.77) return
-  let a = t.at(n).tip,
+  let tip = t.at(n).tip,
     l = o % 2 ? R : C,
-    i = (TAU * o) / Tn.length + 0.46,
-    d = t.v(Math.cos(i), 0, Math.sin(i)),
-    p = t.offset(e, d, 1.7),
+    angle = (TAU * o) / Tn.length + 0.46,
+    d = t.v(Math.cos(angle), 0, Math.sin(angle)),
+    from = t.offset(e, d, 1.7),
     h = t.t - c,
     u = M(r, 0, 0.117, c - n, c - n + 0.126)
   if (
-    (t.flash(a, r, 0.54, l),
-    t.burst(a, r, l, 51, 7, {
+    (t.flash(tip, r, 0.54, l),
+    t.burst(tip, r, l, 51, 7, {
       life: 0.48,
       gravity: 3,
       seed: 89 * o,
     }),
     u)
   ) {
-    let f = easeOutCubic(r / 0.48),
-      m = k(h, -0.4, 0),
+    let fraction = easeOutCubic(r / 0.48),
+      to2 = k(h, -0.4, 0),
       _ = 1.57 + 0.23 * Math.cos(r * 3),
-      g = i + 0.84 * (In - t.t),
-      b = 1.18 + 0.52 * Math.cos(2 * g + r * 3) + 0.76 * k(t.t, 1.9, 2.33),
-      w = t.v(_ * Math.cos(g), b, _ * Math.sin(g)).add(s),
-      y = t.v().lerpVectors(a, w, f).lerp(p, m),
-      V = 0.105 + 0.086 * f
+      angle2 = angle + 0.84 * (In - t.t),
+      b = 1.18 + 0.52 * Math.cos(2 * angle2 + r * 3) + 0.76 * k(t.t, 1.9, 2.33),
+      w = t.v(_ * Math.cos(angle2), b, _ * Math.sin(angle2)).add(s),
+      y = t.v().lerpVectors(tip, w, fraction).lerp(from, to2),
+      V = 0.105 + 0.086 * fraction
     if (
       (t.glint(y, V, l, 1.15 * u),
       t.light.flare(y, V * 2, V * 2, wt, u * 0.53),
       t.veil.plane(y, t.light.right, t.light.up, V, V, l, u * 0.97, T.seal, r),
-      m)
+      to2)
     ) {
       let S = t.v().lerpVectors(y, w, 0.68)
       ;(t.light.line(y, S, 0.127, U, 0.83 * u), t.light.line(y, S, 0.024, l, 3.14 * u))
@@ -4295,35 +4301,35 @@ function E4(t, o, s, e) {
   }
   if (h > 0) {
     let f = k(h, 0.61, 0.068)
-    ;(t.glint(p, 0.39, l, f * 1.32),
-      t.wave(p, h, 1.17, 0.54, l),
-      t.burst(p, h, l, 39, 5.7, {
-        axis: v,
+    ;(t.glint(from, 0.39, l, f * 1.32),
+      t.wave(from, h, 1.17, 0.54, l),
+      t.burst(from, h, l, 39, 5.7, {
+        axis: vector33,
         lift: -0.41,
         seed: 117 + o,
         life: 0.73,
       }),
-      t.mist(p, h, 0.91, wt, 6))
+      t.mist(from, h, 0.91, wt, 6))
   }
 }
 function ei(t) {
   let {
       t: o,
-      current: { tip: s },
+      current: { tip },
     } = t,
-    e = t.at(2.39).root,
+    root = t.at(2.39).root,
     n = t.floor(t.at(In).shield, 0.041),
     r = o - In,
     c = M(o, 0.082, 0.34, 2.47, 2.68),
     a = M(r, -0.85, -0.23, 0.41, 1.38)
-  ;(mt(t, c, R), _t(t, M(r, -0.51, -0.16, 0.11, 0.61), 0.68, C), t.illuminate(s, U, c * 1.63))
-  for (let l = 0; l < Tn.length; l++) {
-    let i = Tn[l]
-    ;(t.trail(i - 0.071, i + 0.057, 0.158, 0.46, l % 2 ? $ : wt, 0.82), E4(t, l, e, n))
+  ;(mt(t, c, R), _t(t, M(r, -0.51, -0.16, 0.11, 0.61), 0.68, C), t.illuminate(tip, U, c * 1.63))
+  for (let index = 0; index < Tn.length; index++) {
+    let i = Tn[index]
+    ;(t.trail(i - 0.071, i + 0.057, 0.158, 0.46, index % 2 ? $ : wt, 0.82), E4(t, index, root, n))
   }
   if (c) {
     let l = 1.31 + 0.42 * c
-    ;(t.veil.disc(e, l, U, c * 0.63, T.seal, -0.56 * o), Nt(t, e, 1.7, 1.66, c, R, 56))
+    ;(t.veil.disc(root, l, U, c * 0.63, T.seal, -0.56 * o), Nt(t, root, 1.7, 1.66, c, R, 56))
   }
   if (a) {
     let l = 0.84 + 1.32 * easeOutCubic((r + 0.85) / 0.93)
@@ -4343,37 +4349,37 @@ function ei(t) {
 var xe = [0.83, 0.082, 1]
 function Y4(t, o, s) {
   let e = 0.108 + 0.79 * k(t.t, 0.54, 0.18)
-  for (let n = 0; n < 3; n++) {
-    let r = t.v(0.64 * Math.sin((n * TAU) / 3), 0.54 * Math.cos((n * TAU) / 3), 1).normalize(),
-      c = 7 * t.t + (n * TAU) / 3
+  for (let index = 0; index < 3; index++) {
+    let r = t.v(0.64 * Math.sin((index * TAU) / 3), 0.54 * Math.cos((index * TAU) / 3), 1).normalize(),
+      c = 7 * t.t + (index * TAU) / 3
     ;(t.arc(o, r, e, c, 4.8, 0.038, wt, s * 0.94), t.arc(o, r, e, c, 4.8, 0.008, R, s * 2.1))
   }
   if (!t.reduced)
-    for (let n = 0; n < 88; n++) {
-      let r = (t.t * 2.34 + I(n + 134)) % 1,
-        c = I(n + 210) * TAU - r * 1.13,
-        a = t.v(Math.cos(c), Math.sin(c), I(n + 989) - 0.5),
+    for (let index2 = 0; index2 < 88; index2++) {
+      let r = (t.t * 2.34 + I(index2 + 134)) % 1,
+        angle = I(index2 + 210) * TAU - r * 1.13,
+        a = t.v(Math.cos(angle), Math.sin(angle), I(index2 + 989) - 0.5),
         l = (1 - r * r) * (e + 0.62) + 0.06,
         i = t.offset(o, a, l),
         d = t.offset(i, a, 0.04 + 0.21 * r)
-      t.light.line(i, d, 0.012, n % 4 ? xe : C, 2.82 * Math.sin(r * Math.PI) * s)
+      t.light.line(i, d, 0.012, index2 % 4 ? xe : C, 2.82 * Math.sin(r * Math.PI) * s)
     }
 }
 function K4(t, o, s) {
   if (!(s < 0 || s >= 0.84))
     for (let e = 0; e < 36; e += t.reduced ? 3 : 1) {
       let n = 7 * e,
-        r = s / (0.48 + 0.36 * I(n)),
-        c = M(r, 0, 0.17, 0.37, 1)
+        progress = s / (0.48 + 0.36 * I(n)),
+        c = M(progress, 0, 0.17, 0.37, 1)
       if (!c) continue
-      let a = I(n + 1) * TAU,
-        l = (0.63 + I(n + 2) * 1.98) * easeOutCubic(r),
-        i = Math.cos(a) * l,
-        d = Math.sin(a) * l * 0.62 + 0.23 * r - 0.92 * r * r,
+      let angle = I(n + 1) * TAU,
+        l = (0.63 + I(n + 2) * 1.98) * easeOutCubic(progress),
+        i = Math.cos(angle) * l,
+        d = Math.sin(angle) * l * 0.62 + 0.23 * progress - 0.92 * progress * progress,
         p = (I(n + 3) - 0.62) * l,
         h = t.v(i, d, p).add(o),
-        u = a + (I(n + 4) - 0.5) * r * 9,
-        f = t.v(Math.cos(u), Math.sin(u), 0.08),
+        angle2 = angle + (I(n + 4) - 0.5) * progress * 9,
+        f = t.v(Math.cos(angle2), Math.sin(angle2), 0.08),
         m = t.v().subVectors(t.light.eye, h).cross(f).normalize(),
         _ = (0.127 + 0.24 * I(n + 5)) * c,
         g = 0.24 * _,
@@ -4390,44 +4396,44 @@ function K4(t, o, s) {
 function ni(t) {
   let {
       t: o,
-      current: { root: s, tip: e },
+      current: { root, tip },
     } = t,
     n = 0.64,
     r = o - n,
-    c = t.at(n).tip,
+    tip2 = t.at(n).tip,
     a = M(o, 0.037, 0.29, 0.48, 0.59),
     l = M(r, -0.039, 0.022, 0.13, 0.62),
-    i = t.floor(s)
+    i = t.floor(root)
   if (
     (mt(t, M(o, 0.047, 0.265, 0.82, 1.25), wt),
     a &&
-      (Y4(t, e, a),
-      t.glint(e, 0.27 + 0.28 * k(o, 0.22, 0.51), xe, a * 0.84),
+      (Y4(t, tip, a),
+      t.glint(tip, 0.27 + 0.28 * k(o, 0.22, 0.51), xe, a * 0.84),
       t.veil.disc(i, 0.98, wt, 0.76 * a, T.seal, o * 1.45),
-      t.illuminate(e, xe, a * 2.38)),
+      t.illuminate(tip, xe, a * 2.38)),
     ot(t, i, 1.62, a * 0.33 + l * 0.56, wt),
     t.trail(0.51, 0.718, 0.31, 0.79, wt, 1.08),
-    t.flash(c, r, 1.21, R),
+    t.flash(tip2, r, 1.21, R),
     l)
   ) {
     let d = 0.23 + 2.77 * easeOutCubic((r + 0.044) / 0.36),
       p = t.v(1, 0.027, -0.08).normalize(),
-      h = t.offset(c, p, -d),
-      u = t.offset(c, p, d)
+      h = t.offset(tip2, p, -d),
+      u = t.offset(tip2, p, d)
     ;(t.light.line(h, u, 0.36, wt, l * 1.1),
       t.light.line(h, u, 0.023, R, l * 3.68),
-      t.light.line(t.offset(c, v, -1.3), t.offset(c, v, 1.3), 0.039, xe, l * 2.2))
+      t.light.line(t.offset(tip2, vector33, -1.3), t.offset(tip2, vector33, 1.3), 0.039, xe, l * 2.2))
     let f = 0.17 + 0.64 * d
-    t.veil.plane(c, p, v, f, f, wt, l * 0.94, T.surge, r)
+    t.veil.plane(tip2, p, vector33, f, f, wt, l * 0.94, T.surge, r)
   }
-  ;(K4(t, c, r),
-    t.wave(t.floor(c), r, 2.52, 0.65, xe, 0.81),
-    t.burst(c, r, R, 72, 9.3, {
+  ;(K4(t, tip2, r),
+    t.wave(t.floor(tip2), r, 2.52, 0.65, xe, 0.81),
+    t.burst(tip2, r, R, 72, 9.3, {
       gravity: 4,
       life: 0.72,
       seed: 192,
     }),
-    t.burst(c, r, wt, 93, 11, {
+    t.burst(tip2, r, wt, 93, 11, {
       gravity: 2,
       life: 0.95,
       seed: 372,
@@ -4436,55 +4442,55 @@ function ni(t) {
 function J4(t, o) {
   let {
       t: s,
-      current: { root: e },
+      current: { root },
     } = t,
     n = k(s, 0.39, 0.77),
     r = k(s, 1.03, 1.31),
-    c = t.v(0, 1.28, -0.31).add(e)
+    c = t.v(0, 1.28, -0.31).add(root)
   for (let a of [-1, 1])
-    for (let l = 0; l < 8; l++) {
-      let i = l / 7,
+    for (let index = 0; index < 8; index++) {
+      let i = index / 7,
         d = (0.34 + 1.74 * n) * (1 - i * 0.5) * (1 - 0.68 * r),
         p = 1.02 - 1.68 * i + 0.88 * r,
-        h = l === 0 ? C : l % 2 ? R : U,
+        h = index === 0 ? C : index % 2 ? R : U,
         u,
         f
-      for (let m = 0; m <= 26; m++) {
-        let _ = m / 26,
-          g = Math.sin(_ * Math.PI),
-          b = (0.059 + 0.085 * n) * g,
+      for (let index2 = 0; index2 <= 26; index2++) {
+        let _ = index2 / 26,
+          sine = Math.sin(_ * Math.PI),
+          b = (0.059 + 0.085 * n) * sine,
           w = 0.19 + d * _,
-          y = _ * p + (0.25 - i * 0.17) * g + 0.075 * _ * Math.sin(11 * s + l * 0.45),
-          V = -0.22 * g - _ * (0.35 + 0.36 * i + 1.52 * r),
+          y = _ * p + (0.25 - i * 0.17) * sine + 0.075 * _ * Math.sin(11 * s + index * 0.45),
+          V = -0.22 * sine - _ * (0.35 + 0.36 * i + 1.52 * r),
           S = t.v(a * w, y - b, V).add(c),
           L = t.v(a * w, y + b, V).add(c)
-        ;(m &&
-          (t.veil.quad(u, S, L, f, h, o * 0.92, T.silk, (m - 1) / 26, _, i),
-          t.line(f, L, 0.007, l % 2 ? C : R, o * g * 1.96)),
+        ;(index2 &&
+          (t.veil.quad(u, S, L, f, h, o * 0.92, T.silk, (index2 - 1) / 26, _, i),
+          t.line(f, L, 0.007, index % 2 ? C : R, o * sine * 1.96)),
           (u = S),
           (f = L))
       }
-      l % 3 === 0 && t.glint(f, 0.068, Y, o * 0.92)
+      index % 3 === 0 && t.glint(f, 0.068, Y, o * 0.92)
     }
 }
 function X4(t, o) {
-  for (let s = 0; s < 7; s++) {
-    let e = o + s * 0.052,
+  for (let index = 0; index < 7; index++) {
+    let e = o + index * 0.052,
       n = t.t - e
     if (n < 0 || n >= 0.76) continue
     let r = t.floor(t.at(e).root),
       c = M(n, 0, 0.06, 0.19, 0.76)
     for (let a of [-1, 1]) {
       let l = t.v(0.34 * a, 0, 0.15).add(r),
-        i = t.v(0.91 * a, 0.95, -0.51)
+        axis = t.v(0.91 * a, 0.95, -0.51)
       t.burst(l, n, R, 17, 5.9, {
-        axis: i,
+        axis,
         spread: 0.64,
         gravity: 8,
         life: 0.65,
-        seed: 471 + s * 81,
+        seed: 471 + index * 81,
       })
-      let d = t.offset(l, i, (0.15 + 0.89 * easeOutCubic(n / 0.39)) * (1 - s * 0.1))
+      let d = t.offset(l, axis, (0.15 + 0.89 * easeOutCubic(n / 0.39)) * (1 - index * 0.1))
       ;(t.light.line(l, d, 0.12, U, c * 0.71), t.light.line(l, d, 0.016, R, c * 2.52))
     }
     ot(t, r, 0.87, c * 0.2, U)
@@ -4493,7 +4499,7 @@ function X4(t, o) {
 function ri(t) {
   let {
       t: o,
-      current: { shield: s },
+      current: { shield },
     } = t,
     e = t.floor(t.at(0.39).root),
     n = 1.303,
@@ -4506,13 +4512,13 @@ function ri(t) {
     t.flash(e, o - 0.395, 0.59, C),
     t.wave(e, o - 0.345, 2.21, 0.54, C),
     t.burst(e, o - 0.365, R, 82, 5.4, {
-      axis: v,
+      axis: vector33,
       gravity: 4,
     }),
     t.trail(0.29, 0.64, 0.26, 0.48, R, 0.76),
     t.trail(0.77, 1.3, 0.23, 0.58, C, 0.73),
     a && J4(t, a),
-    t.illuminate(s, U, 1.94 * a + l))
+    t.illuminate(shield, U, 1.94 * a + l))
   let i = M(r, -0.34, -0.1, 0, 0.42)
   if (i) {
     let d = 0.61 + 1.08 * k(r, 0.01, -0.35)
@@ -4527,21 +4533,21 @@ function ri(t) {
     Io(t, c, r, 1.05),
     X4(t, n))
 }
-function H1(t, o, s, e, n, r) {
+function H1(t, o, s, angle, n, r) {
   let c = t.t - o
   if (c < -0.058 || c > 0.71) return
   let a = t.at(o)[s],
-    l = t.v(Math.cos(e), Math.sin(e), 0.13).normalize(),
+    axis = t.v(Math.cos(angle), Math.sin(angle), 0.13).normalize(),
     i = M(c, -0.048, 0.017, 0.069, 0.363) * r
   if (i) {
     let d = (0.11 + easeOutCubic((c + 0.047) / 0.3)) * r,
-      p = t.offset(a, l, -d),
-      h = t.offset(a, l, d)
+      p = t.offset(a, axis, -d),
+      h = t.offset(a, axis, d)
     ;(t.light.line(p, h, 0.19, n, i * 1.07), t.light.line(p, h, 0.028, R, i * 2.19))
   }
   ;(t.flash(a, c, 0.72 * r, n),
     t.burst(a, c, n, 53, 7.45 * r, {
-      axis: l,
+      axis,
       life: 0.56,
       seed: Math.round(o * 1e3),
     }),
@@ -4556,20 +4562,20 @@ function ci(t, o, s, e) {
   let n = M(s, -0.086, 0.032, 0.14, 0.67)
   if (!n) return
   let r = e === 1 ? $ : W,
-    c = easeOutCubic((s + 0.086) / 0.4),
+    fraction = easeOutCubic((s + 0.086) / 0.4),
     a,
     l
-  for (let i = 0; i <= 40; i++) {
-    let d = i / 40,
+  for (let index = 0; index <= 40; index++) {
+    let d = index / 40,
       p = d * 2 - 1,
-      h = Math.sin(Math.PI * d),
-      u = p * (0.43 + 0.93 * c) * e,
-      f = p * (1.34 + 0.67 * c),
-      m = -0.67 * p * p + 0.45 * c,
+      sine = Math.sin(Math.PI * d),
+      u = p * (0.43 + 0.93 * fraction) * e,
+      f = p * (1.34 + 0.67 * fraction),
+      m = -0.67 * p * p + 0.45 * fraction,
       _ = t.v(u, f, m).add(o),
-      g = t.v(u + 0.34 * e * h, f - 0.22 * h, m - 0.34 * h).add(o)
-    ;(i &&
-      (t.veil.quad(a, g, _, l, r, n * 1.09, T.silk, (i - 1) / 40, d), t.line(l, _, 0.018, r, n * h * 2.53)),
+      g = t.v(u + 0.34 * e * sine, f - 0.22 * sine, m - 0.34 * sine).add(o)
+    ;(index &&
+      (t.veil.quad(a, g, _, l, r, n * 1.09, T.silk, (index - 1) / 40, d), t.line(l, _, 0.018, r, n * sine * 2.53)),
       (a = g),
       (l = _))
   }
@@ -4577,14 +4583,14 @@ function ci(t, o, s, e) {
 function ai(t) {
   let {
       t: o,
-      current: { root: s, tip: e },
+      current: { root, tip },
     } = t,
     n = M(o, 0.016, 0.24, 1.09, 1.64),
     r = M(o, 0.39, 0.5, 0.6, 0.75) + M(o, 0.93, 1.12, 1.34, 1.67)
   ;(mt(t, n, W),
     _t(t, r * 0.97, 0.6, $),
-    t.illuminate(e, W, 1.07 * n),
-    ot(t, t.floor(s), 1.33, r * 0.38, $),
+    t.illuminate(tip, W, 1.07 * n),
+    ot(t, t.floor(root), 1.33, r * 0.38, $),
     t.trail(0.245, 0.432, 0.144, 0.39, C, 0.74),
     t.trail(0.653, 0.83, 0.17, 0.42, $, 0.86),
     t.trail(0.84, 1.069, 0.23, 0.53, W, 0.91),
@@ -4599,7 +4605,7 @@ function ai(t) {
   let l = k(c, 0.6, 0.03) * k(c, -0.084, 0.03)
   ;(t.illuminate(a, $, 2.1 * l),
     t.burst(a, c, C, 91, 7, {
-      axis: v,
+      axis: vector33,
       spread: 1.45,
       gravity: 9.5,
       seed: 714,
@@ -4609,21 +4615,21 @@ function ai(t) {
 var t1 = [1, 0.042, 0.072]
 function $4(t, o, s) {
   if (!(t.reduced || s < 0 || s > 0.92))
-    for (let e = 0; e < 51; e++) {
-      let n = e * 5,
-        r = s / (0.45 + 0.46 * I(n))
-      if (r >= 1) continue
+    for (let index = 0; index < 51; index++) {
+      let n = index * 5,
+        progress = s / (0.45 + 0.46 * I(n))
+      if (progress >= 1) continue
       let c = I(n + 1) * TAU,
-        a = (0.45 + I(n + 2) * 1.33) * easeOutCubic(r),
-        l = c + r * 0.93,
+        a = (0.45 + I(n + 2) * 1.33) * easeOutCubic(progress),
+        angle = c + progress * 0.93,
         i = (0.67 - 1.98 * I(n + 3)) * a,
-        d = Math.sin(l) * a * 0.79 + 0.62 * r - 1.69 * r * r,
-        p = Math.cos(l) * a * 0.82,
+        d = Math.sin(angle) * a * 0.79 + 0.62 * progress - 1.69 * progress * progress,
+        p = Math.cos(angle) * a * 0.82,
         h = t.v(i, d, p).add(o)
       if (h.y < 0) continue
-      let u = (0.029 + 0.098 * I(n + 4)) * M(r, 0, 0.17, 0.42, 1),
-        f = c - 8.1 * r,
-        m = t.v(Math.cos(f), Math.sin(f), 0.39),
+      let u = (0.029 + 0.098 * I(n + 4)) * M(progress, 0, 0.17, 0.42, 1),
+        angle2 = c - 8.1 * progress,
+        m = t.v(Math.cos(angle2), Math.sin(angle2), 0.39),
         _ = t.offset(h, m, -u),
         g = t.offset(h, m, u)
       ;(t.light.line(_, g, u * 0.37, t1, 1.96), t.light.line(_, h, u * 0.15, C, 2.23))
@@ -4632,21 +4638,21 @@ function $4(t, o, s) {
 function N4(t, o, s) {
   let e = M(s, -0.04, 0.022, 0.081, 0.46)
   if (!e) return
-  let n = easeOutCubic((s + 0.04) / 0.37)
-  for (let r = -1; r <= 1; r++) {
+  let fraction = easeOutCubic((s + 0.04) / 0.37)
+  for (let index = -1; index <= 1; index++) {
     let c, a
-    for (let l = 0; l <= 44; l++) {
-      let i = l / 44,
+    for (let index2 = 0; index2 <= 44; index2++) {
+      let i = index2 / 44,
         d = i * 2 - 1,
-        p = Math.sin(Math.PI * i),
-        h = -d * (0.35 + n * (1.97 - 0.21 * Math.abs(r))),
-        u = 0.18 * d + r * (0.09 + n * 0.27) * p,
-        f = -0.32 * d * d + 0.24 * n,
+        sine = Math.sin(Math.PI * i),
+        h = -d * (0.35 + fraction * (1.97 - 0.21 * Math.abs(index))),
+        u = 0.18 * d + index * (0.09 + fraction * 0.27) * sine,
+        f = -0.32 * d * d + 0.24 * fraction,
         m = t.v(h, u, f).add(o),
-        _ = t.v(h, u - (0.12 + 0.2 * n) * p, f - 0.42 * p).add(o)
-      ;(l &&
-        (t.veil.quad(c, _, m, a, t1, e * 0.95, T.silk, (l - 1) / 44, i, r),
-        t.line(a, m, 0.018, r ? W : Y, e * p * (r ? 1.8 : 3.1))),
+        _ = t.v(h, u - (0.12 + 0.2 * fraction) * sine, f - 0.42 * sine).add(o)
+      ;(index2 &&
+        (t.veil.quad(c, _, m, a, t1, e * 0.95, T.silk, (index2 - 1) / 44, i, index),
+        t.line(a, m, 0.018, index ? W : Y, e * sine * (index ? 1.8 : 3.1))),
         (c = _),
         (a = m))
     }
@@ -4655,44 +4661,44 @@ function N4(t, o, s) {
 function ii(t) {
   let {
       t: o,
-      current: { root: s, tip: e },
+      current: { root, tip },
     } = t,
     n = 0.405,
     r = o - n,
-    c = t.at(n).tip,
+    tip2 = t.at(n).tip,
     a = M(o, 0.026, 0.21, 0.37, 0.61)
   ;(mt(t, a + k(o, 0.86, 0.48) * k(o, 0.33, 0.55) * 0.43, t1),
-    t.illuminate(e, t1, a * 1.62),
-    t.glint(e, 0.28 * a, C, a * 0.85),
-    ot(t, t.floor(s), 1.69, 0.38 * M(o, 0.14, 0.39, 0.5, 0.88), t1),
+    t.illuminate(tip, t1, a * 1.62),
+    t.glint(tip, 0.28 * a, C, a * 0.85),
+    ot(t, t.floor(root), 1.69, 0.38 * M(o, 0.14, 0.39, 0.5, 0.88), t1),
     t.trail(0.28, 0.487, 0.195, 0.45, t1, 0.89),
-    t.flash(c, r, 0.91, Y),
-    t.burst(c, r, C, 78, 8.3, {
+    t.flash(tip2, r, 0.91, Y),
+    t.burst(tip2, r, C, 78, 8.3, {
       axis: t.v(-1.1, 0.22, 0),
       life: 0.59,
       spread: 0.85,
     }),
-    t.wave(t.floor(c), r, 1.52, 0.46, W, 0.63),
-    N4(t, c, r),
-    $4(t, c, r))
+    t.wave(t.floor(tip2), r, 1.52, 0.46, W, 0.63),
+    N4(t, tip2, r),
+    $4(t, tip2, r))
 }
 var o1 = [0.029, 0.95, 0.39],
   Rr = [0.49, 1, 0.68]
 function x4(t, o, s, e) {
   let n = 0.24 + 1.18 * e,
     r = 2.56 * e
-  for (let c = 0; c < 12; c++) {
-    let a = (c * TAU) / 12 + t.t * 0.29,
-      l = c % 3 ? o1 : C,
+  for (let index = 0; index < 12; index++) {
+    let a = (index * TAU) / 12 + t.t * 0.29,
+      l = index % 3 ? o1 : C,
       i
-    for (let d = 0; d <= 24; d++) {
-      let p = d / 24,
-        h = a + p * 0.65,
+    for (let index2 = 0; index2 <= 24; index2++) {
+      let p = index2 / 24,
+        angle = a + p * 0.65,
         u = n * Math.cos(1.57 * p),
         f = r * Math.sin(1.57 * p),
-        m = t.v(u * Math.sin(h), f, u * Math.cos(h)).add(o),
-        _ = Math.sin(p * Math.PI)
-      ;(d && (t.line(i, m, 0.009, l, _ * s * 1.39), t.line(i, m, 0.057, l, _ * s * 0.23)), (i = m))
+        m = t.v(u * Math.sin(angle), f, u * Math.cos(angle)).add(o),
+        sine = Math.sin(p * Math.PI)
+      ;(index2 && (t.line(i, m, 0.009, l, sine * s * 1.39), t.line(i, m, 0.057, l, sine * s * 0.23)), (i = m))
     }
   }
 }
@@ -4701,12 +4707,12 @@ function tp(t, o, s) {
     let n = (t.t - 0.37) / (0.38 + 0.34 * I(e + 317)),
       r = s * M(n, 0, 0.2, 0.45, 1)
     if (!r) continue
-    let c = e * 2.4 - n * 0.35,
+    let angle = e * 2.4 - n * 0.35,
       a = 0.53 + 0.95 * I(77 + e),
       l = (0.38 + 0.73 * I(563 + e)) * n * 2.42,
-      i = t.v(a * Math.sin(c), l, a * Math.cos(c)).add(o),
+      i = t.v(a * Math.sin(angle), l, a * Math.cos(angle)).add(o),
       d = (0.046 + 0.122 * I(163 + e)) * r
-    for (let p of [v, t.light.right]) {
+    for (let p of [vector33, t.light.right]) {
       let h = t.offset(i, p, -d),
         u = t.offset(i, p, d)
       t.light.line(h, u, d * 0.33, Rr, r * 2.65)
@@ -4717,36 +4723,36 @@ function tp(t, o, s) {
 function li(t) {
   let {
       t: o,
-      current: { root: s, shield: e },
+      current: { root, shield },
     } = t,
-    n = t.floor(s),
+    n = t.floor(root),
     r = o - 0.394,
     c = M(o, 0.046, 0.22, 0.33, 0.48),
     a = M(r, -0.044, 0.082, 0.28, 0.667),
-    l = easeOutCubic((r + 0.044) / 0.44),
-    i = t.v(0, 1.12, 0.52).add(s)
+    fraction = easeOutCubic((r + 0.044) / 0.44),
+    i = t.v(0, 1.12, 0.52).add(root)
   ;(mt(t, c * 0.84 + a, Rr),
     _t(t, c * 1.14, 0.64, C),
     t.trail(0.35, 0.494, 0.19, 0.29, o1, 0.72),
-    t.illuminate(e, C, c * 1.64),
+    t.illuminate(shield, C, c * 1.64),
     t.flash(i, r, 0.83, Y),
     t.wave(n, r, 2.08, 0.53, o1, 0.83),
     ot(t, n, 1.46, c * 0.3 + a * 0.48, o1),
     a &&
-      (t.veil.disc(n, 0.44 + 1.16 * l, C, a * 0.82, T.seal, 0.73 - 0.62 * l),
-      t.illuminate(t.offset(s, v, 0.86), o1, a * 2.47),
-      x4(t, n, a, l),
+      (t.veil.disc(n, 0.44 + 1.16 * fraction, C, a * 0.82, T.seal, 0.73 - 0.62 * fraction),
+      t.illuminate(t.offset(root, vector33, 0.86), o1, a * 2.47),
+      x4(t, n, a, fraction),
       tp(t, n, a),
       Nt(t, n, 1.54, 2.68, a * 0.89, Rr, 88),
-      t.glint(t.offset(n, v, 2.56 * l), 0.26 * k(l, 0.68, 0.95), Y, a * 0.86)))
+      t.glint(t.offset(n, vector33, 2.56 * fraction), 0.26 * k(fraction, 0.68, 0.95), Y, a * 0.86)))
 }
 var ns = 0.758,
   Fr = 1.014,
   Vo = 1.304
 function di(t, o) {
   if (o === 1) {
-    let s = t.sample(ns).shield
-    return pi(s.clone(), s, t.sample(Vo).shield, Fr)
+    let shield = t.sample(ns).shield
+    return pi(shield.clone(), shield, t.sample(Vo).shield, Fr)
   }
 }
 function Dr(t, o, s, e) {
@@ -4754,13 +4760,13 @@ function Dr(t, o, s, e) {
 }
 function pi(t, o, s, e) {
   let n = clampRef((e - ns) / (Vo - ns)),
-    r = Math.PI * n,
-    c = t.lerpVectors(o, s, n)
+    angle = Math.PI * n,
+    position = t.lerpVectors(o, s, n)
   return (
-    (c.x -= 0.91 * Math.sin(r * 2)),
-    (c.y += 0.44 * Math.sin(r) + 0.22 * Math.sin(r * 2)),
-    (c.z += 2.42 * Math.sin(r)),
-    c
+    (position.x -= 0.91 * Math.sin(angle * 2)),
+    (position.y += 0.44 * Math.sin(angle) + 0.22 * Math.sin(angle * 2)),
+    (position.z += 2.42 * Math.sin(angle)),
+    position
   )
 }
 function op(t, o, s) {
@@ -4769,7 +4775,7 @@ function op(t, o, s) {
     r = k(e, ns, Vo),
     c = M(e, ns - 0.04, ns + 0.077, Vo - 0.045, Vo + 0.035),
     a = t.v(-0.44 + r * 0.88, 1, 0.73 - r * 0.35).normalize(),
-    l = t.v().crossVectors(a, v).normalize(),
+    l = t.v().crossVectors(a, vector33).normalize(),
     i = t.v().crossVectors(l, a).normalize(),
     d = 0.3 + 0.31 * c
   ;(t.veil.plane(n, l, i, d, d, C, 1.3 * c, T.seal, 11 * e),
@@ -4783,14 +4789,14 @@ function op(t, o, s) {
     u = k(e, Vo + 0.163, Vo - 0.02)
   if (p >= h || !u) return
   let f, m
-  for (let _ = 0; _ <= 39; _++) {
-    let g = _ / 39,
+  for (let index = 0; index <= 39; index++) {
+    let g = index / 39,
       b = Dr(t, o, s, p + (h - p) * g),
       w = 0.29 * Math.sin(g * Math.PI) ** 0.7,
       y = t.offset(b, a, w),
       V = t.offset(b, a, -w)
-    ;(_ &&
-      (t.veil.quad(f, y, V, m, U, u, T.silk, (_ - 1) / 39, g),
+    ;(index &&
+      (t.veil.quad(f, y, V, m, U, u, T.silk, (index - 1) / 39, g),
       t.line(f, y, 0.013, R, w * u * 4.37),
       t.line(m, V, 0.008, C, w * u * 4.29)),
       (f = y),
@@ -4801,15 +4807,15 @@ function hi(t) {
   let { t: o } = t,
     s = M(o, 0.134, 0.48, 0.701, 0.815),
     e = M(o, 1.217, Vo, 1.365, 1.605),
-    n = t.at(ns).shield,
-    r = t.at(Vo).shield,
-    c = Dr(t, n, r, Fr),
+    shield = t.at(ns).shield,
+    shield2 = t.at(Vo).shield,
+    c = Dr(t, shield, shield2, Fr),
     a = o - Fr
   ;(_t(t, s * 0.87 + e, 0.49 + 0.18 * s, C),
     mt(t, M(o, 0.59, 0.728, 0.88, 1.17), R),
     t.trail(0.725, 0.861, 0.17, 0.33, U, 0.64),
-    t.flash(n, o - ns, 0.55, $),
-    o > ns - 0.04 && o < Vo + 0.163 && op(t, n, r),
+    t.flash(shield, o - ns, 0.55, $),
+    o > ns - 0.04 && o < Vo + 0.163 && op(t, shield, shield2),
     t.flash(c, a, 0.95, Y),
     t.burst(c, a, C, 91, 7.8, {
       axis: t.v(0.53, 0.09, 0.29),
@@ -4821,26 +4827,26 @@ function hi(t) {
       life: 0.55,
     }),
     t.wave(t.floor(c), a, 1.75, 0.47, U),
-    t.flash(r, (o - Vo) * 1.23, 0.52, C),
-    t.burst(r, o - Vo, R, 47, 4.6, {
+    t.flash(shield2, (o - Vo) * 1.23, 0.52, C),
+    t.burst(shield2, o - Vo, R, 47, 4.6, {
       gravity: 3,
       life: 0.365,
       seed: 17,
     }))
 }
-function ge(t, o, s, e, n, r, c, a, l, i) {
+function ge(label, o, s, draw, turn, pitch, distance, lead, hits, charge) {
   return {
-    label: t,
-    hits: l,
-    charge: i,
+    label,
+    hits,
+    charge,
     clip: 'sword_shield_' + o,
     icon: '/app/motions/sword-shield/extra-' + s + '.svg',
-    draw: e,
+    draw,
     view: {
-      turn: n,
-      pitch: r,
-      distance: c,
-      lead: a,
+      turn,
+      pitch,
+      distance,
+      lead,
     },
   }
 }
@@ -4902,90 +4908,90 @@ var rs = [0.024, 0.79, 0.58],
     [1.38, 0.52, 0.94],
     [1.81, -0.12, 1.78],
   ],
-  Hr = Cn.map(([t]) => t),
+  blockTimes = Cn.map(([t]) => t),
   mi = 2.94,
   s1 = 0.21,
   fi = 0.386
 function _i(t) {
-  let o = t.sample(0.82).root,
-    s = Cn.map(([e, n], r) => {
-      let c = Math.sin(n),
-        a = Math.cos(n),
-        l = createActor(114 + r, 'hero', 0, 0, n + Math.PI)
+  let root = t.sample(0.82).root,
+    s = Cn.map(([time, angle], index) => {
+      let sine = Math.sin(angle),
+        cosine = Math.cos(angle),
+        actor = createActor(114 + index, 'hero', 0, 0, angle + Math.PI)
       return {
-        time: e,
-        x: c,
-        z: a,
-        enemy: l,
+        time,
+        x: sine,
+        z: cosine,
+        enemy: actor,
       }
     })
   return (e, n) => {
-    let r = e.clock
+    let clock = e.clock
     e.actors.length = 1
     let c = 0
-    for (let { time: a, x: l, z: i, enemy: d } of s) {
-      let p = r - a,
-        h = p - 0.146,
-        u = mi + (n ? 0.08 : 0.4) * easeOutCubic(h / 0.32)
-      ;((d.x = o.x + l * u),
-        (d.z = o.z + i * u),
-        (d.opacity = 0.38 * M(p, -0.86, -0.49, 0.43, 0.79)),
-        (d.flash = 0.5 * M(h, 0, 0.025, 0.05, 0.19)),
+    for (let { time, x: l, z: i, enemy } of s) {
+      let p = clock - time,
+        time2 = p - 0.146,
+        u = mi + (n ? 0.08 : 0.4) * easeOutCubic(time2 / 0.32)
+      ;((enemy.x = root.x + l * u),
+        (enemy.z = root.z + i * u),
+        (enemy.opacity = 0.38 * M(p, -0.86, -0.49, 0.43, 0.79)),
+        (enemy.flash = 0.5 * M(time2, 0, 0.025, 0.05, 0.19)),
         p < -s1 - fi
-          ? setClip(d, 'idle_combat', r, !0)
-          : h < 0
-            ? setClip(d, 'combo_attack_01_01', fi + p + s1)
-            : setClip(d, 'hit_combat_f', h),
-        e.actors.push(d),
+          ? setClip(enemy, 'idle_combat', clock, !0)
+          : time2 < 0
+            ? setClip(enemy, 'combo_attack_01_01', fi + p + s1)
+            : setClip(enemy, 'hit_combat_f', time2),
+        e.actors.push(enemy),
         (c = Math.max(c, M(p, 0, 0.043, 0.07, 0.195))))
     }
     ;((e.hero.pitch = n ? 0 : -0.05 * c), (e.hero.flash = c * 0.2))
   }
 }
-function sp(t, o, s, e) {
+function sp(t, from, s, e) {
   let r, c
-  for (let a = 0; a <= 56; a++) {
-    let l = a / 28 - 1,
-      i = l * 1.91 * s,
+  for (let index = 0; index <= 56; index++) {
+    let l = index / 28 - 1,
+      angle = l * 1.91 * s,
       d = (0.96 + 0.28 * Math.cos(l * Math.PI) + 0.09 * Math.cos(5 * Math.PI * l)) * 1.93,
       p = 0,
       h = 0
     for (let [_, g] of Cn) {
       let b = t.t - _
       if (b < 0 || b > 0.49) continue
-      let w = Math.abs(i - g),
+      let w = Math.abs(angle - g),
         y = b - w * 0.126,
         V = M(y, 0, 0.041, 0.055, 0.168),
         S = M(y, 0.079, 0.164, 0.18, 0.361)
       ;((p += (0.137 * V - 0.051 * S) * k(w, 0.86, 0.045)), (h += (V + 0.43 * S) * k(w, 1.67, 0.12)))
     }
     let u = 1.48 - (t.reduced ? 0 : p),
-      f = t.v(Math.sin(i) * u, 0, Math.cos(i) * u).add(o),
+      f = t.v(Math.sin(angle) * u, 0, Math.cos(angle) * u).add(from),
       m = t
         .v()
         .copy(f)
-        .lerp(o, 0.115 * s)
+        .lerp(from, 0.115 * s)
     if (
       ((m.y += d * s),
-      a &&
+      index &&
         (t.veil.quad(r, f, m, c, rs, e * (0.51 + 0.42 * h), T.glass, l - 1 / 28, l, 1),
         t.line(c, m, 0.014 + 0.02 * h, R, (1.52 + h) * e),
         t.line(r, f, 0.032 + 0.048 * h, rs, (1.51 + h) * e),
-        a % 7 === 0 || a === 1))
+        index % 7 === 0 || index === 1))
     ) {
-      let _ = t.offset(m, v, 0.23 * s)
+      let _ = t.offset(m, vector33, 0.23 * s)
       ;(t.line(f, m, 0.009, C, e * 1.7), t.line(m, _, 0.023, C, e * 3.8), t.glint(m, 0.106, Y, e))
     }
     ;((r = f), (c = m))
   }
 }
-function ep(t, o, s, e, n) {
+function ep(t, o, angle, e, n) {
   let r = t.t - o
   if (r < -s1 || r > 0.6) return
-  let c = t.v(Math.sin(s), 0, Math.cos(s)),
-    a = t.offset(n, c, 1.48 - 0.078 * e)
+  let axis = t.v(Math.sin(angle), 0, Math.cos(angle)),
+    a = t.offset(n, axis, 1.48 - 0.078 * e)
   a.y = e
-  let l = t.offset(n, c, mi)
+  let l = t.offset(n, axis, mi)
   if (((l.y = 1.29), r < 0)) {
     let _ = t.v().lerpVectors(l, a, 1 + r / s1),
       g = t.v().lerpVectors(l, a, Math.max(0, 1 + (r - 0.091) / s1)),
@@ -4995,11 +5001,11 @@ function ep(t, o, s, e, n) {
   }
   let i = k(r, 0.52, 0),
     d = 0.1 + 0.68 * easeOutCubic(r / 0.52),
-    p = t.v().crossVectors(v, c)
-  ;(t.veil.plane(a, p, v, d, d, $, i, T.surge, r),
+    p = t.v().crossVectors(vector33, axis)
+  ;(t.veil.plane(a, p, vector33, d, d, $, i, T.surge, r),
     t.flash(a, r, 0.48, Y),
     t.burst(a, r, C, 41, 5, {
-      axis: c,
+      axis,
       life: 0.51,
       gravity: 3,
     }))
@@ -5016,7 +5022,7 @@ function ep(t, o, s, e, n) {
 function Br(t) {
   let {
       t: o,
-      current: { root: s, shield: e },
+      current: { root, shield },
     } = t,
     n = M(o, 0.41, 0.68, 2.08, 2.62),
     r = M(o, 0.58, 0.99, 2.15, 2.66),
@@ -5026,8 +5032,8 @@ function Br(t) {
     t.trail(0.36, 0.64, 0.2, 0.14, $, 0.6),
     t.flash(t.floor(t.at(0.64).shield), o - 0.637, 0.88, rs),
     t.wave(c, o - 0.61, 2.45, 0.71, $),
-    ot(t, t.floor(s), 1.83, 0.67 * n, rs),
-    t.illuminate(e, rs, n * 2),
+    ot(t, t.floor(root), 1.83, 0.67 * n, rs),
+    t.illuminate(shield, rs, n * 2),
     r)
   ) {
     ;(sp(t, c, r, n), t.veil.disc(c, 1.6 * r, C, n * 0.9, T.seal, o * 0.17))
@@ -5037,29 +5043,29 @@ function Br(t) {
   let a = M(o, 2.14, 2.38, 2.51, 3.14)
   if (!a || t.reduced) return
   let l = t.v()
-  for (let i = 0; i < 46; i++) {
-    let d = I(i) * TAU,
+  for (let index = 0; index < 46; index++) {
+    let angle = I(index) * TAU,
       p = 1.47 * (1 - k(o, 2.17, 3.34))
-    ;(l.set(Math.sin(d) * p, I(i + 44) * 0.8 + (o - 2.1) * 1.9, Math.cos(d) * p).add(c),
-      t.glint(l, 0.028 + I(i + 97) * 0.06, i % 2 ? rs : C, a * 0.86))
+    ;(l.set(Math.sin(angle) * p, I(index + 44) * 0.8 + (o - 2.1) * 1.9, Math.cos(angle) * p).add(c),
+      t.glint(l, 0.028 + I(index + 97) * 0.06, index % 2 ? rs : C, a * 0.86))
   }
 }
 function np(t, o, s) {
   if (s <= -0.09 || s > 0.53) return
-  let e = easeOutCubic(s / 0.53),
+  let fraction = easeOutCubic(s / 0.53),
     n = M(s, -0.09, 0.012, 0.07, 0.53),
-    r = 1.32 + 0.55 * e,
-    c = t.v(0, 0.94, e - 0.93).add(o),
+    r = 1.32 + 0.55 * fraction,
+    c = t.v(0, 0.94, fraction - 0.93).add(o),
     a,
     l
-  for (let i = 0; i <= 96; i++) {
-    let d = i / 96,
-      p = (1 - d) * 3.52 - 0.89,
-      h = Math.cos(p) * r,
-      u = t.v(0.55 * Math.sin(p), 0.94 + Math.sin(p) * r, h - 0.93 + e).add(o),
+  for (let index = 0; index <= 96; index++) {
+    let d = index / 96,
+      angle = (1 - d) * 3.52 - 0.89,
+      h = Math.cos(angle) * r,
+      u = t.v(0.55 * Math.sin(angle), 0.94 + Math.sin(angle) * r, h - 0.93 + fraction).add(o),
       f = t.v().lerpVectors(u, c, 0.48 * Math.sin(Math.PI * d))
-    ;(i &&
-      (t.veil.ribbon(a, f, u, l, W, n, (i - 1) / 96, d),
+    ;(index &&
+      (t.veil.ribbon(a, f, u, l, W, n, (index - 1) / 96, d),
       t.line(l, u, 0.029, C, n * 1.7 * Math.sin(Math.PI * d))),
       (a = f),
       (l = u))
@@ -5068,14 +5074,14 @@ function np(t, o, s) {
 function gi(t) {
   let {
       t: o,
-      current: { tip: s },
+      current: { tip },
     } = t,
     e = o - 0.721,
     n = t.floor(t.at(0.716).tip, 0.024),
     r = t.floor(t.at(0.26).root),
     c = M(o, 0.05, 0.37, 0.65, 0.82)
   ;(mt(t, M(o, 0.08, 0.36, 0.86, 1.37), W),
-    t.illuminate(s, W, 2 * c),
+    t.illuminate(tip, W, 2 * c),
     t.wave(r, o - 0.2, 1.64, 0.48, C),
     t.burst(r, o - 0.21, W, 54, 4.4, {
       lift: 1.1,
@@ -5102,23 +5108,23 @@ function gi(t) {
 }
 function bi(t, o, s, e) {
   let n = t.reduced ? 0 : t.t
-  for (let r = 0; r < (t.reduced ? 1 : 4); r++) {
-    let c = r * 1.571 + n * 1.37,
-      a = t.v(Math.cos(c), 0, Math.sin(c)),
-      l = e * (0.253 + 0.054 * Math.sin(21 * n + r * 7)),
-      i = t.offset(o, a, l).addScaledVector(v, e * 0.399),
-      d = t.offset(o, a, e * 0.17).addScaledVector(v, e),
-      p = e * (0.124 + 0.046 * Math.sin(26 * n - r * 4)),
-      h = r ? wt : U,
-      u = r ? 0.018 : 0.04,
-      f = s * (t.reduced ? 0.45 : 0.79 + 0.13 * Math.sin(n * 24 + r))
-    ;(es(t, o, i, u, h, f, 120 + r * 17, p), es(t, i, d, u * 0.73, h, f, 56 + r * 29, p * 1.43))
+  for (let index = 0; index < (t.reduced ? 1 : 4); index++) {
+    let angle = index * 1.571 + n * 1.37,
+      a = t.v(Math.cos(angle), 0, Math.sin(angle)),
+      l = e * (0.253 + 0.054 * Math.sin(21 * n + index * 7)),
+      i = t.offset(o, a, l).addScaledVector(vector33, e * 0.399),
+      d = t.offset(o, a, e * 0.17).addScaledVector(vector33, e),
+      p = e * (0.124 + 0.046 * Math.sin(26 * n - index * 4)),
+      h = index ? wt : U,
+      u = index ? 0.018 : 0.04,
+      f = s * (t.reduced ? 0.45 : 0.79 + 0.13 * Math.sin(n * 24 + index))
+    ;(es(t, o, i, u, h, f, 120 + index * 17, p), es(t, i, d, u * 0.73, h, f, 56 + index * 29, p * 1.43))
   }
 }
 function wi(t) {
   let {
       t: o,
-      current: { tip: s, root: e },
+      current: { tip, root },
     } = t,
     n = t.floor(t.at(0.67).tip),
     r = o - 0.67,
@@ -5129,9 +5135,9 @@ function wi(t) {
     (mt(t, Math.max(c, a, l), R),
     t.trail(0.1, 0.67, 0.27, 0.7, wt),
     t.trail(1.55, 2.09, 0.22, 0.58, R, 0.9),
-    t.illuminate(t.offset(e, v, 0.8), U, 1.8 * a),
+    t.illuminate(t.offset(root, vector33, 0.8), U, 1.8 * a),
     c &&
-      (t.glint(s, 0.45, R, c),
+      (t.glint(tip, 0.45, R, c),
       t.burst(t.at(0.23).tip, o - 0.22, wt, 58, 4, {
         gravity: 3,
         life: 0.56,
@@ -5148,128 +5154,128 @@ function wi(t) {
   ) {
     let i = 1.64 * (0.35 + 0.65 * k(r, -0.31, 0.16)) - 0.58 * k(o, 1.18, 1.73)
     t.veil.disc(n, i, R, a * 0.89, T.seal, -0.51 * o)
-    for (let d = 0; d < 6; d++) {
-      let p = (TAU * d) / 6 - 0.51 * o,
+    for (let index = 0; index < 6; index++) {
+      let angle = (TAU * index) / 6 - 0.51 * o,
         h = k(o, 1.1, 1.76),
-        u = t.v(Math.cos(p) * i * 0.9, 0, Math.sin(p) * i * 0.9).add(n),
-        f = t.offset(u, v, 0.45 + h * 1.23)
+        u = t.v(Math.cos(angle) * i * 0.9, 0, Math.sin(angle) * i * 0.9).add(n),
+        f = t.offset(u, vector33, 0.45 + h * 1.23)
       ;(t.light.line(u, f, 0.036, U, a), t.glint(u, 0.13, C, a))
       let m = h * k(o, 1.86, 1.67)
       if (m > 0 && !t.reduced) {
-        let _ = t.v().copy(s)
-        ;((_.y = Math.max(_.y, 0.07)), es(t, f, _, 0.012, U, m, 779 + d, 0.26 + 0.092 * Math.sin(o * 19 + d)))
+        let _ = t.v().copy(tip)
+        ;((_.y = Math.max(_.y, 0.07)), es(t, f, _, 0.012, U, m, 779 + index, 0.26 + 0.092 * Math.sin(o * 19 + index)))
       }
     }
   }
   if (l) {
-    let i = t.v().lerpVectors(n, s, k(o, 1.62, 1.76))
+    let i = t.v().lerpVectors(n, tip, k(o, 1.62, 1.76))
     if (
       (bi(t, i, l, 3.8),
       t.wave(n, o - 1.74, 3.73, 0.85, R),
       t.flash(t.at(1.76).tip, o - 1.76, 0.86, U),
       !t.reduced)
     )
-      for (let d = 0; d < 6; d++) {
-        let p = (TAU * d) / 6 - 0.8976000000000001,
-          h = t.v(0.95 * Math.cos(p), 0, 0.95 * Math.sin(p)).add(n),
-          u = t.v(Math.cos(p), 0.71, Math.sin(p))
+      for (let index2 = 0; index2 < 6; index2++) {
+        let angle2 = (TAU * index2) / 6 - 0.8976000000000001,
+          h = t.v(0.95 * Math.cos(angle2), 0, 0.95 * Math.sin(angle2)).add(n),
+          axis = t.v(Math.cos(angle2), 0.71, Math.sin(angle2))
         t.burst(h, o - 1.76, wt, 19, 6, {
-          axis: u,
+          axis,
           life: 0.71,
           spread: 0.47,
-          seed: d * 91,
+          seed: index2 * 91,
         })
       }
   }
   t.burst(n, o - 1.68, R, 107, 6, {
-    axis: v,
+    axis: vector33,
     spread: 0.62,
     gravity: 1,
     life: 1.06,
   })
 }
 function rp(t, o) {
-  let { root: s } = t.current,
+  let { root } = t.current,
     e = k(t.t, 0.5, 1.23),
     n = t.v(),
     r = t.v()
-  for (let c = 0; c < 42; c++) {
-    let a = TAU * I(c * 4),
-      l = I(c * 4 + 1),
+  for (let index = 0; index < 42; index++) {
+    let angle = TAU * I(index * 4),
+      l = I(index * 4 + 1),
       i = (0.38 + 2.9 * l) * e,
-      d = 0.32 + I(c * 4 + 2) * 0.76,
-      p = (I(c * 4 + 3) + t.t * 2.1) % 1,
+      d = 0.32 + I(index * 4 + 2) * 0.76,
+      p = (I(index * 4 + 3) + t.t * 2.1) % 1,
       h = 0.34 - p * 1.3
-    ;(n.set(d * Math.cos(a), 1.04 + 0.83 * d * Math.sin(a), h).add(s),
-      r.set(d * 1.5 * Math.cos(a - 0.3), 1 + d * Math.sin(a - 0.3), h - i).add(s),
-      t.light.line(n, r, 0.012 + l * 0.046, c % 3 ? U : C, o * (0.32 + l * 0.81) * Math.sin(Math.PI * p)))
+    ;(n.set(d * Math.cos(angle), 1.04 + 0.83 * d * Math.sin(angle), h).add(root),
+      r.set(d * 1.5 * Math.cos(angle - 0.3), 1 + d * Math.sin(angle - 0.3), h - i).add(root),
+      t.light.line(n, r, 0.012 + l * 0.046, index % 3 ? U : C, o * (0.32 + l * 0.81) * Math.sin(Math.PI * p)))
   }
 }
 function cp(t, o) {
-  let { tip: s, forward: e, base: n } = t.current,
+  let { tip, forward, base } = t.current,
     r = M(o, -0.09, 0.01, 0.19, 0.75)
   if (!r) return
-  let c = easeOutCubic(o / 0.3),
-    a = t.offset(s, e, 0.25 + 1.34 * c),
-    l = t.offset(n, e, -0.8)
+  let fraction = easeOutCubic(o / 0.3),
+    a = t.offset(tip, forward, 0.25 + 1.34 * fraction),
+    l = t.offset(base, forward, -0.8)
   ;(t.light.line(l, a, 0.21, U, 0.27 * r, vt.flare),
-    t.light.line(n, a, 0.045, R, 2.41 * r),
-    t.glint(s, 0.29, Y, r * 1.37))
-  for (let i = 0; i < 3; i++) {
+    t.light.line(base, a, 0.045, R, 2.41 * r),
+    t.glint(tip, 0.29, Y, r * 1.37))
+  for (let index = 0; index < 3; index++) {
     let d, p
-    for (let h = 0; h <= 36; h++) {
-      let u = h / 36,
-        f = (i * TAU) / 3 + 6 * u - o * 8,
-        m = Math.sin((1 - u) * 2.25) * k(u, 0, 0.19) * (0.4 + 0.2 * c),
+    for (let index2 = 0; index2 <= 36; index2++) {
+      let u = index2 / 36,
+        angle = (index * TAU) / 3 + 6 * u - o * 8,
+        m = Math.sin((1 - u) * 2.25) * k(u, 0, 0.19) * (0.4 + 0.2 * fraction),
         _ = t.v().lerpVectors(l, a, u),
-        g = t.v(Math.cos(f) * m, Math.sin(f) * m, 0).add(_)
-      ;(_.lerp(g, 0.58),
-        h && t.veil.quad(d, _, g, p, i === 2 ? C : $, r, T.silk, (h - 1) / 36, u, i),
+        from = t.v(Math.cos(angle) * m, Math.sin(angle) * m, 0).add(_)
+      ;(_.lerp(from, 0.58),
+        index2 && t.veil.quad(d, _, from, p, index === 2 ? C : $, r, T.silk, (index2 - 1) / 36, u, index),
         (d = _),
-        (p = g))
+        (p = from))
     }
   }
 }
 function ap(t, o, s) {
   if (s < -0.075 || s >= 0.94) return
   let e = t.floor(o.tip, 0.046),
-    n = t.v().crossVectors(v, o.forward),
+    n = t.v().crossVectors(vector33, o.forward),
     r = M(s, -0.075, 0.046, 0.142, 0.625),
-    c = easeOutCubic((s + 0.075) / 0.69)
+    fraction = easeOutCubic((s + 0.075) / 0.69)
   if ((ot(t, e, 1.52, 0.43 * r, $), !t.reduced))
     for (let a of [-1, 1]) {
-      let l = t.offset(o.forward, n, a * 1.31).normalize(),
+      let axis = t.offset(o.forward, n, a * 1.31).normalize(),
         i = t.offset(e, n, a * 0.139),
-        d = t.offset(i, o.forward, 0.78 * c).addScaledVector(v, 0.41 * r),
-        p = t.offset(i, l, 2.09 * c)
+        d = t.offset(i, o.forward, 0.78 * fraction).addScaledVector(vector33, 0.41 * r),
+        p = t.offset(i, axis, 2.09 * fraction)
       ;(ko(t, i, d, p, 0.22, U, R, r * 0.74),
         t.burst(i, s, C, 33, 7.98, {
-          axis: l,
+          axis,
           life: 0.7,
           spread: 0.48,
           seed: 203 + a,
         }),
-        t.mist(t.offset(i, l, 0.88), (s - 0.035) * 1.42, 0.92, [0.106, 0.195, 0.3], 7))
+        t.mist(t.offset(i, axis, 0.88), (s - 0.035) * 1.42, 0.92, [0.106, 0.195, 0.3], 7))
     }
 }
 function vi(t) {
   let {
       t: o,
-      current: { root: s, shield: e, tip: n },
+      current: { root, shield, tip },
     } = t,
     r = M(o, 0, 0.46, 0.6, 0.98),
     c = M(o, 0.5, 0.65, 1.06, 1.47),
-    a = t.floor(s)
+    a = t.floor(root)
   ;(_t(t, r, 0.5 + 0.47 * k(o, 0.35, 0.68)),
     Nt(t, a, 1.05, 1.7, r, R, 46),
     ot(t, a, 1.46, 0.48 * r + 0.38 * c),
-    t.illuminate(e, $, 1.4 * r),
+    t.illuminate(shield, $, 1.4 * r),
     c && !t.reduced && rp(t, c))
   let l = t.at(0.64)
   ;(t.wave(t.floor(l.root), o - 0.57, 1.87, 0.65, C),
     t.flash(l.shield, o - 0.638, 0.72, $),
     t.burst(l.shield, o - 0.635, R, 76, 5.4, {
-      axis: v,
+      axis: vector33,
       lift: -0.84,
       life: 0.54,
     }),
@@ -5296,26 +5302,26 @@ function vi(t) {
   ) {
     let p = 0.15 + 1.3 * easeOutCubic(d / 0.58),
       h = t.offset(i.tip, i.forward, 0.46 * d)
-    t.veil.plane(h, t.v(1), v, p, p, C, 1.06 * k(d, 0.58, 0.05), T.surge, d)
+    t.veil.plane(h, t.v(1), vector33, p, p, C, 1.06 * k(d, 0.58, 0.05), T.surge, d)
   }
-  ;(t.illuminate(n, C, 1.63 * c),
+  ;(t.illuminate(tip, C, 1.63 * c),
     t.mist(t.floor(t.at(1.46).root), o - 1.4, 1.32, U),
     t.trail(2.26, 2.51, 0.155, 0.21, C, 0.63))
 }
 function Gr(t, o, s, e, n, r, c, a) {
   let l, i
-  for (let p = 0; p <= 56; p++) {
-    let h = p / 56,
-      u = s - h * n,
+  for (let index = 0; index <= 56; index++) {
+    let h = index / 56,
+      angle = s - h * n,
       f = e * (0.57 + 0.43 * h),
-      m = u + r,
+      angle2 = angle + r,
       _ = Math.sin(Math.PI * h) ** 0.68,
-      g = f * r * Math.cos(m),
-      b = t.v(f * Math.sin(u), g, f * Math.cos(u)).add(o),
+      g = f * r * Math.cos(angle2),
+      b = t.v(f * Math.sin(angle), g, f * Math.cos(angle)).add(o),
       w = t.v().lerpVectors(b, o, _ * 0.34)
     ;((w.y -= 0.16 * _),
-      p &&
-        (t.veil.ribbon(l, w, b, i, c, a, (p - 1) / 56, h), t.line(i, b, 0.004 + 0.013 * _, R, a * _ * 1.7)),
+      index &&
+        (t.veil.ribbon(l, w, b, i, c, a, (index - 1) / 56, h), t.line(i, b, 0.004 + 0.013 * _, R, a * _ * 1.7)),
       (l = w),
       (i = b))
   }
@@ -5323,30 +5329,30 @@ function Gr(t, o, s, e, n, r, c, a) {
 function yi(t) {
   let {
       t: o,
-      current: { root: s },
+      current: { root },
     } = t,
     e = t.at(0.724),
-    n = t.floor(e.root),
+    position = t.floor(e.root),
     r = o - 0.724,
-    c = t.v(0, 1.23, 0).add(s),
+    c = t.v(0, 1.23, 0).add(root),
     a = M(o, 0.05, 0.45, 0.71, 1.15),
     l = M(o, 0.58, 0.737, 0.86, 1.55),
-    i = easeOutCubic((o - 0.69) / 0.86)
+    fraction = easeOutCubic((o - 0.69) / 0.86)
   if (
     (mt(t, M(o, 0.04, 0.36, 0.86, 1.37), R),
-    ot(t, t.floor(s), 1.83, a * 0.35 + l * 0.6),
+    ot(t, t.floor(root), 1.83, a * 0.35 + l * 0.6),
     t.trail(0.17, 0.87, 0.21, 0.5, $, 0.86),
     t.illuminate(c, U, l * 2),
     a)
   )
-    for (let h = 0; h < 2; h++) {
-      let u = t.offset(s, v, 0.28 + k(o, 0.09, 0.66) * 0.79)
-      Gr(t, u, h * Math.PI - 10 * o, 0.7 + a * 0.54, 3.4, h ? -0.34 : 0.34, U, a * 0.48)
+    for (let index = 0; index < 2; index++) {
+      let u = t.offset(root, vector33, 0.28 + k(o, 0.09, 0.66) * 0.79)
+      Gr(t, u, index * Math.PI - 10 * o, 0.7 + a * 0.54, 3.4, index ? -0.34 : 0.34, U, a * 0.48)
     }
   if (l) {
-    let h = 3.4 - 9 * i,
-      u = 1.05 + 1.1 * i
-    ;((c.y -= i * 0.41),
+    let h = 3.4 - 9 * fraction,
+      u = 1.05 + 1.1 * fraction
+    ;((c.y -= fraction * 0.41),
       Gr(t, c, h, u, 4.65, 0.21, $, l * 0.83),
       Gr(t, c, h + 3.12, u * 0.93, 4.34, -0.24, U, l * 1.06),
       t.arc(c, t.v(-0.21, 1, 0.05).normalize(), u * 1.03, -h, 4.7, 0.013, C, l * 2.2),
@@ -5354,42 +5360,42 @@ function yi(t) {
     let f = t.v(),
       m = t.v()
     for (let _ = 0; _ < 118; _ += t.reduced ? 4 : 1) {
-      let g = I(_ + 50) * TAU - i * 3.2,
+      let angle = I(_ + 50) * TAU - fraction * 3.2,
         b = u * (0.63 + 0.59 * I(_ + 330)),
-        w = c.y + (I(_) - 0.5) * 1.64 * i
-      f.set(n.x + b * Math.sin(g), w + 0.25 * Math.cos(g), n.z + b * Math.cos(g))
+        w = c.y + (I(_) - 0.5) * 1.64 * fraction
+      f.set(position.x + b * Math.sin(angle), w + 0.25 * Math.cos(angle), position.z + b * Math.cos(angle))
       let y = 0.025 + I(30 + _) ** 4 * 0.2
-      ;(m.set(n.x + b * Math.sin(g + y), f.y - 0.03, n.z + b * Math.cos(g + y)),
+      ;(m.set(position.x + b * Math.sin(angle + y), f.y - 0.03, position.z + b * Math.cos(angle + y)),
         t.light.line(m, f, 0.005 + I(_ + 740) * 0.012, _ % 4 ? R : C, l * 2.21))
     }
   }
   if (
     (t.flash(e.tip, r, 0.75, R),
-    t.wave(n, r - 0.046, 2.53, 0.57, $, 0.64),
-    t.arc(n, v, 0.47 + i, 0.4 - 7 * i, 4.7, 0.005, C, l),
+    t.wave(position, r - 0.046, 2.53, 0.57, $, 0.64),
+    t.arc(position, vector33, 0.47 + fraction, 0.4 - 7 * fraction, 4.7, 0.005, C, l),
     r < 0 || r > 0.928 || t.reduced)
   )
     return
-  let d = t.v().subVectors(t.at(0.737).tip, t.at(0.711).tip).normalize()
+  let axis = t.v().subVectors(t.at(0.737).tip, t.at(0.711).tip).normalize()
   t.burst(e.tip, r, C, 55, 7.4, {
-    axis: d,
+    axis,
     lift: 0.12,
     spread: 0.72,
     life: 0.59,
   })
-  let p = Math.atan2(e.tip.x - n.x, e.tip.z - n.z)
-  for (let h = 0; h < 8; h++) {
-    let u = r - h * 0.043
+  let angle2 = Math.atan2(e.tip.x - position.x, e.tip.z - position.z)
+  for (let index2 = 0; index2 < 8; index2++) {
+    let u = r - index2 * 0.043
     if (u < 0) continue
-    let f = p - (h * TAU) / 8,
-      m = t.v(1.41 * Math.sin(f), 0.048, 1.41 * Math.cos(f)).add(n),
-      _ = t.v(-Math.cos(f), 0.09, Math.sin(f))
+    let angle3 = angle2 - (index2 * TAU) / 8,
+      m = t.v(1.41 * Math.sin(angle3), 0.048, 1.41 * Math.cos(angle3)).add(position),
+      axis2 = t.v(-Math.cos(angle3), 0.09, Math.sin(angle3))
     ;(t.mist(m, u * 2, 0.94, [0.07, 0.16, 0.36], 5),
       t.burst(m, u, R, 16, 5, {
-        axis: _,
+        axis: axis2,
         spread: 0.58,
         life: 0.49,
-        seed: h * 59,
+        seed: index2 * 59,
       }))
   }
 }
@@ -5400,11 +5406,11 @@ function ki(t, o, s, e, n) {
     a = t.v(),
     l = t.v(),
     i = t.reduced ? 28 : 52
-  for (let d = 0; d <= i; d++) {
-    let p = d / i
-    if ((n(a, l, p, Math.sin(Math.PI * p)), d)) {
-      let h = e * M((d - 0.5) / i, 0, 0.23, 0.86, 1)
-      ;(t.veil.quad(r, a, l, c, o, h * 1.36, T.silk, (d - 1) / i, p),
+  for (let index = 0; index <= i; index++) {
+    let p = index / i
+    if ((n(a, l, p, Math.sin(Math.PI * p)), index)) {
+      let h = e * M((index - 0.5) / i, 0, 0.23, 0.86, 1)
+      ;(t.veil.quad(r, a, l, c, o, h * 1.36, T.silk, (index - 1) / i, p),
         t.line(c, l, 0.014 * h, s, 2.36 * h),
         t.reduced || t.line(r, a, 0.009 * h, o, 0.92 * h))
     }
@@ -5415,25 +5421,25 @@ function Vi(t, o) {
   let { t: s } = t,
     e = M(s, 0.23, 0.3, 0.4, 0.606)
   if (e) {
-    let { tip: r, root: c } = t.at(Math.min(s, 0.386)),
-      a = Math.atan2(r.x - c.x, r.z - c.z),
+    let { tip, root } = t.at(Math.min(s, 0.386)),
+      angle = Math.atan2(tip.x - root.x, tip.z - root.z),
       l = 3.1 - 5.92 * k(s, 0.327, 0.619),
-      i = t.at(o).root
+      root2 = t.at(o).root
     ki(t, C, Y, e, (d, p, h, u) => {
-      let f = l + (a - l) * h,
-        m = Math.sin(f),
-        _ = Math.cos(f),
-        g = 0.74 + 0.56 * k(2.93 - f, 0, 2.83) + 0.52 * u
-      ;(p.set(m * g, 1.065 - 0.209 * _ * g + 0.036 * m, _ * g).add(i),
+      let angle2 = l + (angle - l) * h,
+        sine = Math.sin(angle2),
+        cosine = Math.cos(angle2),
+        g = 0.74 + 0.56 * k(2.93 - angle2, 0, 2.83) + 0.52 * u
+      ;(p.set(sine * g, 1.065 - 0.209 * cosine * g + 0.036 * sine, cosine * g).add(root2),
         d
-          .set(m, -0.209 * _, _)
+          .set(sine, -0.209 * cosine, cosine)
           .multiplyScalar(-0.73 * u)
           .add(p))
     })
   }
-  let n = t.at(o).tip
-  ;(t.flash(n, s - o, 0.66, Y),
-    t.burst(n, s - o, C, 30, 5, {
+  let tip2 = t.at(o).tip
+  ;(t.flash(tip2, s - o, 0.66, Y),
+    t.burst(tip2, s - o, C, 30, 5, {
       axis: t.v(-1, 0.12, 0),
       life: 0.32,
       seed: 64,
@@ -5449,14 +5455,14 @@ function Mi(t, o, s, e, n) {
     p = 2.75 + 1.84 * i
   if (
     (ki(t, c, a, n, (f, m, _, g) => {
-      let b = d + (1 - _) * p,
-        w = Math.sin(b),
-        y = Math.cos(b),
+      let angle = d + (1 - _) * p,
+        sine = Math.sin(angle),
+        cosine = Math.cos(angle),
         V = (0.68 + 0.32 * i) * (l + 0.18 * g - 0.42 * _ ** 5),
-        S = e * (0.32 * w + 0.32 * (1 - _)) - 0.14 * y
-      ;(m.set(S, V * w, V * y - 0.64 * (1 - _)).add(o),
+        S = e * (0.32 * sine + 0.32 * (1 - _)) - 0.14 * cosine
+      ;(m.set(S, V * sine, V * cosine - 0.64 * (1 - _)).add(o),
         f
-          .set(0.16 * e, -w, -y)
+          .set(0.16 * e, -sine, -cosine)
           .multiplyScalar(0.47 * g)
           .add(m))
     }),
@@ -5465,61 +5471,61 @@ function Mi(t, o, s, e, n) {
     return
   let h = t.v(),
     u = t.v()
-  for (let f = 0; f < 19; f++) {
-    let m = d + p * I(f + 32),
-      _ = Math.sin(m),
-      g = Math.cos(m),
-      b = l + 0.12 + I(f * 17) * 0.28,
-      w = e * (0.32 * _ + 0.19) - 0.14 * g
-    ;(h.set(w, _ * b, g * b - 0.029 * f).add(o),
+  for (let index = 0; index < 19; index++) {
+    let angle = d + p * I(index + 32),
+      sine = Math.sin(angle),
+      cosine = Math.cos(angle),
+      b = l + 0.12 + I(index * 17) * 0.28,
+      w = e * (0.32 * sine + 0.19) - 0.14 * cosine
+    ;(h.set(w, sine * b, cosine * b - 0.029 * index).add(o),
       u
-        .set(0, g, -_)
-        .multiplyScalar(0.04 + 0.19 * I(f + 35))
+        .set(0, cosine, -sine)
+        .multiplyScalar(0.04 + 0.19 * I(index + 35))
         .add(h),
       t.light.line(h, u, 0.018, a, n * 1.86),
-      f % 6 === 1 && t.glint(h, 0.09, a, n))
+      index % 6 === 1 && t.glint(h, 0.09, a, n))
   }
 }
-function Ur({ root: t, tip: o }) {
-  return Math.atan2(o.y - t.y - 0.6, o.z - t.z)
+function Ur({ root, tip }) {
+  return Math.atan2(tip.y - root.y - 0.6, tip.z - root.z)
 }
 function Si(t, o, s) {
   let {
     t: e,
-    current: { root: n },
+    current: { root },
   } = t
   if (e < 0.54 || e > 1.48) return
   let r = M(e, 0.592, 0.74, 1.132, 1.325)
   if (r) {
-    let c = t.offset(n, v, 0.6),
+    let c = t.offset(root, vector33, 0.6),
       a = Ur(t.current),
       l = Ur(t.at(e - 0.015)),
       i = Ur(t.at(e + 0.015)),
       d = a + 0.28 * (Math.sin(l - a) + Math.sin(i - a))
     ;(Mi(t, c, d, 1, r), Mi(t, c, d, -1, r * 0.87), t.illuminate(c, U, r * 2.1))
   }
-  for (let c = 0; c < 2; c++) {
-    let a = c ? s : o,
+  for (let index = 0; index < 2; index++) {
+    let a = index ? s : o,
       l = e - a
     if (l < 0 || l > 0.46) continue
-    let i = t.at(a).tip,
-      d = t
+    let tip = t.at(a).tip,
+      axis = t
         .v()
         .subVectors(t.at(a + 0.009).tip, t.at(a - 0.009).tip)
         .normalize(),
       p = a === o ? R : C
-    ;(t.flash(i, l, 0.66, p),
-      t.burst(i, l, p, 38, 8.15, {
-        axis: d,
+    ;(t.flash(tip, l, 0.66, p),
+      t.burst(tip, l, p, 38, 8.15, {
+        axis,
         spread: 0.68,
         life: 0.44,
         seed: Math.round(a * 120),
       }),
-      t.wave(t.floor(i), l, 1.38, 0.36, p, 0.69))
+      t.wave(t.floor(tip), l, 1.38, 0.36, p, 0.69))
   }
 }
-var B1 = [0.31, 0.75, 1.01, 1.647],
-  Or = B1.at(-1)
+var hits2 = [0.31, 0.75, 1.01, 1.647],
+  Or = hits2.at(-1)
 function Li(t) {
   return k(t, 1.411, 1.779)
 }
@@ -5542,41 +5548,41 @@ function ip(t, o) {
 function lp(t, o, s) {
   if (t.t <= 0.996 || s > 1.635) return
   let e = t.v(0.27, 0, 0.963),
-    n = t.v().crossVectors(v, e),
+    n = t.v().crossVectors(vector33, e),
     r = t.offset(t.at(1.457).chest, n, 0.41),
     c = M(t.t, 1.06, 1.37, 1.48, 1.709)
-  c && (t.veil.plane(r, e, v, 1.38, 1.38, C, 0.74 * c, T.seal, -t.t * 0.65), t.illuminate(r, C, 2.1 * c))
+  c && (t.veil.plane(r, e, vector33, 1.38, 1.38, C, 0.74 * c, T.seal, -t.t * 0.65), t.illuminate(r, C, 2.1 * c))
   let a = k(s, 0.97, 1.412),
     l = Li(t.t)
-  for (let i = -4; i <= 4; i++) {
-    let d = Math.abs(i),
+  for (let index = -4; index <= 4; index++) {
+    let d = Math.abs(index),
       p = k(t.t, 1.002 + d * 0.041, 1.293 + d * 0.037),
       h = 0.04 + 0.077 * d,
       u = s - h,
       f = p * (1 - k(u, 0.87, 1.26))
     if (f < 0.002) continue
-    let m = k(t.t, 1.452 + d * 0.028, Or + h),
-      _ = i * 0.59,
-      g = t.v().copy(n).multiplyScalar(Math.cos(_)).addScaledVector(e, Math.sin(_)),
-      b = t.offset(o, g, 1.88 + 0.22 * (d % 2)),
-      w = i * (0.24 + 0.28 * p),
-      y = t.v().copy(v).multiplyScalar(Math.cos(w)).addScaledVector(e, Math.sin(w)),
+    let to2 = k(t.t, 1.452 + d * 0.028, Or + h),
+      angle = index * 0.59,
+      g = t.v().copy(n).multiplyScalar(Math.cos(angle)).addScaledVector(e, Math.sin(angle)),
+      from = t.offset(o, g, 1.88 + 0.22 * (d % 2)),
+      angle2 = index * (0.24 + 0.28 * p),
+      from2 = t.v().copy(vector33).multiplyScalar(Math.cos(angle2)).addScaledVector(e, Math.sin(angle2)),
       V = t
         .v()
-        .copy(v)
+        .copy(vector33)
         .addScaledVector(g, 0.26)
-        .lerp(y, 1 - m)
+        .lerp(from2, 1 - to2)
         .normalize(),
-      S = t.offset(r, y, 0.42 + 0.59 * p).lerp(b, m)
-    S.z += (o.z - r.z) * Math.max(0, l - m) * k(-i, 0, 3)
+      position = t.offset(r, from2, 0.42 + 0.59 * p).lerp(from, to2)
+    position.z += (o.z - r.z) * Math.max(0, l - to2) * k(-index, 0, 3)
     let L = t.reduced ? 0 : M(u, 0, 0.079, 0.091, 0.179)
-    S.y += 1.18 * Math.sin(Math.PI * m) + 0.094 * L - 0.11 * m
-    let Z = (1.56 + 1.02 * m - d * 0.089 + 0.16 * (d % 2)) * (0.34 + 0.66 * p) * (1 - 0.93 * a),
+    position.y += 1.18 * Math.sin(Math.PI * to2) + 0.094 * L - 0.11 * to2
+    let Z = (1.56 + 1.02 * to2 - d * 0.089 + 0.16 * (d % 2)) * (0.34 + 0.66 * p) * (1 - 0.93 * a),
       Q = d % 2 ? R : C,
-      j = t.offset(S, V, Z)
+      j = t.offset(position, V, Z)
     if (u > 0.81 && !t.reduced) {
       let G = M(u, 0.81, 0.986, 1.047, 1.247),
-        J = t.current.shield
+        shield = t.current.shield
       ct(
         t,
         Q,
@@ -5584,45 +5590,45 @@ function lp(t, o, s) {
         0.079,
         (rt, Pt) => {
           let It = Pt * k(u, 0.81, 1.119)
-          ;(rt.lerpVectors(j, J, It).addScaledVector(e, i * 0.104 * Math.sin(It * Math.PI)),
+          ;(rt.lerpVectors(j, shield, It).addScaledVector(e, index * 0.104 * Math.sin(It * Math.PI)),
             (rt.y += 0.68 * Math.sin(It * Math.PI)))
         },
         17,
       )
     }
-    let P = t.v().lerpVectors(S, j, 0.5),
+    let P = t.v().lerpVectors(position, j, 0.5),
       A = t.v().subVectors(t.light.eye, P).cross(V).normalize()
     ;(t.veil.plane(P, A, V, 0.193 * Z, 0.5 * Z, Q, f * 0.96, T.blade, u),
-      t.light.line(S, j, 0.081, Q, 0.27 * f),
-      t.glint(t.offset(S, V, Z * 0.741), 0.146, Y, f))
+      t.light.line(position, j, 0.081, Q, 0.27 * f),
+      t.glint(t.offset(position, V, Z * 0.741), 0.146, Y, f))
     let F = M(u, -0.24, -0.08, -0.031, 0.21)
-    if ((F && t.light.line(S, t.offset(j, V, 2.74), 0.096, Q, 0.49 * F, vt.shaft, 0, 1), u < 0)) continue
-    ;(t.burst(b, u, Q, 19, 6.15, {
+    if ((F && t.light.line(position, t.offset(j, V, 2.74), 0.096, Q, 0.49 * F, vt.shaft, 0, 1), u < 0)) continue
+    ;(t.burst(from, u, Q, 19, 6.15, {
       life: 0.61,
       lift: 0.87,
-      seed: i * 117,
+      seed: index * 117,
     }),
-      t.wave(b, u, 0.81, 0.348, Q),
-      ot(t, b, 0.63, f * 0.39, Q))
+      t.wave(from, u, 0.81, 0.348, Q),
+      ot(t, from, 0.63, f * 0.39, Q))
     let H = M(u, 0, 0.036, 0.082, 0.462)
     if (H && !t.reduced) {
-      let G = t.offset(b, g, 0.17 + 1.39 * easeOutCubic(u / 0.46))
-      ;(t.light.line(b, G, 0.103, Q, H * 0.52),
-        t.line(b, G, 0.023, Y, 1.58 * H),
-        t.glint(b, 0.245, Q, 1.49 * H))
+      let G = t.offset(from, g, 0.17 + 1.39 * easeOutCubic(u / 0.46))
+      ;(t.light.line(from, G, 0.103, Q, H * 0.52),
+        t.line(from, G, 0.023, Y, 1.58 * H),
+        t.glint(from, 0.245, Q, 1.49 * H))
     }
   }
 }
 function dp(t, o, s) {
   let e = M(o, -0.189, -0.067, 0.038, 0.286)
   if (!e) return
-  let n = t.at(1.472).tip,
+  let tip = t.at(1.472).tip,
     r = k(o, -0.151, 0),
     c = k(o, 0.024, 0.29),
     a = t.v().lerpVectors(t.current.tip, s, k(o, -0.062, 0)),
     l = (i, d) => {
       let p = c + d * (1 - c)
-      ;(i.lerpVectors(n, a, p), (i.y += 1.18 * Math.sin(p * Math.PI) * r))
+      ;(i.lerpVectors(tip, a, p), (i.y += 1.18 * Math.sin(p * Math.PI) * r))
     }
   ;(ct(t, C, e * 1.41, 0.37, l, 42),
     ct(
@@ -5639,18 +5645,18 @@ function dp(t, o, s) {
 function pp(t) {
   let {
       t: o,
-      current: { root: s, tip: e },
+      current: { root, tip },
     } = t,
     n = o - Or,
     r = M(o, 0.14, 0.28, 1.59, 2.38)
   ;(mt(t, r + 0.86 * M(o, 2.7, 3, 3.21, 3.42)),
     _t(t, M(o, 0.03, 0.28, 0.52, 0.78) + M(o, 2.751, 3.077, 3.19, 3.554), 0.67),
-    t.illuminate(e, U, 1.67 * r),
-    o < 0.81 && Vi(t, B1[0]),
+    t.illuminate(tip, U, 1.67 * r),
+    o < 0.81 && Vi(t, hits2[0]),
     o > 0.48 && o < 1.09 && t.wave(t.floor(t.at(0.54).root), o - 0.48, 1.91, 0.61, U),
-    Si(t, B1[1], B1[2]))
+    Si(t, hits2[1], hits2[2]))
   let c = r * k(o, 1.44, 1.19)
-  if ((c && Nt(t, s, 1.54, 1.82, c, C, 47), o < 0.99)) return
+  if ((c && Nt(t, root, 1.54, 1.82, c, C, 47), o < 0.99)) return
   let a = t.floor(t.at(1.75).root)
   a.z += 0.4
   let l = M(o, 1.354, 1.667, 2.37, 3.34)
@@ -5659,7 +5665,7 @@ function pp(t) {
     let d = 0.51 + 2.08 * easeOutCubic((n + 0.31) / 0.67)
     ;(t.veil.disc(a, d, C, l * 0.68, T.seal, o * 0.18),
       Nt(t, a, 2.7, 3.7, l, C, 68),
-      t.illuminate(t.offset(a, v, 0.62), W, l * 1.18))
+      t.illuminate(t.offset(a, vector33, 0.62), W, l * 1.18))
   }
   lp(t, a, n)
   let i = t.floor(t.at(Or).tip, 0.07)
@@ -5674,7 +5680,7 @@ function pp(t) {
       Co(t, i, n, 1.24),
       Io(t, i, n, 1.15),
       t.burst(a, n - 0.316, C, 69, 8.3, {
-        axis: v,
+        axis: vector33,
         gravity: 4.6,
         life: 1.33,
         seed: 812,
@@ -5691,264 +5697,17 @@ var zi = {
     distance: 1.36,
     lead: 0.38,
   },
-  hits: B1,
+  hits: hits2,
   pauses: [0.522, 0.89, 1.453],
   chargeAt: 'tip',
   focus: ip,
   draw: pp,
 }
-var Zi = {
-  sword_shield_coolswordshield_attack_b_throw: {
-    role: 'Group taunt',
-    cooldown: 10,
-    range: 5,
-    description: 'Raise your shield to draw the attention of up to three enemies attacking your allies.',
-  },
-  sword_shield_guard_all: {
-    role: 'Ally protection',
-    cooldown: 9,
-    range: 4,
-    description:
-      'Link your shield to one nearby ally. Redirect the next hit to your guard before it reaches them.',
-  },
-  sword_shield_handsomeswordshield_impact: {
-    role: 'Knockback',
-    cooldown: 5,
-    range: 3,
-    description: 'Drive one enemy away from an ally with a shield hit. Immovable bosses stay put.',
-  },
-  sword_shield_skill_k: {
-    role: '突进',
-    cooldown: 4.2,
-    range: 6,
-    description: 'Rush behind your shield, then thrust as you catch a retreating enemy.',
-  },
-  sword_shield_skill_b: {
-    role: 'Area sweep',
-    cooldown: 3.8,
-    range: 2.5,
-    description: 'Spin in place and send twin arcs around you when enemies close in from both sides.',
-  },
-  sword_shield_skill_i_all: {
-    role: '防御',
-    cooldown: 3.2,
-    range: 0,
-    description: 'Hold to raise a curved barrier. Face the incoming volley to cover allies behind you.',
-  },
-  sword_shield_skill_a: {
-    role: 'Leaping strike',
-    cooldown: 4.8,
-    range: 4.5,
-    description: 'Leap forward and split the ground on landing. Catch an enemy just outside sword range.',
-  },
-  sword_shield_skill_e_all: {
-    role: 'Charged area attack',
-    cooldown: 6.5,
-    range: 3,
-    description: 'Plant your sword and hold to gather lightning. Release when enemies crowd the blade.',
-  },
-  sword_shield_skill_g_all: {
-    role: '终结技',
-    cooldown: 0,
-    range: 8,
-    description:
-      'Cut through the group and call down a ring of blades. Save it to interrupt a dangerous cast.',
-  },
-  sword_shield_skill_c: {
-    role: 'Launcher',
-    cooldown: 3,
-    range: 2,
-    description: 'Sweep upward from the ground to lift a nearby enemy into an aerial combo.',
-  },
-  sword_shield_skill_d_all: {
-    role: 'Aerial strike',
-    cooldown: 5.2,
-    range: 3.5,
-    description: 'Dive sword first and send ice spikes out in a fan. Land just in front of a group.',
-  },
-  sword_shield_skill_f_all: {
-    role: '空中砸击',
-    cooldown: 6.4,
-    range: 3,
-    description:
-      'Crash down behind your shield. A second shockwave catches enemies that stay near the impact.',
-  },
-  sword_shield_skill_h_all: {
-    role: 'Shield charge',
-    cooldown: 4.6,
-    range: 6,
-    description: 'Burst forward and smash through the front line to open a path for your team.',
-  },
-  sword_shield_skill_j_all: {
-    role: 'Sustained damage',
-    cooldown: 5.6,
-    range: 2,
-    description: 'Tap to chain four bursts of thrusts. Stay close while a staggered enemy recovers.',
-  },
-  sword_shield_skill_j_to_k_all: {
-    role: 'Pursuit combo',
-    cooldown: 7.4,
-    range: 6,
-    description: 'Build up a flurry, then charge after a retreating target with a piercing thrust.',
-  },
-  sword_shield_skill_l_all: {
-    role: 'Diving charge',
-    cooldown: 6.8,
-    range: 8,
-    description: 'Leap across the gap and land shield first. Catch a distant group before it can spread out.',
-  },
-  sword_shield_skill_m: {
-    role: 'Quick strike',
-    cooldown: 2.2,
-    range: 2,
-    description: 'Make one fast cut during a brief opening and recover in time to guard.',
-  },
-  sword_shield_skill_m_charge_hit: {
-    role: 'Guard break',
-    cooldown: 4.5,
-    range: 3,
-    description: 'Hold to strengthen a single slash. Release against a braced enemy to break its stance.',
-  },
-  sword_shield_skill_n: {
-    role: '近战爆发',
-    cooldown: 4.4,
-    range: 4,
-    description: 'Alternate sword cuts and shield hits to keep pressure on an enemy backing away.',
-  },
-  sword_shield_dsas_v3_buff: {
-    role: 'Recovery',
-    cooldown: 14,
-    range: 0,
-    description:
-      'Raise your shield to restore health. Use a lull in the fight to recover before pushing forward.',
-  },
-  sword_shield_coolswordshield_attack_d_throw: {
-    role: 'Returning throw',
-    cooldown: 5.4,
-    range: 3.5,
-    description: 'Throw your shield in a returning arc to tag enemies just beyond your sword.',
-  },
-  sword_shield_coolswordshield_attack_c_throw: {
-    role: 'Group pull',
-    cooldown: 12,
-    range: 6,
-    description:
-      'Drag up to three enemies in front of you into melee range to protect allies or group targets. Immovable bosses stay put.',
-  },
-  sword_shield_atk_aircombo_all: {
-    role: '空中连招',
-    cooldown: 7.2,
-    range: 3.5,
-    description: 'Each aerial hit summons a star. Land near a group to bring them all down together.',
-  },
-  sword_shield_atk_3combo_a_all: {
-    role: 'Close combo',
-    cooldown: 3.2,
-    range: 2.5,
-    description: 'Chain three cuts in place. Keep the target close for the crossing finish.',
-  },
-  sword_shield_atk_3combo_b_all: {
-    role: 'Shield combo',
-    cooldown: 3.6,
-    range: 3,
-    description: 'Follow a shield hit with a long thrust to catch a target stepping out of reach.',
-  },
-  sword_shield_atk_3combo_c_all: {
-    role: 'Heavy combo',
-    cooldown: 5.8,
-    range: 6.5,
-    description: 'Advance with three slower blows. Finish on a cluster to split the ground beneath it.',
-  },
-  sword_shield_atk_4combo_all: {
-    role: 'Storm combo',
-    cooldown: 6.4,
-    range: 8,
-    description:
-      'Chase with three hits, then call down lightning on the fourth. Commit when the target is cornered.',
-  },
-  sword_shield_atk_shield_2combo_all: {
-    role: 'Close burst',
-    cooldown: 3.4,
-    range: 2.5,
-    description: 'Strike twice with the shield. The second hit bursts outward to clear space around you.',
-  },
-  sword_shield_dsas_v1_combo1: {
-    role: '推进横扫',
-    cooldown: 4.8,
-    range: 6,
-    description: 'Step through four cuts and finish wide to catch enemies crossing your path.',
-  },
-  sword_shield_dsas_v1_combo2: {
-    role: 'Stance break',
-    cooldown: 4.2,
-    range: 4,
-    description: 'Rush a guarding enemy with three quick hits. The last spin catches nearby targets too.',
-  },
-  sword_shield_dsas_v1_combo3: {
-    role: 'Pursuit',
-    cooldown: 5.8,
-    range: 6,
-    description: 'Open with one cut, then follow a dodging target with four more as it retreats.',
-  },
-  sword_shield_dsas_v1_combo4: {
-    role: 'Defensive sweep',
-    cooldown: 5.2,
-    range: 5.5,
-    description: 'Lead with your shield and cut across the front line after the enemy swings.',
-  },
-  sword_shield_dsas_v1_combo5: {
-    role: 'Delayed thrust',
-    cooldown: 6.2,
-    range: 9,
-    description: 'Open with two quick strikes. Let the enemy move back into reach before the final thrust.',
-  },
-  sword_shield_dsas_v1_combo6: {
-    role: 'Closing slam',
-    cooldown: 4.8,
-    range: 5,
-    description: 'Follow two measured blows with a rushing slam to catch enemies gathering ahead.',
-  },
-  sword_shield_dsas_v2_combo1: {
-    role: 'Fast pursuit',
-    cooldown: 4.1,
-    range: 6.5,
-    description: 'Close in with three quick cuts. Lightning lands on the last hit as the target retreats.',
-  },
-  sword_shield_dsas_v2_combo2: {
-    role: 'Advancing burst',
-    cooldown: 4.7,
-    range: 4.5,
-    description: 'Step into the pack with four hits. The last one bursts outward to reach the back row.',
-  },
-  sword_shield_dsas_v2_combo3: {
-    role: 'Counterattack',
-    cooldown: 5.2,
-    range: 7,
-    description: 'Answer a missed swing with two quick hits, then chase with three sweeping cuts.',
-  },
-  sword_shield_dsas_v3_combo_a: {
-    role: 'Spinning combo',
-    cooldown: 3.9,
-    range: 4,
-    description: 'Chain three slashes into a whirlwind when enemies gather around your target.',
-  },
-  sword_shield_dsas_v3_combo_b: {
-    role: 'Delayed counter',
-    cooldown: 5.6,
-    range: 9,
-    description: 'Wait out a long swing, then rush back in with three closely spaced cuts.',
-  },
-  sword_shield_dsas_v3_combo_c: {
-    role: 'Wide combo',
-    cooldown: 4.3,
-    range: 5.5,
-    description: 'Sweep across a moving group and finish with a crossing slash before it can scatter.',
-  },
-}
+var shieldSkillInfo = shieldSkillInfoData
 function Qi(t) {
-  return t.flatMap((o, s) => [
-    [o - 0.051, 'wind', [0.106, 0.12, 0.148][s % 3], 1.44 + 0.19 * Math.cos(s * 1.97), s % 2 ? 0.31 : -0.3],
-    [o, 'hit_hero', [0.22, 0.18, 0.23][s % 3], 1.17 + 0.1 * Math.sin(s * 3.47)],
+  return t.flatMap((o, index) => [
+    [o - 0.051, 'wind', [0.106, 0.12, 0.148][index % 3], 1.44 + 0.19 * Math.cos(index * 1.97), index % 2 ? 0.31 : -0.3],
+    [o, 'hit_hero', [0.22, 0.18, 0.23][index % 3], 1.17 + 0.1 * Math.sin(index * 3.47)],
   ])
 }
 var hp = {
@@ -6352,16 +6111,16 @@ var ji = {
     ['star', 74, 190, 0.35],
   ],
 }
-function G1(t, o, s, e, n, r, c = {}) {
+function G1(label, o, s, draw, view, hits, c = {}) {
   return {
-    hits: r,
+    hits,
     ...c,
-    chargeAt: e === Br ? 'shield' : 'tip',
-    label: t,
+    chargeAt: draw === Br ? 'shield' : 'tip',
+    label,
     clip: 'sword_shield_skill_' + o,
     icon: '/app/motions/sword-shield/' + s + '.svg',
-    draw: e,
-    view: n,
+    draw,
+    view,
   }
 }
 var fp = [
@@ -6414,10 +6173,10 @@ var fp = [
       distance: 1.38,
       lead: 1.1,
     },
-    [0.637, ...Hr],
+    [0.637, ...blockTimes],
     {
       charge: 0.95,
-      blockTimes: Hr,
+      blockTimes,
       spawnTargets: _i,
     },
   ),
@@ -6454,10 +6213,10 @@ var fp = [
   ...si,
   ...ui,
   ...Ja,
-].map((t, o) =>
+].map((t, index) =>
   Object.freeze({
     ...t,
-    order: o,
+    order: index,
   }),
 )
 var Dp = {}
@@ -6479,39 +6238,39 @@ function gt(t, o, s, e, n, r, c, a, l, i = 0.39) {
     f = t.v(),
     m = t.v()
   f.copy(p).add(h)
-  for (let _ = 1; _ <= n; _++) {
-    let g = (_ * TAU) / n
-    m.copy(p).addScaledVector(h, Math.cos(g)).addScaledVector(u, Math.sin(g))
-    let b = l * (0.19 + 0.47 * (0.5 + 0.5 * Math.sin(r + g)))
+  for (let index = 1; index <= n; index++) {
+    let angle = (index * TAU) / n
+    m.copy(p).addScaledVector(h, Math.cos(angle)).addScaledVector(u, Math.sin(angle))
+    let b = l * (0.19 + 0.47 * (0.5 + 0.5 * Math.sin(r + angle)))
     ;(t.veil.quad(o, f, m, o, c, b, T.silk, 0, 1),
       t.veil.quad(f, s, s, m, c, b, T.silk, 0, 1),
       t.line(f, m, 0.011, c, l),
-      t.light.line(f, s, 0.013, _ % 2 ? c : a, l * 1.77),
+      t.light.line(f, s, 0.013, index % 2 ? c : a, l * 1.77),
       t.line(o, f, 0.007, a, b * 1.45))
     let w = f
     ;((f = m), (m = w))
   }
   t.light.line(o, s, e * 0.85, c, l * 0.46)
 }
-function jt(t, o, s, e) {
-  return t.v().copy(o).multiplyScalar(Math.cos(e)).addScaledVector(s, Math.sin(e))
+function jt(t, o, s, angle) {
+  return t.v().copy(o).multiplyScalar(Math.cos(angle)).addScaledVector(s, Math.sin(angle))
 }
 function Lt(t, o, s, e, n, r, c, a = 0.8) {
   if (c < 0.005) return
   let l,
     i,
     d = t.reduced ? 6 : 16
-  for (let p = 0; p <= d; p++) {
-    let h = p / d,
+  for (let index = 0; index <= d; index++) {
+    let h = index / d,
       u = Math.sin(Math.PI * h) * n,
       f = t
         .v()
         .lerpVectors(o, s, h)
         .addScaledVector(e, a * u),
       m = t.offset(f, e, -u * (1.45 - 0.6 * h))
-    ;(p &&
-      (t.veil.quad(i, m, f, l, r, c, T.silk, (p - 1) / d, h),
-      t.line(l, f, 0.009 + 0.037 * Math.abs(u), r, c * Math.sin((Math.PI * (p - 0.5)) / d))),
+    ;(index &&
+      (t.veil.quad(i, m, f, l, r, c, T.silk, (index - 1) / d, h),
+      t.line(l, f, 0.009 + 0.037 * Math.abs(u), r, c * Math.sin((Math.PI * (index - 0.5)) / d))),
       (l = f),
       (i = m))
   }
@@ -6519,7 +6278,7 @@ function Lt(t, o, s, e, n, r, c, a = 0.8) {
 function be(t, o, s, e, n, r, c) {
   let a = t
       .v()
-      .crossVectors(s, Math.abs(s.y) > 0.98 ? zt : v)
+      .crossVectors(s, Math.abs(s.y) > 0.98 ? vector322 : vector33)
       .normalize(),
     l = t.v().crossVectors(s, a),
     i = t.offset(o, s, -e)
@@ -6560,7 +6319,7 @@ function Rt(t, o, s, e, n, r, c, a, l = 0, i = 0, d = 0, p = 0) {
   u.normalize()
   let m = t
       .v()
-      .crossVectors(u, Math.abs(u.y) > 0.98 ? zt : v)
+      .crossVectors(u, Math.abs(u.y) > 0.98 ? vector322 : vector33)
       .normalize(),
     _ = t.v().crossVectors(m, u),
     g = clampRef(1 + e / n),
@@ -6570,29 +6329,29 @@ function Rt(t, o, s, e, n, r, c, a, l = 0, i = 0, d = 0, p = 0) {
     V,
     S,
     L = t.v().subVectors(t.light.eye, o).cross(u).normalize()
-  for (let Z = 0; w && Z <= y; Z++) {
-    let Q = Z / y,
+  for (let index = 0; w && index <= y; index++) {
+    let Q = index / y,
       j = b + (g - b) * Q,
       P = 4 * j * (1 - j),
-      A = j * TAU * d,
-      F = (l * Math.cos(A) - i * Math.sin(A)) * P,
-      H = (i * Math.cos(A) + l * Math.sin(A)) * P,
+      angle = j * TAU * d,
+      F = (l * Math.cos(angle) - i * Math.sin(angle)) * P,
+      H = (i * Math.cos(angle) + l * Math.sin(angle)) * P,
       G = t.v().lerpVectors(o, s, j).addScaledVector(m, F).addScaledVector(_, H),
       J = (0.035 + 0.15 * Q) * f * r * Math.sin(Math.PI * Q),
       rt = t.offset(G, L, J)
-    ;(Z &&
+    ;(index &&
       w &&
-      (t.veil.quad(S, rt, G, V, c, w * 1.24, T.silk, (Z - 1) / y, Q),
+      (t.veil.quad(S, rt, G, V, c, w * 1.24, T.silk, (index - 1) / y, Q),
       t.line(V, G, (0.008 + 0.014 * Q) * f * r, a, w * Q * 1.88)),
       (V = G),
       (S = rt))
   }
   if ((w && t.glint(V, 0.16 * r, a, w * (e < 0 ? 1.15 : 0.45)), e < 0 || e < p)) {
     let Z = TAU * d,
-      Q = Math.cos(Z * g),
-      j = Math.sin(Z * g),
-      P = l * Q - i * j,
-      A = i * Q + l * j,
+      cosine = Math.cos(Z * g),
+      sine = Math.sin(Z * g),
+      P = l * cosine - i * sine,
+      A = i * cosine + l * sine,
       F = 4 - 8 * g,
       H = 4 * g * (1 - g) * Z,
       G = t
@@ -6605,20 +6364,20 @@ function Rt(t, o, s, e, n, r, c, a, l = 0, i = 0, d = 0, p = 0) {
     be(t, V ?? s, G, 0.82 * r, c, a, J)
   }
 }
-function to(t, o, s, e, n, r, c, a) {
+function to(t, o, s, e, n, r, axis, seed) {
   if (s < 0 || s >= 0.83) return
   ;(t.flash(o, s, e, r),
     t.burst(o, s, n, Math.ceil(38 * e), 6 * e, {
-      axis: c,
+      axis,
       spread: 1.16,
-      seed: a,
+      seed,
       size: e,
       gravity: 3.8,
       life: 0.8,
     }),
     t.burst(o, s, r, 15, 5 * e, {
       spread: 0.82,
-      seed: a + 59,
+      seed: seed + 59,
       life: 0.57,
     }))
   let l = t.floor(o)
@@ -6627,17 +6386,17 @@ function to(t, o, s, e, n, r, c, a) {
 }
 function cs(t, o, s, e, n, r, c) {
   if (!(t.reduced || s <= 0 || s > 1.12))
-    for (let a = 0; a < r; a++) {
-      let l = c + a * 7,
-        i = s / (0.68 + 0.43 * I(l + 1)),
-        d = M(i, 0, 0.15, 0.41, 1)
+    for (let index = 0; index < r; index++) {
+      let l = c + index * 7,
+        progress = s / (0.68 + 0.43 * I(l + 1)),
+        d = M(progress, 0, 0.15, 0.41, 1)
       if (!d) continue
-      let p = a * 2.4 + i,
-        h = e * (0.35 + I(l + 2)) * easeOutCubic(i),
-        u = t.v(h * Math.sin(p), e * (easeOutCubic(i) * (0.28 + I(l)) - i * i), h * Math.cos(p)).add(o),
-        f = t.v(Math.cos(p), Math.sin(8 * i + l), -Math.sin(p)),
-        m = t.offset(u, f, 0.19 * e).addScaledVector(v, Math.cos(i * 9 + l) * e * 0.16)
-      Lt(t, u, m, v, e * 0.064, n, d * 1.5)
+      let angle = index * 2.4 + progress,
+        h = e * (0.35 + I(l + 2)) * easeOutCubic(progress),
+        u = t.v(h * Math.sin(angle), e * (easeOutCubic(progress) * (0.28 + I(l)) - progress * progress), h * Math.cos(angle)).add(o),
+        f = t.v(Math.cos(angle), Math.sin(8 * progress + l), -Math.sin(angle)),
+        m = t.offset(u, f, 0.19 * e).addScaledVector(vector33, Math.cos(progress * 9 + l) * e * 0.16)
+      Lt(t, u, m, vector33, e * 0.064, n, d * 1.5)
     }
 }
 function we(t, o, s = o.hits.length - 1) {
@@ -6655,272 +6414,272 @@ var U1 = [0, 1, -1],
   e1 = 0.159
 function Wr(t, o) {
   let s = o.style === 'volley',
-    { contacts: e, hits: n } = o,
-    r = n.length - 1,
+    { contacts, hits } = o,
+    r = hits.length - 1,
     c = o.impactPoint(t, r),
-    a = t.sample(n[r]),
-    l = a.forward.clone().crossVectors(v, a.forward).normalize(),
-    i = U1.map((d, p) => {
-      let h = An(c.clone(), l, a.forward, d, s),
-        u = h.clone().sub(a.root).setY(0).normalize(),
-        f = createActor(117 + p, 'hero', h.x, h.z, Math.atan2(-u.x, -u.z)),
-        m = e[r] + Math.abs(d) * (s ? 0.056 : 0.065),
-        _ = e[p] + (p ? e1 : 0)
+    a = t.sample(hits[r]),
+    l = a.forward.clone().crossVectors(vector33, a.forward).normalize(),
+    i = U1.map((lane, index) => {
+      let place = An(c.clone(), l, a.forward, lane, s),
+        dir = place.clone().sub(a.root).setY(0).normalize(),
+        actor = createActor(117 + index, 'hero', place.x, place.z, Math.atan2(-dir.x, -dir.z)),
+        m = contacts[r] + Math.abs(lane) * (s ? 0.056 : 0.065),
+        seed = contacts[index] + (index ? e1 : 0)
       return {
-        lane: d,
-        place: h,
-        dir: u,
-        enemy: f,
+        lane,
+        place,
+        dir,
+        enemy: actor,
         at: m,
-        seed: _,
+        seed,
       }
     })
   return (d, p) => {
-    let h = d.clock,
+    let clock = d.clock,
       u = p ? 0.37 : 1,
-      f = d.clip.seconds
-    for (let m = 0; m < i.length; m++) {
-      let { lane: _, place: g, dir: b, enemy: w, at: y, seed: V } = i[m],
-        S = h - y,
-        L = h - V,
+      seconds = d.clip.seconds
+    for (let index = 0; index < i.length; index++) {
+      let { lane, place, dir, enemy, at: y, seed } = i[index],
+        S = clock - y,
+        L = clock - seed,
         Z = S < 0 && !s ? L : S
-      if (!_ && S < 0) {
-        Z = h - e[0]
-        for (let F = 1; F < r && h >= e[F]; F++) Z = h - e[F]
+      if (!lane && S < 0) {
+        Z = clock - contacts[0]
+        for (let index2 = 1; index2 < r && clock >= contacts[index2]; index2++) Z = clock - contacts[index2]
       }
-      w.impactTime = h - Z
-      let Q = clampRef(S / 0.44),
+      enemy.impactTime = clock - Z
+      let progress = clampRef(S / 0.44),
         j = s ? 0 : 0.129 * M(L, 0, 0.09, 0.12, 0.36),
-        P = s ? 0.59 * easeOutCubic(Q) : 0.105 * Math.sin(Math.PI * Q),
+        P = s ? 0.59 * easeOutCubic(progress) : 0.105 * Math.sin(Math.PI * progress),
         A = u * (P + j)
-      ;((w.x = g.x + b.x * A + (s ? _ * 0.143 * easeOutCubic(Q) * u : 0)),
-        (w.y = u * (s ? 0.47 : 0.083) * 4 * Q * (1 - Q)),
-        (w.z = g.z + b.z * A),
-        (w.opacity = 0.39 * M(h, 0, 0.32, f - 0.27, f)),
-        (w.flash = 0.43 * M(Z, 0, 0.028, 0.047, 0.151)),
+      ;((enemy.x = place.x + dir.x * A + (s ? lane * 0.143 * easeOutCubic(progress) * u : 0)),
+        (enemy.y = u * (s ? 0.47 : 0.083) * 4 * progress * (1 - progress)),
+        (enemy.z = place.z + dir.z * A),
+        (enemy.opacity = 0.39 * M(clock, 0, 0.32, seconds - 0.27, seconds)),
+        (enemy.flash = 0.43 * M(Z, 0, 0.028, 0.047, 0.151)),
         Z < 0
-          ? setClip(w, 'idle_combat', h, !0)
-          : setClip(w, 'hit_combat_f', s || S >= 0 ? Z : 0.2 * k(Z, 0, 0.21)),
-        (d.actors[m + 1] = w))
+          ? setClip(enemy, 'idle_combat', clock, !0)
+          : setClip(enemy, 'hit_combat_f', s || S >= 0 ? Z : 0.2 * k(Z, 0, 0.21)),
+        (d.actors[index + 1] = enemy))
     }
   }
 }
-function O1({ spacing: t = 0, delay: o = 0, skew: s = 0, depth: e = 0, lift: n, push: r }) {
+function O1({ spacing = 0, delay = 0, skew = 0, depth = 0, lift, push }) {
   return (c, a) => {
     let l = c.sample(a.hits[0]),
       i = a.impactPoint(c, 0),
-      d = l.forward.clone().crossVectors(v, l.forward).normalize(),
+      d = l.forward.clone().crossVectors(vector33, l.forward).normalize(),
       p = i.clone().sub(l.tip).normalize(),
-      h = (e ? [0, 1] : U1).map((u, f) => {
-        let m = i
+      h = (depth ? [0, 1] : U1).map((u, index) => {
+        let place = i
             .clone()
-            .addScaledVector(d, u * t)
-            .addScaledVector(p, u * e),
-          _ = m.clone().sub(l.root).setY(0).normalize(),
-          g = createActor(117 + f, 'hero', m.x, m.z, Math.atan2(-_.x, -_.z)),
-          b = a.contacts[0] + Math.abs(u) * o + s * u
+            .addScaledVector(d, u * spacing)
+            .addScaledVector(p, u * depth),
+          dir = place.clone().sub(l.root).setY(0).normalize(),
+          actor = createActor(117 + index, 'hero', place.x, place.z, Math.atan2(-dir.x, -dir.z)),
+          hit = a.contacts[0] + Math.abs(u) * delay + skew * u
         return {
-          place: m,
-          dir: _,
-          enemy: g,
-          hit: b,
+          place,
+          dir,
+          enemy: actor,
+          hit,
         }
       })
     return (u, f) => {
-      let m = u.clock,
+      let clock = u.clock,
         _ = (f ? 0.31 : 1) * (0.52 + 0.48 * (u.charge ?? 1))
-      for (let g = 0; g < h.length; g++) {
-        let { place: b, dir: w, enemy: y, hit: V } = h[g],
-          S = m - V,
-          L = clampRef(S / (0.24 + n * 0.59)),
-          Z = easeOutCubic(L) * r * _
-        ;((y.x = b.x + Z * w.x),
-          (y.z = b.z + Z * w.z),
-          (y.y = 4 * L * (1 - L) * n * _),
-          (y.impactTime = V),
-          (y.opacity = 0.34 * M(S, -0.98, -0.48, 0.53, 0.83)),
-          (y.flash = 0.43 * M(S, 0, 0.022, 0.061, 0.165)),
-          S < 0 ? setClip(y, 'idle_combat', m, !0) : setClip(y, 'hit_combat_f', S),
-          (u.actors[g + 1] = y))
+      for (let index = 0; index < h.length; index++) {
+        let { place, dir, enemy, hit } = h[index],
+          time = clock - hit,
+          progress = clampRef(time / (0.24 + lift * 0.59)),
+          Z = easeOutCubic(progress) * push * _
+        ;((enemy.x = place.x + Z * dir.x),
+          (enemy.z = place.z + Z * dir.z),
+          (enemy.y = 4 * progress * (1 - progress) * lift * _),
+          (enemy.impactTime = hit),
+          (enemy.opacity = 0.34 * M(time, -0.98, -0.48, 0.53, 0.83)),
+          (enemy.flash = 0.43 * M(time, 0, 0.022, 0.061, 0.165)),
+          time < 0 ? setClip(enemy, 'idle_combat', clock, !0) : setClip(enemy, 'hit_combat_f', time),
+          (u.actors[index + 1] = enemy))
       }
     }
   }
 }
-function Ti(t, { frame: o, point: s, side: e, tint: n, accent: r, time: c, age: a }) {
-  let l = M(c, -0.47, -0.16, -0.01, 0.17)
+function Ti(t, { frame, point, side, tint, accent, time, age }) {
+  let l = M(time, -0.47, -0.16, -0.01, 0.17)
   for (let i of [-1, 1]) {
     if (l) {
-      let f = t.offset(t.current.tip, e, i * l * 0.98).addScaledVector(v, 0.28)
-      O(t, t.current.base, f, t.offset(t.v(), o.forward, 0.68 * l), 0.086, r, l)
+      let f = t.offset(t.current.tip, side, i * l * 0.98).addScaledVector(vector33, 0.28)
+      O(t, t.current.base, f, t.offset(t.v(), frame.forward, 0.68 * l), 0.086, accent, l)
     }
-    let d = M(a, 0.035, 0.12, 0.23, 0.79)
+    let d = M(age, 0.035, 0.12, 0.23, 0.79)
     if (!d) continue
-    let p = t.offset(s, e, i * 1.48).addScaledVector(v, -0.68),
-      h = t.v().lerpVectors(s, p, 0.5)
-    h.y += 0.28 * Math.sin(a * 8)
-    let u = t.v().lerpVectors(s, p, easeOutCubic((a - 0.035) / 0.31))
-    ;(O(t, s, u, t.v(0, 0.28 * d, 0), 0.13, n, d),
-      Lt(t, h, t.offset(h, o.forward, easeOutCubic(a / 0.46) * 1.28), v, 0.18, r, d))
+    let p = t.offset(point, side, i * 1.48).addScaledVector(vector33, -0.68),
+      h = t.v().lerpVectors(point, p, 0.5)
+    h.y += 0.28 * Math.sin(age * 8)
+    let u = t.v().lerpVectors(point, p, easeOutCubic((age - 0.035) / 0.31))
+    ;(O(t, point, u, t.v(0, 0.28 * d, 0), 0.13, tint, d),
+      Lt(t, h, t.offset(h, frame.forward, easeOutCubic(age / 0.46) * 1.28), vector33, 0.18, accent, d))
   }
 }
-function Ii(t, { frame: o, point: s, side: e, tint: n, accent: r, time: c, age: a }) {
-  let l = M(c, -0.37, -0.11, 0.13, 0.32)
+function Ii(t, { frame, point, side, tint, accent, time, age }) {
+  let l = M(time, -0.37, -0.11, 0.13, 0.32)
   if (l)
-    for (let i = 0; i < 6; i++) {
-      let d = jt(t, e, o.forward, (i * TAU) / 6 + c * 3),
+    for (let index = 0; index < 6; index++) {
+      let d = jt(t, side, frame.forward, (index * TAU) / 6 + time * 3),
         p = t.offset(t.floor(t.current.root), d, 0.7)
-      O(t, p, t.current.tip, t.offset(t.v(), d, 0.39), 0.074, n, l)
+      O(t, p, t.current.tip, t.offset(t.v(), d, 0.39), 0.074, tint, l)
     }
-  for (let i = -1; i <= 1; i++) {
-    let d = a - 0.076 * Math.abs(i) - 0.026 * i,
-      p = t.offset(s, e, i * 0.87),
+  for (let index2 = -1; index2 <= 1; index2++) {
+    let d = age - 0.076 * Math.abs(index2) - 0.026 * index2,
+      p = t.offset(point, side, index2 * 0.87),
       h = M(d, 0.062, 0.23, 0.46, 0.97)
     if (h)
       for (let u of [-1, 1]) {
-        let f = t.offset(p, o.forward, u * easeOutCubic(d / 0.49) * 1.27),
-          m = t.offset(f, v, 0.82 * h).addScaledVector(e, 0.41 * i)
-        ;(gt(t, f, m, 0.108 * h, 5, i + u, n, r, h), O(t, p, f, t.offset(t.v(), e, 0.27), 0.076, n, h))
+        let f = t.offset(p, frame.forward, u * easeOutCubic(d / 0.49) * 1.27),
+          m = t.offset(f, vector33, 0.82 * h).addScaledVector(side, 0.41 * index2)
+        ;(gt(t, f, m, 0.108 * h, 5, index2 + u, tint, accent, h), O(t, p, f, t.offset(t.v(), side, 0.27), 0.076, tint, h))
       }
   }
 }
-function Ci(t, { frame: o, point: s, side: e, tint: n, accent: r, time: c, age: a, size: l }) {
-  let i = t.v().subVectors(s, o.tip).normalize(),
-    d = M(c, -0.49, -0.13, 0, 0.11),
-    p = t.offset(s, i, 1.29),
-    h = a - 0.09
-  ;(t.flash(p, h, l * 0.72, n),
-    t.burst(p, h, r, 27, 4.7, {
-      axis: i,
+function Ci(t, { frame, point, side, tint, accent, time, age, size }) {
+  let axis = t.v().subVectors(point, frame.tip).normalize(),
+    d = M(time, -0.49, -0.13, 0, 0.11),
+    p = t.offset(point, axis, 1.29),
+    h = age - 0.09
+  ;(t.flash(p, h, size * 0.72, tint),
+    t.burst(p, h, accent, 27, 4.7, {
+      axis,
       life: 0.44,
     }))
-  for (let u = 0; u < 8; u++) {
-    let f = jt(t, e, v, (u * TAU) / 8 + 0.73)
+  for (let index = 0; index < 8; index++) {
+    let f = jt(t, side, vector33, (index * TAU) / 8 + 0.73)
     if (d) {
-      let w = t.offset(t.current.base, f, 0.42 * l)
-      O(t, w, t.current.tip, t.offset(t.v(), f, 0.18), 0.043, n, d)
+      let w = t.offset(t.current.base, f, 0.42 * size)
+      O(t, w, t.current.tip, t.offset(t.v(), f, 0.18), 0.043, tint, d)
     }
     let m = M(h, 0, 0.096, 0.26, 0.88)
     if (!m) continue
-    let _ = easeOutCubic(h / 0.52),
-      g = t.offset(p, f, 0.79 * _).addScaledVector(i, 0.43 * _)
+    let fraction = easeOutCubic(h / 0.52),
+      g = t.offset(p, f, 0.79 * fraction).addScaledVector(axis, 0.43 * fraction)
     g.y -= 0.91 * h * h
-    let b = t.offset(g, f, 0.23 * m).addScaledVector(i, (0.34 + 0.29 * (u % 2)) * m)
-    gt(t, g, b, 0.092 * m, 4, u + h * 6, n, r, m)
+    let b = t.offset(g, f, 0.23 * m).addScaledVector(axis, (0.34 + 0.29 * (index % 2)) * m)
+    gt(t, g, b, 0.092 * m, 4, index + h * 6, tint, accent, m)
   }
 }
-function Ai(t, { point: o, side: s, accent: e, tint: n, age: r, time: c, size: a }) {
-  let l = M(c, -0.5, -0.11, 0.14, 0.39),
-    i = M(r, 0, 0.09, 0.18, 0.51),
-    d = 0.77 + 0.89 * easeOutCubic(r / 0.39),
-    p = t.offset(o, s, -d),
-    h = t.offset(o, s, d)
+function Ai(t, { point, side, accent, tint, age, time, size }) {
+  let l = M(time, -0.5, -0.11, 0.14, 0.39),
+    i = M(age, 0, 0.09, 0.18, 0.51),
+    d = 0.77 + 0.89 * easeOutCubic(age / 0.39),
+    p = t.offset(point, side, -d),
+    h = t.offset(point, side, d)
   for (let u of [-1, 1]) {
     let f = t.v(0, u * (0.39 * l + 0.91 * i), 0)
-    ;(O(t, p, h, f, 0.069 * a, u > 0 ? e : n, l + 0.78 * i),
-      l && St(t, t.offset(t.current.tip, s, u * 0.3 * l), v, 0.56 * l, 0.074, n, l))
+    ;(O(t, p, h, f, 0.069 * size, u > 0 ? accent : tint, l + 0.78 * i),
+      l && St(t, t.offset(t.current.tip, side, u * 0.3 * l), vector33, 0.56 * l, 0.074, tint, l))
   }
 }
-function Ri(t, { frame: o, point: s, side: e, tint: n, accent: r, age: c, time: a, size: l }) {
-  for (let i = -3; i <= 3; i++) {
-    let d = Math.abs(i),
-      p = M(a, -0.48 + d * 0.04, -0.11, -0.03, 0.14)
+function Ri(t, { frame, point, side, tint, accent, age, time, size }) {
+  for (let index = -3; index <= 3; index++) {
+    let d = Math.abs(index),
+      p = M(time, -0.48 + d * 0.04, -0.11, -0.03, 0.14)
     if (p) {
-      let g = t.offset(t.current.tip, e, i * 0.24)
-      O(t, t.current.base, g, t.v(0, -0.18 * d, 0), 0.04, n, p)
+      let g = t.offset(t.current.tip, side, index * 0.24)
+      O(t, t.current.base, g, t.v(0, -0.18 * d, 0), 0.04, tint, p)
     }
-    let h = c - 0.031 * d,
+    let h = age - 0.031 * d,
       u = M(h, 0, 0.096, 0.33, 0.71)
     if (!u) continue
-    let f = t.offset(s, e, 0.53 * i).addScaledVector(v, 0.145 * d),
-      m = t.floor(f, 0.043).addScaledVector(o.forward, 0.91 * k(h, 0.01, 0.36)),
+    let f = t.offset(point, side, 0.53 * index).addScaledVector(vector33, 0.145 * d),
+      m = t.floor(f, 0.043).addScaledVector(frame.forward, 0.91 * k(h, 0.01, 0.36)),
       _ = t.v().lerpVectors(f, m, easeOutCubic(h / 0.33))
-    ;(Lt(t, f, _, e, 0.14 * l, n, u * 0.85),
-      St(t, _, v, 0.42 * u, 0.064, r, u),
-      t.burst(m, h - 0.27, n, 9, 2.56, {
-        axis: v,
+    ;(Lt(t, f, _, side, 0.14 * size, tint, u * 0.85),
+      St(t, _, vector33, 0.42 * u, 0.064, accent, u),
+      t.burst(m, h - 0.27, tint, 9, 2.56, {
+        axis: vector33,
         spread: 0.68,
         life: 0.36,
-        seed: i * 7,
+        seed: index * 7,
       }))
   }
 }
-function Fi(t, { frame: o, point: s, side: e, tint: n, accent: r, age: c, time: a, size: l }) {
-  let i = M(a, -0.51, -0.18, -0.03, 0.17)
-  for (let d = 0; d < 10; d++) {
+function Fi(t, { frame, point, side, tint, accent, age, time, size }) {
+  let i = M(time, -0.51, -0.18, -0.03, 0.17)
+  for (let index = 0; index < 10; index++) {
     if (i) {
-      let w = jt(t, e, v, (d * TAU) / 10 + a * 3),
-        y = t.offset(t.current.tip, w, l * (0.36 + 0.42 * (1 - i)))
-      Lt(t, y, t.current.tip, v, 0.104, n, i)
+      let w = jt(t, side, vector33, (index * TAU) / 10 + time * 3),
+        y = t.offset(t.current.tip, w, size * (0.36 + 0.42 * (1 - i)))
+      Lt(t, y, t.current.tip, vector33, 0.104, tint, i)
     }
-    let p = c - 0.027 * (d % 4),
-      h = 0.58 + (d % 5) * 0.074,
+    let p = age - 0.027 * (index % 4),
+      h = 0.58 + (index % 5) * 0.074,
       u = M(p, 0.03, 0.19, h, h + 0.24)
     if (!u) continue
-    let f = jt(t, e, o.forward, d * 2.4),
-      m = t.floor(t.offset(s, f, (1.1 + (d % 3) * 0.42) * l)),
-      _ = 1.13 + 0.36 * (d % 4),
-      g = (w, y) => w.lerpVectors(s, m, y).addScaledVector(v, _ * 4 * y * (1 - y)),
+    let f = jt(t, side, frame.forward, index * 2.4),
+      m = t.floor(t.offset(point, f, (1.1 + (index % 3) * 0.42) * size)),
+      _ = 1.13 + 0.36 * (index % 4),
+      g = (w, y) => w.lerpVectors(point, m, y).addScaledVector(vector33, _ * 4 * y * (1 - y)),
       b = g(t.v(), Math.min(1, p / h))
-    ;(ct(t, n, u, 0.103, (w, y) => g(w, Math.max(0, Math.min(1, (p - 0.21 * (1 - y)) / h)))),
-      St(t, b, f, 0.22, 0.093, r, u),
-      t.burst(m, p - h, n, 11, 3.55, {
-        axis: v,
+    ;(ct(t, tint, u, 0.103, (w, y) => g(w, Math.max(0, Math.min(1, (p - 0.21 * (1 - y)) / h)))),
+      St(t, b, f, 0.22, 0.093, accent, u),
+      t.burst(m, p - h, tint, 11, 3.55, {
+        axis: vector33,
         life: 0.31,
         spread: 0.91,
-        seed: 33 * d,
+        seed: 33 * index,
       }))
   }
 }
-function Di(t, { frame: o, point: s, side: e, tint: n, accent: r, time: c, age: a, index: l, last: i }) {
+function Di(t, { frame, point, side, tint, accent, time, age, index, last }) {
   for (let d of [-1, 1]) {
-    let p = t.offset(t.floor(o.root), e, d * 0.36),
-      h = t.offset(p, o.forward, i ? -1.54 : -0.84),
-      u = M(c, -0.18, 0.051, 0.19, 0.53)
-    O(t, p, h, t.v(0, 0.27, 0), 0.093, n, u)
-    let f = t.offset(s, e, d * (i ? 1.45 : 0.74)),
-      m = a - 0.071,
+    let p = t.offset(t.floor(frame.root), side, d * 0.36),
+      h = t.offset(p, frame.forward, last ? -1.54 : -0.84),
+      u = M(time, -0.18, 0.051, 0.19, 0.53)
+    O(t, p, h, t.v(0, 0.27, 0), 0.093, tint, u)
+    let f = t.offset(point, side, d * (last ? 1.45 : 0.74)),
+      m = age - 0.071,
       _ = M(m, 0, 0.07, 0.16, 0.45)
     if (!_) continue
-    let g = t.v().lerpVectors(s, f, easeOutCubic(m / 0.26))
-    ;((g.y += (l % 2 ? 0.54 : -0.54) * Math.sin(m * 8)),
-      be(t, g, t.v().subVectors(g, s).normalize(), 0.44, n, r, _))
+    let g = t.v().lerpVectors(point, f, easeOutCubic(m / 0.26))
+    ;((g.y += (index % 2 ? 0.54 : -0.54) * Math.sin(m * 8)),
+      be(t, g, t.v().subVectors(g, point).normalize(), 0.44, tint, accent, _))
   }
 }
-function Hi(t, { frame: o, point: s, side: e, tint: n, accent: r, time: c, age: a, index: l, last: i }) {
-  let d = M(c, -0.36, -0.16, 0.02, 0.15)
+function Hi(t, { frame, point, side, tint, accent, time, age, index, last }) {
+  let d = M(time, -0.36, -0.16, 0.02, 0.15)
   for (let p of [-1, 1]) {
-    let h = p > 0 ? n : r
+    let h = p > 0 ? tint : accent
     if (d) {
-      let b = t.offset(t.current.tip, e, p * d * 0.57).addScaledVector(v, p * 0.53)
-      Lt(t, b, t.current.base, o.forward, 0.19, h, d)
+      let b = t.offset(t.current.tip, side, p * d * 0.57).addScaledVector(vector33, p * 0.53)
+      Lt(t, b, t.current.base, frame.forward, 0.19, h, d)
     }
-    let u = a - (p === 1 ? 0.09 : 0),
+    let u = age - (p === 1 ? 0.09 : 0),
       f = M(u, 0, 0.067, 0.17, 0.51)
     if (!f) continue
-    let m = jt(t, e, v, p * 0.77 + 0.37 * l).multiplyScalar(i ? 1.87 : 1.04),
-      _ = t.offset(s, m, -1 + k(u, 0.16, 0.51) * 2),
-      g = t.offset(s, m, -1 + easeOutCubic(u / 0.21) * 2)
-    ;(O(t, _, g, t.offset(t.v(), o.forward, 0.25 * p), 0.156, h, f),
+    let m = jt(t, side, vector33, p * 0.77 + 0.37 * index).multiplyScalar(last ? 1.87 : 1.04),
+      _ = t.offset(point, m, -1 + k(u, 0.16, 0.51) * 2),
+      g = t.offset(point, m, -1 + easeOutCubic(u / 0.21) * 2)
+    ;(O(t, _, g, t.offset(t.v(), frame.forward, 0.25 * p), 0.156, h, f),
       St(t, g, m.normalize(), 0.4, 0.078, h, f))
   }
 }
-function Bi(t, { frame: o, point: s, side: e, tint: n, accent: r, time: c, age: a, index: l, last: i }) {
-  let d = l % 2 ? 1 : -1
-  for (let p = 0; p < (i ? 13 : 6); p++) {
-    let h = p * 2.4 + d * c * 5,
-      u = jt(t, e, o.forward, h),
-      f = M(c, -0.39, -0.13, 0.04, 0.13)
+function Bi(t, { frame, point, side, tint, accent, time, age, index, last }) {
+  let d = index % 2 ? 1 : -1
+  for (let index2 = 0; index2 < (last ? 13 : 6); index2++) {
+    let angle = index2 * 2.4 + d * time * 5,
+      u = jt(t, side, frame.forward, angle),
+      f = M(time, -0.39, -0.13, 0.04, 0.13)
     if (f) {
       let w = t.offset(t.floor(t.current.root), u, 0.72)
-      O(t, w, t.current.tip, t.offset(t.v(), u, 0.52), 0.056, r, f)
+      O(t, w, t.current.tip, t.offset(t.v(), u, 0.52), 0.056, accent, f)
     }
-    let m = a - 0.035 * p,
+    let m = age - 0.035 * index2,
       _ = M(m, 0, 0.127, 0.29, 0.79)
     if (!_) continue
-    let g = t.offset(t.floor(s), u, 0.43 + easeOutCubic(m / 0.61))
-    g.y += (i ? 3.14 : 1.96) * easeOutCubic(m / 0.71)
-    let b = t.offset(g, u, 0.51).addScaledVector(v, 0.32 * Math.sin(h))
-    Lt(t, g, b, v, 0.12, p % 3 ? n : r, _, -0.53)
+    let g = t.offset(t.floor(point), u, 0.43 + easeOutCubic(m / 0.61))
+    g.y += (last ? 3.14 : 1.96) * easeOutCubic(m / 0.71)
+    let b = t.offset(g, u, 0.51).addScaledVector(vector33, 0.32 * Math.sin(angle))
+    Lt(t, g, b, vector33, 0.12, index2 % 3 ? tint : accent, _, -0.53)
   }
 }
 function Gi(t, o, s) {
@@ -6932,57 +6691,57 @@ function Gi(t, o, s) {
   let c = we(t, s, 0),
     a = t.floor(c),
     l = k(n, -0.68, -0.056),
-    i = easeOutCubic(n / 0.55)
-  for (let d = 0; d < 5; d++) {
-    let p = t.v(Math.cos((d * TAU) / 5 + e), 0, Math.sin((d * TAU) / 5 + e)),
-      h = t.offset(a, p, 0.94 - 0.71 * l + 1.62 * i),
-      u = t.offset(h, v, (0.65 + 0.43 * l) * r)
-    u.addScaledVector(p, -0.32 + 0.85 * i)
+    fraction = easeOutCubic(n / 0.55)
+  for (let index = 0; index < 5; index++) {
+    let axis = t.v(Math.cos((index * TAU) / 5 + e), 0, Math.sin((index * TAU) / 5 + e)),
+      h = t.offset(a, axis, 0.94 - 0.71 * l + 1.62 * fraction),
+      u = t.offset(h, vector33, (0.65 + 0.43 * l) * r)
+    u.addScaledVector(axis, -0.32 + 0.85 * fraction)
     let f = n > 0 ? s.accent : s.tint
-    ;(gt(t, h, u, 0.121 * r, 5, e + d, f, s.accent, r),
-      O(t, u, c, t.offset(t.v(), v, 0.46 * l), 0.067, f, r * (1 - i)),
+    ;(gt(t, h, u, 0.121 * r, 5, e + index, f, s.accent, r),
+      O(t, u, c, t.offset(t.v(), vector33, 0.46 * l), 0.067, f, r * (1 - fraction)),
       n >= 0 &&
         t.burst(h, n, s.tint, 12, 4, {
-          axis: p,
+          axis,
           lift: 0.87,
           life: 0.56,
-          seed: d,
+          seed: index,
         }))
   }
 }
-function Ui(t, { frame: o, point: s, side: e, tint: n, accent: r, age: c, time: a, last: l, index: i }) {
-  let d = t.v().subVectors(s, o.tip).normalize(),
-    p = M(a, l ? -0.45 : -0.136, -0.045, 0, 0.089),
-    h = l ? 5 : 1
-  for (let u = 0; u < h; u++) {
-    let f = jt(t, e, v, ((i + u) * TAU) / 5)
+function Ui(t, { frame, point, side, tint, accent, age, time, last, index }) {
+  let d = t.v().subVectors(point, frame.tip).normalize(),
+    p = M(time, last ? -0.45 : -0.136, -0.045, 0, 0.089),
+    h = last ? 5 : 1
+  for (let index2 = 0; index2 < h; index2++) {
+    let f = jt(t, side, vector33, ((index + index2) * TAU) / 5)
     if (p) {
       let w = t.offset(t.current.tip, f, p * 0.51)
-      be(t, w, d, 0.49, n, r, p)
+      be(t, w, d, 0.49, tint, accent, p)
     }
-    let m = c - 0.061 * u,
+    let m = age - 0.061 * index2,
       _ = M(m, 0, 0.09, 0.17, 0.51)
     if (!_) continue
     let g = t.offset(t.v(), f, 0.73),
-      b = t.offset(s, d, easeOutCubic(m / 0.28) * (l ? 2.19 : 0.91))
-    ;(O(t, s, b, g, 0.062, n, _), t.glint(b, 0.15, r, _))
+      b = t.offset(point, d, easeOutCubic(m / 0.28) * (last ? 2.19 : 0.91))
+    ;(O(t, point, b, g, 0.062, tint, _), t.glint(b, 0.15, accent, _))
   }
 }
-function Oi(t, { frame: o, point: s, side: e, tint: n, accent: r, age: c, time: a, last: l, index: i }) {
-  let d = M(a, -0.32, -0.071, 0.09, 0.38)
+function Oi(t, { frame, point, side, tint, accent, age, time, last, index }) {
+  let d = M(time, -0.32, -0.071, 0.09, 0.38)
   for (let p of [-1, 1]) {
     if (d) {
-      let g = t.offset(t.current.root, e, p * 0.19),
-        b = t.offset(g, o.forward, -1.4 * d).addScaledVector(v, 0.21 + 0.12 * i)
-      Lt(t, g, b, e, p * 0.23, n, d)
+      let g = t.offset(t.current.root, side, p * 0.19),
+        b = t.offset(g, frame.forward, -1.4 * d).addScaledVector(vector33, 0.21 + 0.12 * index)
+      Lt(t, g, b, side, p * 0.23, tint, d)
     }
-    let h = c - 0.135,
+    let h = age - 0.135,
       u = M(h, 0, 0.083, 0.26, 0.59)
     if (!u) continue
-    let f = t.floor(s),
-      m = t.offset(f, e, p * easeOutCubic(h / 0.46) * (l ? 2.44 : 1.1)),
-      _ = t.offset(m, v, u * 0.61)
-    ;(O(t, f, _, t.v(0, 0.48, 0), 0.18, r, u), Lt(t, m, _, e, p * 0.17, n, u))
+    let f = t.floor(point),
+      m = t.offset(f, side, p * easeOutCubic(h / 0.46) * (last ? 2.44 : 1.1)),
+      _ = t.offset(m, vector33, u * 0.61)
+    ;(O(t, f, _, t.v(0, 0.48, 0), 0.18, accent, u), Lt(t, m, _, side, p * 0.17, tint, u))
   }
 }
 var Wi = {
@@ -6991,7 +6750,7 @@ var Wi = {
   pan: 0,
   sync: !0,
 }
-function Ei({ contacts: t }) {
+function Ei({ contacts }) {
   return [
     {
       ...Wi,
@@ -7005,7 +6764,7 @@ function Ei({ contacts: t }) {
     },
     {
       ...Wi,
-      at: t.at(-1) - 0.45,
+      at: contacts.at(-1) - 0.45,
       offset: 0.85,
       gate: 0.78,
       level: 0.72,
@@ -7019,20 +6778,20 @@ function Ei({ contacts: t }) {
 var Yi = [1, 0.55, 0.083],
   Ki = [0.028, 0.63, 1],
   gp = [0.58, 0.97, 1]
-function bp(t, o, s, e, n) {
+function bp(t, position, s, e, n) {
   let r = 1 - s,
     c = t.reduced ? 0.37 : 1,
     a = t.v(0, 2.6, 0.24),
-    l = t.v(-4.38 * c, 4.72, o.z * 0.26 - 1.51 * c),
-    i = t.v(-5.33 * c, 5.76, o.z * 0.78 + 4.4 * c),
-    d = t.v(o.x, 0, o.z)
+    l = t.v(-4.38 * c, 4.72, position.z * 0.26 - 1.51 * c),
+    i = t.v(-5.33 * c, 5.76, position.z * 0.78 + 4.4 * c),
+    d = t.v(position.x, 0, position.z)
   ;(n
     .copy(a)
     .multiplyScalar(r ** 3)
     .addScaledVector(l, 3 * r * r * s)
     .addScaledVector(i, 3 * r * s * s)
     .addScaledVector(d, s ** 3),
-    (n.y += o.y),
+    (n.y += position.y),
     e
       .copy(a)
       .multiplyScalar(-r * r)
@@ -7041,59 +6800,59 @@ function bp(t, o, s, e, n) {
       .addScaledVector(d, s * s)
       .normalize())
 }
-function Er(t, o, s, e) {
+function Er(t, position, s, e) {
   let n = e - s,
     r = k(n, -0.56, -0.083),
-    c = 0.68 * (1 - k(e, 0.065, 0.41)) + 0.82 * M(n, -0.47, -0.134, -0.075, 0.073),
+    fold = 0.68 * (1 - k(e, 0.065, 0.41)) + 0.82 * M(n, -0.47, -0.134, -0.075, 0.073),
     a = (0.46 + 1.18 * k(e, 0.078, 0.548)) * (1 - 0.235 * r),
     l = k(e, 0.18, 0.83),
     i = clampRef(1 + n / 0.68),
-    d = i * i * (1.47 - 0.47 * i),
-    p = t.target ? k(o.x ** 2 + o.z ** 2, 8.5 ** 2, 5 ** 2) : 0,
+    to2 = i * i * (1.47 - 0.47 * i),
+    to3 = t.target ? k(position.x ** 2 + position.z ** 2, 8.5 ** 2, 5 ** 2) : 0,
     h = 0.19 - 1.1 * M(e, 0.12, 0.61, 0.79, s),
-    u = ((-0.78 + 1.57 * l - 1.36 * r) * (1 - p) + h * p) * (t.reduced ? 0.27 : 1),
-    f = -0.71 + 1.21 * l - 0.23 * r,
-    m = 0.33 - 0.29 * l - 0.67 * r,
-    _ = t.v(Math.sin(f) * Math.cos(m), Math.sin(m), Math.cos(f) * Math.cos(m)),
-    g = p ? t.v() : null
-  if (p) {
-    let G = t.v()
-    ;(bp(t, o, clampRef(e / s), G, g), _.lerp(G, p).normalize())
+    u = ((-0.78 + 1.57 * l - 1.36 * r) * (1 - to3) + h * to3) * (t.reduced ? 0.27 : 1),
+    angle = -0.71 + 1.21 * l - 0.23 * r,
+    angle2 = 0.33 - 0.29 * l - 0.67 * r,
+    forward = t.v(Math.sin(angle) * Math.cos(angle2), Math.sin(angle2), Math.cos(angle) * Math.cos(angle2)),
+    g = to3 ? t.v() : null
+  if (to3) {
+    let from = t.v()
+    ;(bp(t, position, clampRef(e / s), from, g), forward.lerp(from, to3).normalize())
   }
-  let b = t.v().crossVectors(v, _).normalize(),
-    w = jt(t, b, t.v().crossVectors(_, b), u),
-    y = t.v().crossVectors(_, w),
+  let b = t.v().crossVectors(vector33, forward).normalize(),
+    right = jt(t, b, t.v().crossVectors(forward, b), u),
+    vertical = t.v().crossVectors(forward, right),
     V = 2.16 + 1.16 * k(e, 0.071, 0.654),
     S = -0.24 + 3.96 * e + 1.13 * M(e, 0.09, 0.46, 0.65, 1.27),
-    L = t.v(-0.33 * Math.sin(e * 3.82), V, S),
-    Z = t.offset(o, _, -0.724 * a).addScaledVector(y, -0.168 * a)
-  ;(L.lerp(Z, d), (L.y += 2.02 * d * (1 - d)), p && L.lerp(g.add(Z.sub(o)), p))
+    center = t.v(-0.33 * Math.sin(e * 3.82), V, S),
+    from2 = t.offset(position, forward, -0.724 * a).addScaledVector(vertical, -0.168 * a)
+  ;(center.lerp(from2, to2), (center.y += 2.02 * to2 * (1 - to2)), to3 && center.lerp(g.add(from2.sub(position)), to3))
   let Q = (1 - r) * (t.reduced ? 0.24 : 1),
-    j = 9.21 * e - 1.86,
-    P = Math.sin(j) * Q,
-    A = Math.sin(j - 0.54) * Q,
-    F = 1 - 0.64 * c
+    angle3 = 9.21 * e - 1.86,
+    stroke = Math.sin(angle3) * Q,
+    lag = Math.sin(angle3 - 0.54) * Q,
+    reach = 1 - 0.64 * fold
   return {
     fx: t,
     at: (G, J, rt) =>
       t
-        .offset(L, w, G * a)
-        .addScaledVector(y, J * a)
-        .addScaledVector(_, rt * a),
-    forward: _,
-    vertical: y,
-    right: w,
-    fold: c,
-    stroke: P,
-    lag: A,
-    reach: F,
-    center: L,
+        .offset(center, right, G * a)
+        .addScaledVector(vertical, J * a)
+        .addScaledVector(forward, rt * a),
+    forward,
+    vertical,
+    right,
+    fold,
+    stroke,
+    lag,
+    reach,
+    center,
   }
 }
-function Yr({ at: t, reach: o, lag: s, fold: e }, n, r) {
-  let c = (1.99 - 0.79 * r + 0.23 * Math.sin(r * Math.PI)) * o,
-    a = 0.21 + 0.61 * s * (1 - 0.56 * r) - 0.29 * r + 0.18 * e,
-    l = 0.12 - 1.28 * r - e * (1.29 - 0.69 * r)
+function Yr({ at: t, reach, lag, fold }, n, r) {
+  let c = (1.99 - 0.79 * r + 0.23 * Math.sin(r * Math.PI)) * reach,
+    a = 0.21 + 0.61 * lag * (1 - 0.56 * r) - 0.29 * r + 0.18 * fold,
+    l = 0.12 - 1.28 * r - fold * (1.29 - 0.69 * r)
   return t(n * c, a, l)
 }
 function Ji(t, o, s) {
@@ -7105,21 +6864,21 @@ function Ji(t, o, s) {
     a = Math.min(t.t, s),
     l = [],
     i = []
-  for (let d = 0; d <= r; d++) {
-    let p = d / r,
+  for (let index = 0; index <= r; index++) {
+    let p = index / r,
       h = c + (a - c) * p,
       u = Er(t, o, s, h),
       f = Math.sin(Math.PI * p) ** 0.82,
       m = n * k(h, 0.14, 0.355) * (1 - k(h, s - 0.06, s))
-    for (let _ = 0; _ < 4; _++) {
-      let g = _ < 2 ? -1 : 1,
-        b = Yr(u, g, _ % 2 ? 0.39 : 0),
-        w = t.offset(b, u.right, -g * f * (_ % 2 ? 0.084 : 0.157)).addScaledVector(u.vertical, f * 0.047)
-      ;(d &&
-        (t.veil.quad(i[_], w, b, l[_], _ % 2 ? Ki : Yi, m * 0.68, T.silk, (d - 1) / r, p),
-        t.line(l[_], b, 0.018 * f, _ % 2 ? gp : Yi, f * m)),
-        (l[_] = b),
-        (i[_] = w))
+    for (let index2 = 0; index2 < 4; index2++) {
+      let g = index2 < 2 ? -1 : 1,
+        b = Yr(u, g, index2 % 2 ? 0.39 : 0),
+        w = t.offset(b, u.right, -g * f * (index2 % 2 ? 0.084 : 0.157)).addScaledVector(u.vertical, f * 0.047)
+      ;(index &&
+        (t.veil.quad(i[index2], w, b, l[index2], index2 % 2 ? Ki : Yi, m * 0.68, T.silk, (index - 1) / r, p),
+        t.line(l[index2], b, 0.018 * f, index2 % 2 ? gp : Yi, f * m)),
+        (l[index2] = b),
+        (i[index2] = w))
     }
   }
   t.burst(o, e, Ki, 36, 6.3, {
@@ -7145,11 +6904,11 @@ var So = [0.009, 0.083, 0.39],
     [0.583, 0.141, 0.111, 0.126],
     [0.611, 0.118, 0.068, 0.081],
   ],
-  Jr = new Map()
+  map2 = new Map()
 function wp(t) {
   return (
-    Jr.has(t) ||
-      Jr.set(
+    map2.has(t) ||
+      map2.set(
         t,
         Array.from(
           {
@@ -7157,16 +6916,16 @@ function wp(t) {
           },
           (o, s) => {
             let e = s / t,
-              n = Math.sin(Math.PI * e)
+              sine = Math.sin(Math.PI * e)
             return {
               u: e,
-              curve: n,
-              spread: n ** 0.68 * (0.79 + 0.18 * e),
+              curve: sine,
+              spread: sine ** 0.68 * (0.79 + 0.18 * e),
             }
           },
         ),
       ),
-    Jr.get(t)
+    map2.get(t)
   )
 }
 function ks(t, o, s, e, n, r, c, a, l, i = 8) {
@@ -7178,44 +6937,44 @@ function ks(t, o, s, e, n, r, c, a, l, i = 8) {
     f = t.v(),
     m = t.v(),
     _ = t.t < 0.82 ? 1.57 * k(t.t, 0.14, 0.62) - 0.28 : 1.57 * k(t.t, 0.95, 1.36) - 0.28
-  for (let g = 0; g <= i; g++) {
-    let { u: b, curve: w, spread: y } = d[g]
+  for (let index = 0; index <= i; index++) {
+    let { u: b, curve, spread } = d[index]
     if (
-      (u.lerpVectors(o, s, b).addScaledVector(n, w),
-      f.copy(u).addScaledVector(e, r * y),
-      m.copy(u).addScaledVector(e, -0.8 * r * y),
-      g)
+      (u.lerpVectors(o, s, b).addScaledVector(n, curve),
+      f.copy(u).addScaledVector(e, r * spread),
+      m.copy(u).addScaledVector(e, -0.8 * r * spread),
+      index)
     ) {
-      let V = (g - 1) / i
+      let V = (index - 1) / i
       ;(t.veil.quad(p, f, m, h, c, l, T.feather, V, b, _),
-        a && t.line(p, f, 0.012 * (0.35 + w), a, l * (0.28 + 0.92 * b)))
+        a && t.line(p, f, 0.012 * (0.35 + curve), a, l * (0.28 + 0.92 * b)))
     }
     ;(p.copy(f), h.copy(m))
   }
 }
-function vp({ fx: t, at: o, power: s }) {
-  for (let e = 0; e < 12; e++) {
-    let n = (e * TAU) / 12,
-      r = ((e + 1) * TAU) / 12,
-      c = e > 6 && e < 11 ? Ss : So,
+function vp({ fx: t, at: o, power }) {
+  for (let index = 0; index < 12; index++) {
+    let angle = (index * TAU) / 12,
+      angle2 = ((index + 1) * TAU) / 12,
+      c = index > 6 && index < 11 ? Ss : So,
       a,
       l
-    for (let i = 0; i < Kr.length; i++) {
-      let [d, p, h, u] = Kr[i],
-        f = o(h * Math.cos(n), p + u * Math.sin(n), d),
-        m = o(h * Math.cos(r), p + u * Math.sin(r), d)
-      if (i) {
-        let _ = i / (Kr.length - 1)
-        ;(t.veil.quad(a, f, m, l, c, s * 0.92, T.gilt, _ - 0.125, _, (e * TAU) / 12),
-          (e === 1 || e === 5) && t.line(a, f, 0.012, Ht, s * 0.68))
+    for (let index2 = 0; index2 < Kr.length; index2++) {
+      let [d, p, h, u] = Kr[index2],
+        f = o(h * Math.cos(angle), p + u * Math.sin(angle), d),
+        m = o(h * Math.cos(angle2), p + u * Math.sin(angle2), d)
+      if (index2) {
+        let _ = index2 / (Kr.length - 1)
+        ;(t.veil.quad(a, f, m, l, c, power * 0.92, T.gilt, _ - 0.125, _, (index * TAU) / 12),
+          (index === 1 || index === 5) && t.line(a, f, 0.012, Ht, power * 0.68))
       }
       ;((a = f), (l = m))
     }
   }
-  ;(t.light.line(o(0, 0.01, -0.48), o(0, 0, 0.35), 0.183, Vs, s * 0.36),
-    t.light.flare(o(0, 0.147, 0.46), 0.122, 0.122, So, s * 0.32))
+  ;(t.light.line(o(0, 0.01, -0.48), o(0, 0, 0.35), 0.183, Vs, power * 0.36),
+    t.light.flare(o(0, 0.147, 0.46), 0.122, 0.122, So, power * 0.32))
 }
-function yp({ fx: t, at: o, vertical: s, power: e }) {
+function yp({ fx: t, at: o, vertical, power }) {
   let n = o(0, 0.168, 0.724),
     r = o(0, 0.002, 0.69)
   for (let c of [-1, 1]) {
@@ -7226,113 +6985,113 @@ function yp({ fx: t, at: o, vertical: s, power: e }) {
       p = o(c * 0.079, 0.145, 0.594),
       h = o(c * 0.052, 0.074, 0.651),
       u = o(c * 0.041, 0.124, 0.745)
-    ;(t.veil.quad(p, n, u, h, Ws, e * 0.91, T.gilt),
-      t.veil.quad(h, u, r, r, Ht, e, T.gilt),
-      t.line(p, n, 0.018, Ht, e * 0.91),
-      t.line(n, u, 0.017, Ws, e),
-      t.line(u, r, 0.013, Ht, e * 0.94),
-      t.line(h, r, 0.011, Ws, e * 0.68))
+    ;(t.veil.quad(p, n, u, h, Ws, power * 0.91, T.gilt),
+      t.veil.quad(h, u, r, r, Ht, power, T.gilt),
+      t.line(p, n, 0.018, Ht, power * 0.91),
+      t.line(n, u, 0.017, Ws, power),
+      t.line(u, r, 0.013, Ht, power * 0.94),
+      t.line(h, r, 0.011, Ws, power * 0.68))
     let f = o(c * 0.16, 0.033, 0.422)
-    ;(t.veil.quad(i, a, p, f, So, e * 0.64, T.gilt),
-      t.light.line(i, a, 0.034, Ht, e * 0.84),
-      t.light.line(a, p, 0.016, Ht, e * 1.41),
-      t.light.line(l, d, 0.03, So, e),
-      t.glint(l, 0.071, Ws, e * 1.45),
-      t.light.flare(l, 0.043, 0.018, ve, e * 1.28))
-    for (let m = 0; m < 3; m++) {
-      let _ = o(c * (0.216 + m * 0.024), 0.15 - m * 0.119, 0.173 - m * 0.063)
-      Lt(t, m ? d : i, _, s, 0.069, m ? Ss : Ht, e, 0.61)
+    ;(t.veil.quad(i, a, p, f, So, power * 0.64, T.gilt),
+      t.light.line(i, a, 0.034, Ht, power * 0.84),
+      t.light.line(a, p, 0.016, Ht, power * 1.41),
+      t.light.line(l, d, 0.03, So, power),
+      t.glint(l, 0.071, Ws, power * 1.45),
+      t.light.flare(l, 0.043, 0.018, ve, power * 1.28))
+    for (let index = 0; index < 3; index++) {
+      let _ = o(c * (0.216 + index * 0.024), 0.15 - index * 0.119, 0.173 - index * 0.063)
+      Lt(t, index ? d : i, _, vertical, 0.069, index ? Ss : Ht, power, 0.61)
     }
   }
 }
 function Mp(t, o) {
-  let { fx: s, at: e, power: n, forward: r, vertical: c, right: a, fold: l, stroke: i, lag: d, reach: p } = t,
+  let { fx: s, at: e, power, forward, vertical, right, fold, stroke, lag, reach } = t,
     h = e(o * 0.13, 0.059, 0.16),
-    u = e(o * 0.52 * p, 0.18 + 0.19 * i, -0.192 - l * 0.23),
-    f = e(o * 1.02 * p, 0.19 + 0.37 * i, 0.14 - l * 0.68),
+    u = e(o * 0.52 * reach, 0.18 + 0.19 * stroke, -0.192 - fold * 0.23),
+    f = e(o * 1.02 * reach, 0.19 + 0.37 * stroke, 0.14 - fold * 0.68),
     m = s.v().lerpVectors(u, f, 0.65)
-  ;(Lt(s, h, u, c, 0.17, Ht, n * 0.67), Lt(s, u, f, c, 0.14, ve, n * 0.62))
-  let _ = e(o * 0.55 * p, 0.046 + 0.22 * d, -0.68 - l * 0.32),
-    g = e(o * 1.08 * p, 0.135 + 0.39 * d, -0.53 - l * 0.48)
-  ;(s.veil.quad(h, u, _, e(o * 0.085, 0, -0.34), So, n * 0.91, T.gilt),
-    s.veil.quad(u, f, g, _, So, n * 0.83, T.gilt))
+  ;(Lt(s, h, u, vertical, 0.17, Ht, power * 0.67), Lt(s, u, f, vertical, 0.14, ve, power * 0.62))
+  let _ = e(o * 0.55 * reach, 0.046 + 0.22 * lag, -0.68 - fold * 0.32),
+    g = e(o * 1.08 * reach, 0.135 + 0.39 * lag, -0.53 - fold * 0.48)
+  ;(s.veil.quad(h, u, _, e(o * 0.085, 0, -0.34), So, power * 0.91, T.gilt),
+    s.veil.quad(u, f, g, _, So, power * 0.83, T.gilt))
   let b = s
-      .offset(r, a, o * 0.47)
-      .addScaledVector(c, 0.31)
+      .offset(forward, right, o * 0.47)
+      .addScaledVector(vertical, 0.31)
       .normalize(),
-    w = s.offset(a, c, o * 0.51).normalize(),
-    y = s.offset(s.v(), c, 0.109 - 0.088 * d).addScaledVector(a, o * 0.084)
-  for (let V = 0; V < 8; V++) {
-    let S = V / 7,
+    w = s.offset(right, vertical, o * 0.51).normalize(),
+    y = s.offset(s.v(), vertical, 0.109 - 0.088 * lag).addScaledVector(right, o * 0.084)
+  for (let index = 0; index < 8; index++) {
+    let S = index / 7,
       L = s.v().lerpVectors(f, m, S),
       Z = Yr(t, o, S),
       Q = k(s.t, 0.095 + 0.061 * (1 - S), 0.309 + 0.081 * (1 - S)),
-      j = V === 0 || V === 5
-    ;(ks(s, L, Z, b, y, 0.252 + 0.061 * S, j ? Ss : V % 2 ? Vs : So, j ? Ht : null, n * Q * 0.89, 10),
-      (V === 0 || V === 3) && s.glint(Z, 0.097, Ht, n * Q))
+      j = index === 0 || index === 5
+    ;(ks(s, L, Z, b, y, 0.252 + 0.061 * S, j ? Ss : index % 2 ? Vs : So, j ? Ht : null, power * Q * 0.89, 10),
+      (index === 0 || index === 3) && s.glint(Z, 0.097, Ht, power * Q))
   }
-  for (let V = 0; V < 6; V++) {
-    let S = V / 5,
+  for (let index2 = 0; index2 < 6; index2++) {
+    let S = index2 / 5,
       L = s.v().lerpVectors(m, h, S),
-      Z = e(o * (1.19 - 0.85 * S) * p, -0.062 + d * 0.26 * (1 - S), -0.97 + 0.41 * S - l * 0.4)
-    ks(s, L, Z, w, y, 0.184, V % 2 ? So : Vs, V % 2 ? null : Ss, n * 0.84, 7)
+      Z = e(o * (1.19 - 0.85 * S) * reach, -0.062 + lag * 0.26 * (1 - S), -0.97 + 0.41 * S - fold * 0.4)
+    ks(s, L, Z, w, y, 0.184, index2 % 2 ? So : Vs, index2 % 2 ? null : Ss, power * 0.84, 7)
   }
-  for (let V = 0; V < 5; V++) {
-    let S = V / 4,
+  for (let index3 = 0; index3 < 5; index3++) {
+    let S = index3 / 4,
       L = s.v().lerpVectors(h, f, S),
-      Z = e(o * (0.31 + S * 1.06) * p, 0.07 + 0.4 * S * i, -0.53 - 0.53 * l)
-    ks(s, L, Z, w, y, 0.258, V % 2 ? So : Vs, Ht, n * 0.87, 7)
-    let Q = s.v().lerpVectors(L, Z, 0.52).addScaledVector(c, 0.12)
-    ks(s, L, Q, w, y, 0.183, V === 2 ? Ht : Ss, null, n * 0.68, 5)
+      Z = e(o * (0.31 + S * 1.06) * reach, 0.07 + 0.4 * S * stroke, -0.53 - 0.53 * fold)
+    ks(s, L, Z, w, y, 0.258, index3 % 2 ? So : Vs, Ht, power * 0.87, 7)
+    let Q = s.v().lerpVectors(L, Z, 0.52).addScaledVector(vertical, 0.12)
+    ks(s, L, Q, w, y, 0.183, index3 === 2 ? Ht : Ss, null, power * 0.68, 5)
   }
 }
-function kp({ fx: t, at: o, right: s, vertical: e, fold: n, power: r }) {
-  let c = t.offset(t.v(), e, -0.071)
-  for (let a = -3; a <= 3; a++) {
-    let l = a / 3,
+function kp({ fx: t, at: o, right, vertical, fold, power }) {
+  let c = t.offset(t.v(), vertical, -0.071)
+  for (let index = -3; index <= 3; index++) {
+    let l = index / 3,
       i = o(0.066 * l, 0, -0.38),
-      d = o(l * (0.36 - 0.24 * n), -0.135 + 0.08 * l * l, -1.12 + 0.19 * l * l)
-    ks(t, i, d, s, c, 0.139, a % 2 ? Vs : So, a % 3 ? null : Ht, r, 7)
+      d = o(l * (0.36 - 0.24 * fold), -0.135 + 0.08 * l * l, -1.12 + 0.19 * l * l)
+    ks(t, i, d, right, c, 0.139, index % 2 ? Vs : So, index % 3 ? null : Ht, power, 7)
   }
 }
-function Vp({ fx: t, at: o, power: s, fold: e, right: n, vertical: r }, c) {
+function Vp({ fx: t, at: o, power, fold, right, vertical }, c) {
   let a = o(0.111 * c, -0.11, -0.131),
-    l = o(0.144 * c, -0.24, -0.24 + 0.11 * e),
-    i = o(0.177 * c, -0.26 - 0.09 * e, -0.39 + 0.54 * e),
-    d = o(0.143 * c, -0.28, -0.36 + 0.16 * e)
-  ;(ks(t, a, d, r, t.offset(t.v(), n, c * 0.052), 0.123, So, Ss, s, 6),
-    ks(t, a, l, n, t.offset(t.v(), r, -0.041), 0.102, Vs, Ht, s, 6),
-    t.light.line(a, l, 0.047, So, s),
-    t.line(l, i, 0.023, Ht, s))
-  for (let p = -1; p <= 1; p++) {
-    let h = o(0.18 * c + 0.055 * p, -0.31 - 0.09 * e, -0.43 + 0.68 * e),
-      u = o(0.18 * c + 0.054 * p, -0.36 - 0.082 * e, -0.413 + 0.62 * e)
-    ;(t.line(i, h, 0.014, Ws, s), t.line(h, u, 0.011, ve, s))
+    l = o(0.144 * c, -0.24, -0.24 + 0.11 * fold),
+    i = o(0.177 * c, -0.26 - 0.09 * fold, -0.39 + 0.54 * fold),
+    d = o(0.143 * c, -0.28, -0.36 + 0.16 * fold)
+  ;(ks(t, a, d, vertical, t.offset(t.v(), right, c * 0.052), 0.123, So, Ss, power, 6),
+    ks(t, a, l, right, t.offset(t.v(), vertical, -0.041), 0.102, Vs, Ht, power, 6),
+    t.light.line(a, l, 0.047, So, power),
+    t.line(l, i, 0.023, Ht, power))
+  for (let index = -1; index <= 1; index++) {
+    let h = o(0.18 * c + 0.055 * index, -0.31 - 0.09 * fold, -0.43 + 0.68 * fold),
+      u = o(0.18 * c + 0.054 * index, -0.36 - 0.082 * fold, -0.413 + 0.62 * fold)
+    ;(t.line(i, h, 0.014, Ws, power), t.line(h, u, 0.011, ve, power))
   }
 }
 function Sp(t, o, s) {
   if (s < 0 || s > 0.38) return
   let e = k(s, 0.23, 0.012),
-    n = t.offset(o, v, 0.22)
+    n = t.offset(o, vector33, 0.22)
   if ((t.flash(n, s, t.reduced ? 0.87 : 1.94, Ss), t.reduced)) return
-  ;(t.illuminate(t.offset(n, v, 0.67), Ss, 17 * e), t.glint(n, 1.64 * e, ve, 2.4 * e))
-  let r = easeOutCubic((s + 0.016) / 0.31),
-    c = easeOutCubic(s / 0.42),
+  ;(t.illuminate(t.offset(n, vector33, 0.67), Ss, 17 * e), t.glint(n, 1.64 * e, ve, 2.4 * e))
+  let fraction = easeOutCubic((s + 0.016) / 0.31),
+    fraction2 = easeOutCubic(s / 0.42),
     a = t.v(),
     l = t.v(),
     i = t.v()
-  for (let d = 0; d < 31; d++) {
-    let p = d * 2.39996,
-      h = -0.46 + (1.45 * ((d * 19) % 31)) / 31,
-      u = Math.sqrt(1 - h * h)
-    a.set(Math.sin(p) * u, h, Math.cos(p) * u)
-    let f = 1.27 + 2.7 * Math.sin(d * 5.84) ** 2
-    ;(l.copy(n).addScaledVector(a, f * r), i.copy(n).addScaledVector(a, f * c * c))
-    let m = k(s, 0.36 - 0.036 * (d % 4), 0.035),
-      _ = d % 4 === 1
+  for (let index = 0; index < 31; index++) {
+    let angle = index * 2.39996,
+      h = -0.46 + (1.45 * ((index * 19) % 31)) / 31,
+      root = Math.sqrt(1 - h * h)
+    a.set(Math.sin(angle) * root, h, Math.cos(angle) * root)
+    let f = 1.27 + 2.7 * Math.sin(index * 5.84) ** 2
+    ;(l.copy(n).addScaledVector(a, f * fraction), i.copy(n).addScaledVector(a, f * fraction2 * fraction2))
+    let m = k(s, 0.36 - 0.036 * (index % 4), 0.035),
+      _ = index % 4 === 1
     ;(t.line(l, i, 0.094 * m, _ ? Ws : Vs, 0.69 * m),
       t.line(l, i, 0.021 * m, _ ? Ht : Ss, 2.23 * m),
-      d % 3 === 0 && t.glint(l, 0.12, ve, m))
+      index % 3 === 0 && t.glint(l, 0.12, ve, m))
   }
 }
 function Lp(t, o, s) {
@@ -7345,62 +7104,62 @@ function Lp(t, o, s) {
   for (let c of [-1, 1]) {
     let a = t.v(c, 0, 0),
       l = t.v(0, 0, 1)
-    for (let i = 0; i < r; i++) {
-      let d = i / (r - 1),
+    for (let index = 0; index < r; index++) {
+      let d = index / (r - 1),
         p = s - 0.078 * d,
         h = M(p, 0, 0.11, 0.16, 0.55 - 0.12 * d)
       if (!h) continue
-      let u = easeOutCubic(p / 0.43),
+      let fraction = easeOutCubic(p / 0.43),
         f = k(p, 0.12, 0.49),
         m = t
-          .offset(o, a, (0.44 + 1.44 * f) * u)
-          .addScaledVector(l, -0.085 * u)
-          .addScaledVector(v, (-0.49 + f * 0.88) * u),
+          .offset(o, a, (0.44 + 1.44 * f) * fraction)
+          .addScaledVector(l, -0.085 * fraction)
+          .addScaledVector(vector33, (-0.49 + f * 0.88) * fraction),
         _ = t
-          .offset(o, a, (2.03 + 0.67 * Math.sin(Math.PI * d) - 0.94 * d + f * 0.48) * u)
-          .addScaledVector(l, (-0.39 + 0.74 * d - 0.15 * f) * u)
-          .addScaledVector(v, (2.07 - 2.95 * d + 0.82 * f) * u),
-        g = jt(t, v, a, -0.83 + 1.41 * d),
+          .offset(o, a, (2.03 + 0.67 * Math.sin(Math.PI * d) - 0.94 * d + f * 0.48) * fraction)
+          .addScaledVector(l, (-0.39 + 0.74 * d - 0.15 * f) * fraction)
+          .addScaledVector(vector33, (2.07 - 2.95 * d + 0.82 * f) * fraction),
+        g = jt(t, vector33, a, -0.83 + 1.41 * d),
         b = t
           .v()
-          .copy(v)
-          .multiplyScalar(-0.49 * u)
-          .addScaledVector(l, -0.39 * u),
-        w = i % 4 === 0
+          .copy(vector33)
+          .multiplyScalar(-0.49 * fraction)
+          .addScaledVector(l, -0.39 * fraction),
+        w = index % 4 === 0
       ;(ks(
         t,
         m,
         _,
         g,
         b,
-        (0.242 - 0.086 * d) * u,
-        w ? Ws : i % 2 ? So : Vs,
+        (0.242 - 0.086 * d) * fraction,
+        w ? Ws : index % 2 ? So : Vs,
         w ? ve : Ht,
         h * (w ? 1.04 : 0.82),
         10,
       ),
-        i % 2 === 0 && t.glint(_, 0.129, Ht, h))
+        index % 2 === 0 && t.glint(_, 0.129, Ht, h))
     }
   }
 }
 function zp(t, o, s) {
   if (!(s <= 0 || s >= 0.82 || t.reduced)) {
-    for (let e = 0; e < 22; e++) {
-      let n = s - e * 0.004,
-        r = M(n, 0.01, 0.11, 0.26, 0.62 + 0.127 * Math.cos(e * 2.4))
+    for (let index = 0; index < 22; index++) {
+      let n = s - index * 0.004,
+        r = M(n, 0.01, 0.11, 0.26, 0.62 + 0.127 * Math.cos(index * 2.4))
       if (!r) continue
-      let c = (e * TAU) / 22 + 0.71 * n,
-        a = t.v(Math.cos(c), 0, Math.sin(c) * 0.59),
-        l = (1.88 + 0.49 * Math.cos(e * 3.14 + 0.48)) * easeOutCubic(n / 0.74),
+      let angle = (index * TAU) / 22 + 0.71 * n,
+        a = t.v(Math.cos(angle), 0, Math.sin(angle) * 0.59),
+        l = (1.88 + 0.49 * Math.cos(index * 3.14 + 0.48)) * easeOutCubic(n / 0.74),
         i = t.offset(o, a, l)
-      i.y += (2.62 + 2.52 * Math.sin(e * 2.5)) * n - 5.15 * n * n
+      i.y += (2.62 + 2.52 * Math.sin(index * 2.5)) * n - 5.15 * n * n
       let d = r * k(i.y, 0.26, 0.82)
       if (!d) continue
-      let p = t.offset(i, a, 0.29).addScaledVector(v, 0.36 * Math.cos(n * 9 + e))
+      let p = t.offset(i, a, 0.29).addScaledVector(vector33, 0.36 * Math.cos(n * 9 + index))
       p.y = Math.max(0.18, p.y)
-      let h = t.v().crossVectors(a, v),
-        u = jt(t, v, h, n * 10 + e)
-      ;(ks(t, i, p, u, h.multiplyScalar(0.076), 0.088, e % 3 ? Ht : Ws, ve, d, 5), t.glint(p, 0.073, Ht, d))
+      let h = t.v().crossVectors(a, vector33),
+        u = jt(t, vector33, h, n * 10 + index)
+      ;(ks(t, i, p, u, h.multiplyScalar(0.076), 0.088, index % 3 ? Ht : Ws, ve, d, 5), t.glint(p, 0.073, Ht, d))
     }
     t.burst(o, s, Ht, 86, 7.02, {
       lift: 0.41,
@@ -7429,20 +7188,20 @@ var W1 = [0.005, 0.35, 0.074],
   Qp = [0.37, 0.82, 0.22]
 function Xr(t, o, s, e, n, r, c, a) {
   let i, d, p
-  for (let h = 0; h <= 8; h++) {
-    let u = h / 8,
-      f = Math.sin(Math.PI * u),
+  for (let index = 0; index <= 8; index++) {
+    let u = index / 8,
+      sine = Math.sin(Math.PI * u),
       m = t
         .v()
         .lerpVectors(o, s, u)
-        .addScaledVector(v, a * f),
-      _ = t.offset(m, e, n * f),
-      g = t.offset(m, e, -n * f)
-    if (((m.y += 0.051 * f), h)) {
-      let b = (h - 1) / 8
+        .addScaledVector(vector33, a * sine),
+      _ = t.offset(m, e, n * sine),
+      g = t.offset(m, e, -n * sine)
+    if (((m.y += 0.051 * sine), index)) {
+      let b = (index - 1) / 8
       ;(t.veil.quad(i, _, m, p, r, c, T.silk, b, u),
         t.veil.quad(p, m, g, d, r, c * 0.58, T.silk, b, u),
-        t.line(p, m, 0.009, Qp, c * f * 0.61))
+        t.line(p, m, 0.009, Qp, c * sine * 0.61))
     }
     ;((i = _), (d = g), (p = m))
   }
@@ -7450,20 +7209,20 @@ function Xr(t, o, s, e, n, r, c, a) {
 function qp(t, o, s, e, n, r) {
   let c = k(n, 0.159, 0.42)
   if (!(!c || t.reduced)) {
-    for (let a = 0; a < 6; a++) {
-      let l = jt(t, s, e, (a * TAU) / 6 + 0.39 * n),
-        i = t.offset(o, l, c * 0.38).addScaledVector(v, c * (0.42 - 0.33 * c))
-      ;(Xr(t, o, i, t.v().crossVectors(l, v), c * 0.135, a % 2 ? Zp : Me, r * c * 0.78, -0.047),
-        a % 2 && t.glint(i, 0.057, Me, r * c * 0.54))
+    for (let index = 0; index < 6; index++) {
+      let l = jt(t, s, e, (index * TAU) / 6 + 0.39 * n),
+        i = t.offset(o, l, c * 0.38).addScaledVector(vector33, c * (0.42 - 0.33 * c))
+      ;(Xr(t, o, i, t.v().crossVectors(l, vector33), c * 0.135, index % 2 ? Zp : Me, r * c * 0.78, -0.047),
+        index % 2 && t.glint(i, 0.057, Me, r * c * 0.54))
     }
-    t.glint(t.offset(o, v, 0.113), 0.11, Me, c * r * 0.66)
+    t.glint(t.offset(o, vector33, 0.113), 0.11, Me, c * r * 0.66)
   }
 }
 function $i(t, o, s, e, n, r, c, a) {
   let l = M(c, 0, 0.124, 1.59, 2.21) * k(a, 0.731, 0.406)
   if (!l) return
-  let i = easeOutCubic(a / 0.41),
-    d = 0.41 * k(c, 0, 0.34) + 0.59 * i,
+  let fraction = easeOutCubic(a / 0.41),
+    d = 0.41 * k(c, 0, 0.34) + 0.59 * fraction,
     p = 0.73 * k(a, -0.16, 0.04),
     h = n > 0 ? 2.05 - 0.27 * Math.abs(r) : 1.51 + 0.17 * Math.abs(r),
     u = t.reduced ? 17 : 46,
@@ -7471,35 +7230,35 @@ function $i(t, o, s, e, n, r, c, a) {
     m,
     _,
     g
-  for (let b = 0; b <= u; b++) {
-    let w = b / u,
+  for (let index = 0; index <= u; index++) {
+    let w = index / u,
       y = w * d,
       V = n * (y * 8.86 + p) + (r + 1) * 1.33 + (n > 0 ? 0 : Math.PI),
       S = jt(t, s, e, V),
       L = 0.43 + 0.19 * Math.cos(y * 7.3) - 0.08 * Math.sin(y * 3),
       Z = t.offset(o, S, L)
     Z.y += h * y + 0.135 * Math.sin(4.4 * y)
-    let Q = (0.057 + 0.017 * i) * (1 - w ** 4),
-      j = t.offset(Z, S, Q).addScaledVector(v, Q),
-      P = t.offset(Z, S, -Q).addScaledVector(v, -Q)
+    let Q = (0.057 + 0.017 * fraction) * (1 - w ** 4),
+      j = t.offset(Z, S, Q).addScaledVector(vector33, Q),
+      P = t.offset(Z, S, -Q).addScaledVector(vector33, -Q)
     if (
-      b &&
-      (t.veil.quad(_, j, P, g, n > 0 ? W1 : ye, l * 0.84, T.silk, (b - 1) / u, w),
+      index &&
+      (t.veil.quad(_, j, P, g, n > 0 ? W1 : ye, l * 0.84, T.silk, (index - 1) / u, w),
       t.line(m, Z, Q * 0.43, W1, l),
       t.line(_, j, Q * 0.17, ye, l * 1.23),
-      b % 5 === 1 && !t.reduced)
+      index % 5 === 1 && !t.reduced)
     ) {
-      let A = t.offset(Z, S, Q * 2.31).addScaledVector(v, Q * 1.83)
+      let A = t.offset(Z, S, Q * 2.31).addScaledVector(vector33, Q * 1.83)
       ;(t.light.line(m, A, Q * 0.58, ye, l * 0.8), t.line(j, A, Q * 0.14, Me, l * 0.71))
     }
-    if (!t.reduced && b % 13 === 4) {
-      let A = (0.155 + 0.28 * i) * (1 - 0.27 * w) * l,
-        F = t.offset(Z, S, A).addScaledVector(v, A * 0.82)
-      ;(f.crossVectors(S, v), Xr(t, Z, F, f, A * 0.35, ye, l * 0.89, 0.073))
+    if (!t.reduced && index % 13 === 4) {
+      let A = (0.155 + 0.28 * fraction) * (1 - 0.27 * w) * l,
+        F = t.offset(Z, S, A).addScaledVector(vector33, A * 0.82)
+      ;(f.crossVectors(S, vector33), Xr(t, Z, F, f, A * 0.35, ye, l * 0.89, 0.073))
     }
     ;((m = Z), (_ = j), (g = P))
   }
-  ;(n > 0 && qp(t, m, s, e, a, l), t.glint(m, 0.071 + i * 0.028, Me, l * 0.57))
+  ;(n > 0 && qp(t, m, s, e, a, l), t.glint(m, 0.071 + fraction * 0.028, Me, l * 0.57))
 }
 function jp(t, o, s, e, n, r) {
   if (e <= 0 || !r) return
@@ -7507,13 +7266,13 @@ function jp(t, o, s, e, n, r) {
   if (((c.y += 0.27 * Math.sin(Math.PI * k(e, 0, e1))), t.glint(c, 0.22, Me, r), e > 0.41 || t.reduced))
     return
   let a, l
-  for (let i = 0; i <= 14; i++) {
-    let d = i / 14,
+  for (let index = 0; index <= 14; index++) {
+    let d = index / 14,
       p = k(e, 0.17, 0.41) + (k(e, 0, e1) - k(e, 0.17, 0.41)) * d,
       h = t.v().lerpVectors(o, s, p)
     h.y += 0.27 * Math.sin(Math.PI * p)
     let u = t.offset(h, n, Math.sin(Math.PI * d) * 0.112)
-    ;(i && t.veil.quad(a, h, u, l, ye, r * 1.37, T.silk, (i - 1) / 14, d), (a = h), (l = u))
+    ;(index && t.veil.quad(a, h, u, l, ye, r * 1.37, T.silk, (index - 1) / 14, d), (a = h), (l = u))
   }
 }
 function Pp(t, o, s, e) {
@@ -7534,13 +7293,13 @@ function Pp(t, o, s, e) {
       }
     if (i) {
       ct(t, W1, n, 0.091, d, 36)
-      for (let p = 0; p < 6; p++) {
-        let h = n * k(i, 0.14 * p, 0.14 * p + 0.17)
+      for (let index = 0; index < 6; index++) {
+        let h = n * k(i, 0.14 * index, 0.14 * index + 0.17)
         if (!h) continue
-        let u = d(t.v(), (0.14 * p) / i),
-          f = jt(t, s, e, c * (p * 2.4 + h)),
-          m = t.offset(u, f, h * 0.46).addScaledVector(v, 0.39 * h)
-        Xr(t, u, m, t.v().crossVectors(f, v), h * 0.14, p % 2 ? ye : Me, 0.82 * h, 0.07)
+        let u = d(t.v(), (0.14 * index) / i),
+          f = jt(t, s, e, c * (index * 2.4 + h)),
+          m = t.offset(u, f, h * 0.46).addScaledVector(vector33, 0.39 * h)
+        Xr(t, u, m, t.v().crossVectors(f, vector33), h * 0.14, index % 2 ? ye : Me, 0.82 * h, 0.07)
       }
     }
   }
@@ -7548,49 +7307,49 @@ function Pp(t, o, s, e) {
 function Ni(t, o, s) {
   let e = s.hits.length - 1,
     n = t.at(s.hits[e]),
-    r = t.v().crossVectors(v, n.forward),
+    r = t.v().crossVectors(vector33, n.forward),
     c = we(t, s)
   t.reduced || Pp(t, c, r, n.forward)
-  for (let a = 0; a < U1.length; a++) {
-    let l = U1[a],
+  for (let index = 0; index < U1.length; index++) {
+    let l = U1[index],
       i = An(t.v().copy(c), r, n.forward, l, !1),
-      d = t.t - s.contacts[a],
-      p = d - (a ? e1 : 0),
+      d = t.t - s.contacts[index],
+      p = d - (index ? e1 : 0),
       h = t.t - s.contacts[e] - 0.065 * Math.abs(l)
-    ;(jp(t, we(t, s, a), i, d, r, M(d, 0, 0.064, 0.213, 0.432)), t.wave(i, p, 0.83, 0.39, W1))
+    ;(jp(t, we(t, s, index), i, d, r, M(d, 0, 0.064, 0.213, 0.432)), t.wave(i, p, 0.83, 0.39, W1))
     let u = k(h, 0.68, 0.15) * k(p, 0, 0.18)
     ;(t.light.disc(i, 0.61, W1, 0.21 * u),
       $i(t, i, r, n.forward, 1, l, p, h),
       t.reduced ||
         ($i(t, i, r, n.forward, -1, l, p - 0.075, h),
         t.burst(i, h, ye, 19, 4.74, {
-          axis: v,
+          axis: vector33,
           spread: 0.81,
           gravity: 3.7,
           life: 0.69,
-          seed: a * 57,
+          seed: index * 57,
         })))
   }
 }
-function ho(t, o, s) {
+function ho(tint, accent, s) {
   return {
-    tint: t,
-    accent: o,
-    projectile(e, n, r, c, a, l, i) {
-      let d = i.contacts[a] - i.hits[a],
-        p = c + d,
-        h = e.v().crossVectors(v, r.forward).normalize(),
+    tint,
+    accent,
+    projectile(e, point, frame, age, a, l, i) {
+      let duration = i.contacts[a] - i.hits[a],
+        time = age + duration,
+        side = e.v().crossVectors(vector33, frame.forward).normalize(),
         u = a === i.hits.length - 1
-      Pi(e, r, p, l, t, o)
+      Pi(e, frame, time, l, tint, accent)
       let f = {
-        frame: r,
-        point: n,
-        side: h,
-        tint: t,
-        accent: o,
-        age: c,
-        duration: d,
-        time: p,
+        frame,
+        point,
+        side,
+        tint,
+        accent,
+        age,
+        duration,
+        time,
         size: l,
         index: a,
         last: u,
@@ -7600,133 +7359,133 @@ function ho(t, o, s) {
   }
 }
 var xi = ho([0.06, 0.94, 0.46], [0.9, 1, 0.32], (t, o) => {
-  let { point: s, frame: e, side: n, age: r, tint: c, accent: a, duration: l, time: i, size: d } = o,
-    p = M(i, -0.42, -0.14, -0.03, 0.14)
-  for (let h = -2; h <= 2; h++) {
-    let u = Math.abs(h),
-      f = r - 0.034 * u,
-      m = t.offset(s, n, h * 0.74).addScaledVector(v, -0.34 * u)
-    if (p && h) {
-      let b = t.offset(t.current.tip, n, h * p * 0.49).addScaledVector(v, 0.6 - 0.16 * u)
-      Lt(t, t.current.base, b, v, 0.13, c, p)
+  let { point, frame, side, age, tint, accent, duration, time, size } = o,
+    p = M(time, -0.42, -0.14, -0.03, 0.14)
+  for (let index = -2; index <= 2; index++) {
+    let u = Math.abs(index),
+      f = age - 0.034 * u,
+      m = t.offset(point, side, index * 0.74).addScaledVector(vector33, -0.34 * u)
+    if (p && index) {
+      let b = t.offset(t.current.tip, side, index * p * 0.49).addScaledVector(vector33, 0.6 - 0.16 * u)
+      Lt(t, t.current.base, b, vector33, 0.13, tint, p)
     }
-    let _ = d * (h ? 0.57 : 0.97)
-    ;(Rt(t, e.tip, m, f, l + u * 0.034, _, c, a, h * 0.12, 0.09 + u * 0.09),
-      to(t, m, f, h ? _ * 0.74 : _, c, a, e.normal, 525 + h),
-      cs(t, m, f, _, h ? c : a, 5, h + 172))
+    let _ = size * (index ? 0.57 : 0.97)
+    ;(Rt(t, frame.tip, m, f, duration + u * 0.034, _, tint, accent, index * 0.12, 0.09 + u * 0.09),
+      to(t, m, f, index ? _ * 0.74 : _, tint, accent, frame.normal, 525 + index),
+      cs(t, m, f, _, index ? tint : accent, 5, index + 172))
     let g = M(f, 0, 0.051, 0.104, 0.56)
     if (g) {
-      let b = t.v().subVectors(m, e.tip).normalize(),
+      let b = t.v().subVectors(m, frame.tip).normalize(),
         w = t.offset(m, b, easeOutCubic(f / 0.46) * 0.85)
-      Lt(t, m, w, n, 0.27 * Math.sign(h || 1), a, g)
+      Lt(t, m, w, side, 0.27 * Math.sign(index || 1), accent, g)
     }
   }
 })
 function Tp(t, o, s, e, n, r, c, a, l) {
   let i = e - Math.abs(a) * 0.076,
     d = t.offset(o, s, a * 0.87),
-    p = t.offset(d, v, 3.78).addScaledVector(s, a * 0.65),
+    p = t.offset(d, vector33, 3.78).addScaledVector(s, a * 0.65),
     h = M(i, -0.32, -0.06, 0, 0.43)
   if (h) {
     let f = (0.4 + 0.69 * k(i, 0.02, -0.3)) * c
     ;(t.veil.disc(d, f, n, h, T.surge, i * 1.8), t.light.disc(d, f * 1.28, r, h * 0.49))
   }
-  ;(Rt(t, p, d, i, l, c, n, r, a * 0.13, 0, 0, 0.84), to(t, d, i, c, n, r, v, 161 + a * 31))
+  ;(Rt(t, p, d, i, l, c, n, r, a * 0.13, 0, 0, 0.84), to(t, d, i, c, n, r, vector33, 161 + a * 31))
   let u = M(i, 0, 0.066, 0.14, 0.64)
   if (u)
-    for (let f = 0; f < 5; f++) {
-      let m = jt(t, s, t.v().crossVectors(s, v), (f * TAU) / 5 + 0.52 * a),
-        _ = t.offset(d, m, 0.82 * c * easeOutCubic(i / 0.47)).addScaledVector(v, c * (0.84 - f * 0.08))
-      Lt(t, d, _, v, 0.22 * c, n, u * 1.3, 1.76)
+    for (let index = 0; index < 5; index++) {
+      let m = jt(t, s, t.v().crossVectors(s, vector33), (index * TAU) / 5 + 0.52 * a),
+        _ = t.offset(d, m, 0.82 * c * easeOutCubic(i / 0.47)).addScaledVector(vector33, c * (0.84 - index * 0.08))
+      Lt(t, d, _, vector33, 0.22 * c, n, u * 1.3, 1.76)
     }
 }
 var tl = ho([0.032, 0.74, 0.82], [0.54, 1, 0.78], (t, o) => {
-    let { frame: s, point: e, time: n, side: r, age: c, tint: a, accent: l, size: i, duration: d } = o,
-      p = t.offset(s.tip, v, 1.82).addScaledVector(s.forward, 1.2)
-    Rt(t, s.tip, p, n - 0.14, 0.14, i, l, a, -0.21, 0.29)
-    for (let u = -1; u <= 1; u++) {
-      let f = t.offset(e, v, 3.78).addScaledVector(r, u * 1.52),
-        m = Math.abs(u) * 0.076 + u * 0.026,
-        _ = u ? 0.8 : 1.12
-      ;(Rt(t, p, f, c + 0.157 - m, d + m - 0.297, _, a, l, u * 0.27, 0.45),
-        Tp(t, e, r, c - u * 0.026, a, l, _, u, 0.157))
+    let { frame, point, time, side, age, tint, accent, size, duration } = o,
+      p = t.offset(frame.tip, vector33, 1.82).addScaledVector(frame.forward, 1.2)
+    Rt(t, frame.tip, p, time - 0.14, 0.14, size, accent, tint, -0.21, 0.29)
+    for (let index = -1; index <= 1; index++) {
+      let f = t.offset(point, vector33, 3.78).addScaledVector(side, index * 1.52),
+        m = Math.abs(index) * 0.076 + index * 0.026,
+        _ = index ? 0.8 : 1.12
+      ;(Rt(t, p, f, age + 0.157 - m, duration + m - 0.297, _, tint, accent, index * 0.27, 0.45),
+        Tp(t, point, side, age - index * 0.026, tint, accent, _, index, 0.157))
     }
-    let h = M(c, -0.25, -0.033, 0.12, 0.68)
+    let h = M(age, -0.25, -0.033, 0.12, 0.68)
     if (h) {
-      for (let u = -1; u <= 1; u++) {
-        let f = t.offset(e, r, 0.87 * u),
-          m = t.offset(f, v, 3.78).addScaledVector(r, u * 0.65),
-          _ = t.v().lerpVectors(m, f, k(c - 0.076 * Math.abs(u) - 0.026 * u, -0.157, 0))
+      for (let index2 = -1; index2 <= 1; index2++) {
+        let f = t.offset(point, side, 0.87 * index2),
+          m = t.offset(f, vector33, 3.78).addScaledVector(side, index2 * 0.65),
+          _ = t.v().lerpVectors(m, f, k(age - 0.076 * Math.abs(index2) - 0.026 * index2, -0.157, 0))
         for (let g of [-1, 1]) {
-          let b = t.offset(_, r, g * 0.58).addScaledVector(v, 1.57)
-          Lt(t, _, b, r, 0.18 * g, a, h * 1.32, -1.56)
+          let b = t.offset(_, side, g * 0.58).addScaledVector(vector33, 1.57)
+          Lt(t, _, b, side, 0.18 * g, tint, h * 1.32, -1.56)
         }
       }
-      t.wave(e, c - 0.13, 2.38, 0.62, l)
+      t.wave(point, age - 0.13, 2.38, 0.62, accent)
     }
   }),
   ol = ho([0.07, 0.78, 1], [0.93, 1, 0.84], (t, o) => {
-    let { frame: s, point: e, age: n, tint: r, accent: c, size: a, duration: l } = o,
-      i = t.v().subVectors(e, s.tip).normalize()
-    ;(Rt(t, s.tip, e, n, l, a, r, c), to(t, e, n, a, r, c, i, 51))
-    let d = M(n, 0, 0.038, 0.09, 0.59)
+    let { frame, point, age, tint, accent, size, duration } = o,
+      i = t.v().subVectors(point, frame.tip).normalize()
+    ;(Rt(t, frame.tip, point, age, duration, size, tint, accent), to(t, point, age, size, tint, accent, i, 51))
+    let d = M(age, 0, 0.038, 0.09, 0.59)
     if (!d) return
-    let p = t.offset(e, i, 2.38 * easeOutCubic(n / 0.32))
-    ;(t.line(s.tip, p, 0.021 * a, c, d * 2.9), t.light.line(e, p, 0.19 * a, r, d * 1.15))
-    for (let h = 0; h < 5; h++) {
-      let u = n - 0.036 * h
+    let p = t.offset(point, i, 2.38 * easeOutCubic(age / 0.32))
+    ;(t.line(frame.tip, p, 0.021 * size, accent, d * 2.9), t.light.line(point, p, 0.19 * size, tint, d * 1.15))
+    for (let index = 0; index < 5; index++) {
+      let u = age - 0.036 * index
       if (u <= 0) continue
-      let f = t.offset(e, i, h * 0.39 - 0.12),
-        m = (0.12 + easeOutCubic(u / 0.38) * (0.92 - 0.15 * h)) * a
-      t.veil.plane(f, s.up, t.v().crossVectors(i, s.up), m, m, r, d, T.surge, u)
+      let f = t.offset(point, i, index * 0.39 - 0.12),
+        m = (0.12 + easeOutCubic(u / 0.38) * (0.92 - 0.15 * index)) * size
+      t.veil.plane(f, frame.up, t.v().crossVectors(i, frame.up), m, m, tint, d, T.surge, u)
     }
   }),
   sl = ho([0.88, 0.53, 0.07], [0.8, 1, 0.38], (t, o) => {
-    let { point: s, frame: e, time: n, age: r, tint: c, accent: a, size: l, duration: i, side: d } = o,
-      p = M(n, -0.48, -0.13, 0.1, 0.37),
-      h = t.v().subVectors(s, e.tip).normalize(),
-      u = 0.31 + 0.52 * k(n, 0.012, -0.48) + 0.71 * easeOutCubic(r / 0.42)
+    let { point, frame, time, age, tint, accent, size, duration, side } = o,
+      p = M(time, -0.48, -0.13, 0.1, 0.37),
+      h = t.v().subVectors(point, frame.tip).normalize(),
+      u = 0.31 + 0.52 * k(time, 0.012, -0.48) + 0.71 * easeOutCubic(age / 0.42)
     if (p)
-      for (let f = 0; f < 4; f++) {
-        let m = (f * TAU) / 4 + 0.94 * p,
-          _ = jt(t, d, v, m),
-          g = t.offset(s, _, u),
-          b = t.offset(s, _, u + 0.31)
-        ;(t.line(g, b, 0.015, a, p * 2.1),
-          t.arc(s, h, u, m + 1.69, 1.3, 0.022, c, p * 2, 20),
-          t.glint(g, 0.11, a, p * 1.46))
+      for (let index = 0; index < 4; index++) {
+        let m = (index * TAU) / 4 + 0.94 * p,
+          _ = jt(t, side, vector33, m),
+          g = t.offset(point, _, u),
+          b = t.offset(point, _, u + 0.31)
+        ;(t.line(g, b, 0.015, accent, p * 2.1),
+          t.arc(point, h, u, m + 1.69, 1.3, 0.022, tint, p * 2, 20),
+          t.glint(g, 0.11, accent, p * 1.46))
       }
     for (let f of [-1, 1]) {
-      Rt(t, e.tip, s, r, i, 0.72 * l, c, a, f * 0.29 * l, 0, 1.05)
-      let m = M(r, 0, 0.08, 0.18, 0.64)
+      Rt(t, frame.tip, point, age, duration, 0.72 * size, tint, accent, f * 0.29 * size, 0, 1.05)
+      let m = M(age, 0, 0.08, 0.18, 0.64)
       if (m)
-        for (let _ = 0; _ < 5; _++) {
-          let g = easeOutCubic(r / 0.34) * l,
-            b = t.offset(s, d, f * (1.09 - _ * 0.1) * g).addScaledVector(v, (0.86 - 0.34 * _) * g)
-          Lt(t, s, b, v, 0.2, _ === 0 ? a : c, m * 1.42, 1.6)
+        for (let index2 = 0; index2 < 5; index2++) {
+          let g = easeOutCubic(age / 0.34) * size,
+            b = t.offset(point, side, f * (1.09 - index2 * 0.1) * g).addScaledVector(vector33, (0.86 - 0.34 * index2) * g)
+          Lt(t, point, b, vector33, 0.2, index2 === 0 ? accent : tint, m * 1.42, 1.6)
         }
     }
-    ;(to(t, s, r, l, c, a, h, 353), cs(t, s, r, l, a, 15, 332))
+    ;(to(t, point, age, size, tint, accent, h, 353), cs(t, point, age, size, accent, 15, 332))
   }),
   el = ho([0.06, 0.97, 0.68], [0.72, 1, 0.14], (t, o) => {
-    let { frame: s, point: e, side: n, age: r, time: c, size: a, tint: l, accent: i, duration: d } = o
-    for (let p = -3; p <= 3; p++) {
-      let h = Math.abs(p),
-        u = M(c, -0.5 + 0.065 * h, -0.15, 0, 0.21),
-        f = t.offset(e, n, p * 0.53).addScaledVector(v, h * 0.145),
-        m = t.offset(s.tip, v, 0.126 * h),
-        _ = a * (p ? 0.52 : 0.91)
+    let { frame, point, side, age, time, size, tint, accent, duration } = o
+    for (let index = -3; index <= 3; index++) {
+      let h = Math.abs(index),
+        u = M(time, -0.5 + 0.065 * h, -0.15, 0, 0.21),
+        f = t.offset(point, side, index * 0.53).addScaledVector(vector33, h * 0.145),
+        m = t.offset(frame.tip, vector33, 0.126 * h),
+        _ = size * (index ? 0.52 : 0.91)
       if (u) {
-        let w = t.offset(t.current.tip, n, p * 0.21 * u).addScaledVector(v, 0.075 * h)
-        ;(t.glint(w, 0.16, i, u), t.line(t.offset(w, t.current.normal, -0.36), w, 0.023, l, u * 1.6))
+        let w = t.offset(t.current.tip, side, index * 0.21 * u).addScaledVector(vector33, 0.075 * h)
+        ;(t.glint(w, 0.16, accent, u), t.line(t.offset(w, t.current.normal, -0.36), w, 0.023, tint, u * 1.6))
       }
-      let g = r - 0.031 * h
-      ;(Rt(t, m, f, g, d + 0.031 * h, _, l, i, p * 0.025, h % 2 ? 0.46 : -0.21, 0, 0.38),
-        to(t, f, g, p ? _ * 0.63 : _, l, i, s.normal, 473 + p * 19))
+      let g = age - 0.031 * h
+      ;(Rt(t, m, f, g, duration + 0.031 * h, _, tint, accent, index * 0.025, h % 2 ? 0.46 : -0.21, 0, 0.38),
+        to(t, f, g, index ? _ * 0.63 : _, tint, accent, frame.normal, 473 + index * 19))
       let b = M(g, 0, 0.056, 0.1, 0.46)
       if (b) {
         let w = (0.08 + easeOutCubic(g / 0.39) * 0.69) * _
-        t.veil.plane(f, n, v, w, w, l, b, T.surge, g)
+        t.veil.plane(f, side, vector33, w, w, tint, b, T.surge, g)
       }
     }
   })
@@ -7741,56 +7500,56 @@ function $r(t, o, s, e, n, r) {
     t.mist(o, s, a, e),
     !t.reduced)
   )
-    for (let i = 0; i < 18; i++) {
-      let d = t.v(Math.sin(i * 2.4), 0, Math.cos(i * 2.4)),
-        p = r * (0.25 + I(i + 5)) * (easeOutCubic(s / 0.28) - k(s, 0.21, 0.67)),
-        h = t.offset(l, d, a * (0.39 + I(i + 8))).addScaledVector(v, p),
+    for (let index = 0; index < 18; index++) {
+      let d = t.v(Math.sin(index * 2.4), 0, Math.cos(index * 2.4)),
+        p = r * (0.25 + I(index + 5)) * (easeOutCubic(s / 0.28) - k(s, 0.21, 0.67)),
+        h = t.offset(l, d, a * (0.39 + I(index + 8))).addScaledVector(vector33, p),
         u = t.offset(l, d, a * 0.21)
-      ;(Lt(t, u, h, v, 0.28 * r, i % 4 ? e : n, c, 0.96),
+      ;(Lt(t, u, h, vector33, 0.28 * r, index % 4 ? e : n, c, 0.96),
         t.light.flare(h, 0.14 * r, 0.22 * r, e, c * 0.89),
         t.line(u, t.floor(h, 0.038), 0.016 * r, n, c * 1.42))
     }
 }
 var nl = ho([1, 0.18, 0.018], [1, 0.79, 0.16], (t, o) => {
-  let { frame: s, point: e, age: n, duration: r, size: c, tint: a, accent: l, time: i } = o,
-    d = M(i, -0.52, -0.18, 0.02, 0.19)
+  let { frame, point, age, duration, size, tint, accent, time } = o,
+    d = M(time, -0.52, -0.18, 0.02, 0.19)
   if (d)
-    for (let p = 0; p < 16; p++) {
-      let h = p * 2.4 + t.t * 3,
-        u = (0.12 + 0.48 * (1 - d)) * c * I(p + 6),
-        f = t.v(Math.sin(h) * u, Math.cos(h) * u, (I(p) - 0.5) * u).add(t.current.tip)
-      t.light.flare(f, 0.13, 0.21, p % 3 ? a : l, d * 0.85)
+    for (let index = 0; index < 16; index++) {
+      let angle = index * 2.4 + t.t * 3,
+        u = (0.12 + 0.48 * (1 - d)) * size * I(index + 6),
+        f = t.v(Math.sin(angle) * u, Math.cos(angle) * u, (I(index) - 0.5) * u).add(t.current.tip)
+      t.light.flare(f, 0.13, 0.21, index % 3 ? tint : accent, d * 0.85)
     }
-  Rt(t, s.tip, e, n, r, c * 1.25, a, l, 0, 0.21)
-  for (let p of [-1, 1]) Rt(t, s.tip, e, n, r, 0.5 * c, a, a, 0.18 * p, 0, 1.35)
-  ;(to(t, e, n, c * 1.13, a, l, v, 304), $r(t, e, n, a, l, c * 1.14))
+  Rt(t, frame.tip, point, age, duration, size * 1.25, tint, accent, 0, 0.21)
+  for (let p of [-1, 1]) Rt(t, frame.tip, point, age, duration, 0.5 * size, tint, tint, 0.18 * p, 0, 1.35)
+  ;(to(t, point, age, size * 1.13, tint, accent, vector33, 304), $r(t, point, age, tint, accent, size * 1.14))
 })
 function al(t, o, s, e, n, r, c) {
   if (!c) return
-  let a = t.v().crossVectors(v, o.forward),
-    l = t.offset(o.root, v, 1.26).addScaledVector(o.forward, -0.26),
+  let a = t.v().crossVectors(vector33, o.forward),
+    l = t.offset(o.root, vector33, 1.26).addScaledVector(o.forward, -0.26),
     i = r * (0.36 + 0.64 * c),
     d = Math.sin(s * 6) * 0.27
   for (let p of [-1, 1]) {
     let h = t.offset(l, a, p * 0.12),
-      u = t.offset(l, a, p * 0.72 * i).addScaledVector(v, (0.67 + d) * i)
-    Lt(t, h, u, v, 0.17 * i, n, c * 1.5, 1.22)
+      u = t.offset(l, a, p * 0.72 * i).addScaledVector(vector33, (0.67 + d) * i)
+    Lt(t, h, u, vector33, 0.17 * i, n, c * 1.5, 1.22)
     let f = t.reduced ? 4 : 11
-    for (let m = 0; m < f; m++) {
-      let _ = m / f,
+    for (let index = 0; index < f; index++) {
+      let _ = index / f,
         g = t.v().lerpVectors(u, h, _),
         b = 2.26 - 1.58 * _,
         w = 1.32 + d * 1.81 - 2.2 * _,
         y = t
           .offset(l, a, p * b * i)
           .addScaledVector(o.forward, -(0.58 + _) * i)
-          .addScaledVector(v, w * i),
+          .addScaledVector(vector33, w * i),
         V = t
           .v()
-          .copy(v)
+          .copy(vector33)
           .addScaledVector(a, -p * w * 0.32)
-      ;(Lt(t, g, y, V, (0.24 - 0.08 * _) * i, m % 4 ? e : n, 1.73 * c, 0.96 - 2.1 * (1 - _)),
-        m % 2 === 0 && t.glint(y, 0.088 * r, n, c))
+      ;(Lt(t, g, y, V, (0.24 - 0.08 * _) * i, index % 4 ? e : n, 1.73 * c, 0.96 - 2.1 * (1 - _)),
+        index % 2 === 0 && t.glint(y, 0.088 * r, n, c))
     }
   }
 }
@@ -7799,52 +7558,52 @@ var rl = [0.003, 0.216, 0.056],
   Ip = [0.76, 0.46, 0.06],
   Cp = ho([0.009, 0.47, 0.119], [0.94, 0.64, 0.135], (t, o) => {
     let {
-      age: s,
-      duration: e,
-      tint: n,
-      accent: r,
-      point: c,
-      frame: a,
-      side: l,
-      size: i,
-      index: d,
-      last: p,
+      age,
+      duration,
+      tint,
+      accent,
+      point,
+      frame,
+      side,
+      size,
+      index,
+      last,
     } = o
-    if (!p) {
-      ;(Rt(t, a.tip, c, s, e, i, n, r, (d - 1) * 0.18, 0.16 + 0.14 * d),
-        to(t, c, s, i, n, r, a.forward, d + 44))
-      let m = M(s, 0, 0.057, 0.12, 0.68)
+    if (!last) {
+      ;(Rt(t, frame.tip, point, age, duration, size, tint, accent, (index - 1) * 0.18, 0.16 + 0.14 * index),
+        to(t, point, age, size, tint, accent, frame.forward, index + 44))
+      let m = M(age, 0, 0.057, 0.12, 0.68)
       if (m) {
-        let _ = t.offset(c, v, 2.91 * easeOutCubic(s / 0.43)).addScaledVector(l, d - 1)
-        ;(Lt(t, c, _, l, 0.27, r, m, d - 1), t.glint(_, 0.23, n, m))
+        let _ = t.offset(point, vector33, 2.91 * easeOutCubic(age / 0.43)).addScaledVector(side, index - 1)
+        ;(Lt(t, point, _, side, 0.27, accent, m, index - 1), t.glint(_, 0.23, tint, m))
       }
       return
     }
-    let h = t.offset(c, v, 3.47)
-    if ((Rt(t, a.tip, h, s + 0.148, e - 0.148, i, n, r, 0.02, 0.44), !M(s, -0.28, -0.02, 0.18, 0.84))) return
-    t.wave(c, s, i * 2.6, 0.76, n, 0.52)
+    let h = t.offset(point, vector33, 3.47)
+    if ((Rt(t, frame.tip, h, age + 0.148, duration - 0.148, size, tint, accent, 0.02, 0.44), !M(age, -0.28, -0.02, 0.18, 0.84))) return
+    t.wave(point, age, size * 2.6, 0.76, tint, 0.52)
     let f = t.reduced ? 5 : 17
-    for (let m = 0; m < f; m++) {
-      let _ = m * 2.4,
-        g = 1.49 * Math.sqrt(m / f),
-        b = jt(t, l, a.forward, _),
-        w = t.offset(c, b, g),
-        y = t.offset(h, b, g * 1.35).addScaledVector(l, -0.62),
-        V = s - m * 0.019,
-        S = m ? 0.5 + 0.13 * (m % 2) : 1.1,
+    for (let index2 = 0; index2 < f; index2++) {
+      let _ = index2 * 2.4,
+        g = 1.49 * Math.sqrt(index2 / f),
+        b = jt(t, side, frame.forward, _),
+        w = t.offset(point, b, g),
+        y = t.offset(h, b, g * 1.35).addScaledVector(side, -0.62),
+        V = age - index2 * 0.019,
+        S = index2 ? 0.5 + 0.13 * (index2 % 2) : 1.1,
         L = M(V, -0.21, -0.046, 0.016, 0.34)
-      ;(L && t.veil.disc(w, S * (0.92 - 0.43 * L), n, L * 0.39, T.surge, V),
+      ;(L && t.veil.disc(w, S * (0.92 - 0.43 * L), tint, L * 0.39, T.surge, V),
         Rt(t, y, w, V, 0.148, S, rl, cl, 0.06, 0, 0, 0.54),
-        m
+        index2
           ? V > 0 &&
-            (t.burst(w, V, m % 4 ? rl : cl, 8, 4.93, {
-              axis: v,
+            (t.burst(w, V, index2 % 4 ? rl : cl, 8, 4.93, {
+              axis: vector33,
               spread: 0.68,
               life: 0.54,
-              seed: 39 * m,
+              seed: 39 * index2,
             }),
-            m % 3 === 0 && t.glint(w, 0.13, r, 0.33 * k(V, 0.18, 0)))
-          : to(t, w, V, 0.86, n, Ip, v, 139))
+            index2 % 3 === 0 && t.glint(w, 0.13, accent, 0.33 * k(V, 0.18, 0)))
+          : to(t, w, V, 0.86, tint, Ip, vector33, 139))
     }
   }),
   il = {
@@ -7856,30 +7615,30 @@ var rl = [0.003, 0.216, 0.056],
     spawnTargets: Wr,
     ...ho([0.15, 0.66, 1], [0.94, 0.94, 0.42], (t, o) => {
       let {
-        age: s,
-        duration: e,
-        tint: n,
-        accent: r,
-        point: c,
-        frame: a,
-        side: l,
-        size: i,
-        index: d,
-        last: p,
+        age,
+        duration,
+        tint,
+        accent,
+        point,
+        frame,
+        side,
+        size,
+        index,
+        last,
       } = o
       if (
-        (Rt(t, a.tip, c, s, e, i, n, r, (d - 1) * 0.19, p ? 0.46 : 0.14 + 0.08 * d),
-        to(t, c, s, i * 0.86, n, r, a.normal, d * 31),
-        !!p)
+        (Rt(t, frame.tip, point, age, duration, size, tint, accent, (index - 1) * 0.19, last ? 0.46 : 0.14 + 0.08 * index),
+        to(t, point, age, size * 0.86, tint, accent, frame.normal, index * 31),
+        !!last)
       )
         for (let h of [-1, 1]) {
-          let u = s - 0.056,
-            f = t.offset(c, l, h * 0.92)
-          ;(Rt(t, a.tip, f, u, e + 0.056, 0.51, n, r, 0.7 * h, 0.66),
+          let u = age - 0.056,
+            f = t.offset(point, side, h * 0.92)
+          ;(Rt(t, frame.tip, f, u, duration + 0.056, 0.51, tint, accent, 0.7 * h, 0.66),
             u >= 0 &&
-              (t.glint(f, 0.31, r, 0.97 * k(u, 0.19, 0)),
-              t.burst(f, u, n, 23, 5.19, {
-                axis: t.v().copy(l).multiplyScalar(h),
+              (t.glint(f, 0.31, accent, 0.97 * k(u, 0.19, 0)),
+              t.burst(f, u, tint, 23, 5.19, {
+                axis: t.v().copy(side).multiplyScalar(h),
                 spread: 0.9,
                 seed: 72 + h,
                 life: 0.49,
@@ -7896,28 +7655,28 @@ var rl = [0.003, 0.216, 0.056],
     impact(t, o, s, e, n, r, c) {
       let a = M(e, -0.42, -0.055, 0.15, 0.78)
       if (!a) return
-      let l = easeOutCubic((e + 0.44) / 0.99),
+      let fraction = easeOutCubic((e + 0.44) / 0.99),
         i = t.floor(s.root),
-        d = t.v().crossVectors(v, s.forward)
-      for (let p = 0; p < (t.reduced ? 4 : 12); p++) {
-        let h = jt(t, d, s.forward, (p * TAU) / 12 + l * 1.35),
-          u = (p % 2 ? 1.37 : 0.83) * (0.22 + 0.78 * l),
-          f = t.offset(i, h, u).addScaledVector(v, a * (p % 2 ? 0.74 : 1.54))
-        ;(Lt(t, i, f, v, 0.34 * r, p % 2 ? c.tint : c.accent, a * 1.31, -0.6), t.glint(f, 0.105, c.accent, a))
+        d = t.v().crossVectors(vector33, s.forward)
+      for (let index = 0; index < (t.reduced ? 4 : 12); index++) {
+        let h = jt(t, d, s.forward, (index * TAU) / 12 + fraction * 1.35),
+          u = (index % 2 ? 1.37 : 0.83) * (0.22 + 0.78 * fraction),
+          f = t.offset(i, h, u).addScaledVector(vector33, a * (index % 2 ? 0.74 : 1.54))
+        ;(Lt(t, i, f, vector33, 0.34 * r, index % 2 ? c.tint : c.accent, a * 1.31, -0.6), t.glint(f, 0.105, c.accent, a))
       }
       if (!t.reduced)
-        for (let p = 0; p < 5; p++) {
-          let h = e + 0.39 - p * 0.055,
+        for (let index2 = 0; index2 < 5; index2++) {
+          let h = e + 0.39 - index2 * 0.055,
             u = M(h, 0, 0.13, 0.45, 0.89)
           if (!u) continue
-          let f = jt(t, d, v, Math.PI * 0.5 + (p - 2) * 0.49),
-            m = easeOutCubic(h / 0.52),
-            _ = t.offset(i, d, (2 - p) * 0.54).addScaledVector(v, 0.38),
-            g = t.offset(o, f, p % 2 ? 1.54 : 1.89).addScaledVector(s.forward, -0.78),
-            b = t.v().lerpVectors(_, g, m),
-            w = k(h, 0.54, 0.87)
-          b.lerp(t.current.tip, w)
-          let y = (1.14 + 0.25 * m) * (1 - 0.87 * w),
+          let f = jt(t, d, vector33, Math.PI * 0.5 + (index2 - 2) * 0.49),
+            fraction2 = easeOutCubic(h / 0.52),
+            _ = t.offset(i, d, (2 - index2) * 0.54).addScaledVector(vector33, 0.38),
+            g = t.offset(o, f, index2 % 2 ? 1.54 : 1.89).addScaledVector(s.forward, -0.78),
+            b = t.v().lerpVectors(_, g, fraction2),
+            to2 = k(h, 0.54, 0.87)
+          b.lerp(t.current.tip, to2)
+          let y = (1.14 + 0.25 * fraction2) * (1 - 0.87 * to2),
             V = t.offset(b, f, -y),
             S = t.v().crossVectors(s.forward, f)
           ;(be(t, b, f, y, c.tint, c.accent, u),
@@ -7933,228 +7692,228 @@ var rl = [0.003, 0.216, 0.056],
     impact(t, o, s, e, n, r, c) {
       al(t, t.current, e, c.tint, c.accent, r, M(e, -0.5, 0.038, 0.24, 0.76))
       for (let a of [-1, 1]) {
-        let l = t.v().crossVectors(v, s.forward),
+        let l = t.v().crossVectors(vector33, s.forward),
           i = t.offset(o, l, 0.94 * a)
         if ((cs(t, i, e, 0.94, c.accent, 10, 52 + a), !t.reduced))
-          for (let d = 0; d < 4; d++) {
-            let p = e + 0.42 - d * 0.088,
+          for (let index = 0; index < 4; index++) {
+            let p = e + 0.42 - index * 0.088,
               h = M(p, 0, 0.173, 0.37, 0.88),
-              u = t.floor(i).addScaledVector(s.forward, -0.35 * d),
-              f = t.offset(i, l, 0.31 * a * d).addScaledVector(v, 1.16),
+              u = t.floor(i).addScaledVector(s.forward, -0.35 * index),
+              f = t.offset(i, l, 0.31 * a * index).addScaledVector(vector33, 1.16),
               m = t.v().lerpVectors(u, f, easeOutCubic(p / 0.67)),
               _ = t.v().lerpVectors(u, f, k(p, 0.28, 0.87))
-            Lt(t, _, m, l, a * 0.21, d % 2 ? c.tint : c.accent, h, -1.32)
+            Lt(t, _, m, l, a * 0.21, index % 2 ? c.tint : c.accent, h, -1.32)
           }
       }
     },
   }
 var hl = ho([0.14, 1, 0.53], [0.69, 0.99, 1], (t, o) => {
     let {
-        age: s,
-        duration: e,
-        tint: n,
-        accent: r,
-        point: c,
-        frame: a,
-        side: l,
-        size: i,
-        index: d,
-        last: p,
+        age,
+        duration,
+        tint,
+        accent,
+        point,
+        frame,
+        side,
+        size,
+        index,
+        last,
       } = o,
-      h = jt(t, l, v, 0.8 + d * 1.65),
-      u = t.v().copy(a.normal).negate()
-    for (let f = 0; f < 3; f++) {
-      let m = s - f * 0.046,
-        _ = f === 1 ? 1 : f === 2 ? -1 : 0,
-        g = t.offset(c, h, _ * (p ? 0.48 : 0.21)),
-        b = i * (f ? 0.52 : 1)
-      ;(Rt(t, a.tip, g, m, e, b, n, r, 0.08 * _, -0.08 * _, 0, 0.23), f || to(t, c, m, i, n, r, u, d * 19))
+      axis = jt(t, side, vector33, 0.8 + index * 1.65),
+      u = t.v().copy(frame.normal).negate()
+    for (let index2 = 0; index2 < 3; index2++) {
+      let m = age - index2 * 0.046,
+        _ = index2 === 1 ? 1 : index2 === 2 ? -1 : 0,
+        g = t.offset(point, axis, _ * (last ? 0.48 : 0.21)),
+        b = size * (index2 ? 0.52 : 1)
+      ;(Rt(t, frame.tip, g, m, duration, b, tint, accent, 0.08 * _, -0.08 * _, 0, 0.23), index2 || to(t, point, m, size, tint, accent, u, index * 19))
       let w = M(m, 0, 0.042, 0.09, 0.43)
       if (!w) continue
-      let y = t.offset(g, h, 0.58 * easeOutCubic(m / 0.19) * (_ || -1))
-      ;(Lt(t, g, y, u, 0.16 * i, f ? n : r, w * 1.67),
-        t.glint(g, 0.14, r, w),
-        t.burst(g, m, n, 11, 3, {
-          axis: h,
+      let y = t.offset(g, axis, 0.58 * easeOutCubic(m / 0.19) * (_ || -1))
+      ;(Lt(t, g, y, u, 0.16 * size, index2 ? tint : accent, w * 1.67),
+        t.glint(g, 0.14, accent, w),
+        t.burst(g, m, tint, 11, 3, {
+          axis,
           life: 0.42,
           spread: 0.62,
-          seed: f + d * 3,
+          seed: index2 + index * 3,
         }))
     }
-    p && cs(t, c, s, i, n, 12, 663)
+    last && cs(t, point, age, size, tint, 12, 663)
   }),
   ul = ho([0.83, 0.067, 0.29], [1, 0.63, 0.18], (t, o) => {
     let {
-        age: s,
-        duration: e,
-        tint: n,
-        accent: r,
-        point: c,
-        frame: a,
-        side: l,
-        size: i,
-        index: d,
-        last: p,
+        age,
+        duration,
+        tint,
+        accent,
+        point,
+        frame,
+        side,
+        size,
+        index,
+        last,
       } = o,
-      h = d % 2 ? -1 : 1
+      h = index % 2 ? -1 : 1
     for (let u of [-1, 1]) {
-      let f = u === h ? r : n,
-        m = u * (p ? 1.04 : 0.47)
-      Rt(t, a.tip, c, s, e, i, f, f, m, h * m * 0.62, u * 0.45)
-      let _ = M(s, 0, 0.06, 0.12, 0.59)
+      let f = u === h ? accent : tint,
+        m = u * (last ? 1.04 : 0.47)
+      Rt(t, frame.tip, point, age, duration, size, f, f, m, h * m * 0.62, u * 0.45)
+      let _ = M(age, 0, 0.06, 0.12, 0.59)
       if (!_) continue
-      let g = easeOutCubic(s / 0.35) * i
-      for (let b = 0; b < 4; b++) {
+      let g = easeOutCubic(age / 0.35) * size
+      for (let index2 = 0; index2 < 4; index2++) {
         let w = t
-          .offset(c, l, u * g * (1.42 - 0.17 * b))
-          .addScaledVector(v, g * (1.16 - 0.54 * b))
-          .addScaledVector(a.forward, g * 0.34)
-        Lt(t, c, w, v, 0.32 * g, f, 1.38 * _, 0.96)
+          .offset(point, side, u * g * (1.42 - 0.17 * index2))
+          .addScaledVector(vector33, g * (1.16 - 0.54 * index2))
+          .addScaledVector(frame.forward, g * 0.34)
+        Lt(t, point, w, vector33, 0.32 * g, f, 1.38 * _, 0.96)
       }
     }
-    ;(to(t, c, s, i, n, r, v, 84 + d * 13), p && $r(t, c, s - 0.045, n, r, i * 1.26))
+    ;(to(t, point, age, size, tint, accent, vector33, 84 + index * 13), last && $r(t, point, age - 0.045, tint, accent, size * 1.26))
   }),
   fl = ho([0.065, 0.81, 0.78], [0.77, 1, 0.33], (t, o) => {
     let {
-        age: s,
-        duration: e,
-        tint: n,
-        accent: r,
-        point: c,
-        frame: a,
-        side: l,
-        size: i,
-        index: d,
-        last: p,
+        age,
+        duration,
+        tint,
+        accent,
+        point,
+        frame,
+        side,
+        size,
+        index,
+        last,
       } = o,
-      h = d % 2 ? -1 : 1
-    ;(Rt(t, a.tip, c, s, e, i, n, r, 0.16 * h, -0.39, p ? 0.88 : 0), to(t, c, s, i, n, r, v, 938 + d))
-    let u = M(s, -0.046, 0.078, 0.22, p ? 0.98 : 0.55)
+      h = index % 2 ? -1 : 1
+    ;(Rt(t, frame.tip, point, age, duration, size, tint, accent, 0.16 * h, -0.39, last ? 0.88 : 0), to(t, point, age, size, tint, accent, vector33, 938 + index))
+    let u = M(age, -0.046, 0.078, 0.22, last ? 0.98 : 0.55)
     if (!u) return
-    let f = easeOutCubic((s + 0.046) / 0.62),
-      m = t.floor(c),
-      _ = c.y + (0.48 + f) * i
-    for (let g = 0; g < (p ? 4 : 2); g++) {
+    let fraction = easeOutCubic((age + 0.046) / 0.62),
+      m = t.floor(point),
+      _ = point.y + (0.48 + fraction) * size
+    for (let index2 = 0; index2 < (last ? 4 : 2); index2++) {
       let b, w
-      for (let y = 0; y <= 56; y++) {
-        let V = y / 56,
-          S = (0.12 + V * 0.48 + f * 0.42) * i,
-          L = h * (s * 5 - V * 8) + g * (p ? TAU / 4 : TAU / 2),
-          Z = t.offset(m, l, S * Math.cos(L)).addScaledVector(a.forward, S * Math.sin(L))
+      for (let index3 = 0; index3 <= 56; index3++) {
+        let V = index3 / 56,
+          S = (0.12 + V * 0.48 + fraction * 0.42) * size,
+          angle = h * (age * 5 - V * 8) + index2 * (last ? TAU / 4 : TAU / 2),
+          Z = t.offset(m, side, S * Math.cos(angle)).addScaledVector(frame.forward, S * Math.sin(angle))
         Z.y += V * _
-        let Q = t.offset(Z, v, -0.27 * i * Math.sin(Math.PI * V))
-        ;(y && t.veil.quad(w, Q, Z, b, g % 2 ? n : r, u, T.silk, (y - 1) / 56, V), (b = Z), (w = Q))
+        let Q = t.offset(Z, vector33, -0.27 * size * Math.sin(Math.PI * V))
+        ;(index3 && t.veil.quad(w, Q, Z, b, index2 % 2 ? tint : accent, u, T.silk, (index3 - 1) / 56, V), (b = Z), (w = Q))
       }
     }
-    cs(t, c, s, i, r, p ? 18 : 6, 51 + d * 17)
+    cs(t, point, age, size, accent, last ? 18 : 6, 51 + index * 17)
   }),
   ml = ho([0.14, 0.29, 1], [1, 0.48, 0.098], (t, o) => {
-    let { age: s, duration: e, point: n, frame: r, side: c, last: a, time: l } = o,
-      i = a ? o.accent : o.tint,
-      d = a ? [1, 0.84, 0.39] : [0.46, 0.92, 1],
-      p = a ? 1.23 : 0.92,
-      h = M(l, -0.52, -0.16, -0.01, 0.16)
+    let { age, duration, point, frame, side, last, time } = o,
+      i = last ? o.accent : o.tint,
+      d = last ? [1, 0.84, 0.39] : [0.46, 0.92, 1],
+      p = last ? 1.23 : 0.92,
+      h = M(time, -0.52, -0.16, -0.01, 0.16)
     if (h) {
       let m = t.offset(t.current.tip, t.current.normal, 0.26)
-      ;(t.veil.plane(m, c, v, 0.62 * h, 0.62 * h, i, h, T.seal, l * 1.53), t.glint(m, 0.34, d, h))
+      ;(t.veil.plane(m, side, vector33, 0.62 * h, 0.62 * h, i, h, T.seal, time * 1.53), t.glint(m, 0.34, d, h))
     }
-    ;(Rt(t, r.tip, n, s, e, p * 1.32, i, d, 0, a ? 0.82 : 0.09, 0, 0.73),
-      to(t, n, s, p, i, d, r.forward, 718))
-    let u = M(s, -0.09, 0.057, 0.28, 1.02)
+    ;(Rt(t, frame.tip, point, age, duration, p * 1.32, i, d, 0, last ? 0.82 : 0.09, 0, 0.73),
+      to(t, point, age, p, i, d, frame.forward, 718))
+    let u = M(age, -0.09, 0.057, 0.28, 1.02)
     if (!u) return
-    let f = (0.17 + easeOutCubic((s + 0.09) / 0.55)) * p
-    if (a) {
-      for (let m = 0; m < 12; m++) {
-        let _ = jt(t, c, r.forward, (m * TAU) / 12 + s * 0.43),
-          g = t.offset(n, _, f * 0.22),
-          b = t.offset(n, _, f * 1.3).addScaledVector(v, m % 2 ? 0.36 : 1.25)
-        Lt(t, g, b, v, 0.28 * p, m % 2 ? d : i, u * 1.58, 1.27)
+    let f = (0.17 + easeOutCubic((age + 0.09) / 0.55)) * p
+    if (last) {
+      for (let index = 0; index < 12; index++) {
+        let _ = jt(t, side, frame.forward, (index * TAU) / 12 + age * 0.43),
+          g = t.offset(point, _, f * 0.22),
+          b = t.offset(point, _, f * 1.3).addScaledVector(vector33, index % 2 ? 0.36 : 1.25)
+        Lt(t, g, b, vector33, 0.28 * p, index % 2 ? d : i, u * 1.58, 1.27)
       }
-      t.wave(n, s - 0.14, 2.67, 0.79, o.tint, u)
+      t.wave(point, age - 0.14, 2.67, 0.79, o.tint, u)
     } else {
-      let m = t.v().copy(r.forward).addScaledVector(c, -0.64).normalize()
-      for (let _ = 0; _ < 5; _++) {
-        let g = t.offset(n, m, 0.076 * _)
+      let m = t.v().copy(frame.forward).addScaledVector(side, -0.64).normalize()
+      for (let index2 = 0; index2 < 5; index2++) {
+        let g = t.offset(point, m, 0.076 * index2)
         t.arc(
           g,
           m,
-          f * (1 - 0.105 * _),
-          -1.7 - s * 2 + _ * 0.16,
-          5.26 - 0.47 * _,
-          0.045 - 0.004 * _,
-          _ === 0 ? d : i,
+          f * (1 - 0.105 * index2),
+          -1.7 - age * 2 + index2 * 0.16,
+          5.26 - 0.47 * index2,
+          0.045 - 0.004 * index2,
+          index2 === 0 ? d : i,
           u * 1.81,
         )
       }
-      cs(t, n, s, p, d, 18, 19)
+      cs(t, point, age, p, d, 18, 19)
     }
   }),
   _l = ho([0.41, 1, 0.075], [1, 0.87, 0.24], (t, o) => {
     let {
-      age: s,
-      duration: e,
-      tint: n,
-      accent: r,
-      point: c,
-      frame: a,
-      side: l,
-      size: i,
-      index: d,
-      last: p,
+      age,
+      duration,
+      tint,
+      accent,
+      point,
+      frame,
+      side,
+      size,
+      index,
+      last,
     } = o
-    Rt(t, a.tip, c, s, e, i, n, r)
-    let h = t.v().subVectors(c, a.tip).normalize()
-    to(t, c, s, i, n, r, h, d + 274)
-    let u = M(s, 0, 0.031, 0.1, 0.47)
+    Rt(t, frame.tip, point, age, duration, size, tint, accent)
+    let h = t.v().subVectors(point, frame.tip).normalize()
+    to(t, point, age, size, tint, accent, h, index + 274)
+    let u = M(age, 0, 0.031, 0.1, 0.47)
     if (!u) return
-    let f = easeOutCubic(s / 0.32)
-    for (let m = 0; m < (p ? 10 : 3); m++) {
-      let _ = jt(t, l, v, d * 1.53 + (m * TAU) / (p ? 10 : 3)),
-        g = t.offset(c, _, 0.14 * f),
-        b = t.offset(c, _, f * i * (m % 2 ? 0.64 : 1.09))
-      ;(b.addScaledVector(h, i * f * (p ? 1.46 : -0.5)),
-        Lt(t, g, b, h, 0.146 * i, m % 2 ? n : r, u * 1.6, -0.9),
-        t.glint(b, 0.077, r, u))
+    let fraction = easeOutCubic(age / 0.32)
+    for (let index2 = 0; index2 < (last ? 10 : 3); index2++) {
+      let _ = jt(t, side, vector33, index * 1.53 + (index2 * TAU) / (last ? 10 : 3)),
+        g = t.offset(point, _, 0.14 * fraction),
+        b = t.offset(point, _, fraction * size * (index2 % 2 ? 0.64 : 1.09))
+      ;(b.addScaledVector(h, size * fraction * (last ? 1.46 : -0.5)),
+        Lt(t, g, b, h, 0.146 * size, index2 % 2 ? tint : accent, u * 1.6, -0.9),
+        t.glint(b, 0.077, accent, u))
     }
-    if (p) {
-      let m = t.offset(c, h, f * 2.07)
-      ;(t.light.line(a.tip, m, 0.124, n, u), t.line(c, m, 0.031, r, u * 3.1))
+    if (last) {
+      let m = t.offset(point, h, fraction * 2.07)
+      ;(t.light.line(frame.tip, m, 0.124, tint, u), t.line(point, m, 0.031, accent, u * 3.1))
     }
   }),
   gl = ho([0.29, 0.46, 1], [0.54, 1, 0.84], (t, o) => {
     let {
-        age: s,
-        duration: e,
-        tint: n,
-        accent: r,
-        point: c,
-        frame: a,
-        side: l,
-        size: i,
-        index: d,
-        last: p,
+        age,
+        duration,
+        tint,
+        accent,
+        point,
+        frame,
+        side,
+        size,
+        index,
+        last,
       } = o,
-      h = p ? 2 : 0
-    for (let u = -h; u <= h; u++) {
-      let f = s - Math.abs(u) * 0.039,
-        m = t.offset(c, l, u * 0.73).addScaledVector(v, -0.4 * Math.abs(u)),
-        _ = i * (u ? 0.53 : 1)
-      ;(Rt(t, a.tip, m, f, e + Math.abs(u) * 0.039, _, n, r, u * 0.085, 0.39),
-        u || to(t, m, f, _, n, r, a.normal, d * 31))
+      h = last ? 2 : 0
+    for (let index2 = -h; index2 <= h; index2++) {
+      let f = age - Math.abs(index2) * 0.039,
+        m = t.offset(point, side, index2 * 0.73).addScaledVector(vector33, -0.4 * Math.abs(index2)),
+        _ = size * (index2 ? 0.53 : 1)
+      ;(Rt(t, frame.tip, m, f, duration + Math.abs(index2) * 0.039, _, tint, accent, index2 * 0.085, 0.39),
+        index2 || to(t, m, f, _, tint, accent, frame.normal, index * 31))
       let g = t.floor(m, 0.046),
         b = 0.08 + 0.044 * m.y
-      Rt(t, m, g, f - b, b, _ * 0.74, r, n, 0, 0, 0, 0.58)
+      Rt(t, m, g, f - b, b, _ * 0.74, accent, tint, 0, 0, 0, 0.58)
       let w = f - b
       w < 0 ||
         w > 0.52 ||
-        (t.wave(g, w, _ * 1.59, 0.52, n),
-        t.burst(g, w, r, 27, i * 5, {
-          axis: v,
+        (t.wave(g, w, _ * 1.59, 0.52, tint),
+        t.burst(g, w, accent, 27, size * 5, {
+          axis: vector33,
           spread: 0.51,
           life: 0.5,
-          seed: 138 + u,
+          seed: 138 + index2,
         }),
-        t.glint(g, _ * 0.49, n, k(w, 0.42, 0)))
+        t.glint(g, _ * 0.49, tint, k(w, 0.42, 0)))
     }
   })
 var bl = {
@@ -8475,29 +8234,29 @@ var Ap = {
 function Nr(
   t,
   o,
-  { turn: s = -3.18, pitch: e = 0.073, distance: n = 1.32, height: r = 1.24, settle: c = 0 } = {},
+  { turn = -3.18, pitch = 0.073, distance = 1.32, height = 1.24, settle = 0 } = {},
 ) {
   return {
     view: {
-      turn: s,
-      pitch: e,
-      distance: n,
+      turn,
+      pitch,
+      distance,
       lead: 0,
       fitHero: !0,
     },
-    focus(a, { hero: l }, i) {
-      let d = t - l.x,
-        p = o - l.z,
-        u = 0.5 + (0.145 * (d * Math.sin(i) + p * Math.cos(i))) / Math.max(1, Math.hypot(d, p)),
-        f = r + l.y * 0.42 - c * k(a, 0.94, 1.68)
+    focus(a, { hero }, angle) {
+      let d = t - hero.x,
+        lead = o - hero.z,
+        u = 0.5 + (0.145 * (d * Math.sin(angle) + lead * Math.cos(angle))) / Math.max(1, Math.hypot(d, lead)),
+        f = height + hero.y * 0.42 - settle * k(a, 0.94, 1.68)
       return {
         center: {
-          x: l.x + d * u,
+          x: hero.x + d * u,
           y: f,
-          z: l.z + p * u,
+          z: hero.z + lead * u,
         },
-        distance: n,
-        lead: p,
+        distance,
+        lead,
       }
     },
   }
@@ -8511,15 +8270,15 @@ function wo(t, o, s) {
     hits: o.map((r) => r.release),
     contacts: o.map((r) => r.contact),
     aim(r, c) {
-      let a = o[c]
-      return r.set(a.x, a.y, a.z)
+      let position = o[c]
+      return r.set(position.x, position.y, position.z)
     },
   }
 }
-function ht(t, o, s, e, n) {
+function ht(release, contact, s, e, n) {
   return {
-    release: t,
-    contact: o,
+    release,
+    contact,
     x: s,
     y: e,
     z: n,
@@ -8831,12 +8590,12 @@ defineGetters(mh, {
 })
 function km(t, o, s, e, n, r, c, a) {
   if (n < 0 || n >= 0.86 || o.y >= 0.85) return
-  let { tint: l, accent: i } = r,
+  let { tint, accent } = r,
     d = t.floor(o, 0.031),
     p = k(o.y, 0.85, 0.46) * c
-  if ((t.light.disc(d, 0.78 * c, l, p * k(n, 0.37, 0), vt.flare), t.reduced)) return
-  t.burst(d, n, i, 32, 3.48 * c, {
-    axis: v,
+  if ((t.light.disc(d, 0.78 * c, tint, p * k(n, 0.37, 0), vt.flare), t.reduced)) return
+  t.burst(d, n, accent, 32, 3.48 * c, {
+    axis: vector33,
     spread: 0.77,
     gravity: 8,
     size: 1.75 * p,
@@ -8847,9 +8606,9 @@ function km(t, o, s, e, n, r, c, a) {
     f = t.v(),
     m = t.v(),
     _ = t.v()
-  for (let g = 0; g < 22; g++) {
-    let b = 173 * a + 9 * g,
-      w = g * 2.4 + I(b),
+  for (let index = 0; index < 22; index++) {
+    let b = 173 * a + 9 * index,
+      angle = index * 2.4 + I(b),
       y = n - 0.058 * I(b + 1),
       V = 0.26 + 0.51 * I(b + 2),
       S = p * M(y, 0, 0.045, V * 0.71, V)
@@ -8857,49 +8616,49 @@ function km(t, o, s, e, n, r, c, a) {
     let L = c * (0.08 + y * (1.19 + 2.17 * I(b + 3))),
       Z = 5.68 * y * (V - y),
       Q = (0.032 + 0.092 * I(b + 4) ** 2) * c
-    h.set(Math.sin(w) * L, Z, Math.cos(w) * L).add(d)
-    let j = w + y * (5 + 11 * I(b + 5)),
-      P = Q * Math.cos(j),
-      A = Q * Math.sin(j)
+    h.set(Math.sin(angle) * L, Z, Math.cos(angle) * L).add(d)
+    let angle2 = angle + y * (5 + 11 * I(b + 5)),
+      P = Q * Math.cos(angle2),
+      A = Q * Math.sin(angle2)
     ;(u.set(-P, -A, 0).add(h),
       f.set(A * 0.68, -P * 0.68, Q * 0.62).add(h),
       m.set(P, A, 0).add(h),
       _.set(-A * 0.62, P * 0.62, -Q * 0.45).add(h),
-      t.veil.quad(u, f, m, _, l, S, T.silk, 0, 1, w),
-      t.light.line(u, m, Q * 0.37, l, S * 0.78),
-      t.light.line(f, m, Q * 0.14, i, S * 1.76))
+      t.veil.quad(u, f, m, _, tint, S, T.silk, 0, 1, angle),
+      t.light.line(u, m, Q * 0.37, tint, S * 0.78),
+      t.light.line(f, m, Q * 0.14, accent, S * 1.76))
   }
 }
 function vl(t, o, s, e, n, r, c, a, l) {
-  let i = t.v().crossVectors(v, e.forward),
-    d = r.crossWidth,
+  let i = t.v().crossVectors(vector33, e.forward),
+    crossWidth = r.crossWidth,
     p = s.dot(i) * 0.66,
     h = t.offset(e.forward, i, p).normalize(),
     u = s.y < 0 ? -1 : 1,
     f = l === 'flare' ? 0.054 : 0.024
-  for (let m = 0; m < 2; m++) {
-    let _ = n - m * f,
-      g = M(_, -0.062, 0.014, 0.074, 0.32 + d * 0.29) * (t.reduced ? 0.32 : 0.91)
+  for (let index = 0; index < 2; index++) {
+    let _ = n - index * f,
+      g = M(_, -0.062, 0.014, 0.074, 0.32 + crossWidth * 0.29) * (t.reduced ? 0.32 : 0.91)
     if (!g) continue
-    let b = (a + m) % 2 ? -1 : 1,
-      w = m ? r.accent : r.tint,
-      y = c * (0.27 + easeOutCubic((_ + 0.062) / 0.26)) * (m && l === 'slash' ? 0.63 : 1),
-      V = t.offset(v, h, -b).normalize(),
-      S = t.offset(h, v, b * (0.64 + d)).normalize(),
+    let b = (a + index) % 2 ? -1 : 1,
+      w = index ? r.accent : r.tint,
+      y = c * (0.27 + easeOutCubic((_ + 0.062) / 0.26)) * (index && l === 'slash' ? 0.63 : 1),
+      V = t.offset(vector33, h, -b).normalize(),
+      S = t.offset(h, vector33, b * (0.64 + crossWidth)).normalize(),
       L,
       Z
-    for (let Q = 0; Q <= 36; Q++) {
-      let j = Q / 36,
-        P = Math.sin(j * Math.PI),
+    for (let index2 = 0; index2 <= 36; index2++) {
+      let j = index2 / 36,
+        sine = Math.sin(j * Math.PI),
         A = 2 * j - 1,
         F = t
           .offset(o, S, A * y * u)
-          .addScaledVector(V, A * A * d * 1.15 * y)
+          .addScaledVector(V, A * A * crossWidth * 1.15 * y)
           .addScaledVector(i, A * A * 0.19 * y),
-        H = t.offset(F, V, d * y * P)
-      ;(Q &&
-        (t.veil.quad(L, H, F, Z, w, g, T.silk, (Q - 1) / 36, j),
-        t.line(Z, F, P * d * 0.084 * c, w, g * P * 1.55)),
+        H = t.offset(F, V, crossWidth * y * sine)
+      ;(index2 &&
+        (t.veil.quad(L, H, F, Z, w, g, T.silk, (index2 - 1) / 36, j),
+        t.line(Z, F, sine * crossWidth * 0.084 * c, w, g * sine * 1.55)),
         (L = H),
         (Z = F))
     }
@@ -8908,237 +8667,237 @@ function vl(t, o, s, e, n, r, c, a, l) {
 function yl(t, o, s, e, n, r, c) {
   let a = M(n, -0.064, 0.006, 0.092, 0.43)
   if (!a) return
-  let { accent: l, tint: i } = r,
+  let { accent, tint } = r,
     d = t.v().subVectors(o, e.base).normalize(),
     p = e.base.distanceTo(o),
     h = t.offset(o, d, -0.79 * p),
     u = t.offset(o, d, 0.55 * c * easeOutCubic((n + 0.064) / 0.24))
-  if ((t.light.line(h, u, 0.156 * c, i, a), t.light.line(h, u, 0.026 * c, l, a * 2.68), !t.reduced))
-    for (let f = 0; f < 13; f++) {
-      let m = n - 0.063 * I(f + 98),
+  if ((t.light.line(h, u, 0.156 * c, tint, a), t.light.line(h, u, 0.026 * c, accent, a * 2.68), !t.reduced))
+    for (let index = 0; index < 13; index++) {
+      let m = n - 0.063 * I(index + 98),
         _ = M(m, 0, 0.036, 0.074, 0.367)
       if (!_) continue
-      let g = (0.43 + 0.81 * I(f + 34)) * c,
-        b = t.offset(o, d, -p * 0.64 * I(f)).addScaledVector(s, g * easeOutCubic(m / 0.42))
+      let g = (0.43 + 0.81 * I(index + 34)) * c,
+        b = t.offset(o, d, -p * 0.64 * I(index)).addScaledVector(s, g * easeOutCubic(m / 0.42))
       b.y -= 1.95 * m * m
       let w = t.offset(b, s, -0.62 * g * (1 - m))
-      t.light.line(b, w, 0.013 * c, f % 3 ? i : l, _ * 1.37)
+      t.light.line(b, w, 0.013 * c, index % 3 ? tint : accent, _ * 1.37)
     }
 }
 function xr(t, o, s) {
-  let { fx: e, charge: n, power: r, windup: c, forward: a, index: l, tint: i, accent: d } = t
-  if (!n) return
-  let { tip: p, shield: h } = e.current
+  let { fx: e, charge, power, windup, forward, index, tint, accent } = t
+  if (!charge) return
+  let { tip, shield } = e.current
   for (let u of [-1, 1]) {
-    let f = Jt(t, s * c + l * 1.57),
-      m = u < 0 ? i : d
+    let f = Jt(t, s * windup + index * 1.57),
+      m = u < 0 ? tint : accent
     ;(bt(
       t,
-      n * 0.81,
+      charge * 0.81,
       31,
       (_, g, b, w) => {
-        let y = b * s + c
-        ;(_.lerpVectors(p, h, b)
-          .addScaledVector(f, u * o * w * Math.cos(y))
-          .addScaledVector(a, u * o * w * Math.sin(y)),
+        let angle = b * s + windup
+        ;(_.lerpVectors(tip, shield, b)
+          .addScaledVector(f, u * o * w * Math.cos(angle))
+          .addScaledVector(forward, u * o * w * Math.sin(angle)),
           g
             .copy(_)
-            .addScaledVector(v, -0.18 * w)
+            .addScaledVector(vector33, -0.18 * w)
             .addScaledVector(f, -0.12 * u * w))
       },
       m,
       null,
     ),
-      e.glint(u > 0 ? h : p, 0.118, m, n * r))
+      e.glint(u > 0 ? shield : tip, 0.118, m, charge * power))
   }
 }
 function Rn(t, o, s) {
   return (e) => {
     let {
-      age: n,
-      frame: r,
-      point: c,
+      age,
+      frame,
+      point,
       fx: a,
-      swing: l,
-      side: i,
-      size: d,
-      forward: p,
-      last: h,
-      tint: u,
-      accent: f,
+      swing,
+      side,
+      size,
+      forward,
+      last,
+      tint,
+      accent,
     } = e
-    if ((xr(e, 0.51, t * 2), n <= 0 || n > 0.78)) return
+    if ((xr(e, 0.51, t * 2), age <= 0 || age > 0.78)) return
     let m = Jt(e, t)
     for (let _ of [-1, 1]) {
-      let g = _ < 0 ? r.tip : r.shield,
-        b = _ < 0 ? u : f,
-        w = a.offset(c, i, _ * s).addScaledVector(l, -0.79 * d),
-        y = a.offset(c, m, -_ * 1.79 * d).addScaledVector(p, o),
-        V = n - (_ < 0 ? 0.032 : 0)
-      if ((io(e, g, w, y, V / 0.29, 0.26 * _, 0.96, b), h)) {
-        let S = a.offset(y, v, s * _ * 0.46)
-        io(e, y, S, a.offset(c, p, o * 1.29), (V - 0.236) / 0.31, 0.12, 0.76, b)
+      let g = _ < 0 ? frame.tip : frame.shield,
+        b = _ < 0 ? tint : accent,
+        w = a.offset(point, side, _ * s).addScaledVector(swing, -0.79 * size),
+        y = a.offset(point, m, -_ * 1.79 * size).addScaledVector(forward, o),
+        V = age - (_ < 0 ? 0.032 : 0)
+      if ((io(e, g, w, y, V / 0.29, 0.26 * _, 0.96, b), last)) {
+        let S = a.offset(y, vector33, s * _ * 0.46)
+        io(e, y, S, a.offset(point, forward, o * 1.29), (V - 0.236) / 0.31, 0.12, 0.76, b)
       }
     }
   }
 }
 var Hp = Rn(-0.66, 0.32, -1.56)
 function Ml(t) {
-  let { fx: o, point: s, frame: e, swing: n, age: r, size: c, index: a, tint: l, accent: i } = t
+  let { fx: o, point, frame, swing, age, size, index, tint, accent } = t
   ;(Hp(t),
     t.last &&
       vl(
         o,
-        s,
-        n,
-        e,
-        r,
+        point,
+        swing,
+        frame,
+        age,
         {
           crossWidth: 0.164,
-          tint: l,
-          accent: i,
+          tint,
+          accent,
         },
-        c,
-        a,
+        size,
+        index,
         'flare',
       ))
 }
 function E1(t, o, s) {
   return (e) => {
-    let { fx: n, age: r, power: c, frame: a, point: l, tint: i, accent: d, size: p, last: h } = e
+    let { fx: n, age, power, frame, point, tint, accent, size, last } = e
     xr(e, s * 0.39, t)
-    let u = M(r, -0.042, 0.058, 0.226, 0.68)
+    let u = M(age, -0.042, 0.058, 0.226, 0.68)
     if (!u) return
-    let f = easeOutCubic((r + 0.042) / 0.57)
+    let fraction = easeOutCubic((age + 0.042) / 0.57)
     for (let m of [-1, 1]) {
-      let _ = m < 0 ? i : d,
-        g = m < 0 ? a.tip : a.shield,
-        b = n.v().lerpVectors(g, l, 0.43)
-      for (let w = 0; w < (h ? 4 : 2); w++) {
+      let _ = m < 0 ? tint : accent,
+        g = m < 0 ? frame.tip : frame.shield,
+        from = n.v().lerpVectors(g, point, 0.43)
+      for (let index = 0; index < (last ? 4 : 2); index++) {
         let y = n.v()
         ;(bt(
           e,
           u * 0.79,
           34,
           (V, S, L, Z) => {
-            let Q = w * 0.29 + t * (L - 0.41 * f),
-              j = s * p * f * (1 - 0.13 * w) * L
-            ;(V.set(m * j * Math.cos(Q), o * j * L + Z * 0.16 * w, j * Math.sin(Q)).add(b),
+            let angle = index * 0.29 + t * (L - 0.41 * fraction),
+              j = s * size * fraction * (1 - 0.13 * index) * L
+            ;(V.set(m * j * Math.cos(angle), o * j * L + Z * 0.16 * index, j * Math.sin(angle)).add(from),
               S.copy(V)
-                .lerp(b, 0.23 * Z)
-                .addScaledVector(v, -0.24 * Z),
+                .lerp(from, 0.23 * Z)
+                .addScaledVector(vector33, -0.24 * Z),
               L === 1 && y.copy(V))
           },
           _,
-          w ? null : d,
+          index ? null : accent,
         ),
-          n.glint(y, 0.092 * p, _, c * u))
+          n.glint(y, 0.092 * size, _, power * u))
       }
     }
   }
 }
 function Fn(t, o, s) {
   return (e) => {
-    let { age: n, fx: r, power: c, frame: a, last: l, side: i, size: d, tint: p, accent: h } = e
+    let { age, fx: r, power, frame, last, side, size, tint, accent } = e
     xr(e, s * 0.53, 1.26 + o)
-    let u = easeOutCubic(n / 0.54),
-      f = M(n, 0, 0.06, 0.147, 0.72)
+    let fraction = easeOutCubic(age / 0.54),
+      f = M(age, 0, 0.06, 0.147, 0.72)
     if (!f) return
-    let m = l ? 11 : 5
-    for (let _ = 0; _ < m; _++) {
-      let g = _ / m,
+    let m = last ? 11 : 5
+    for (let index = 0; index < m; index++) {
+      let g = index / m,
         b = t + g * TAU,
         w = Jt(e, b),
-        y = r.v().lerpVectors(a.tip, a.shield, g),
-        V = r.offset(y, w, u * s * d).addScaledVector(e.forward, u * o),
-        S = r.offset(i, v, Math.sin(b + u * 0.62)).normalize(),
-        L = r.offset(V, w, -d * 0.72 * f)
-      ;(ss(e, V, w, S, 0.49 * d, 0.12, f, _ % 2 ? p : h), r.light.line(L, V, 0.042, _ % 2 ? h : p, f * c))
+        y = r.v().lerpVectors(frame.tip, frame.shield, g),
+        V = r.offset(y, w, fraction * s * size).addScaledVector(e.forward, fraction * o),
+        S = r.offset(side, vector33, Math.sin(b + fraction * 0.62)).normalize(),
+        L = r.offset(V, w, -size * 0.72 * f)
+      ;(ss(e, V, w, S, 0.49 * size, 0.12, f, index % 2 ? tint : accent), r.light.line(L, V, 0.042, index % 2 ? accent : tint, f * power))
     }
   }
 }
 function kl(t) {
-  let { fx: o, forward: s, frame: e, side: n, age: r, tint: c, accent: a, charge: l } = t,
-    i = o.offset(e.root, v, 1.52)
+  let { fx: o, forward, frame, side, age, tint, accent, charge } = t,
+    i = o.offset(frame.root, vector33, 1.52)
   for (let d of [-1, 1]) {
     let p = d < 0 ? o.current.tip : o.current.shield,
-      h = d < 0 ? c : a,
-      u = o.offset(p, v, -0.93).addScaledVector(n, d * 0.63)
-    ;(io(t, p, u, i, (r + 0.43) / 0.41, d * 0.24, 0.64 + 0.36 * l, h),
+      h = d < 0 ? tint : accent,
+      u = o.offset(p, vector33, -0.93).addScaledVector(side, d * 0.63)
+    ;(io(t, p, u, i, (age + 0.43) / 0.41, d * 0.24, 0.64 + 0.36 * charge, h),
       bt(
         t,
-        l * 0.91,
+        charge * 0.91,
         39,
         (f, m, _, g) => {
-          let b = Math.sin(31 * _ - 17 * r) * Math.cos(13 * _ + 4 * r)
+          let b = Math.sin(31 * _ - 17 * age) * Math.cos(13 * _ + 4 * age)
           ;(f
             .lerpVectors(p, i, _)
-            .addScaledVector(v, (0.66 + 0.31 * b) * g)
-            .addScaledVector(s, -0.42 * g),
-            m.copy(f).addScaledVector(v, -(0.22 + 0.17 * b) * g))
+            .addScaledVector(vector33, (0.66 + 0.31 * b) * g)
+            .addScaledVector(forward, -0.42 * g),
+            m.copy(f).addScaledVector(vector33, -(0.22 + 0.17 * b) * g))
         },
         h,
-        d < 0 ? a : c,
+        d < 0 ? accent : tint,
       ))
-    for (let f = 0; f < 3; f++) {
-      let m = o.offset(i, n, d * (1.24 + f * 0.47)).addScaledVector(v, 1.23 - f * 1.17),
-        _ = o.offset(i, s, 2.48 - f * 0.14).addScaledVector(v, 0.64 - 0.64 * f)
-      io(t, i, m, _, (r + 0.062 - f * 0.043) / 0.35, d * 0.31, 0.93, h)
+    for (let index = 0; index < 3; index++) {
+      let m = o.offset(i, side, d * (1.24 + index * 0.47)).addScaledVector(vector33, 1.23 - index * 1.17),
+        _ = o.offset(i, forward, 2.48 - index * 0.14).addScaledVector(vector33, 0.64 - 0.64 * index)
+      io(t, i, m, _, (age + 0.062 - index * 0.043) / 0.35, d * 0.31, 0.93, h)
     }
   }
 }
 function Vl(t) {
-  let { fx: o, forward: s, frame: e, side: n, age: r, tint: c, accent: a, power: l, windup: i } = t,
-    d = M(r, -0.41, -0.105, 0.19, 0.52)
+  let { fx: o, forward, frame, side, age, tint, accent, power, windup } = t,
+    d = M(age, -0.41, -0.105, 0.19, 0.52)
   if (!d) return
-  let p = k(r, 0.045, 0.38),
-    h = o.offset(e.root, v, 1.38).addScaledVector(s, -0.42)
+  let p = k(age, 0.045, 0.38),
+    h = o.offset(frame.root, vector33, 1.38).addScaledVector(forward, -0.42)
   for (let u of [-1, 1]) {
-    let f = u < 0 ? c : a,
+    let f = u < 0 ? tint : accent,
       m = u < 0 ? o.current.tip : o.current.shield,
-      _ = Jt(t, 1.57 - u * (0.23 + 0.77 * i + 0.36 * p)),
-      g = o.v().crossVectors(_, s),
-      b = o.offset(h, n, u * (1.31 * (1 - i) + 0.91 * p)),
-      w = 0.7 + 1.12 * i,
+      _ = Jt(t, 1.57 - u * (0.23 + 0.77 * windup + 0.36 * p)),
+      g = o.v().crossVectors(_, forward),
+      b = o.offset(h, side, u * (1.31 * (1 - windup) + 0.91 * p)),
+      w = 0.7 + 1.12 * windup,
       y = o.offset(b, _, w)
-    ;(o.veil.plane(b, g, _.negate(), 0.47, w, f, d * l, T.blade, r),
-      o.glint(y, 0.24, f, d * l),
-      io(t, y, o.offset(y, v, 0.74), m, (r + 0.08) / 0.39, 0.19 * u, 0.82, f))
+    ;(o.veil.plane(b, g, _.negate(), 0.47, w, f, d * power, T.blade, age),
+      o.glint(y, 0.24, f, d * power),
+      io(t, y, o.offset(y, vector33, 0.74), m, (age + 0.08) / 0.39, 0.19 * u, 0.82, f))
   }
 }
 function Sl(t) {
-  let { fx: o, side: s, frame: e, forward: n, age: r, tint: c, accent: a, power: l, windup: i } = t,
-    d = o.offset(e.root, v, 1.41).addScaledVector(n, -0.24)
+  let { fx: o, side, frame, forward, age, tint, accent, power, windup } = t,
+    d = o.offset(frame.root, vector33, 1.41).addScaledVector(forward, -0.24)
   for (let p of [-1, 1]) {
-    let h = p < 0 ? c : a,
-      u = p < 0 ? a : c
-    for (let f = 0; f < 7; f++) {
-      let m = r - f * 0.014,
+    let h = p < 0 ? tint : accent,
+      u = p < 0 ? accent : tint
+    for (let index = 0; index < 7; index++) {
+      let m = age - index * 0.014,
         _ = M(m, -0.39, -0.04, 0.14, 0.49)
       if (!_) continue
       let g = k(m, -0.1, 0.17),
-        b = (0.84 + 0.47 * i + 1.08 * g) * (1 - 0.066 * f),
-        w = 1.42 - 0.91 * g - 0.204 * f - 0.43 * k(m, 0.16, 0.43),
+        b = (0.84 + 0.47 * windup + 1.08 * g) * (1 - 0.066 * index),
+        angle = 1.42 - 0.91 * g - 0.204 * index - 0.43 * k(m, 0.16, 0.43),
         y = o
-          .offset(d, s, p * Math.cos(w) * b)
-          .addScaledVector(v, Math.sin(w) * b)
-          .addScaledVector(n, -0.17 * f)
+          .offset(d, side, p * Math.cos(angle) * b)
+          .addScaledVector(vector33, Math.sin(angle) * b)
+          .addScaledVector(forward, -0.17 * index)
       ;(bt(
         t,
         _ * 0.81,
         23,
         (V, S, L, Z) => {
           ;(V.lerpVectors(d, y, L)
-            .addScaledVector(v, Z * (0.24 - f * 0.062))
-            .addScaledVector(n, -0.46 * Z),
+            .addScaledVector(vector33, Z * (0.24 - index * 0.062))
+            .addScaledVector(forward, -0.46 * Z),
             S.copy(V)
-              .addScaledVector(v, -0.28 * Z)
-              .addScaledVector(s, -p * 0.14 * Z))
+              .addScaledVector(vector33, -0.28 * Z)
+              .addScaledVector(side, -p * 0.14 * Z))
         },
         h,
         u,
       ),
-        o.glint(y, 0.096, u, _ * l))
+        o.glint(y, 0.096, u, _ * power))
     }
   }
 }
@@ -9164,30 +8923,30 @@ var tc = [
   ]
 function Uo(t, o, s, e = 0) {
   return (n) => {
-    let { age: r, point: c, size: a, forward: l, tint: i, accent: d, fx: p } = n,
-      h = easeOutCubic((r + 0.06) / 0.56)
-    for (let u = 0; u < t; u++) {
-      let f = M(r - u * 0.041, -0.051, 0.067, 0.163, 0.62)
+    let { age, point, size, forward, tint, accent, fx: p } = n,
+      fraction = easeOutCubic((age + 0.06) / 0.56)
+    for (let index = 0; index < t; index++) {
+      let f = M(age - index * 0.041, -0.051, 0.067, 0.163, 0.62)
       if (f)
         for (let m of [-1, 1]) {
-          let _ = o - 0.49 * u + e * h,
+          let _ = o - 0.49 * index + e * fraction,
             g = Jt(n, m < 0 ? Math.PI - _ : _),
             b = Jt(n, Math.PI / 2 + m * _),
-            w = (0.28 + h) * a * s * (1 - u * 0.13),
-            y = m < 0 ? i : d,
-            V = m < 0 ? d : i
+            w = (0.28 + fraction) * size * s * (1 - index * 0.13),
+            y = m < 0 ? tint : accent,
+            V = m < 0 ? accent : tint
           bt(
             n,
             f * 0.79,
             32,
             (S, L, Z, Q) => {
-              ;(S.copy(c)
-                .addScaledVector(g, w * (Z + 0.15 * h))
+              ;(S.copy(point)
+                .addScaledVector(g, w * (Z + 0.15 * fraction))
                 .addScaledVector(b, w * (0.35 * Z ** 3 - Q * 0.26))
-                .addScaledVector(l, w * (Q * 0.38 - 0.41 * Z)),
+                .addScaledVector(forward, w * (Q * 0.38 - 0.41 * Z)),
                 L.copy(S)
                   .addScaledVector(b, -0.29 * Q * w)
-                  .addScaledVector(l, -0.18 * w * Q))
+                  .addScaledVector(forward, -0.18 * w * Q))
             },
             y,
             V,
@@ -9198,102 +8957,102 @@ function Uo(t, o, s, e = 0) {
 }
 function Y1(t, o, s, e) {
   return (n) => {
-    let { age: r, fx: c, point: a, size: l, tint: i, accent: d, forward: p, side: h } = n,
-      u = M(r, -0.046, 0.078, 0.17, 0.68)
+    let { age, fx: c, point, size, tint, accent, forward, side } = n,
+      u = M(age, -0.046, 0.078, 0.17, 0.68)
     if (!u) return
-    let f = easeOutCubic((r + 0.046) / 0.69),
+    let fraction = easeOutCubic((age + 0.046) / 0.69),
       m = t === 'up',
-      _ = m ? v : p,
-      g = m ? p : v,
-      b = l * o * f,
-      w = f * (c.reduced ? 0.31 : 2.71)
-    for (let y = 0; y < 2; y++) {
-      let V = y * Math.PI + w
+      _ = m ? vector33 : forward,
+      g = m ? forward : vector33,
+      b = size * o * fraction,
+      w = fraction * (c.reduced ? 0.31 : 2.71)
+    for (let index = 0; index < 2; index++) {
+      let V = index * Math.PI + w
       bt(
         n,
         u * 0.82,
         53,
         (S, L, Z, Q) => {
-          let j = V + e * Z,
-            P = s * l * f * (0.22 + Q)
-          ;(S.copy(a)
+          let angle = V + e * Z,
+            P = s * size * fraction * (0.22 + Q)
+          ;(S.copy(point)
             .addScaledVector(_, (Z - 0.14) * b)
-            .addScaledVector(h, P * Math.cos(j))
-            .addScaledVector(g, P * Math.sin(j)),
+            .addScaledVector(side, P * Math.cos(angle))
+            .addScaledVector(g, P * Math.sin(angle)),
             L.copy(S)
               .addScaledVector(_, -0.22 * b * Q)
-              .addScaledVector(g, -0.14 * P * Math.sin(j) * Q))
+              .addScaledVector(g, -0.14 * P * Math.sin(angle) * Q))
         },
-        y ? i : d,
-        y ? d : i,
+        index ? tint : accent,
+        index ? accent : tint,
       )
     }
   }
 }
 function Ve(t, o, s) {
   return (e) => {
-    let { age: n, point: r, size: c, fx: a, tint: l, accent: i } = e,
-      d = M(n, -0.071, 0.038, 0.17, 0.6)
+    let { age, point, size, fx: a, tint, accent } = e,
+      d = M(age, -0.071, 0.038, 0.17, 0.6)
     if (!d) return
-    let p = easeOutCubic((n + 0.073) / 0.62),
-      h = a.offset(r, v, -0.47 * o * c * p)
-    for (let u = 0; u < 2; u++) {
-      let f = u ? -1 : 1,
-        m = f * p * s * (a.reduced ? 0.27 : 1)
-      ue(e, h, c * t * p, m + u * Math.PI, f * 4.12, o * c * p, 0.33 * c, d * 0.74, u ? l : i)
+    let fraction = easeOutCubic((age + 0.073) / 0.62),
+      h = a.offset(point, vector33, -0.47 * o * size * fraction)
+    for (let index = 0; index < 2; index++) {
+      let f = index ? -1 : 1,
+        m = f * fraction * s * (a.reduced ? 0.27 : 1)
+      ue(e, h, size * t * fraction, m + index * Math.PI, f * 4.12, o * size * fraction, 0.33 * size, d * 0.74, index ? tint : accent)
     }
   }
 }
 function ec(t) {
-  let { age: o, fx: s, tint: e, accent: n, power: r, size: c } = t,
-    a = M(o, -0.41, -0.077, 0.131, 0.56)
+  let { age, fx: s, tint, accent, power, size } = t,
+    a = M(age, -0.41, -0.077, 0.131, 0.56)
   if (!a) return
-  let l = k(o, -0.42, 0.12),
-    { shield: i, tip: d, root: p } = s.current,
-    h = s.offset(p, v, 0.92)
-  for (let u = 0; u < 2; u++) {
-    let f = u ? d : i,
-      m = u ? e : n,
-      _ = s.offset(h, v, -0.67 + l),
-      g = Jt(t, u ? 0.41 : 2.73)
+  let l = k(age, -0.42, 0.12),
+    { shield, tip, root } = s.current,
+    h = s.offset(root, vector33, 0.92)
+  for (let index = 0; index < 2; index++) {
+    let f = index ? tip : shield,
+      m = index ? tint : accent,
+      _ = s.offset(h, vector33, -0.67 + l),
+      g = Jt(t, index ? 0.41 : 2.73)
     ;(bt(
       t,
       a * 0.92,
       40,
       (b, w, y, V) => {
-        let S = y * TAU + l * 3.27
+        let angle = y * TAU + l * 3.27
         ;(b
           .lerpVectors(_, f, y)
-          .addScaledVector(g, 0.52 * c * V)
-          .addScaledVector(v, Math.cos(S) * 0.28 * V)
-          .addScaledVector(t.forward, Math.sin(S) * 0.37 * V),
+          .addScaledVector(g, 0.52 * size * V)
+          .addScaledVector(vector33, Math.cos(angle) * 0.28 * V)
+          .addScaledVector(t.forward, Math.sin(angle) * 0.37 * V),
           w
             .copy(b)
             .addScaledVector(g, -0.16 * V)
-            .addScaledVector(v, -0.17 * V))
+            .addScaledVector(vector33, -0.17 * V))
       },
       m,
     ),
-      s.glint(f, c * 0.29, m, a * r),
-      s.arc(f, t.forward, (0.32 - 0.19 * l) * c, u * Math.PI + l * 3, 5.12, 0.028, m, a * r * 1.74, 26))
+      s.glint(f, size * 0.29, m, a * power),
+      s.arc(f, t.forward, (0.32 - 0.19 * l) * size, index * Math.PI + l * 3, 5.12, 0.028, m, a * power * 1.74, 26))
   }
 }
 function Bp(t) {
-  let { age: o, fx: s, frame: e, side: n, tint: r, accent: c, size: a, forward: l, power: i } = t,
-    d = s.offset(e.root, v, 1.56)
-  for (let p = 0; p < 4; p++) {
-    let h = o - p * 0.103,
+  let { age, fx: s, frame, side, tint, accent, size, forward, power } = t,
+    d = s.offset(frame.root, vector33, 1.56)
+  for (let index = 0; index < 4; index++) {
+    let h = age - index * 0.103,
       u = M(h, 0, 0.068, 0.17, 0.69)
     if (!u) continue
-    let f = easeOutCubic(h / 0.67),
-      m = s.offset(d, l, f * a * (1.72 - p * 0.29)),
-      _ = (0.14 + f) * a * (1.24 - 0.12 * p)
-    for (let g = 0; g < 2; g++) {
-      let b = Math.PI * g + 0.17 + f,
-        w = (p + g) % 2 ? r : c
-      s.arc(m, l, _, b, 2.82, 0.033, w, u * i * 1.72, 32)
-      let y = s.offset(m, n, _ * Math.cos(b)).addScaledVector(v, _ * Math.sin(b))
-      s.glint(y, 0.083 * a, w, u * i)
+    let fraction = easeOutCubic(h / 0.67),
+      m = s.offset(d, forward, fraction * size * (1.72 - index * 0.29)),
+      _ = (0.14 + fraction) * size * (1.24 - 0.12 * index)
+    for (let index2 = 0; index2 < 2; index2++) {
+      let angle = Math.PI * index2 + 0.17 + fraction,
+        w = (index + index2) % 2 ? tint : accent
+      s.arc(m, forward, _, angle, 2.82, 0.033, w, u * power * 1.72, 32)
+      let y = s.offset(m, side, _ * Math.cos(angle)).addScaledVector(vector33, _ * Math.sin(angle))
+      s.glint(y, 0.083 * size, w, u * power)
     }
   }
 }
@@ -9390,18 +9149,18 @@ function Bn(t, o, s, e, n, r) {
     w = t.v(),
     y = t.v(),
     V = Math.ceil((a - c) * 401)
-  for (let S = 0; S <= V; S++) {
-    let L = S / V
+  for (let index = 0; index <= V; index++) {
+    let L = index / V
     ;(t.track.sample(c + L * (a - c), h),
       f.copy(n ? h.shield : h.tip),
       n ? u.copy(f).addScaledVector(h.normal, -h.tip.distanceTo(h.base)) : u.copy(h.base))
-    let Z = Math.sin(Math.PI * L),
+    let sine = Math.sin(Math.PI * L),
       Q = k(L, 0, 0.47) * k(L, 1, 0.827)
-    if ((g.lerpVectors(f, u, 0.89 * Q), b.lerpVectors(f, u, -0.175 * Z), w.lerpVectors(f, u, -0.29 * Z), S)) {
-      let j = i * Z
-      ;(t.veil.ribbon(m, g, b, _, l, 0.89 * i, (S - 1) / V, L),
-        t.line(_, b, 0.033 * Z, l, 1.2 * j),
-        t.line(y, w, 0.009 * Z, Gn, 0.87 * j))
+    if ((g.lerpVectors(f, u, 0.89 * Q), b.lerpVectors(f, u, -0.175 * sine), w.lerpVectors(f, u, -0.29 * sine), index)) {
+      let j = i * sine
+      ;(t.veil.ribbon(m, g, b, _, l, 0.89 * i, (index - 1) / V, L),
+        t.line(_, b, 0.033 * sine, l, 1.2 * j),
+        t.line(y, w, 0.009 * sine, Gn, 0.87 * j))
     }
     ;(y.copy(w), m.copy(g), _.copy(b))
   }
@@ -9410,7 +9169,7 @@ function Op(t, o, s, e, n) {
   if (t.reduced) return
   let r = M(e, -0.041, 0.014, 0.041, 0.219)
   if (!r) return
-  let c = t.v().crossVectors(s, v).normalize(),
+  let c = t.v().crossVectors(s, vector33).normalize(),
     a = [0.96, 1.18, 1.32][n] * (0.72 + 0.28 * easeOutCubic(e / 0.179)),
     l = k(e, 0.043, 0.206),
     i = k(e, -0.051, 0.054)
@@ -9433,16 +9192,16 @@ function Op(t, o, s, e, n) {
 function Tl(t, o, s, e, n) {
   if (n === Ls.length - 1) return Wp(t, o, e)
   let r = Ls[n],
-    c = t
+    axis = t
       .point(r + 0.021, 'shield')
       .sub(t.point(r - 0.021, 'shield'))
       .normalize(),
     a = n === 1 ? Oo : Ys
   if (
-    (Op(t, o, c, e, n),
+    (Op(t, o, axis, e, n),
     t.flash(o, e, (0.59 + 0.071 * n) * k(e, 0.18, 0.02), Gn),
     t.burst(o, e, a, 34, 8.67, {
-      axis: c,
+      axis,
       spread: 0.74,
       life: 0.338,
       seed: 37 * n,
@@ -9459,16 +9218,16 @@ function Tl(t, o, s, e, n) {
     if (!l) return
     for (let i of [-1, 1]) {
       let d = i < 0 ? t.current.tip : t.current.shield,
-        p = t.offset(s.root, s.forward, 1.46)
-      ;((p.x += i * 1.04),
-        (p.y += 0.87),
+        from = t.offset(s.root, s.forward, 1.46)
+      ;((from.x += i * 1.04),
+        (from.y += 0.87),
         ct(
           t,
           i < 0 ? Oo : Ys,
           l,
           0.104,
           (h, u) => {
-            ;(h.lerpVectors(o, d, u), h.lerp(p, 2 * u * (1 - u)))
+            ;(h.lerpVectors(o, d, u), h.lerp(from, 2 * u * (1 - u)))
           },
           24,
         ))
@@ -9482,18 +9241,18 @@ function Ql(t, o, s, e, n) {
   let a = k(n, r - 0.054, 0.054),
     l = k(n, 0.077, 0.411),
     i = 0.47 + 0.53 * easeOutCubic((n + 0.042) / 0.194),
-    d = easeOutCubic(n / 0.459),
+    fraction = easeOutCubic(n / 0.459),
     p = t.v(0.655, 0, 0.756),
     h = t.v(-0.756, 0, 0.655),
-    u = (y, V) => {
+    u = (position, V) => {
       let S = 2 * (l + V * (a - l)) - 1,
-        L = s * S * (1.89 + 0.31 * d)
-      ;(y
+        L = s * S * (1.89 + 0.31 * fraction)
+      ;(position
         .copy(o)
         .addScaledVector(p, L * i)
         .addScaledVector(h, (0.62 * S * S + 0.047 * s) * i),
-        (y.z += 0.97 * d),
-        (y.y += (-1.38 * S + 0.19 * S * S) * i + 0.22 * d))
+        (position.z += 0.97 * fraction),
+        (position.y += (-1.38 * S + 0.19 * S * S) * i + 0.22 * fraction))
     },
     f = (0.092 + 0.158 * i) * (1 - l)
   ct(t, e, 1.64 * c, f, u, 39)
@@ -9502,22 +9261,22 @@ function Ql(t, o, s, e, n) {
     g = t.v(),
     b = t.v()
   ;(u(m, 0), g.copy(m))
-  for (let y = 1; y <= 35; y++) {
-    let V = y / 35,
-      S = Math.sin(Math.PI * V)
+  for (let index = 1; index <= 35; index++) {
+    let V = index / 35,
+      sine = Math.sin(Math.PI * V)
     ;(u(_, V),
-      b.copy(_).addScaledVector(p, -0.21 * s * S),
-      (b.y -= 0.119 * S),
-      t.line(m, _, f * 0.29 * S, e, c * 2.12),
-      t.line(m, _, f * 0.091 * S, Gn, c * 1.96),
-      t.line(g, b, 0.013 * S, e, c * 1.34),
+      b.copy(_).addScaledVector(p, -0.21 * s * sine),
+      (b.y -= 0.119 * sine),
+      t.line(m, _, f * 0.29 * sine, e, c * 2.12),
+      t.line(m, _, f * 0.091 * sine, Gn, c * 1.96),
+      t.line(g, b, 0.013 * sine, e, c * 1.34),
       g.copy(b),
       m.copy(_))
   }
   if ((t.glint(_, 0.251 * (1 - l), e, c), n <= 0)) return
   let w = t.v()
-  for (let y = 0; y < 17; y++) {
-    let V = 93 * s + 11 * y,
+  for (let index2 = 0; index2 < 17; index2++) {
+    let V = 93 * s + 11 * index2,
       S = I(V),
       L = 0.044 * I(V + 4),
       Z = clampRef((n - L) / (0.23 + 0.17 * I(V + 1))),
@@ -9561,9 +9320,9 @@ function Wp(t, o, s) {
     t.mist(e, n * 2.9, 1.37, [0.113, 0.113, 0.35], 7))
   for (let r of [-1, 1]) {
     let c = r < 0 ? Oo : Ys,
-      a = t.v(0.78 * r, 0.25, 0.83)
+      axis = t.v(0.78 * r, 0.25, 0.83)
     t.burst(o, s, c, 58, 11.4, {
-      axis: a,
+      axis,
       life: 0.512,
       spread: 0.66,
       gravity: 13,
@@ -9576,12 +9335,12 @@ function Ep(t) {
     Bn(t, 0.084, 0.549, 0.107, !0, 0.86),
     Bn(t, 0.638, 0.764, 0.119, !1, 1.09),
     Bn(t, 0.659, 0.808, 0.138, !0, 1.04))
-  for (let o = 0; o < Ls.length; o++) {
-    let s = t.t - Ls[o]
-    if (o < 3 && (s < -0.056 || s > 0.391)) continue
-    let e = t.at(Ls[o]),
-      n = Pl(e, o, t.v())
-    Tl(t, n, e, s, o)
+  for (let index = 0; index < Ls.length; index++) {
+    let s = t.t - Ls[index]
+    if (index < 3 && (s < -0.056 || s > 0.391)) continue
+    let e = t.at(Ls[index]),
+      n = Pl(e, index, t.v())
+    Tl(t, n, e, s, index)
   }
 }
 var Il = {
@@ -9619,42 +9378,42 @@ function Se(t, o, s, e, n, r, c, a, l, i = 20) {
     h = t.v(),
     u = t.v(),
     f = t.v()
-  for (let m = 0; m <= i; m++) {
-    let _ = m / i,
-      g = Math.sin(Math.PI * _),
-      b = r * g ** 0.78 * (1.31 - 0.66 * _),
-      w = n * g * (0.69 + 0.72 * _)
+  for (let index = 0; index <= i; index++) {
+    let _ = index / i,
+      sine = Math.sin(Math.PI * _),
+      b = r * sine ** 0.78 * (1.31 - 0.66 * _),
+      w = n * sine * (0.69 + 0.72 * _)
     ;(u
       .lerpVectors(o, s, _)
       .addScaledVector(d, w - b)
-      .addScaledVector(e, r * g * 0.45),
+      .addScaledVector(e, r * sine * 0.45),
       f.copy(u).addScaledVector(d, b * 2),
-      m && t.veil.quad(p, u, f, h, c, a, T.feather, (m - 1) / i, _, l),
+      index && t.veil.quad(p, u, f, h, c, a, T.feather, (index - 1) / i, _, l),
       p.copy(u),
       h.copy(f))
   }
 }
 function Jp(t, o, s, e, n, r, c, a, l) {
-  let i = t.offset(e, o, 0.71 * r).addScaledVector(v, r * (0.93 + 0.14 * c)),
-    d = t.offset(i, o, 0.88 * r).addScaledVector(v, 0.21 * r),
-    p = t.offset(d, o, 1.29 * r).addScaledVector(v, r * (0.85 + 0.42 * c)),
-    h = t.v().lerpVectors(i, d, 0.28)
+  let i = t.offset(e, o, 0.71 * r).addScaledVector(vector33, r * (0.93 + 0.14 * c)),
+    d = t.offset(i, o, 0.88 * r).addScaledVector(vector33, 0.21 * r),
+    p = t.offset(d, o, 1.29 * r).addScaledVector(vector33, r * (0.85 + 0.42 * c)),
+    from = t.v().lerpVectors(i, d, 0.28)
   ;(ct(t, l, a, 0.141 * r, (u, f) => {
-    ;(u.lerpVectors(e, p, f).lerp(h, 2 * f * (1 - f)), (u.y += r * 0.21 * Math.sin(f * 6.28)))
+    ;(u.lerpVectors(e, p, f).lerp(from, 2 * f * (1 - f)), (u.y += r * 0.21 * Math.sin(f * 6.28)))
   }),
     t.glint(i, 0.135, Fo, a),
     t.glint(p, 0.23, l, a))
-  for (let u = 0; u < 6; u++) {
-    let f = u / 5,
+  for (let index = 0; index < 6; index++) {
+    let f = index / 5,
       m = t
         .v()
         .lerpVectors(e, i, 0.22 + 0.68 * f)
         .addScaledVector(s, 0.12),
-      _ = t.offset(m, o, (0.46 + 0.72 * f) * r).addScaledVector(v, r * (0.77 * f - 0.43))
-    Se(t, m, _, s, n * 0.14 * r, 0.149 * r, u === 3 ? Fo : l, a * 0.82, 1.4 - f, 14)
+      _ = t.offset(m, o, (0.46 + 0.72 * f) * r).addScaledVector(vector33, r * (0.77 * f - 0.43))
+    Se(t, m, _, s, n * 0.14 * r, 0.149 * r, index === 3 ? Fo : l, a * 0.82, 1.4 - f, 14)
   }
 }
-function cc(t, o, s, e) {
+function cc(t, from, s, e) {
   let n = t.t,
     r = s > 0 ? 0.17 : 0,
     c = k(n, 0.14 + r, 0.63 + r),
@@ -9667,11 +9426,11 @@ function cc(t, o, s, e) {
     h = 0.46 * Math.cos((n - 0.52) * 10.1) + 0.86 * p,
     u = M(n, 0.39, 0.61, 1.125, 1.239),
     f = u * Math.cos(13.8 * n - 1.3) * s,
-    m = t.v(-0.49, 0.04, 0.87).normalize(),
-    _ = t.offset(t.current.chest, m, -0.19),
-    g = t.offset(t.current.root, v, 1.31).addScaledVector(m, -0.54),
-    b = t.v().lerpVectors(_, g, 0.72 * u),
-    w = t.v(m.z * s, 0, -m.x * s),
+    position = t.v(-0.49, 0.04, 0.87).normalize(),
+    _ = t.offset(t.current.chest, position, -0.19),
+    g = t.offset(t.current.root, vector33, 1.31).addScaledVector(position, -0.54),
+    from2 = t.v().lerpVectors(_, g, 0.72 * u),
+    w = t.v(position.z * s, 0, -position.x * s),
     y = (0.34 + 0.436 * c + 0.249 * p - 0.101 * u) * (1 - 0.23 * a),
     V = s < 0 ? t.current.tip : t.current.shield,
     S = l * (t.reduced ? 0.44 : 0.98 - 0.24 * u),
@@ -9681,49 +9440,49 @@ function cc(t, o, s, e) {
       j.lerpVectors(_, V, P).addScaledVector(w, 0.47 * Math.sin(P * Math.PI))
     })
   let Z = t.reduced ? 6 : 11
-  for (let j = Z - 1; j >= 0; j--) {
-    let P = j / (Z - 1),
+  for (let index = Z - 1; index >= 0; index--) {
+    let P = index / (Z - 1),
       A = k(n, 0.12 + r + 0.19 * P, 0.54 + r + 0.26 * P),
-      F = k(e, -0.127 + 0.047 * P, 0.041 + 0.037 * P),
+      to2 = k(e, -0.127 + 0.047 * P, 0.041 + 0.037 * P),
       H = y * (0.32 + 0.68 * A),
       G = t
         .offset(_, w, (0.94 - 0.86 * P) * y)
-        .lerp(b, 0.38 * u)
-        .addScaledVector(v, (0.87 - 1.18 * P) * y)
-        .addScaledVector(m, -0.24 * P),
+        .lerp(from2, 0.38 * u)
+        .addScaledVector(vector33, (0.87 - 1.18 * P) * y)
+        .addScaledVector(position, -0.24 * P),
       J = t
-        .offset(b, w, (2.89 + 0.41 * Math.sin(Math.PI * P) - 1.36 * P ** 2) * H)
-        .addScaledVector(v, (1.98 - 3.28 * P + h * (0.61 - 0.33 * P) + f * (0.84 - 0.4 * P)) * H)
+        .offset(from2, w, (2.89 + 0.41 * Math.sin(Math.PI * P) - 1.36 * P ** 2) * H)
+        .addScaledVector(vector33, (1.98 - 3.28 * P + h * (0.61 - 0.33 * P) + f * (0.84 - 0.4 * P)) * H)
         .addScaledVector(
-          m,
+          position,
           -0.43 * P + 0.17 * Math.sin(5 * n + P * 3) - u * (0.39 + 0.49 * Math.sin(n * 17.67 - P * 1.7)),
         ),
       rt = (1 - 0.4 * P) * (1.54 + 0.62 * a),
       Pt = t.v(-0.66 * s, -0.72 + 0.55 * P, -0.75 * s).normalize(),
-      It = t.offset(o, Pt, rt)
-    ;(G.lerp(o, F), J.lerp(It, F))
+      from3 = t.offset(from, Pt, rt)
+    ;(G.lerp(from, to2), J.lerp(from3, to2))
     let qt = S * (0.17 + 0.83 * A),
-      To = j % 3 === 1 ? d : i,
+      To = index % 3 === 1 ? d : i,
       Bs = s * (0.36 - 0.63 * P + 0.063 * Math.sin(n * 9 + P * 4)) * y
     if (
-      (Se(t, G, J, m, Bs, (0.242 - 0.059 * P) * y, To, qt * 1.05, 1.56 * c - 0.47 + 0.34 * p - 0.38 * P),
-      !t.reduced && j % 2 === 0)
+      (Se(t, G, J, position, Bs, (0.242 - 0.059 * P) * y, To, qt * 1.05, 1.56 * c - 0.47 + 0.34 * p - 0.38 * P),
+      !t.reduced && index % 2 === 0)
     ) {
-      t.glint(J, j ? 0.103 : 0.211, i, qt)
+      t.glint(J, index ? 0.103 : 0.211, i, qt)
       let xo = t.offset(J, w, 0.054)
       xo.y += 0.13 - P * 0.19
-      let vr = t.offset(xo, w, 0.16 + 0.16 * p).addScaledVector(v, (0.23 - 0.41 * P) * y)
-      Se(t, xo, vr, m, 0.012 * s, 0.047, Fo, qt, 0.41, 8)
+      let vr = t.offset(xo, w, 0.16 + 0.16 * p).addScaledVector(vector33, (0.23 - 0.41 * P) * y)
+      Se(t, xo, vr, position, 0.012 * s, 0.047, Fo, qt, 0.41, 8)
     }
   }
   if (t.reduced) return
   let Q = S * (1 - k(e, -0.119, 0.012))
-  if ((Jp(t, w, m, _, s, y, h + f, Q * (1 - u), i), u)) {
-    let j = t.offset(b, w, y * 1.62)
+  if ((Jp(t, w, position, _, s, y, h + f, Q * (1 - u), i), u)) {
+    let j = t.offset(from2, w, y * 1.62)
     ;((j.y += y * (0.72 + f)),
-      Se(t, _, j, m, s * 0.29, 0.135, i, Q * u, c),
+      Se(t, _, j, position, s * 0.29, 0.135, i, Q * u, c),
       ct(t, Fo, u * Q, 0.052, (P, A) => {
-        P.lerpVectors(j, _, A).addScaledVector(v, 0.31 * Math.sin(A * Math.PI))
+        P.lerpVectors(j, _, A).addScaledVector(vector33, 0.31 * Math.sin(A * Math.PI))
       }))
   }
 }
@@ -9731,64 +9490,64 @@ function Cl(t, o, s) {
   let e = t.floor(o)
   if ((t.wave(e, s, 1.46, 0.42, Wo), t.reduced || s < 0 || s > 0.51)) return
   let n = t.v(-0.51, 0, 0.86),
-    r = (c, a, l) => {
-      let i = a + l * 2.51,
+    r = (position, a, l) => {
+      let angle = a + l * 2.51,
         d = (0.55 + 0.29 * Math.sin(a * 7)) * (1 - 0.68 * l)
-      ;(c.lerpVectors(e, o, l), (c.x += Math.cos(i) * d), (c.z += Math.sin(i) * d))
+      ;(position.lerpVectors(e, o, l), (position.x += Math.cos(angle) * d), (position.z += Math.sin(angle) * d))
     }
-  for (let c = 0; c < 12; c++) {
-    let a = s - I(c + 31) * 0.087,
+  for (let index = 0; index < 12; index++) {
+    let a = s - I(index + 31) * 0.087,
       l = M(a, 0, 0.086, 0.212, 0.414)
     if (!l) continue
-    let i = (c * TAU) / 12,
+    let i = (index * TAU) / 12,
       d = t.v(),
       p = t.v(),
       h = k(a, 0, 0.375)
     ;(r(d, i, h),
       r(p, i, Math.max(0, h - 0.23)),
-      Se(t, p, d, n, 0.044, 0.056, c % 3 ? Wo : Fo, l, h, 10),
+      Se(t, p, d, n, 0.044, 0.056, index % 3 ? Wo : Fo, l, h, 10),
       t.glint(d, 0.077, Le, l))
   }
 }
 function Al(t, o, s) {
   if (!(t.reduced || s < 0 || s > 0.24))
-    for (let e = 0; e < 18; e++) {
-      let n = (e * TAU) / 18,
-        r = t.v(Math.cos(n), 0, Math.sin(n)),
-        c = s - I(e + 9) * 0.033,
+    for (let index = 0; index < 18; index++) {
+      let angle = (index * TAU) / 18,
+        r = t.v(Math.cos(angle), 0, Math.sin(angle)),
+        c = s - I(index + 9) * 0.033,
         a = M(c, 0, 0.043, 0.09, 0.208)
       if (!a) continue
-      let l = easeOutCubic(c / 0.23),
-        i = (0.96 + 1.46 * I(e + 71)) * l,
-        d = t.offset(o, r, i).addScaledVector(v, (0.18 + I(e) * 0.74) * Math.sin(l * Math.PI)),
-        p = t.offset(o, r, i * (0.22 + 0.53 * l)),
-        h = t.v().crossVectors(r, v)
-      ;(Se(t, p, d, h, -0.16 * (1 - l), 0.097, e % 2 ? Wo : ze, a, 1 - l, 12),
-        t.glint(d, 0.119, e % 4 ? Le : Fo, a))
+      let fraction = easeOutCubic(c / 0.23),
+        i = (0.96 + 1.46 * I(index + 71)) * fraction,
+        d = t.offset(o, r, i).addScaledVector(vector33, (0.18 + I(index) * 0.74) * Math.sin(fraction * Math.PI)),
+        p = t.offset(o, r, i * (0.22 + 0.53 * fraction)),
+        h = t.v().crossVectors(r, vector33)
+      ;(Se(t, p, d, h, -0.16 * (1 - fraction), 0.097, index % 2 ? Wo : ze, a, 1 - fraction, 12),
+        t.glint(d, 0.119, index % 4 ? Le : Fo, a))
     }
 }
 function Rl(t, o, s, e, n) {
   if (!(s <= 0 || s > 0.51 || t.reduced))
-    for (let r = 0; r < 28; r++) {
-      let c = r % 2 ? -1 : 1,
-        a = s - I(r * 19) * 0.061,
-        l = M(a, 0, 0.053, 0.12, 0.32 + 0.17 * I(r + 3))
+    for (let index = 0; index < 28; index++) {
+      let c = index % 2 ? -1 : 1,
+        a = s - I(index * 19) * 0.061,
+        l = M(a, 0, 0.053, 0.12, 0.32 + 0.17 * I(index + 3))
       if (!l) continue
-      let i = easeOutCubic(a / 0.53),
-        d = (r % 4 < 2 ? 0.83 : -0.83) + 0.77 * (I(r + 29) - 0.5),
-        p = 1.96 + 1.71 * I(r + 31),
+      let fraction = easeOutCubic(a / 0.53),
+        angle = (index % 4 < 2 ? 0.83 : -0.83) + 0.77 * (I(index + 29) - 0.5),
+        p = 1.96 + 1.71 * I(index + 31),
         h = t
           .v()
           .copy(e)
-          .multiplyScalar(c * Math.cos(d))
-          .addScaledVector(v, Math.sin(d))
-          .addScaledVector(n, I(r + 59) - 0.5),
-        u = t.offset(o, h, 0.36 + p * i)
+          .multiplyScalar(c * Math.cos(angle))
+          .addScaledVector(vector33, Math.sin(angle))
+          .addScaledVector(n, I(index + 59) - 0.5),
+        u = t.offset(o, h, 0.36 + p * fraction)
       u.y += a * (1.4 - 6.94 * a)
-      let f = 0.37 + 0.59 * I(r + 13),
-        m = t.offset(u, h, -f).addScaledVector(v, a * (1.19 + 0.73 * Math.sin(7 * r))),
-        _ = r % 7 ? (c > 0 ? Wo : ze) : Fo
-      ;(Se(t, m, u, n, c * 0.133 * Math.sin(r + 6 * a), 0.106 * f, _, l, i, 12), t.glint(u, 0.067, _, l))
+      let f = 0.37 + 0.59 * I(index + 13),
+        m = t.offset(u, h, -f).addScaledVector(vector33, a * (1.19 + 0.73 * Math.sin(7 * index))),
+        _ = index % 7 ? (c > 0 ? Wo : ze) : Fo
+      ;(Se(t, m, u, n, c * 0.133 * Math.sin(index + 6 * a), 0.106 * f, _, l, fraction, 12), t.glint(u, 0.067, _, l))
     }
 }
 var Do = [0.362, 0.703, 1.096, 1.52],
@@ -9802,49 +9561,49 @@ function Fl(t, o) {
   let s = t.sample(Do[o])
   return lc(s, o, s.tip.clone())
 }
-function Dl(t) {
-  return t.set(t.x - 0.45, 0.025, t.z + 0.72)
+function Dl(position) {
+  return position.set(position.x - 0.45, 0.025, position.z + 0.72)
 }
 function Xp(t) {
-  let o = Do.map((c, a) => Fl(t, a)),
-    s = o[0],
-    e = o.at(-1),
-    n = Dl(e.clone()),
-    r = createActor(112, 'hero', s.x, s.z, Math.PI)
+  let o = Do.map((c, index) => Fl(t, index)),
+    position = o[0],
+    position2 = o.at(-1),
+    position3 = Dl(position2.clone()),
+    actor = createActor(112, 'hero', position.x, position.z, Math.PI)
   return (
-    (r.tumbling = !0),
+    (actor.tumbling = !0),
     (c, a) => {
-      let l = c.clock,
-        i = Do.findLastIndex((h) => h <= l),
-        d = l - Do[Math.max(0, i)],
+      let clock = c.clock,
+        i = Do.findLastIndex((h) => h <= clock),
+        d = clock - Do[Math.max(0, i)],
         p = a ? 0.25 : 1
-      if (((r.yaw = Math.PI), i < 0))
-        ((r.x = s.x), (r.y = (s.y - ac) * k(l, 0.072, Do[0])), (r.z = s.z), setClip(r, 'idle_combat', l, !0))
+      if (((actor.yaw = Math.PI), i < 0))
+        ((actor.x = position.x), (actor.y = (position.y - ac) * k(clock, 0.072, Do[0])), (actor.z = position.z), setClip(actor, 'idle_combat', clock, !0))
       else if (i < 3) {
-        let h = o[i],
+        let position4 = o[i],
           u = o[i + 1],
-          f = k(l, Do[i], Do[i + 1]),
-          m = Math.sin(Math.PI * f) * p,
-          _ = (i === 1 ? 0.43 : -0.53) * m
-        ;((r.yaw += (i === 1 ? -0.62 : 0.62) * m),
-          (r.x = lerp(h.x, u.x, f) + m * (i % 2 ? 0.21 : -0.21)),
-          (r.y = lerp(h.y, u.y, f) - ac + m * 0.32 + _ * 0.8),
-          (r.z = lerp(h.z, u.z, f) + 0.19 * m),
-          setClip(r, 'hit_combat_f', d + 0.04, !1, _))
+          fraction = k(clock, Do[i], Do[i + 1]),
+          m = Math.sin(Math.PI * fraction) * p,
+          pitch = (i === 1 ? 0.43 : -0.53) * m
+        ;((actor.yaw += (i === 1 ? -0.62 : 0.62) * m),
+          (actor.x = lerp(position4.x, u.x, fraction) + m * (i % 2 ? 0.21 : -0.21)),
+          (actor.y = lerp(position4.y, u.y, fraction) - ac + m * 0.32 + pitch * 0.8),
+          (actor.z = lerp(position4.z, u.z, fraction) + 0.19 * m),
+          setClip(actor, 'hit_combat_f', d + 0.04, !1, pitch))
       } else {
-        let h = clampRef(d / Un),
-          u = k(h, 0, 0.97) * p,
+        let fraction2 = clampRef(d / Un),
+          u = k(fraction2, 0, 0.97) * p,
           f = M(d, Un, 0.301, 0.305, 0.394) * p,
-          m = 1.59 * u + 0.115 * f
-        ;((r.yaw -= 0.42 * u),
-          (r.x = lerp(e.x, n.x, h)),
-          (r.z = lerp(e.z, n.z, h)),
-          (r.y = lerp(e.y - ac, -0.71 * p, h * h) + m * 0.8 + f * 0.11),
-          setClip(r, 'hit_combat_f', d + 0.04, !1, m))
+          pitch2 = 1.59 * u + 0.115 * f
+        ;((actor.yaw -= 0.42 * u),
+          (actor.x = lerp(position2.x, position3.x, fraction2)),
+          (actor.z = lerp(position2.z, position3.z, fraction2)),
+          (actor.y = lerp(position2.y - ac, -0.71 * p, fraction2 * fraction2) + pitch2 * 0.8 + f * 0.11),
+          setClip(actor, 'hit_combat_f', d + 0.04, !1, pitch2))
       }
-      ;((r.opacity = 0.306 * M(l, 0, 0.17, 1.818, 2.01)),
-        (r.flash = 0.47 * p * M(d, -0.01, 0.019, 0.048, 0.17)),
-        (c.actors[1] = r))
+      ;((actor.opacity = 0.306 * M(clock, 0, 0.17, 1.818, 2.01)),
+        (actor.flash = 0.47 * p * M(d, -0.01, 0.019, 0.048, 0.17)),
+        (c.actors[1] = actor))
     }
   )
 }
@@ -9872,7 +9631,7 @@ function Hl(t, o, s, e, n, r, c, a, l) {
       let w = 1 - 2 * (h + b * (d - h))
       g.copy(o)
         .addScaledVector(s, p * c * w)
-        .addScaledVector(v, p * w)
+        .addScaledVector(vector33, p * w)
         .addScaledVector(e, p * w * w * 0.31)
     },
     f = l ? 0.206 : 0.114
@@ -9880,10 +9639,10 @@ function Hl(t, o, s, e, n, r, c, a, l) {
   let m = t.v(),
     _ = t.v()
   u(m, 0)
-  for (let g = 1; g <= 32; g++) {
-    u(_, g / 32)
-    let b = Math.sin((Math.PI * (g - 0.5)) / 32)
-    ;(t.line(m, _, f * 0.28 * b, Le, i * b * 1.97), m.copy(_))
+  for (let index = 1; index <= 32; index++) {
+    u(_, index / 32)
+    let sine = Math.sin((Math.PI * (index - 0.5)) / 32)
+    ;(t.line(m, _, f * 0.28 * sine, Le, i * sine * 1.97), m.copy(_))
   }
   t.reduced || t.glint(_, f * 1.63, r, i * (1 - h))
 }
@@ -9896,15 +9655,15 @@ function ic(t, o, s, e, n, r) {
   ;(t.trail(c - 0.16, c + 0.055, 0.131, 0.68, n, 0.93, e === 2),
     Hl(t, l, o, s, a, n, r, i, !1),
     t.flash(l, a, i, n))
-  let d = t.v().copy(o).multiplyScalar(-r).addScaledVector(v, 0.54).normalize()
+  let axis = t.v().copy(o).multiplyScalar(-r).addScaledVector(vector33, 0.54).normalize()
   ;(t.burst(l, a, n, 43, 7.4, {
-    axis: d,
+    axis,
     spread: 0.8,
     life: 0.33,
     seed: 24 * e,
   }),
     t.burst(l, a, Fo, 17, 5.1, {
-      axis: d,
+      axis,
       lift: 0.93,
       life: 0.39,
       seed: 100 + e,
@@ -9920,7 +9679,7 @@ function Np(t, o, s, e, n) {
       t.trail(n1 - 0.105, n1 + 0.066, 0.162, 0.78, d, 0.82, i > 0),
       Hl(t, o, s, e, n, d, i * 1.18, 1.81, !0),
       t.burst(o, n, d, 72, 12.3, {
-        axis: t.offset(v, s, i * 1.26).negate(),
+        axis: t.offset(vector33, s, i * 1.26).negate(),
         life: 0.44,
         lift: 0.85,
         seed: 10 + i,
@@ -9930,7 +9689,7 @@ function Np(t, o, s, e, n) {
   let c = M(n, -0.018, 0.054, 0.132, 0.289)
   if (c && !t.reduced)
     for (let i of [-1, 1]) {
-      let d = t.offset(o, v, i * (0.57 + 0.87 * c))
+      let d = t.offset(o, vector33, i * (0.57 + 0.87 * c))
       ;(ct(t, Fo, c * 1.28, 0.074, (p, h) => p.lerpVectors(o, d, h)), t.glint(d, 0.098, Fo, c))
     }
   ;(t.burst(o, n, Fo, 42, 9.3, {
@@ -9957,7 +9716,7 @@ function xp(t) {
   let o = lc(t.at(n1), 3, t.v()),
     s = t.t - n1,
     e = t.v(0.66, 0, 0.75).normalize(),
-    n = t.v().crossVectors(e, v)
+    n = t.v().crossVectors(e, vector33)
   ;(cc(t, o, -1, s),
     cc(t, o, 1, s),
     t.t < 0.59 && Cl(t, t.at(Do[0]).tip, t.t - 0.073),
@@ -10019,17 +9778,17 @@ function Ul(t, o, s, e, n, r) {
     d = t.v(),
     p = Ks.map(() => t.v()),
     h = Ks.map(() => t.v())
-  for (let u = 0; u <= o; u++) {
-    let f = u / o,
-      m = n * r(l, c, a, f, u)
+  for (let index = 0; index <= o; index++) {
+    let f = index / o,
+      m = n * r(l, c, a, f, index)
     i.subVectors(t.light.eye, l)
-    for (let g = 0; g < Ks.length; g++) h[g].copy(l).addScaledVector(c, Ks[g][0]).addScaledVector(a, Ks[g][1])
-    if (u && m > 0.001)
-      for (let g = 0; g < Ks.length; g++) {
-        let b = (g + 1) % Ks.length
-        ;(d.addVectors(h[g], h[b]).addScaledVector(l, -2),
+    for (let index2 = 0; index2 < Ks.length; index2++) h[index2].copy(l).addScaledVector(c, Ks[index2][0]).addScaledVector(a, Ks[index2][1])
+    if (index && m > 0.001)
+      for (let index3 = 0; index3 < Ks.length; index3++) {
+        let b = (index3 + 1) % Ks.length
+        ;(d.addVectors(h[index3], h[b]).addScaledVector(l, -2),
           !(d.dot(i) < 0) &&
-            t.veil.quad(p[g], h[g], h[b], p[b], s, m * (0.9 + 0.26 * Ks[g][1]), e, (u - 1) / o, f, g))
+            t.veil.quad(p[index3], h[index3], h[b], p[b], s, m * (0.9 + 0.26 * Ks[index3][1]), e, (index - 1) / o, f, index3))
       }
     let _ = p
     ;((p = h), (h = _))
@@ -10042,7 +9801,7 @@ function K1(t, o, s, e, n, r, c) {
   ;(t.veil.quad(o, l, s, i, r, c, T.gilt, 0, 1), t.line(l, s, 0.27 * n, r, c * 1.5))
 }
 function sh(t, o, s, e, n, r, c) {
-  let a = t.v().crossVectors(v, s).normalize(),
+  let a = t.v().crossVectors(vector33, s).normalize(),
     l = t.v().crossVectors(s, a),
     i = (m, _, g) =>
       t
@@ -10089,7 +9848,7 @@ function sh(t, o, s, e, n, r, c) {
       t.line(i(0.531, 0.126 * m, 0.104), i(0.493, 0.162 * m, 0.111), 0.026 * e, Js, w))
   }
 }
-function dc(t, o, s, e, n) {
+function dc(t, from, s, e, n) {
   let r = t.t,
     c = k(r, n, n + 0.253) * k(s, 0.488, 0.033)
   if (!c || t.reduced) return
@@ -10097,44 +9856,44 @@ function dc(t, o, s, e, n) {
     l = k(r, n, n + 0.448),
     i = k(s, -1.237, -0.316),
     d = k(s, -0.26, 0),
-    p = easeOutCubic(s / 0.54),
-    h = (0.38 + 0.61 * l + 0.22 * i) * (1 - 0.54 * p),
-    u = t.target ? 0.27 * Math.sin(3.1 * (r - 1.22)) : (1 - i) * (r - 1.22) * 2.91 + 0.507,
-    f = t.v(Math.cos(u) * e, 0, Math.sin(u) * e),
-    m = t.point(n, e < 0 ? 'shield' : 'tip'),
+    fraction = easeOutCubic(s / 0.54),
+    h = (0.38 + 0.61 * l + 0.22 * i) * (1 - 0.54 * fraction),
+    angle = t.target ? 0.27 * Math.sin(3.1 * (r - 1.22)) : (1 - i) * (r - 1.22) * 2.91 + 0.507,
+    f = t.v(Math.cos(angle) * e, 0, Math.sin(angle) * e),
+    from2 = t.point(n, e < 0 ? 'shield' : 'tip'),
     _ = 1.13 + 0.38 * i + 0.29 * e * Math.sin(r * 6.49),
     g = 1.32 + 0.18 * i,
-    b = t.offset(o, f, g)
-  ;((b.y += _),
-    (b.z -= t.target ? 1.14 + 0.74 * (1 - i) : (1 - i) * (0.89 + (1 - l) * 1.28)),
-    b.lerp(m, 1 - l))
+    position = t.offset(from, f, g)
+  ;((position.y += _),
+    (position.z -= t.target ? 1.14 + 0.74 * (1 - i) : (1 - i) * (0.89 + (1 - l) * 1.28)),
+    position.lerp(from2, 1 - l))
   let w = t
     .v()
-    .lerpVectors(b, o, d)
-    .addScaledVector(f, -1.21 * p)
-  w.y += (e * 0.96 + 0.91) * p
-  let y = t.target
-      ? t.v().subVectors(o, b).normalize()
+    .lerpVectors(position, from, d)
+    .addScaledVector(f, -1.21 * fraction)
+  w.y += (e * 0.96 + 0.91) * fraction
+  let from3 = t.target
+      ? t.v().subVectors(from, position).normalize()
       : t
           .v()
           .copy(f)
           .negate()
-          .addScaledVector(v, -0.55 + 0.29 * d + 0.54 * p)
+          .addScaledVector(vector33, -0.55 + 0.29 * d + 0.54 * fraction)
           .normalize(),
-    V = t.offset(w, y, -0.6 * h),
-    S = t.offset(t.current.root, v, 1.25)
-  ;(S.lerp(t.v(0, 1.18, -0.73), k(r, 1.66, 2.02)), S.lerp(m, 1 - l), S.lerp(o, k(s, -0.079, 0.361)))
+    V = t.offset(w, from3, -0.6 * h),
+    S = t.offset(t.current.root, vector33, 1.25)
+  ;(S.lerp(t.v(0, 1.18, -0.73), k(r, 1.66, 2.02)), S.lerp(from2, 1 - l), S.lerp(from, k(s, -0.079, 0.361)))
   let L = r * 4.85 - e * 0.41
-  function Z(J, rt) {
-    let Pt = Math.sin(rt * Math.PI),
-      It = Math.sin(6.58 * rt - L),
-      qt = Math.cos(6.58 * rt - L)
+  function Z(position2, rt) {
+    let sine = Math.sin(rt * Math.PI),
+      sine2 = Math.sin(6.58 * rt - L),
+      cosine = Math.cos(6.58 * rt - L)
     return (
-      J.lerpVectors(S, V, rt),
-      J.addScaledVector(f, h * Pt * (0.47 + 0.81 * It * (1 - i) + rt * (1.55 + 0.72 * d))),
-      (J.z += Pt * h * (0.68 * qt * e * (1 - i) - 0.56 * i)),
-      (J.y += Pt * h * (0.57 * e * qt + 0.57 * i + 0.56 * d)),
-      J
+      position2.lerpVectors(S, V, rt),
+      position2.addScaledVector(f, h * sine * (0.47 + 0.81 * sine2 * (1 - i) + rt * (1.55 + 0.72 * d))),
+      (position2.z += sine * h * (0.68 * cosine * e * (1 - i) - 0.56 * i)),
+      (position2.y += sine * h * (0.57 * e * cosine + 0.57 * i + 0.56 * d)),
+      position2
     )
   }
   let Q = c * (0.59 + 0.41 * l),
@@ -10146,9 +9905,9 @@ function dc(t, o, s, e, n) {
     ;(Z(J, It),
       P.subVectors(Z(F, It + 0.009), Z(A, It - 0.009))
         .normalize()
-        .lerp(y, k(It, 0.76, 0.98))
+        .lerp(from3, k(It, 0.76, 0.98))
         .normalize(),
-      rt.crossVectors(v, P).normalize(),
+      rt.crossVectors(vector33, P).normalize(),
       Pt.crossVectors(P, rt).normalize())
     let To = M(It, 0.61, 0.844, 0.873, 1) * (0.31 + 0.69 * i),
       Bs = k(It, 0, 0.17) * (1 - j * k(It, 0.69, 1)),
@@ -10161,7 +9920,7 @@ function dc(t, o, s, e, n) {
     return (
       rt.multiplyScalar(xo * (1 + 1.61 * To)),
       Pt.multiplyScalar(xo * (1 + 0.69 * To)),
-      k(It, 0.016, 0.27) * (1 - 0.66 * p)
+      k(It, 0.016, 0.27) * (1 - 0.66 * fraction)
     )
   })
   for (let J of [-1, 1])
@@ -10171,15 +9930,15 @@ function dc(t, o, s, e, n) {
       0.58 * Q,
       0.064 * h,
       (rt, Pt) => {
-        let It = Pt * 9.16 - 5.16 * r,
+        let angle2 = Pt * 9.16 - 5.16 * r,
           qt = h * J * Math.sin(Math.PI * Pt)
-        ;(Z(rt, Pt).addScaledVector(f, 0.49 * qt * Math.cos(It)), (rt.y += 0.51 * qt * Math.sin(It)))
+        ;(Z(rt, Pt).addScaledVector(f, 0.49 * qt * Math.cos(angle2)), (rt.y += 0.51 * qt * Math.sin(angle2)))
       },
       36,
     )
   let H = 0.16 + 0.86 * M(s, -0.67, -0.294, -0.075, 0.024),
     G = Q * (1 - j)
-  G > 0.003 && sh(t, V, y, h, a, G, H)
+  G > 0.003 && sh(t, V, from3, h, a, G, H)
 }
 var Lo = [0.25, 0.7, 2, 2.367],
   On = [0.824, 1.005, 1.163, 1.347, 1.473, 1.671],
@@ -10187,8 +9946,8 @@ var Lo = [0.25, 0.7, 2, 2.367],
   r1 = 0.534,
   Ol = -1.87,
   Wl = 1.52,
-  eh = [Lo[0], Lo[1], ...On, Lo[2], Zs],
-  El = ['shield', 'tip', 'tip', 'shield', 'tip', 'tip', 'shield', 'tip', 'tip', 'tip'],
+  targetTimes2 = [Lo[0], Lo[1], ...On, Lo[2], Zs],
+  targetAnchors = ['shield', 'tip', 'tip', 'shield', 'tip', 'tip', 'shield', 'tip', 'tip', 'tip'],
   nh = [zs, Eo, Eo]
 function pc(t, o, s) {
   return o === 3 ? s.lerpVectors(t.tip, t.shield, 0.5) : s.copy(o === 0 ? t.shield : t.tip)
@@ -10197,62 +9956,62 @@ function Yl(t, o) {
   let s = t.sample(Lo[o])
   return pc(s, o, s.tip.clone())
 }
-function rh(t, o) {
-  return ((t.x += Ol * o), (t.y = 0.022), (t.z += Wl * o), t)
+function rh(position, o) {
+  return ((position.x += Ol * o), (position.y = 0.022), (position.z += Wl * o), position)
 }
 function ch(t) {
-  let o = Lo.map((r, c) => Yl(t, c)),
-    s = o.slice(0, 3).map((r, c) => {
-      let a = r.clone().sub(t.sample(Lo[c]).root).setY(0).normalize(),
-        l = createActor(113 + c, 'hero', r.x, r.z, Math.atan2(-a.x, -a.z))
+  let o = Lo.map((r, index) => Yl(t, index)),
+    s = o.slice(0, 3).map((point, index) => {
+      let axis = point.clone().sub(t.sample(Lo[index]).root).setY(0).normalize(),
+        actor = createActor(113 + index, 'hero', point.x, point.z, Math.atan2(-axis.x, -axis.z))
       return (
-        (l.anchorToCaster = !0),
+        (actor.anchorToCaster = !0),
         {
-          point: r,
-          axis: a,
-          enemy: l,
+          point,
+          axis,
+          enemy: actor,
         }
       )
     }),
-    e = o.at(-1),
-    n = createActor(112, 'hero', e.x, e.z, Math.PI)
+    position = o.at(-1),
+    actor = createActor(112, 'hero', position.x, position.z, Math.PI)
   return (
-    (n.tumbling = !0),
+    (actor.tumbling = !0),
     (r, c) => {
-      let a = r.clock,
+      let clock = r.clock,
         l = c ? 0.29 : 1,
-        i = a - Zs
+        i = clock - Zs
       if (
-        ((r.actors.length = 1), (n.opacity = 0.39 * M(a, 0.473, 0.784, Zs + 0.694, Zs + 1.09)), n.opacity)
+        ((r.actors.length = 1), (actor.opacity = 0.39 * M(clock, 0.473, 0.784, Zs + 0.694, Zs + 1.09)), actor.opacity)
       ) {
-        let d = On.findLastIndex((b) => a >= b),
-          p = i >= 0 || d < 0 ? i : a - On[d],
+        let d = On.findLastIndex((b) => clock >= b),
+          time = i >= 0 || d < 0 ? i : clock - On[d],
           h = clampRef(i / r1),
           u = h * (1.36 - 0.36 * h) * l,
-          f = M(p, 0, 0.047, 0.058, 0.198) * l,
+          f = M(time, 0, 0.047, 0.058, 0.198) * l,
           m = M(i, r1, 0.61, 0.62, 0.777) * l,
           _ = k(h, 0.16, 0.98) * l,
-          g = 1.54 * _ + 0.13 * m
-        ;((n.x = e.x + Ol * u),
-          (n.y = l * 4.58 * h * (1 - h) + 0.174 * m + 0.8 * g - 0.67 * _),
-          (n.z = e.z + Wl * u + (i < 0 ? 0.14 * f : 0)),
-          (n.yaw = Math.PI - u * 0.91),
-          (n.flash = 0.62 * f + 0.33 * M(i, r1, 0.554, 0.557, 0.624)),
-          p < 0 ? setClip(n, 'idle_combat', a, !0) : setClip(n, 'hit_combat_f', p, !1, g),
-          r.actors.push(n))
+          pitch = 1.54 * _ + 0.13 * m
+        ;((actor.x = position.x + Ol * u),
+          (actor.y = l * 4.58 * h * (1 - h) + 0.174 * m + 0.8 * pitch - 0.67 * _),
+          (actor.z = position.z + Wl * u + (i < 0 ? 0.14 * f : 0)),
+          (actor.yaw = Math.PI - u * 0.91),
+          (actor.flash = 0.62 * f + 0.33 * M(i, r1, 0.554, 0.557, 0.624)),
+          time < 0 ? setClip(actor, 'idle_combat', clock, !0) : setClip(actor, 'hit_combat_f', time, !1, pitch),
+          r.actors.push(actor))
       }
       for (let [d, p] of s.entries()) {
-        let { point: h, axis: u, enemy: f } = p,
-          m = a - Lo[d]
-        if (((f.opacity = 0.36 * M(m, -0.385, -0.078, 0.248, 0.521)), !f.opacity)) continue
-        let _ = clampRef(m / 0.425),
-          g = l * 0.81 * easeOutCubic(_)
-        ;((f.x = h.x + u.x * g),
-          (f.z = h.z + u.z * g),
-          (f.y = Math.max(0, h.y - 1.62) * (1 - _ * _) * k(m, -0.27, 0) + l * 0.81 * _ * (1 - _)),
-          (f.flash = 0.49 * M(m, 0, 0.016, 0.05, 0.134)),
-          m < 0 ? setClip(f, 'idle_combat', a, !0) : setClip(f, d === 2 ? 'gun_hit' : 'hit_combat_f', m),
-          r.actors.push(f))
+        let { point, axis, enemy } = p,
+          time2 = clock - Lo[d]
+        if (((enemy.opacity = 0.36 * M(time2, -0.385, -0.078, 0.248, 0.521)), !enemy.opacity)) continue
+        let progress = clampRef(time2 / 0.425),
+          g = l * 0.81 * easeOutCubic(progress)
+        ;((enemy.x = point.x + axis.x * g),
+          (enemy.z = point.z + axis.z * g),
+          (enemy.y = Math.max(0, point.y - 1.62) * (1 - progress * progress) * k(time2, -0.27, 0) + l * 0.81 * progress * (1 - progress)),
+          (enemy.flash = 0.49 * M(time2, 0, 0.016, 0.05, 0.134)),
+          time2 < 0 ? setClip(enemy, 'idle_combat', clock, !0) : setClip(enemy, d === 2 ? 'gun_hit' : 'hit_combat_f', time2),
+          r.actors.push(enemy))
       }
     }
   )
@@ -10273,28 +10032,28 @@ function ah(t) {
   }
 }
 function ih(t, o) {
-  for (let s = 0; s < 3; s++) {
-    let e = Lo[s],
+  for (let index = 0; index < 3; index++) {
+    let e = Lo[index],
       n = t.t - e
     if (n < -0.15 || n >= 0.54) continue
-    let r = nh[s],
-      c = pc(t.at(e), s, t.v())
-    ;(t.trail(e - (s === 2 ? 0.045 : 0.143), e + 0.057, 0.116, 0.41, r, 0.86, s === 0),
+    let r = nh[index],
+      c = pc(t.at(e), index, t.v())
+    ;(t.trail(e - (index === 2 ? 0.045 : 0.143), e + 0.057, 0.116, 0.41, r, 0.86, index === 0),
       t.flash(c, n, 0.74, r),
       t.burst(c, n, r, 43, 7.6, {
-        axis: t.v(s === 1 ? 1 : -1, 0.25, 0.12),
+        axis: t.v(index === 1 ? 1 : -1, 0.25, 0.12),
         life: 0.43,
       }),
-      s === 2 && (t.wave(t.floor(c), n, 1.49, 0.41, r, 0.86), t.mist(t.floor(c), n * 2.34, 1.07, r, 6)))
+      index === 2 && (t.wave(t.floor(c), n, 1.49, 0.41, r, 0.86), t.mist(t.floor(c), n * 2.34, 1.07, r, 6)))
   }
   if (!(t.t < 0.683 || t.t > 1.919)) {
     ;(t.trail(0.722, 1.721, 0.076, 0.044, Eo, 0.57), t.trail(0.826, 1.741, 0.076, 0.044, zs, 0.57, !0))
     for (let [s, e] of On.entries()) {
       let n = t.t - e
       if (n < 0 || n > 0.24) continue
-      let r = El[s + 2],
-        c = r === 'tip' ? Eo : zs,
-        a = t.v().lerpVectors(o, t.point(e, r), 0.49)
+      let targetAnchor = targetAnchors[s + 2],
+        c = targetAnchor === 'tip' ? Eo : zs,
+        a = t.v().lerpVectors(o, t.point(e, targetAnchor), 0.49)
       ;(t.flash(a, n * 2, 0.41, c),
         t.burst(a, n, c, 19, 6.27, {
           life: 0.219,
@@ -10306,26 +10065,26 @@ function ih(t, o) {
 function lh(t, o, s, e) {
   if (s < -0.18 || s > r1 + 0.6) return
   let n = M(s, -0.098, 0.021, 0.068, 0.485),
-    r = easeOutCubic((s + 0.041) / 0.375),
-    c = easeOutCubic(s / 0.49)
+    fraction = easeOutCubic((s + 0.041) / 0.375),
+    fraction2 = easeOutCubic(s / 0.49)
   for (let i of [-1, 1]) {
     let d = i === 1 ? Eo : zs,
-      p = t.v(0.871 * i, 0.74, 0.49 * i).normalize()
+      axis = t.v(0.871 * i, 0.74, 0.49 * i).normalize()
     if ((t.trail(Zs - 0.142, Zs + 0.057, 0.127, 0.22, d, 0.75, i < 0), n && !t.reduced)) {
-      let u = (_, g) => {
-        let b = (2 * g - 1) * (1.23 + 1.87 * r)
-        ;(_.copy(o).addScaledVector(p, b), (_.z += 0.074 * b * b - 0.72 * c), (_.y += 0.37 * c))
+      let u = (position, g) => {
+        let b = (2 * g - 1) * (1.23 + 1.87 * fraction)
+        ;(position.copy(o).addScaledVector(axis, b), (position.z += 0.074 * b * b - 0.72 * fraction2), (position.y += 0.37 * fraction2))
       }
       ct(t, d, 1.74 * n, 0.16, u, 34)
       let f = t.v(),
         m = t.v()
       u(f, 0)
-      for (let _ = 1; _ <= 26; _++)
-        (u(m, _ / 26), t.line(f, m, 0.044 * Math.sin(((_ - 0.5) / 26) * Math.PI), Js, n * 1.39), f.copy(m))
+      for (let index = 1; index <= 26; index++)
+        (u(m, index / 26), t.line(f, m, 0.044 * Math.sin(((index - 0.5) / 26) * Math.PI), Js, n * 1.39), f.copy(m))
     }
     if (
       (t.burst(o, s, d, 54, 12.3, {
-        axis: p,
+        axis,
         spread: 0.76,
         life: 0.55,
         seed: i + 15,
@@ -10334,14 +10093,14 @@ function lh(t, o, s, e) {
     )
       continue
     let h = k(s, 0.78, 0.136)
-    for (let u = 0; u < 15; u++) {
-      let f = u * 17 + i * 138,
-        m = TAU * I(f) + i * 1.52 * c,
-        _ = (1.03 + 2.18 * I(f + 1)) * c,
-        g = t.v(Math.cos(m), 0, Math.sin(m)),
+    for (let index2 = 0; index2 < 15; index2++) {
+      let f = index2 * 17 + i * 138,
+        angle = TAU * I(f) + i * 1.52 * fraction2,
+        _ = (1.03 + 2.18 * I(f + 1)) * fraction2,
+        g = t.v(Math.cos(angle), 0, Math.sin(angle)),
         b = t.offset(o, g, _)
-      ;((b.y += (1.21 + I(f + 2) * 2.37) * c - 9.14 * s * s),
-        !(b.y < 0.04) && ((g.y = Math.sin(11 * s + u)), St(t, b, g.normalize(), 0.238 * h, 0.062 * h, d, h)))
+      ;((b.y += (1.21 + I(f + 2) * 2.37) * fraction2 - 9.14 * s * s),
+        !(b.y < 0.04) && ((g.y = Math.sin(11 * s + index2)), St(t, b, g.normalize(), 0.238 * h, 0.062 * h, d, h)))
     }
   }
   ;(t.flash(o, s, 1.18, Js), t.wave(t.floor(o), s, 3.14, 0.56, zs, e * 0.81))
@@ -10371,8 +10130,8 @@ var Kl = {
   accent: zs,
   hits: Lo,
   contacts: Lo,
-  targetTimes: eh,
-  targetAnchors: El,
+  targetTimes: targetTimes2,
+  targetAnchors,
   view: {
     turn: -1.46,
     pitch: 0.12,
@@ -10525,7 +10284,7 @@ var $l = {
       ['#fffadd', 'M61 163L81 179L95 176L87 190L66 176ZM51 224L61 227L48 235Z'],
     ],
   },
-  ph = [
+  dual_swords_combo_attack_air_all = [
     'moon',
     [Xl('#112e93', '#007eed', '#22fcff'), 0, 0],
     [Xl('#421483', '#a342ef', '#f28dff'), 256, 0, 1, 0, -1],
@@ -10624,7 +10383,7 @@ var $l = {
       ['star', 149, 91, 0.31],
       ut('M93 159L114 117 117 138 171 92 146 139 168 132 112 172 117 152Z', 'gold'),
     ],
-    dual_swords_combo_attack_air_all: ph,
+    dual_swords_combo_attack_air_all,
     dual_swords_cooltwinsword_comboa: [
       'rose',
       ['eclipse', 128, 126, 0.8],
@@ -10830,44 +10589,44 @@ var b_ = Object.freeze({
     power: `Your next 3 basic or skill hits deal ${(1.25 - 1) * 100}% more damage.`,
     haste: 'Shorten your other cooldowns by 2s. Dash and Roll charges are unaffected.',
   })
-function _h({ skills: t, details: o, voice: s, audio: e = wn }, n) {
-  let r = new Map(t.map((c) => [c.clip, c]))
+function _h({ skills, details, voice, audio = wn }, n) {
+  let map = new Map(skills.map((skill) => [skill.clip, skill]))
   return (c, a, l = {}) => {
     let i = n + c,
-      d = r.get(i),
+      skill = map.get(i),
       p = l.sourceClip ?? i
-    if (!d) throw new Error('Unknown technique ' + i)
-    let h = d.contacts ?? d.hits
+    if (!skill) throw new Error('Unknown technique ' + i)
+    let h = skill.contacts ?? skill.hits
     if (h.length !== a.length) throw new Error('Missing impact strength for ' + i)
-    let u = l.pursue && !l.lift && !l.steps && !d.shots && !d.ranged
+    let u = l.pursue && !l.lift && !l.steps && !skill.shots && !skill.ranged
     return {
-      skill: d,
-      voice: s,
-      description: xl[l.support] ?? o[i]?.description,
-      audio: e(d, s, l.steps),
+      skill,
+      voice,
+      description: xl[l.support] ?? details[i]?.description,
+      audio: audio(skill, voice, l.steps),
       sidestep: u ? 1.8 : 0,
       clip: p === 'gun_skill_d_airspinatk_all' || p === 'gun_skill_c_upperatk' ? 'solo_' + p : la(p),
-      hits: h.map((f, m) => ({
+      hits: h.map((f, index) => ({
         at: f,
-        power: a[m],
+        power: a[index],
       })),
       ...l,
     }
   }
 }
 function Ho(t, o) {
-  let { details: s } = t,
+  let { details } = t,
     e = _h(t, o)
-  return (n, r, c = {}) => {
-    let a = e(n, r, c),
-      { label: l, clip: i } = a.skill,
-      d = s[i]
+  return (n, r, fighter = {}) => {
+    let a = e(n, r, fighter),
+      { label, clip } = a.skill,
+      detail = details[clip]
     return {
       ...a,
-      id: i,
-      name: l.replace(/\b(?!and\b)\w/g, (p) => p.toUpperCase()),
-      role: c.role ?? d.role,
-      cooldown: c.cooldown ?? d.cooldown,
+      id: clip,
+      name: label.replace(/\b(?!and\b)\w/g, (p) => p.toUpperCase()),
+      role: fighter.role ?? detail.role,
+      cooldown: fighter.cooldown ?? detail.cooldown,
     }
   }
 }
@@ -10880,72 +10639,72 @@ function as(t) {
     air: t('buff_air', [0], o),
   })
 }
-var gh = new Set([
+var set4 = new Set([
   'gun_skill_b_all',
   'gun_skill_e_ex_all',
   'gun_skill_j_uppercut_a',
   'gun_skill_k_uppercut_b',
 ])
 function t2(t, o) {
-  let { fx: s, skill: e, index: n, flight: r, age: c } = t,
-    a = c + r - o.delay
-  if (a <= 0 || a >= r + (o.linger ?? 0.2)) return
-  let l = s.at(e.hits[n] + o.delay),
+  let { fx: s, skill, index, flight, age } = t,
+    a = age + flight - o.delay
+  if (a <= 0 || a >= flight + (o.linger ?? 0.2)) return
+  let l = s.at(skill.hits[index] + o.delay),
     i = (o.origin ?? t.origin) === t.frame.shield,
-    d = i ? l.shield : l.tip,
-    p = i ? l.normal : s.v().subVectors(l.tip, l.base).normalize()
+    origin = i ? l.shield : l.tip,
+    direction = i ? l.normal : s.v().subVectors(l.tip, l.base).normalize()
   dt(
     {
       ...t,
-      direction: p,
+      direction,
     },
     {
       ...o,
-      origin: d,
+      origin,
     },
   )
 }
 function o2(t, o, s, e, n, r, c, a, l) {
-  let { hits: i, contacts: d, clip: p, accent: h } = c,
-    u = n === i.length - 1,
-    f = i[n]
-  if (t.t < f || e > 0.32) return
-  if (u && p === 'gun_atk_4comboshoot_b_all' && t.t >= d[n] + 0.063) {
+  let { hits, contacts, clip, accent } = c,
+    u = n === hits.length - 1,
+    hit = hits[n]
+  if (t.t < hit || e > 0.32) return
+  if (u && clip === 'gun_atk_4comboshoot_b_all' && t.t >= contacts[n] + 0.063) {
     let S = D(t, s.forward, 0)
-    for (let L = 1; L <= 2; L++) {
-      let Z = t.t - (d[n] + L * 0.063)
+    for (let index = 1; index <= 2; index++) {
+      let Z = t.t - (contacts[n] + index * 0.063)
       if (Z < 0) break
-      let Q = t.offset(o, S, L === 1 ? -0.21 : 0.21).addScaledVector(s.forward, 0.64 * L)
-      l(t, Q, s.tip, Z, 0.82, h, L * 73)
+      let Q = t.offset(o, S, index === 1 ? -0.21 : 0.21).addScaledVector(s.forward, 0.64 * index)
+      l(t, Q, s.tip, Z, 0.82, accent, index * 73)
     }
     return
   }
-  let m = p === 'gun_atk_2combo_all',
-    _ = u && p === 'gun_skill_a_spinner_all',
-    g = m ? 0.055 : _ ? 0.026 : p === 'gun_atk_8combo_all' ? 0.024 : 0,
+  let m = clip === 'gun_atk_2combo_all',
+    _ = u && clip === 'gun_skill_a_spinner_all',
+    g = m ? 0.055 : _ ? 0.026 : clip === 'gun_atk_8combo_all' ? 0.024 : 0,
     b = m ? c.targetAnchors[n] : n % 2 ? 'tip' : 'shield'
   if (!g) {
-    if (!u || !gh.has(p)) return
-    if ((a(t, s, b, t.t - f, r * 0.87, h), p === 'gun_skill_b_all' && t.t >= d[n] + 0.089)) {
+    if (!u || !set4.has(clip)) return
+    if ((a(t, s, b, t.t - hit, r * 0.87, accent), clip === 'gun_skill_b_all' && t.t >= contacts[n] + 0.089)) {
       let S = t.v().subVectors(o, s.root).setY(0).normalize(),
-        L = t.offset(o, t.v().crossVectors(S, v), 1.07)
-      l(t, L, s[b], t.t - (d[n] + 0.089), r * 0.76, h, 31)
+        L = t.offset(o, t.v().crossVectors(S, vector33), 1.07)
+      l(t, L, s[b], t.t - (contacts[n] + 0.089), r * 0.76, accent, 31)
     }
     return
   }
-  if (t.t < f + g || e > g + 0.19) return
-  let w = t.at(f + g)
-  a(t, w, b, t.t - (f + g), r * 0.81, h)
-  let y = t.t - (d[n] + g)
+  if (t.t < hit + g || e > g + 0.19) return
+  let w = t.at(hit + g)
+  a(t, w, b, t.t - (hit + g), r * 0.81, accent)
+  let y = t.t - (contacts[n] + g)
   if (y < 0) return
   if (!_) {
-    l(t, o, w[b], y, r * 0.78, h, n * 53 + 31)
+    l(t, o, w[b], y, r * 0.78, accent, n * 53 + 31)
     return
   }
   let V = D(t, t.v().subVectors(o, s.tip).normalize(), 0)
-  for (let S = -1; S <= 1; S++) {
-    let L = t.offset(o, V, S * 0.89).addScaledVector(v, -0.48)
-    l(t, L, w[b], y, r * 0.62, h, 17 + 13 * S)
+  for (let index2 = -1; index2 <= 1; index2++) {
+    let L = t.offset(o, V, index2 * 0.89).addScaledVector(vector33, -0.48)
+    l(t, L, w[b], y, r * 0.62, accent, 17 + 13 * index2)
   }
 }
 var J1 = 'gun_skill_c_d_merge',
@@ -10965,45 +10724,45 @@ function s2(t, o, s, e, n, r) {
 function e2(t, o, s, e, n, r, c) {
   if (e < 0 || e > 0.19) return
   let a = o.y < 0.15,
-    l = a ? v : t.v().subVectors(o, s).normalize(),
+    l = a ? vector33 : t.v().subVectors(o, s).normalize(),
     i = t
       .v()
-      .crossVectors(l, Math.abs(l.y) > 0.97 ? zt : v)
+      .crossVectors(l, Math.abs(l.y) > 0.97 ? vector322 : vector33)
       .normalize(),
     d = t.v().crossVectors(i, l),
-    p = easeOutCubic(e / 0.21),
+    fraction = easeOutCubic(e / 0.21),
     h = k(e, 0.19, 0.014),
     u = t.v(),
     f = t.v(),
     m = t.v(),
     _ = n > 1 ? 13 : 7
-  for (let b = 0; b < _; b++) {
-    let w = c + (b * TAU) / _,
-      y = n * (0.35 + I(c + b) * 0.64)
+  for (let index = 0; index < _; index++) {
+    let angle = c + (index * TAU) / _,
+      y = n * (0.35 + I(c + index) * 0.64)
     ;(m
       .copy(l)
-      .multiplyScalar(0.19 + I(c + b + 17) * 1.44)
-      .addScaledVector(i, Math.sin(w))
-      .addScaledVector(d, Math.cos(w))
+      .multiplyScalar(0.19 + I(c + index + 17) * 1.44)
+      .addScaledVector(i, Math.sin(angle))
+      .addScaledVector(d, Math.cos(angle))
       .normalize(),
-      u.copy(o).addScaledVector(m, y * p * p),
-      f.copy(o).addScaledVector(m, y * (0.47 + 0.56 * p)),
-      t.light.line(u, f, (0.018 + 0.032 * h) * n, b % 3 ? r : n2, h * 1.38, vt.shaft, 0, 1))
+      u.copy(o).addScaledVector(m, y * fraction * fraction),
+      f.copy(o).addScaledVector(m, y * (0.47 + 0.56 * fraction)),
+      t.light.line(u, f, (0.018 + 0.032 * h) * n, index % 3 ? r : n2, h * 1.38, vt.shaft, 0, 1))
   }
   let g = t.floor(o)
-  ;(t.light.disc(g, n * (0.52 + 0.48 * p), r, h * (a ? 0.88 : 0.26), vt.flare),
+  ;(t.light.disc(g, n * (0.52 + 0.48 * fraction), r, h * (a ? 0.88 : 0.26), vt.flare),
     a && t.wave(g, e, 1.47 * n, 0.19, hc, 0.67))
 }
-function bh(t, o, s, { tint: e, accent: n }) {
+function bh(t, o, s, { tint, accent }) {
   let r = t.v(),
     c = t.v()
-  for (let a = 0; a < 12; a++) {
-    let l = s - 0.02 * (a % 3)
+  for (let index = 0; index < 12; index++) {
+    let l = s - 0.02 * (index % 3)
     if (l < 0 || l > 0.7) continue
-    let i = a % 2,
-      d = i ? e : n,
-      p = D(t, v, (a * TAU) / 12 + 0.22),
-      h = t.v().crossVectors(v, p)
+    let i = index % 2,
+      d = i ? tint : accent,
+      p = D(t, vector33, (index * TAU) / 12 + 0.22),
+      h = t.v().crossVectors(vector33, p)
     c.copy(o).addScaledVector(p, i ? 1.79 : 1.38)
     let u = l - 0.157,
       f = k(l, 0.7, 0.31),
@@ -11011,13 +10770,13 @@ function bh(t, o, s, { tint: e, accent: n }) {
         let b = u - Math.min(0.196, l) * (1 - g)
         if (b < 0) {
           let w = 1 + b / 0.157
-          _.lerpVectors(o, c, w).addScaledVector(v, 1.86 * w * (1 - w))
+          _.lerpVectors(o, c, w).addScaledVector(vector33, 1.86 * w * (1 - w))
         } else {
           let w = b / 0.54
           _.copy(c)
             .addScaledVector(p, 1.32 * w)
             .addScaledVector(h, (i ? 1 : -1) * w * w)
-            .addScaledVector(v, (i ? 7.1 : 4.2) * w - 4.5 * w * w)
+            .addScaledVector(vector33, (i ? 7.1 : 4.2) * w - 4.5 * w * w)
         }
       }
     ;(m(r, 1),
@@ -11025,19 +10784,19 @@ function bh(t, o, s, { tint: e, accent: n }) {
       t.glint(r, 0.19, hc, f),
       t.wave(c, u, 0.51, 0.31, d),
       t.burst(c, u, d, 9, 3.9, {
-        axis: v,
+        axis: vector33,
         gravity: 9,
         life: 0.51,
-        seed: a * 59,
+        seed: index * 59,
       }))
   }
-  ;(t.burst(o, s, e, 94, 9.42, {
+  ;(t.burst(o, s, tint, 94, 9.42, {
     lift: 1.24,
     gravity: 8,
     life: 0.76,
   }),
-    t.wave(o, s, 2.69, 0.62, n),
-    t.mist(o, s * 1.51, 1.81, e, 12))
+    t.wave(o, s, 2.69, 0.62, accent),
+    t.mist(o, s * 1.51, 1.81, tint, 12))
 }
 function wh(t, o) {
   let s = Tt({
@@ -11049,63 +10808,63 @@ function wh(t, o) {
     r = o.contacts.at(-1)
   return (c, a) => {
     s(c, a)
-    let l = c.actors[1]
-    !l || a || (c.clock < r && (l.y = 0.54 * M(c.clock, e, n, r - 0.47, r)), (l.opacity *= 1.18))
+    let actor = c.actors[1]
+    !actor || a || (c.clock < r && (actor.y = 0.54 * M(c.clock, e, n, r - 0.47, r)), (actor.opacity *= 1.18))
   }
 }
-function vh({ clip: t, contacts: o, rounds: s }) {
-  let e = t === 'gun_atk_8combo_all' ? 0.024 : t === 'gun_atk_2combo_all' ? 0.055 : 0,
-    n = t === 'gun_atk_4comboshoot_b_all'
-  return (r, c, a, l, i, d, p) => {
-    let h = l === o.length - 1,
-      u = s?.[l].kind,
-      f = u === 'drop' || (h && (n || t === c1 || t === J1)),
-      m = s ? s[l].hand === 'shield' : Math.abs(p) > 0.58 ? p < 0 : l % 2 === 0
+function vh({ clip, contacts, rounds }) {
+  let e = clip === 'gun_atk_8combo_all' ? 0.024 : clip === 'gun_atk_2combo_all' ? 0.055 : 0,
+    n = clip === 'gun_atk_4comboshoot_b_all'
+  return (actor, c, a, l, i, d, p) => {
+    let h = l === contacts.length - 1,
+      kind = rounds?.[l].kind,
+      f = kind === 'drop' || (h && (n || clip === c1 || clip === J1)),
+      m = rounds ? rounds[l].hand === 'shield' : Math.abs(p) > 0.58 ? p < 0 : l % 2 === 0
     f
       ? (c.clip = a.low)
-      : (t === J1 && !l) || (h && r.clip !== 'gun_hit')
+      : (clip === J1 && !l) || (h && actor.clip !== 'gun_hit')
         ? (c.clip = a.high)
-        : r.clip === 'gun_hit' && t !== c1
+        : actor.clip === 'gun_hit' && clip !== c1
           ? (c.clip = a.low)
           : (c.clip = m ? a.left : a.right)
-    let _ = h || c.clip === a.low ? 0.096 : s ? 0.085 : 0.078,
+    let _ = h || c.clip === a.low ? 0.096 : rounds ? 0.085 : 0.078,
       g = k(i, 0, _)
     ;(g >= 1 && (c.from = null),
       (c.weight = d * g * k(i, 0.57, 0.24)),
       (c.clip === a.left || c.clip === a.right) &&
-        ((c.airClip = a.high), (c.airborne = s ? 0.81 : t === c1 || t === J1 ? 0.8 : 0.58)),
-      c.clip === a.low && ((c.airClip = a.high), (c.airborne = u === 'drop' ? 0.69 : f ? 0.47 : 0.43)))
+        ((c.airClip = a.high), (c.airborne = rounds ? 0.81 : clip === c1 || clip === J1 ? 0.8 : 0.58)),
+      c.clip === a.low && ((c.airClip = a.high), (c.airborne = kind === 'drop' ? 0.69 : f ? 0.47 : 0.43)))
     let b = e ? M(i - e, 0, 0.042, 0.053, 0.136) : 0,
       w = M(i, 0, e ? 0.029 : 0.05, 0.06, 0.19) - 1.31 * b,
       y = n && h ? M(i - 0.063, 0, 0.035, 0.04, 0.11) - M(i - 0.126, 0, 0.04, 0.054, 0.17) : 0
-    ;((r.displayYaw = r.yaw + d * ((m ? -0.155 : 0.155) * w + 0.29 * y)), (r.flash *= 0.44))
+    ;((actor.displayYaw = actor.yaw + d * ((m ? -0.155 : 0.155) * w + 0.29 * y)), (actor.flash *= 0.44))
   }
 }
 function r2(t) {
   if (t?.weapon !== 'gunner' || !t.projectile || t.hitResponse) return t
   t = vn(t)
-  let { hits: o, contacts: s, clip: e, tint: n, accent: r, rounds: c } = t
-  c &&
+  let { hits, contacts, clip, tint, accent, rounds } = t
+  rounds &&
     (t = {
       ...t,
       ...ja(t),
     })
-  let a = e === J1 || e === c1,
-    l = t.targetAnchors ?? o.map((h, u) => (u % 2 ? 'shield' : 'tip')),
-    i = s.at(-1)
+  let a = clip === J1 || clip === c1,
+    targetAnchors2 = t.targetAnchors ?? hits.map((hit, index) => (index % 2 ? 'shield' : 'tip')),
+    i = contacts.at(-1)
   function d(h) {
     let u = 0,
-      f = 0
-    for (let g = 0; g < o.length; g++) {
-      let b = l[g] === 'shield' ? -1 : 1,
-        w = c && c[g].barrel == null ? 0 : M(h - o[g], 0, 0.017, 0.026, 0.096),
-        y = M(h - s[g], 0, 0.014, 0.024, 0.14)
-      ;((f += b * (0.005 * w + 0.002 * y)), (u += 0.004 * w + 0.006 * y))
+      turn = 0
+    for (let index = 0; index < hits.length; index++) {
+      let b = targetAnchors2[index] === 'shield' ? -1 : 1,
+        w = rounds && rounds[index].barrel == null ? 0 : M(h - hits[index], 0, 0.017, 0.026, 0.096),
+        y = M(h - contacts[index], 0, 0.014, 0.024, 0.14)
+      ;((turn += b * (0.005 * w + 0.002 * y)), (u += 0.004 * w + 0.006 * y))
     }
-    let m = M(h - i, 0, 0.016, 0.037, 0.26) * (a ? 1 : t.charge || c ? 0.73 : 0.36),
+    let m = M(h - i, 0, 0.016, 0.037, 0.26) * (a ? 1 : t.charge || rounds ? 0.73 : 0.36),
       _ = a ? M(h - i, -0.38, -0.085, -0.026, 0.068) : 0
     return {
-      turn: f,
+      turn,
       pitch: 0.021 * m - u,
       zoom: 1 + 0.038 * m - 0.041 * _ - u,
     }
@@ -11118,28 +10877,28 @@ function r2(t) {
       {
         ...t,
         draw: void 0,
-        targetAnchors: l,
+        targetAnchors: targetAnchors2,
         lens: d,
         followupTrace: t2,
         keepTargets: !0,
         bareTargets: !0,
         hitResponse: vh(t),
-        pauses: e === c1 ? o.slice(1).map((h) => h - 0.004) : t.pauses,
-        spawnTargets: e === J1 ? wh : t.spawnTargets,
+        pauses: clip === c1 ? hits.slice(1).map((h) => h - 0.004) : t.pauses,
+        spawnTargets: clip === J1 ? wh : t.spawnTargets,
         cast(h, u, f) {
-          if (e !== c1 || h.t < i) return t.cast(h, u, f)
-          h.reduced || bh(h, h.floor(h.target ?? f.aim(h.v(), o.length - 1), 0.043), h.t - i, f)
+          if (clip !== c1 || h.t < i) return t.cast(h, u, f)
+          h.reduced || bh(h, h.floor(h.target ?? f.aim(h.v(), hits.length - 1), 0.043), h.t - i, f)
         },
         impact(h, u, f, m, _, g, b) {
           if (h.reduced) return
-          !a && !c && t.impact(h, u, f, m, _, g, b)
-          let w = h.t - o[_],
-            y = l[_],
-            V = c?.[_],
-            S = V ? V.weight : g * (a ? 1.37 : 1)
-          ;((!V || V.barrel != null) && s2(h, f, y, w, S, y === 'shield' ? r : n2),
-            e2(h, u, f[y], m, S, V?.hand === 'shield' ? r : n, _ * 53),
-            !c && !a && o2(h, u, f, m, _, g, b, s2, e2))
+          !a && !rounds && t.impact(h, u, f, m, _, g, b)
+          let w = h.t - hits[_],
+            y = targetAnchors2[_],
+            round = rounds?.[_],
+            S = round ? round.weight : g * (a ? 1.37 : 1)
+          ;((!round || round.barrel != null) && s2(h, f, y, w, S, y === 'shield' ? accent : n2),
+            e2(h, u, f[y], m, S, round?.hand === 'shield' ? accent : tint, _ * 53),
+            !rounds && !a && o2(h, u, f, m, _, g, b, s2, e2))
         },
       },
     ],
@@ -11151,10 +10910,10 @@ function r2(t) {
 }
 function c2(t) {
   let o = r2(t),
-    s = o.contacts.map((e, n) => o.aim(new Q1(), n).y)
+    heights = o.contacts.map((contact, index) => o.aim(new Vector3(), index).y)
   return Object.freeze({
     ...o,
-    heights: s,
+    heights,
     createCombatLayer: Mh,
     overhead: o.clip === 'gun_skill_d_airspinatk_all',
   })
@@ -11166,8 +10925,8 @@ var yh = [
 ]
 function Mh(t) {
   let o = pa(t.group, yh, 64),
-    s = new Q1(),
-    e = new Q1(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
     n = [],
     r,
     c,
@@ -11175,7 +10934,7 @@ function Mh(t) {
     l,
     i
   function d(u, f) {
-    return e.copy(u).sub(t.group.position).applyQuaternion(f)
+    return vector32.copy(u).sub(t.group.position).applyQuaternion(f)
   }
   function p() {
     ;((r = null), o.reset(), t.clear())
@@ -11190,38 +10949,38 @@ function Mh(t) {
       }
       a = u.time
     } else ((i = !0), (a += g))
-    let { skill: y, track: V } = r.effect,
-      { hits: S, contacts: L, heights: Z } = y
-    if (w) for (; l + 1 < S.length && S[l + 1] <= a;) l++
-    ;(o.record(w ? u : null, V, a, b), u.aimPoint && s.copy(u.aimPoint))
-    for (let Q of _) {
-      if (Q.actor !== u || Q.technique !== y.clip || !(Q.damage > 0) || L[Q.index] == null) continue
-      let j = (n[Q.index] ??= new Q1())
-      ;(j.set(Q.x, Q.y, Q.z),
+    let { skill, track } = r.effect,
+      { hits, contacts, heights } = skill
+    if (w) for (; l + 1 < hits.length && hits[l + 1] <= a;) l++
+    ;(o.record(w ? u : null, track, a, b), u.aimPoint && vector3.copy(u.aimPoint))
+    for (let position of _) {
+      if (position.actor !== u || position.technique !== skill.clip || !(position.damage > 0) || contacts[position.index] == null) continue
+      let j = (n[position.index] ??= new Vector3())
+      ;(j.set(position.x, position.y, position.z),
         (j.confirmed = !0),
-        (l = Math.max(l, Q.index)),
-        (a = Math.max(a, L[Q.index])),
+        (l = Math.max(l, position.index)),
+        (a = Math.max(a, contacts[position.index])),
         (t.track = null))
     }
-    if (i && (l < 0 || a > L[l] + 0.7)) return (p(), !1)
+    if (i && (l < 0 || a > contacts[l] + 0.7)) return (p(), !1)
     if (t.begin(f, o, a, m, 1, !1)) {
-      let Q = L.length - 1,
+      let Q = contacts.length - 1,
         j = n[Q]
-      ;((t.target = d(j?.confirmed ? j : s, b)),
+      ;((t.target = d(j?.confirmed ? j : vector3, b)),
         j?.confirmed && (t.target.y = 0),
-        y.charge && w && ia(t, y, 1, 0),
-        ((w && a < L[Q]) || j?.confirmed) && y.cast?.(t, 1, y))
-      for (let P = 0; P < L.length && !(i && P > l); P++) {
-        if (a < S[P] - 0.18 || a > L[P] + 0.86) continue
-        let A = n[P]
-        if (A?.confirmed) ((t.target = d(A, b)), (t.target.y = Z[P] < 0.15 ? 0 : A.y - Z[P]))
+        skill.charge && w && ia(t, skill, 1, 0),
+        ((w && a < contacts[Q]) || j?.confirmed) && skill.cast?.(t, 1, skill))
+      for (let index = 0; index < contacts.length && !(i && index > l); index++) {
+        if (a < hits[index] - 0.18 || a > contacts[index] + 0.86) continue
+        let A = n[index]
+        if (A?.confirmed) ((t.target = d(A, b)), (t.target.y = heights[index] < 0.15 ? 0 : A.y - heights[index]))
         else {
-          if (a >= L[P]) continue
-          t.target = d(s, b)
+          if (a >= contacts[index]) continue
+          t.target = d(vector3, b)
         }
-        y.drawShot(t, P)
+        skill.drawShot(t, index)
       }
-      t.end(i ? k(a, L[l] + 0.7, L[l] + 0.46) : 1)
+      t.end(i ? k(a, contacts[l] + 0.7, contacts[l] + 0.46) : 1)
     }
     return !!w
   }
@@ -11253,21 +11012,21 @@ var a2 = Qt(
         width: 0.083,
         linger: 0.227,
       })
-      let { fx: s, point: e, frame: n, age: r, tint: c, accent: a } = t,
-        l = s.offset(n.root, v, 0.81),
-        i = s.offset(s.current.root, v, 0.72),
-        d = D(s, n.forward, 0, o * 1.5),
-        p = M(r, -0.12, -0.014, 0.12, 0.32)
-      if ((O(s, l, i, d, 0.136, c, p), !!t.last))
-        for (let h = -1; h <= 1; h++) {
-          let u = s.offset(e, t.side, h * 0.89).addScaledVector(v, -0.48)
+      let { fx: s, point, frame, age, tint, accent } = t,
+        l = s.offset(frame.root, vector33, 0.81),
+        i = s.offset(s.current.root, vector33, 0.72),
+        d = D(s, frame.forward, 0, o * 1.5),
+        p = M(age, -0.12, -0.014, 0.12, 0.32)
+      if ((O(s, l, i, d, 0.136, tint, p), !!t.last))
+        for (let index = -1; index <= 1; index++) {
+          let u = s.offset(point, t.side, index * 0.89).addScaledVector(vector33, -0.48)
           uc(t, {
-            origin: n.shield,
+            origin: frame.shield,
             end: u,
-            bend: h * 0.39,
+            bend: index * 0.39,
             width: 0.057,
             delay: 0.026,
-            tint: a,
+            tint: accent,
           })
         }
     },
@@ -11280,27 +11039,27 @@ var a2 = Qt(
       lead: 1.72,
     },
     ...Qt([[0.34, 1.17, 2.43]], (t) => {
-      let { frame: o, fx: s, flight: e, age: n, tint: r, accent: c, point: a, scale: l } = t,
-        i = M(n, -e, -0.08, 0.043, 0.34),
-        d = s.v().lerpVectors(o.tip, o.shield, 0.5),
-        p = s.v().lerpVectors(d, a, k(n, -e, 0))
+      let { frame, fx: s, flight, age, tint, accent, point, scale } = t,
+        i = M(age, -flight, -0.08, 0.043, 0.34),
+        d = s.v().lerpVectors(frame.tip, frame.shield, 0.5),
+        p = s.v().lerpVectors(d, point, k(age, -flight, 0))
       for (let u of [-1, 1]) {
-        let f = u < 0 ? o.tip : o.shield
+        let origin = u < 0 ? frame.tip : frame.shield
         dt(t, {
-          origin: f,
+          origin,
           arc: u * 0.54,
           bend: u * 0.49,
           width: 0.134,
           linger: 0.34,
         })
-        let m = s.offset(p, t.side, u * 0.48 * l * i)
-        gt(s, m, p, 0.157 * l, 4, n * 11, r, c, i)
+        let m = s.offset(p, t.side, u * 0.48 * scale * i)
+        gt(s, m, p, 0.157 * scale, 4, age * 11, tint, accent, i)
       }
-      let h = M(n, -0.02, 0.052, 0.116, 0.49)
-      for (let u = 0; u < 5; u++) {
-        let f = D(s, t.axis, (u * TAU) / 5 + n * 2),
-          m = s.offset(a, f, 1.04 * easeOutCubic(n / 0.38))
-        O(s, p, m, s.v().crossVectors(f, t.axis).multiplyScalar(0.42), 0.137, r, h)
+      let h = M(age, -0.02, 0.052, 0.116, 0.49)
+      for (let index = 0; index < 5; index++) {
+        let f = D(s, t.axis, (index * TAU) / 5 + age * 2),
+          m = s.offset(point, f, 1.04 * easeOutCubic(age / 0.38))
+        O(s, p, m, s.v().crossVectors(f, t.axis).multiplyScalar(0.42), 0.137, tint, h)
       }
     }),
     spawnTargets: Tt(
@@ -11336,18 +11095,18 @@ var a2 = Qt(
         bend: 0.26,
         width: 0.132,
       })
-      let { fx: o, point: s, age: e, tint: n } = t,
-        r = o.offset(s, v, 1.21 * easeOutCubic(e / 0.28))
-      for (let c = -1; c <= 1; c++) {
-        let a = o.offset(o.floor(s), t.side, c * 0.43)
+      let { fx: o, point, age, tint } = t,
+        r = o.offset(point, vector33, 1.21 * easeOutCubic(age / 0.28))
+      for (let index = -1; index <= 1; index++) {
+        let a = o.offset(o.floor(point), t.side, index * 0.43)
         O(
           o,
           a,
           r,
-          o.offset(t.axis, t.side, c * 0.23).multiplyScalar(0.52),
+          o.offset(t.axis, t.side, index * 0.23).multiplyScalar(0.52),
           0.112,
-          n,
-          M(e, -0.063, 0.056, 0.114, 0.58),
+          tint,
+          M(age, -0.063, 0.056, 0.114, 0.58),
         )
       }
     }),
@@ -11371,20 +11130,20 @@ var a2 = Qt(
         [0.08, 1.15, 2.53],
       ],
       (t) => {
-        let { last: o, index: s, frame: e, fx: n, point: r, age: c, axis: a, tint: l, accent: i } = t,
-          d = o ? 4 : 1
-        for (let h = 0; h < d; h++)
+        let { last, index, frame, fx: n, point, age, axis, tint, accent } = t,
+          d = last ? 4 : 1
+        for (let index2 = 0; index2 < d; index2++)
           dt(t, {
-            origin: o && h % 2 ? e.tip : t.origin,
-            phase: (s + h) * 1.57,
+            origin: last && index2 % 2 ? frame.tip : t.origin,
+            phase: (index + index2) * 1.57,
             twist: 0.42,
-            radius: o ? 0.4 : 0.18,
-            width: o ? 0.101 : 0.073,
-            tint: h === 1 ? i : l,
+            radius: last ? 0.4 : 0.18,
+            width: last ? 0.101 : 0.073,
+            tint: index2 === 1 ? accent : tint,
           })
-        if (!o) return
-        let p = n.offset(r, a, 1.62 * easeOutCubic(c / 0.22))
-        gt(n, r, p, 0.19, 5, c * 18, l, i, M(c, 0, 0.04, 0.09, 0.37))
+        if (!last) return
+        let p = n.offset(point, axis, 1.62 * easeOutCubic(age / 0.22))
+        gt(n, point, p, 0.19, 5, age * 18, tint, accent, M(age, 0, 0.04, 0.09, 0.37))
       },
     ),
     spawnTargets: Tt({
@@ -11427,15 +11186,15 @@ var a2 = Qt(
         [0, 0.59, 2.37],
       ],
       (t) => {
-        let { fx: o, last: s, age: e, index: n, point: r, tint: c } = t
+        let { fx: o, last, age, index, point, tint } = t
         dt(t, {
-          arc: s ? 1.37 : 0.38,
-          bend: n % 2 ? -0.18 : 0.18,
-          width: s ? 0.169 : 0.067,
+          arc: last ? 1.37 : 0.38,
+          bend: index % 2 ? -0.18 : 0.18,
+          width: last ? 0.169 : 0.067,
         })
-        let a = M(e, -0.13, -0.024, 0.061, 0.31),
-          l = 0.15 + (s ? 0.54 : 0.24) * easeOutCubic(e / 0.27)
-        ;(o.light.flare(r, l, l, c, a * 1.23), o.mist(o.floor(r), e * 1.41, s ? 1.47 : 0.74, c, 9))
+        let a = M(age, -0.13, -0.024, 0.061, 0.31),
+          l = 0.15 + (last ? 0.54 : 0.24) * easeOutCubic(age / 0.27)
+        ;(o.light.flare(point, l, l, tint, a * 1.23), o.mist(o.floor(point), age * 1.41, last ? 1.47 : 0.74, tint, 9))
       },
     ),
     spawnTargets: Tt(
@@ -11473,19 +11232,19 @@ var a2 = Qt(
         !t.last)
       )
         return
-      let { fx: o, point: s, skill: e, tint: n, age: r } = t,
-        c = o.target && e.aim(o.v(), e.hits.length - 1),
-        a = s
-      for (let l = 0; l < e.hits.length; l++) {
-        let i = e.aim(o.v(), l)
-        c && i.sub(c).add(s)
+      let { fx: o, point, skill, tint, age } = t,
+        c = o.target && skill.aim(o.v(), skill.hits.length - 1),
+        a = point
+      for (let index = 0; index < skill.hits.length; index++) {
+        let i = skill.aim(o.v(), index)
+        c && i.sub(c).add(point)
         let d = o.v().lerpVectors(a, i, 0.5).setY(0).setLength(0.57),
-          p = r - l * 0.034,
+          p = age - index * 0.034,
           h = o.v().lerpVectors(a, i, k(p, -0.05, 0.047))
-        ;(O(o, a, h, d, 0.087, n, M(p, -0.048, 0.039, 0.074, 0.36)),
-          o.burst(i, p - 0.047, n, 14, 4.12, {
+        ;(O(o, a, h, d, 0.087, tint, M(p, -0.048, 0.039, 0.074, 0.36)),
+          o.burst(i, p - 0.047, tint, 14, 4.12, {
             life: 0.35,
-            seed: l * 58,
+            seed: index * 58,
           }),
           (a = i))
       }
@@ -11516,21 +11275,21 @@ var a2 = Qt(
         [0.61, 1.21, 3.72],
       ],
       (t) => {
-        let { last: o, fx: s, frame: e, age: n, tint: r, accent: c } = t
+        let { last, fx: s, frame, age, tint, accent } = t
         if (
           (dt(t, {
-            width: o ? 0.112 : 0.148,
-            arc: o ? 0 : -0.27,
+            width: last ? 0.112 : 0.148,
+            arc: last ? 0 : -0.27,
             linger: 0.29,
           }),
-          !!o)
+          !!last)
         )
           for (let a of [-1, 1]) {
-            let l = D(s, e.forward, 0, a),
-              i = s.offset(s.at(0.29).root, l, 0.27).addScaledVector(v, 0.36),
+            let l = D(s, frame.forward, 0, a),
+              i = s.offset(s.at(0.29).root, l, 0.27).addScaledVector(vector33, 0.36),
               d = s.offset(t.point, l, 0.13)
-            ;(O(s, i, d, l, 0.104, r, M(n, -0.113, -0.016, 0.034, 0.33)),
-              St(s, d, e.forward, 0.72, 0.041, c, M(n, -0.07, 0.01, 0.052, 0.27)))
+            ;(O(s, i, d, l, 0.104, tint, M(age, -0.113, -0.016, 0.034, 0.33)),
+              St(s, d, frame.forward, 0.72, 0.041, accent, M(age, -0.07, 0.01, 0.052, 0.27)))
           }
       },
     ),
@@ -11574,11 +11333,11 @@ var a2 = Qt(
     }),
   },
   _2 = Qt([[0.03, 1.24, 1.63]], (t) => {
-    for (let o = 0; o < 3; o++)
+    for (let index = 0; index < 3; index++)
       dt(t, {
-        origin: o === 1 ? t.frame.shield : t.frame.tip,
+        origin: index === 1 ? t.frame.shield : t.frame.tip,
         arc: -0.79,
-        bend: 0.41 * (o - 1),
+        bend: 0.41 * (index - 1),
         width: 0.106,
       })
     t.fx.mist(t.fx.floor(t.point), t.age * 1.37, 1.06, t.tint, 11)
@@ -11621,14 +11380,14 @@ var a2 = Qt(
     }),
   }
 function b2(t, o, s, e) {
-  let { point: n, fx: r, frame: c, age: a, tint: l, accent: i, flight: d } = t,
-    p = r.offset(n, v, 3.27),
-    h = d * 0.43
+  let { point, fx: r, frame, age, tint, accent, flight } = t,
+    p = r.offset(point, vector33, 3.27),
+    flight2 = flight * 0.43
   dt(
     {
       ...t,
-      age: a + d - h,
-      flight: h,
+      age: age + flight - flight2,
+      flight: flight2,
     },
     {
       end: p,
@@ -11636,21 +11395,21 @@ function b2(t, o, s, e) {
       width: 0.074,
     },
   )
-  for (let u = 0; u < o; u++) {
-    let f = u % 2 ? -1 : u === 0 ? 0 : 1,
-      m = r.offset(n, D(r, c.forward, 0), f * s).addScaledVector(c.forward, e * u),
-      _ = r.v().lerpVectors(p, m, 0.64).addScaledVector(v, 2.32),
-      g = a - 0.063 * u,
+  for (let index = 0; index < o; index++) {
+    let f = index % 2 ? -1 : index === 0 ? 0 : 1,
+      m = r.offset(point, D(r, frame.forward, 0), f * s).addScaledVector(frame.forward, e * index),
+      _ = r.v().lerpVectors(p, m, 0.64).addScaledVector(vector33, 2.32),
+      g = age - 0.063 * index,
       b = M(g, -0.25, -0.067, 0.071, 0.39),
-      w = r.v().lerpVectors(_, m, k(g, h - d, 0))
-    ;(r.light.line(_, w, 0.105, l, b),
-      r.light.line(_, w, 0.023, i, b * 1.37),
-      r.glint(w, 0.31, i, b),
-      r.wave(r.floor(m), g, 0.97, 0.44, l),
-      r.burst(m, g, l, 25, 4.16, {
+      w = r.v().lerpVectors(_, m, k(g, flight2 - flight, 0))
+    ;(r.light.line(_, w, 0.105, tint, b),
+      r.light.line(_, w, 0.023, accent, b * 1.37),
+      r.glint(w, 0.31, accent, b),
+      r.wave(r.floor(m), g, 0.97, 0.44, tint),
+      r.burst(m, g, tint, 25, 4.16, {
         lift: 0.8,
         life: 0.47,
-        seed: 35 * u,
+        seed: 35 * index,
       }))
   }
 }
@@ -11719,23 +11478,23 @@ var w2 = Qt(
         [0.08, 1.16, 2.78],
       ],
       (t) => {
-        let { fx: o, index: s, skill: e, age: n, tint: r, last: c } = t
+        let { fx: o, index, skill, age, tint, last } = t
         dt(t, {
-          arc: c ? 0.92 : 0.24,
-          width: c ? 0.144 : 0.068,
-          bend: (s - 1) * 0.34,
+          arc: last ? 0.92 : 0.24,
+          width: last ? 0.144 : 0.068,
+          bend: (index - 1) * 0.34,
         })
-        let a = e.contacts.at(-1)
-        for (let l = 0; l < 3; l++) {
-          if (!c && s !== l) continue
-          let i = D(o, t.axis, (TAU * l) / 3 + 0.68),
-            d = o.offset(o.target ? t.point : e.aim(o.v(), l), i, 0.72),
+        let a = skill.contacts.at(-1)
+        for (let index2 = 0; index2 < 3; index2++) {
+          if (!last && index !== index2) continue
+          let i = D(o, t.axis, (TAU * index2) / 3 + 0.68),
+            origin = o.offset(o.target ? t.point : skill.aim(o.v(), index2), i, 0.72),
             p = o.t - a,
-            h = c ? M(p, -0.43, -0.17, -0.03, 0.17) : M(n, 0, 0.06, 0.12, 0.47)
-          ;(St(o, d, i, 0.34, 0.071, r, h),
-            c &&
+            h = last ? M(p, -0.43, -0.17, -0.03, 0.17) : M(age, 0, 0.06, 0.12, 0.47)
+          ;(St(o, origin, i, 0.34, 0.071, tint, h),
+            last &&
               dt(t, {
-                origin: d,
+                origin,
                 arc: 0.13,
                 width: 0.074,
                 tint: t.accent,
@@ -11774,12 +11533,12 @@ var w2 = Qt(
           !t.last)
         )
           return
-        let { fx: o, point: s, side: e, vertical: n, age: r, accent: c } = t
-        for (let a of [e, n]) {
-          let l = 0.88 * easeOutCubic(r / 0.24),
-            i = o.offset(s, a, -l),
-            d = o.offset(s, a, l)
-          o.light.line(i, d, 0.067, c, M(r, 0, 0.039, 0.072, 0.29))
+        let { fx: o, point, side, vertical, age, accent } = t
+        for (let a of [side, vertical]) {
+          let l = 0.88 * easeOutCubic(age / 0.24),
+            i = o.offset(point, a, -l),
+            d = o.offset(point, a, l)
+          o.light.line(i, d, 0.067, accent, M(age, 0, 0.039, 0.072, 0.29))
         }
       },
     ),
@@ -11828,28 +11587,28 @@ var w2 = Qt(
         [0.24, 1.24, 2.96],
       ],
       (t) => {
-        let { index: o, last: s, frame: e, tint: n, accent: r } = t,
-          c = o % 2 ? 1 : -1
+        let { index, last, frame, tint, accent } = t,
+          c = index % 2 ? 1 : -1
         ;(dt(t, {
           bend: 0.68 * c,
-          width: 0.068 + 0.011 * o,
+          width: 0.068 + 0.011 * index,
           arc: 0.38,
         }),
           uc(t, {
-            origin: c < 0 ? e.shield : e.tip,
+            origin: c < 0 ? frame.shield : frame.tip,
             bend: -0.52 * c,
             width: 0.078,
             arc: 0.2,
             delay: 0.024,
-            tint: r,
+            tint: accent,
           }),
-          s &&
+          last &&
             dt(t, {
               twist: 0.71,
               radius: 0.31,
               width: 0.153,
               linger: 0.37,
-              tint: n,
+              tint,
             }))
       },
     ),
@@ -11871,12 +11630,12 @@ function mc(t, o, s, e, n, r) {
   if (r) {
     let f = n % 6,
       m = s * 3.49 + f * 0.54 + (n >= 6 ? Math.PI : 0),
-      _ = t.offset(o, D(t, v, m), (1.69 - f * 0.121) * a * (1 - c))
+      _ = t.offset(o, D(t, vector33, m), (1.69 - f * 0.121) * a * (1 - c))
     return ((_.y += 0.17 + (4.72 - f * 0.51 - 1.07 * l) * (1 - c)), _)
   }
   let i = ((n + 0.5) * TAU) / 12 + s * 0.76 + l * 0.54,
     d = (1.14 + l * 0.91) * a * (1 - c),
-    p = D(t, v, i),
+    p = D(t, vector33, i),
     h = t.offset(o, p, d),
     u = 2.92 + l * 0.37
   return ((h.y += u * (1 - c) + 0.17), h)
@@ -11887,14 +11646,14 @@ function S2(t, o, s, e, n, r, c, a) {
   let i = clampRef(1 + e / n),
     d = clampRef(1 + (e - 0.183) / n)
   if (d === i) return t.glint(s, 0.23 * c, r, l * 1.24)
-  let p = t.v().subVectors(s, o).cross(v).setLength(a)
+  let p = t.v().subVectors(s, o).cross(vector33).setLength(a)
   p.y = Math.abs(a) * 0.46
   let h = (m, _) => m.lerpVectors(o, s, _).addScaledVector(p, 4 * _ * (1 - _))
   ct(t, r, l, 0.089 * c, (m, _) => h(m, d + _ * (i - d)))
   let u = h(t.v(), d),
     f = t.v()
-  for (let m = 1; m <= 17; m++) {
-    let _ = m / 17
+  for (let index = 1; index <= 17; index++) {
+    let _ = index / 17
     h(f, d + _ * (i - d))
     let g = Math.sin(Math.PI * (_ - 0.029)) * l
     ;(t.line(u, f, 0.053 * c, r, g * 0.83), t.line(u, f, 0.012 * c, is, g * 1.87), u.copy(f))
@@ -11906,8 +11665,8 @@ function Vh(t, o, s, e) {
     r = s - 0.02 * (e % 3),
     c = M(r, 0, 0.057, 0.32, 0.73)
   if (!c) return
-  let a = D(t, v, (e * TAU) / 12 + 0.22),
-    l = t.v().crossVectors(v, a),
+  let a = D(t, vector33, (e * TAU) / 12 + 0.22),
+    l = t.v().crossVectors(vector33, a),
     i = n ? X1 : _c,
     d = n ? 1.79 : 1.38,
     p = n ? 0.47 : -0.38,
@@ -11939,7 +11698,7 @@ function Vh(t, o, s, e) {
   ;(t.glint(h, 0.41, i, w),
     t.wave(h, u, 0.49, 0.31, i, 0.89),
     t.burst(h, u, i, 9, 3.9, {
-      axis: v,
+      axis: vector33,
       spread: 0.84,
       gravity: 9,
       life: 0.51,
@@ -11948,7 +11707,7 @@ function Vh(t, o, s, e) {
 }
 function Sh(t, o, s) {
   if (!(s >= 0.79)) {
-    for (let e = 0; e < 12; e++) Vh(t, o, s, e)
+    for (let index = 0; index < 12; index++) Vh(t, o, s, index)
     ;(t.burst(o, s, X1, 118, 9.42, {
       lift: 1.24,
       gravity: 8,
@@ -11960,23 +11719,23 @@ function Sh(t, o, s) {
 }
 function Lh(t, o) {
   let s = o.contacts.at(-1),
-    e = o.impactPoint(t, o.contacts.length - 1),
-    n = createActor(113, 'hero', e.x, 0, Math.PI)
+    position = o.impactPoint(t, o.contacts.length - 1),
+    actor = createActor(113, 'hero', position.x, 0, Math.PI)
   return (r, c) => {
-    let a = r.clock,
-      l = o.contacts.findLastIndex((f) => f <= a),
-      i = a - (o.contacts[l] ?? 0),
+    let clock = r.clock,
+      l = o.contacts.findLastIndex((f) => f <= clock),
+      i = clock - (o.contacts[l] ?? 0),
       d = l < 0 ? 0 : M(i, 0, 0.027, 0.048, 0.17),
-      p = a - s,
+      p = clock - s,
       h = c ? 0.3 : 1,
-      u = clampRef(p / 0.42)
-    ;((n.x = e.x + h * d * (l % 2 ? 0.066 : -0.066)),
-      (n.y = h * (0.52 * M(a, 0.21, 0.71, s - 0.4, s) + 1.77 * u * (1 - u))),
-      (n.z = e.z + h * (0.72 * easeOutCubic(u) + 0.13 * d)),
-      (n.flash = d * 0.34),
-      (n.opacity = 0.28 * M(a, 0, 0.19, s + 0.38, r.clip.seconds)),
-      l < 0 ? setClip(n, 'idle_combat', a, !0) : setClip(n, 'hit_combat_f', i + 0.04),
-      (r.actors[1] = n))
+      progress = clampRef(p / 0.42)
+    ;((actor.x = position.x + h * d * (l % 2 ? 0.066 : -0.066)),
+      (actor.y = h * (0.52 * M(clock, 0.21, 0.71, s - 0.4, s) + 1.77 * progress * (1 - progress))),
+      (actor.z = position.z + h * (0.72 * easeOutCubic(progress) + 0.13 * d)),
+      (actor.flash = d * 0.34),
+      (actor.opacity = 0.28 * M(clock, 0, 0.19, s + 0.38, r.clip.seconds)),
+      l < 0 ? setClip(actor, 'idle_combat', clock, !0) : setClip(actor, 'hit_combat_f', i + 0.04),
+      (r.actors[1] = actor))
   }
 }
 function L2(t) {
@@ -12003,38 +11762,38 @@ function L2(t) {
         i = k(a, -0.255, 0),
         d = l * k(a, 0.56, 0.051),
         p = s.t * 0.76,
-        { tint: h, accent: u } = n
+        { tint, accent } = n
       if (t)
-        for (let b = 0; b < 2; b++) {
-          let w = b * Math.PI + s.t * 3.49,
+        for (let index = 0; index < 2; index++) {
+          let w = index * Math.PI + s.t * 3.49,
             y = (2.12 - 1.83 * i) * l
-          ;(s.arc(r, v, y, w, 2.74, 0.044, h, d * (1 - i)),
-            s.arc(r, v, y * 0.89, w + 0.6, 2.23, 0.019, u, d * (1 - i)))
+          ;(s.arc(r, vector33, y, w, 2.74, 0.044, tint, d * (1 - i)),
+            s.arc(r, vector33, y * 0.89, w + 0.6, 2.23, 0.019, accent, d * (1 - i)))
         }
-      else s.light.disc(r, 2.41 * l, h, d * 0.81, vt.seal, -p)
+      else s.light.disc(r, 2.41 * l, tint, d * 0.81, vt.seal, -p)
       if (i < 1) {
         let b = d * (1 - i),
           w
-        for (let y = 0; y <= 12; y++) {
-          let V = mc(s, r, s.t, c, y, t)
-          if ((w && (!t || y % 6) && s.line(w, V, 0.014, u, b * 0.81), (w = V), y === 12)) continue
+        for (let index2 = 0; index2 <= 12; index2++) {
+          let V = mc(s, r, s.t, c, index2, t)
+          if ((w && (!t || index2 % 6) && s.line(w, V, 0.014, accent, b * 0.81), (w = V), index2 === 12)) continue
           let S = s.v().subVectors(V, r).normalize(),
-            L = M(s.t - n.hits[y % 6], -0.14, -0.021, 0.049, 0.17),
+            L = M(s.t - n.hits[index2 % 6], -0.14, -0.021, 0.049, 0.17),
             Z = s.offset(V, S, -0.39 - L * 0.21)
-          ;(gt(s, s.offset(V, S, 0.18), Z, 0.121, 4, p + y, h, u, b * (0.79 + L)),
+          ;(gt(s, s.offset(V, S, 0.18), Z, 0.121, 4, p + index2, tint, accent, b * (0.79 + L)),
             s.glint(Z, 0.14 + L * 0.33, is, b * (0.66 + L)),
-            s.arc(V, S, 0.21 + L * 0.15, y + p * 4, 4.32, 0.015, u, b, 16))
+            s.arc(V, S, 0.21 + L * 0.15, index2 + p * 4, 4.32, 0.015, accent, b, 16))
         }
-        for (let y = 0; y < 48; y++) {
-          let V = (y * 0.618 + s.t * (1.12 + 0.38 * Math.sin(y * 2.44))) % 1,
-            S = (1.53 + 0.49 * Math.cos(y * 2.4)) * (1 - i),
-            L = s.offset(r, D(s, v, (y * TAU) / 48 + p), S)
+        for (let index3 = 0; index3 < 48; index3++) {
+          let V = (index3 * 0.618 + s.t * (1.12 + 0.38 * Math.sin(index3 * 2.44))) % 1,
+            S = (1.53 + 0.49 * Math.cos(index3 * 2.4)) * (1 - i),
+            L = s.offset(r, D(s, vector33, (index3 * TAU) / 48 + p), S)
           ;((L.y += 0.14 + (1 - V) * 2.52),
             s.light.line(
               L,
-              s.offset(L, v, 0.31 + 0.19 * Math.cos(y)),
+              s.offset(L, vector33, 0.31 + 0.19 * Math.cos(index3)),
               0.021,
-              y % 3 ? u : is,
+              index3 % 3 ? accent : is,
               b * Math.sin(Math.PI * V),
             ))
         }
@@ -12042,82 +11801,82 @@ function L2(t) {
       if (a < 0) return
       if (t) return Sh(s, r, a)
       let f = k(a, 0.38, 0.021),
-        m = s.offset(r, v, 5.32)
-      s.light.line(r, m, 0.61, h, f * 0.94, vt.shaft, 0, 1)
+        m = s.offset(r, vector33, 5.32)
+      s.light.line(r, m, 0.61, tint, f * 0.94, vt.shaft, 0, 1)
       let _ = M(a, 0, 0.107, 0.24, 0.69),
-        g = easeOutCubic(a / 0.55)
+        fraction = easeOutCubic(a / 0.55)
       if (_)
-        for (let b = 0; b < 12; b++) {
-          let w = mc(s, r, c - 0.255, c, b, !1),
-            y = s.v().subVectors(w, r).setY(0).normalize(),
-            V = s.v().crossVectors(v, y),
-            S = s.offset(r, y, 0.39 + g * 1.81),
-            L = s.offset(S, y, -0.26).addScaledVector(v, 0.12),
-            Z = s.offset(S, y, 0.46 * g).addScaledVector(v, (0.21 + 0.96 * (b % 2)) * _)
-          gt(s, L, Z, 0.14 * _, 5, a * 8, b % 2 ? fc : X1, Wn, _)
-          let Q = 0.46 * (1 - g)
-          ct(s, b % 2 ? Wn : fc, _ * 0.93, 0.123, (P, A) => {
+        for (let index4 = 0; index4 < 12; index4++) {
+          let w = mc(s, r, c - 0.255, c, index4, !1),
+            axis = s.v().subVectors(w, r).setY(0).normalize(),
+            V = s.v().crossVectors(vector33, axis),
+            S = s.offset(r, axis, 0.39 + fraction * 1.81),
+            L = s.offset(S, axis, -0.26).addScaledVector(vector33, 0.12),
+            Z = s.offset(S, axis, 0.46 * fraction).addScaledVector(vector33, (0.21 + 0.96 * (index4 % 2)) * _)
+          gt(s, L, Z, 0.14 * _, 5, a * 8, index4 % 2 ? fc : X1, Wn, _)
+          let Q = 0.46 * (1 - fraction)
+          ct(s, index4 % 2 ? Wn : fc, _ * 0.93, 0.123, (P, A) => {
             let F = 4 * (1 - A) * A
             P.lerpVectors(r, Z, A)
-              .addScaledVector(v, Q * F)
+              .addScaledVector(vector33, Q * F)
               .addScaledVector(V, F * 0.29)
           })
           let j = s
-            .offset(r, y, 0.39 + 2.27 * easeOutCubic(0.13 / 0.55))
-            .addScaledVector(v, 0.21 + 0.96 * (b % 2))
-          s.burst(j, a - 0.13, b % 2 ? Wn : is, 8, 3.49, {
-            axis: y,
+            .offset(r, axis, 0.39 + 2.27 * easeOutCubic(0.13 / 0.55))
+            .addScaledVector(vector33, 0.21 + 0.96 * (index4 % 2))
+          s.burst(j, a - 0.13, index4 % 2 ? Wn : is, 8, 3.49, {
+            axis,
             lift: 0.87,
             spread: 0.55,
-            seed: b * 57,
+            seed: index4 * 57,
             life: 0.51,
           })
         }
       ;(s.light.line(r, m, 0.19, is, f * 1.62),
-        s.light.flare(r, 2.86, 0.106, u, f * 1.51),
-        s.wave(r, a, 3.34, 0.57, u, 1.18),
-        s.wave(r, a - 0.109, 2.47, 0.52, h),
-        s.burst(r, a, u, 179, 10.77, {
+        s.light.flare(r, 2.86, 0.106, accent, f * 1.51),
+        s.wave(r, a, 3.34, 0.57, accent, 1.18),
+        s.wave(r, a - 0.109, 2.47, 0.52, tint),
+        s.burst(r, a, accent, 179, 10.77, {
           lift: 0.85,
           gravity: 6.4,
           life: 0.76,
         }))
       for (let b = 0; b < 24; b++) {
-        let w = D(s, v, (b * TAU) / 24),
+        let w = D(s, vector33, (b * TAU) / 24),
           y = (2.12 + 0.72 * Math.cos(b * 2.38)) * easeOutCubic(a / 0.58),
           V = s.offset(r, w, y)
         V.y += y * (0.26 + 0.23 * Math.cos(b * 2.06))
         let S = s.v().lerpVectors(r, V, 0.52 + a * 0.44)
-        ;(s.light.line(S, V, 0.036, b % 2 ? u : is, d * 1.6), s.glint(V, 0.13, u, d))
+        ;(s.light.line(S, V, 0.036, b % 2 ? accent : is, d * 1.6), s.glint(V, 0.13, accent, d))
       }
     },
     projectile(s, e, n, r, c, a, l) {
-      let { hits: i, contacts: d, accent: p, tint: h } = l,
-        u = i[c],
-        f = d[c] - u,
-        m = c === i.length - 1,
+      let { hits, contacts, accent, tint } = l,
+        hit = hits[c],
+        f = contacts[c] - hit,
+        m = c === hits.length - 1,
         _ = c % 2 ? 'shield' : 'tip',
         g = n[_],
         b = M(r + f, -0.13, -0.014, 0.012, 0.13)
       if (
-        (s.glint(r < -f ? s.current[_] : g, 0.32 * a, p, b * (s.reduced ? 0.48 : 1)),
+        (s.glint(r < -f ? s.current[_] : g, 0.32 * a, accent, b * (s.reduced ? 0.48 : 1)),
         s.flash(e, r, a * (m ? 1.57 : 0.88), is),
-        s.burst(e, r, h, 36, 5.92 * a, {
+        s.burst(e, r, tint, 36, 5.92 * a, {
           lift: 0.42,
           life: 0.5,
           seed: c * 19,
         }),
         s.reduced)
       ) {
-        s.light.line(g, e, 0.045, h, M(r, -f, 0, 0.04, 0.19))
+        s.light.line(g, e, 0.045, tint, M(r, -f, 0, 0.04, 0.19))
         return
       }
-      S2(s, g, e, r, f, p, a, c % 2 ? -0.52 : 0.52)
+      S2(s, g, e, r, f, accent, a, c % 2 ? -0.52 : 0.52)
       let w = s.floor(Ro(s, l, 'caster'), 0.043)
-      for (let y = 0; y < 2; y++) {
-        let V = mc(s, w, u, d.at(-1), c + y * 6, t),
-          S = m ? 0 : (y + 1) * Math.min(0.075, (i[c + 1] - d[c]) * 0.31)
-        S2(s, V, e, r - S, f, y ? h : p, 0.81 * a, y ? 0.66 : -0.66)
+      for (let index = 0; index < 2; index++) {
+        let V = mc(s, w, hit, contacts.at(-1), c + index * 6, t),
+          S = m ? 0 : (index + 1) * Math.min(0.075, (hits[c + 1] - contacts[c]) * 0.31)
+        S2(s, V, e, r - S, f, index ? tint : accent, 0.81 * a, index ? 0.66 : -0.66)
       }
     },
   }
@@ -12126,67 +11885,67 @@ var z2 = L2(!1),
   Z2 = L2(!0)
 var gc = [1, 0.52, 0.13]
 function En(t, o) {
-  let { fx: s, frame: e, skill: n, index: r, origin: c, size: a, tint: l } = t,
-    i = s.t - n.hits[r],
+  let { fx: s, frame, skill, index, origin, size, tint } = t,
+    i = s.t - skill.hits[index],
     d = M(i, 0, 0.03, 0.17, 0.49)
   if (!d) return
-  let p = o < 0 ? e.normal : s.v().subVectors(e.tip, e.base).normalize(),
+  let p = o < 0 ? frame.normal : s.v().subVectors(frame.tip, frame.base).normalize(),
     h = D(s, p, 0.24, o),
-    u = s.offset(c, p, -0.17),
+    u = s.offset(origin, p, -0.17),
     f = s.offset(u, h, 1.71 * i).addScaledVector(p, -0.94 * i)
   f.y += 1.75 * i - 6.2 * i * i
   let m = D(s, h, i * 23)
   ;(St(s, f, m, 0.126, 0.027, gc, d * 1.52), s.light.flare(f, 0.087, 0.087, gc, d * 0.24))
-  let _ = s.offset(c, p, i * 0.43).addScaledVector(v, i * 0.73)
-  s.veil.flare(_, 0.13 + i * 0.31, 0.12 + i * 0.49, l, d * 0.41, T.mist, r)
+  let _ = s.offset(origin, p, i * 0.43).addScaledVector(vector33, i * 0.73)
+  s.veil.flare(_, 0.13 + i * 0.31, 0.12 + i * 0.49, tint, d * 0.41, T.mist, index)
   let g = k(i, 0.14, 0.02) * d
   if (g)
     for (let b of [-1, 1]) {
-      let w = s.offset(c, h, b * 0.38 * a).addScaledVector(p, 0.19 * a)
-      s.light.line(c, w, 0.074 * a, gc, g * 1.21)
+      let w = s.offset(origin, h, b * 0.38 * size).addScaledVector(p, 0.19 * size)
+      s.light.line(origin, w, 0.074 * size, gc, g * 1.21)
     }
 }
-function Wt(t, o, s, e, n = t.axis) {
-  let { fx: r, point: c, size: a, age: l, tint: i, accent: d } = t,
-    p = M(l, -0.14, -0.029, 0.061, 0.39)
+function Wt(t, o, s, e, axis = t.axis) {
+  let { fx: r, point, size, age, tint, accent } = t,
+    p = M(age, -0.14, -0.029, 0.061, 0.39)
   if (!p) return
-  let h = k(l, -0.15, 0),
-    u = s * a * (1.03 - 0.69 * h + 0.98 * easeOutCubic(l / 0.43))
-  for (let f = 0; f < o; f++) {
-    let m = (f * TAU) / o + e,
-      _ = D(r, n, m),
-      g = r.offset(c, _, u),
-      b = r.offset(c, _, u * 0.68)
-    ;(r.arc(c, n, u, m, (TAU / o) * 0.69, 0.018 * a, i, p * 1.3, 17),
-      r.light.line(b, g, 0.026 * a, d, p * 1.84),
-      St(r, g, _, 0.163 * a, 0.025 * a, d, p))
+  let h = k(age, -0.15, 0),
+    u = s * size * (1.03 - 0.69 * h + 0.98 * easeOutCubic(age / 0.43))
+  for (let index = 0; index < o; index++) {
+    let m = (index * TAU) / o + e,
+      _ = D(r, axis, m),
+      g = r.offset(point, _, u),
+      b = r.offset(point, _, u * 0.68)
+    ;(r.arc(point, axis, u, m, (TAU / o) * 0.69, 0.018 * size, tint, p * 1.3, 17),
+      r.light.line(b, g, 0.026 * size, accent, p * 1.84),
+      St(r, g, _, 0.163 * size, 0.025 * size, accent, p))
   }
 }
 function zo(t, o, s, e, n) {
-  let { fx: r, point: c, axis: a, bloom: l, fade: i, size: d, tint: p, accent: h } = t
-  if (!i) return
-  let u = r.offset(c, a, s * l * d)
-  for (let f = 0; f < o; f++) {
-    let m = D(r, a, n + (TAU * f) / o, e * d),
-      _ = r.offset(c, m, l * 0.76).addScaledVector(a, -0.39 * d),
+  let { fx: r, point, axis, bloom, fade, size, tint, accent } = t
+  if (!fade) return
+  let u = r.offset(point, axis, s * bloom * size)
+  for (let index = 0; index < o; index++) {
+    let m = D(r, axis, n + (TAU * index) / o, e * size),
+      _ = r.offset(point, m, bloom * 0.76).addScaledVector(axis, -0.39 * size),
       g = r.offset(u, m, 0.26)
-    ;(r.light.line(_, g, 0.058 * d, p, i * 0.93),
-      r.light.line(_, g, 0.011 * d, h, i * 2.45),
-      r.glint(g, 0.119 * d, h, i))
+    ;(r.light.line(_, g, 0.058 * size, tint, fade * 0.93),
+      r.light.line(_, g, 0.011 * size, accent, fade * 2.45),
+      r.glint(g, 0.119 * size, accent, fade))
   }
 }
 function Ze(t, o, s) {
-  let { fx: e, point: n, size: r, age: c, bloom: a, fade: l, tint: i, accent: d } = t
-  if (!l) return
-  let p = e.floor(n),
-    h = e.offset(n, v, o * r * a)
-  for (let u = 0; u < 4; u++) {
-    let f = D(e, v, (TAU * u) / 4 + c * 1.34),
-      m = e.offset(h, f, 0.27 * r)
-    O(e, p, m, f.multiplyScalar(s * r), 0.112 * r, u === 1 ? d : i, l)
+  let { fx: e, point, size, age, bloom, fade, tint, accent } = t
+  if (!fade) return
+  let p = e.floor(point),
+    h = e.offset(point, vector33, o * size * bloom)
+  for (let index = 0; index < 4; index++) {
+    let f = D(e, vector33, (TAU * index) / 4 + age * 1.34),
+      m = e.offset(h, f, 0.27 * size)
+    O(e, p, m, f.multiplyScalar(s * size), 0.112 * size, index === 1 ? accent : tint, fade)
   }
-  e.burst(n, c, d, 20, o * 3.2, {
-    axis: v,
+  e.burst(point, age, accent, 20, o * 3.2, {
+    axis: vector33,
     spread: 0.59,
     life: 0.54,
     gravity: 3.8,
@@ -12210,25 +11969,25 @@ function Et(t, o, s, e) {
   )
 }
 function a1(t, o, s) {
-  let { fx: e, point: n, size: r, age: c, bloom: a, tint: l, accent: i, fade: d } = t
-  if (d)
-    for (let p = 0; p < s; p++) {
-      let h = D(e, v, (p * TAU) / s + 0.3),
-        u = e.offset(n, h, o * r * a),
-        f = e.offset(n, h, o * 0.4 * r * a)
-      ;((u.y += 0.34 * Math.sin(p * 2.71) * a),
-        e.light.line(f, u, 0.093 * r, l, d * 0.93),
-        St(e, u, h, 0.42 * r, 0.043, i, d),
-        e.glint(u, 0.17 * r, i, d * k(c, 0.48, 0.073)))
+  let { fx: e, point, size, age, bloom, tint, accent, fade } = t
+  if (fade)
+    for (let index = 0; index < s; index++) {
+      let h = D(e, vector33, (index * TAU) / s + 0.3),
+        u = e.offset(point, h, o * size * bloom),
+        f = e.offset(point, h, o * 0.4 * size * bloom)
+      ;((u.y += 0.34 * Math.sin(index * 2.71) * bloom),
+        e.light.line(f, u, 0.093 * size, tint, fade * 0.93),
+        St(e, u, h, 0.42 * size, 0.043, accent, fade),
+        e.glint(u, 0.17 * size, accent, fade * k(age, 0.48, 0.073)))
     }
 }
 function j2(t, o, s) {
-  let { fx: e, frame: n, age: r, index: c, size: a, fade: l, tint: i, accent: d } = t,
-    p = e.offset(n.root, v, s),
-    h = (c * TAU) / 5 + r * 4.7,
-    u = e.offset(v, n.forward, 0.32).normalize()
-  ;(e.arc(p, u, o, h, 2.27, 0.034 * a, i, l * 1.48, 28),
-    e.arc(p, u, o * 0.91, h + 0.78, 1.08, 0.018 * a, d, l, 19))
+  let { fx: e, frame, age, index, size, fade, tint, accent } = t,
+    p = e.offset(frame.root, vector33, s),
+    h = (index * TAU) / 5 + age * 4.7,
+    u = e.offset(vector33, frame.forward, 0.32).normalize()
+  ;(e.arc(p, u, o, h, 2.27, 0.034 * size, tint, fade * 1.48, 28),
+    e.arc(p, u, o * 0.91, h + 0.78, 1.08, 0.018 * size, accent, fade, 19))
 }
 var P2 = Et(zh, Qe, (t) => {
     ;(j2(t, 0.78 + t.index * 0.135, 0.76), t.last ? a1(t, 1.24, 8) : zo(t, 2, 0.8, 0.26, t.index * 1.14))
@@ -12243,12 +12002,12 @@ var P2 = Et(zh, Qe, (t) => {
         t.fx.mist(t.point, t.age * 1.36, 1.11 * t.size, t.tint, 8))
     },
     (t, o, s) => {
-      let { shield: e, tip: n } = t.current,
+      let { shield, tip } = t.current,
         r = M(t.t, 0.19, 1.15, s.charge, s.hits[0]),
-        c = t.v().lerpVectors(n, e, 0.5)
+        c = t.v().lerpVectors(tip, shield, 0.5)
       for (let a of [-1, 1]) {
         let l = t.v(0, a * 0.46 * o, 0.29 * o)
-        O(t, e, n, l, 0.116, s.tint, r)
+        O(t, shield, tip, l, 0.116, s.tint, r)
       }
       t.glint(c, 0.21 + 0.31 * o, Qe, r)
     },
@@ -12256,27 +12015,27 @@ var P2 = Et(zh, Qe, (t) => {
   I2 = Et(Q2, Yn, (t) => {
     if (!t.index) return Ze(t, 1.26, 0.33)
     if (!t.last) return zo(t, 2, 0.64, 0.19, t.index * 1.61)
-    ;(Wt(t, 3, 1.11, t.age * 2, v), Xt(t, 6, 1.37, -0.11, 0.33, 0.77, v))
+    ;(Wt(t, 3, 1.11, t.age * 2, vector33), Xt(t, 6, 1.37, -0.11, 0.33, 0.77, vector33))
   }),
   C2 = Et([1, 0.16, 0.37], Qe, (t) => {
     Ze(t, 1.13, 0.52)
-    let o = t.fx.offset(t.frame.root, v, 0.09 + 0.99 * t.bloom)
-    t.fx.arc(o, v, 0.79 * t.bloom, t.age * 6, 4.76, 0.033, t.accent, t.fade)
+    let o = t.fx.offset(t.frame.root, vector33, 0.09 + 0.99 * t.bloom)
+    t.fx.arc(o, vector33, 0.79 * t.bloom, t.age * 6, 4.76, 0.033, t.accent, t.fade)
   }),
   A2 = Et([0.94, 0.037, 0.142], [0.98, 0.36, 0.12], (t) => {
     j2(t, 0.94 + 0.24 * t.bloom, 0.91 - 0.13 * t.index)
-    let o = t.fx.floor(t.point)
-    ;(t.fx.light.line(t.point, o, 0.041, t.accent, t.fade),
+    let point = t.fx.floor(t.point)
+    ;(t.fx.light.line(t.point, point, 0.041, t.accent, t.fade),
       t.last &&
         Wt(
           {
             ...t,
-            point: o,
+            point,
           },
           6,
           1.35,
           -0.75,
-          v,
+          vector33,
         ))
   }),
   R2 = Et(
@@ -12292,8 +12051,8 @@ var P2 = Et(zh, Qe, (t) => {
       let e = M(t.t, 0.11, 1.33, s.charge, s.hits[0])
       for (let n of [t.current.tip, t.current.shield]) {
         let r = t.offset(n, t.current.forward, 0.51)
-        for (let c = 0; c < 3; c++) {
-          let a = D(t, t.current.forward, t.t * 3 + (c * TAU) / 3, 0.32 - 0.19 * o),
+        for (let index = 0; index < 3; index++) {
+          let a = D(t, t.current.forward, t.t * 3 + (index * TAU) / 3, 0.32 - 0.19 * o),
             l = t.offset(r, a, 1)
           ;(t.light.line(n, l, 0.039, s.accent, e), St(t, l, t.current.forward, 0.21, 0.044, s.tint, e))
         }
@@ -12301,47 +12060,47 @@ var P2 = Et(zh, Qe, (t) => {
     },
   ),
   F2 = Et(q2, Yn, (t) => {
-    let { fx: o, point: s, axis: e, age: n, bloom: r, last: c, tint: a, accent: l, fade: i } = t,
-      d = c ? -1 : 1
-    ;($t(o, s, e, 0.63 * r, 0.46, 1.42 * d, n * 7 * d, 0.09, a, i),
-      c && $t(o, s, e, 0.51 * r, -0.46, -1.42, n * 7, 0.068, l, i))
+    let { fx: o, point, axis, age, bloom, last, tint, accent, fade } = t,
+      d = last ? -1 : 1
+    ;($t(o, point, axis, 0.63 * bloom, 0.46, 1.42 * d, age * 7 * d, 0.09, tint, fade),
+      last && $t(o, point, axis, 0.51 * bloom, -0.46, -1.42, age * 7, 0.068, accent, fade))
   }),
   D2 = Et([1, 0.171, 0.018], Kn, (t) => {
-    let { fx: o, point: s, last: e, index: n, age: r, tint: c, bloom: a } = t
-    if ((a1(t, 0.89 + n * 0.092, n + 4), e))
-      for (let l = 0; l < 4; l++) {
-        let i = o.offset(s, D(o, v, (l * TAU) / 4), 0.92 * a)
-        o.flash(i, r - 0.106 - l * 0.033, 0.52, c)
+    let { fx: o, point, last, index, age, tint, bloom } = t
+    if ((a1(t, 0.89 + index * 0.092, index + 4), last))
+      for (let index2 = 0; index2 < 4; index2++) {
+        let i = o.offset(point, D(o, vector33, (index2 * TAU) / 4), 0.92 * bloom)
+        o.flash(i, age - 0.106 - index2 * 0.033, 0.52, tint)
       }
   }),
   H2 = Et([1, 0.29, 0.034], [0.99, 0.8, 0.24], (t) => {
-    let { fx: o, frame: s, index: e, age: n, bloom: r, fade: c, tint: a, last: l } = t,
-      i = o.floor(s.root, 0.063),
-      d = (e * TAU) / 5
-    ;(o.arc(i, v, 1.53 * r, d, TAU / 5, 0.033, a, c),
-      l
+    let { fx: o, frame, index, age, bloom, fade, tint, last } = t,
+      point = o.floor(frame.root, 0.063),
+      d = (index * TAU) / 5
+    ;(o.arc(point, vector33, 1.53 * bloom, d, TAU / 5, 0.033, tint, fade),
+      last
         ? Xt(
             {
               ...t,
-              point: i,
+              point,
             },
             10,
             1.88,
             0.33,
             0.14,
-            n,
-            v,
+            age,
+            vector33,
           )
         : Wt(t, 3, 0.51, d))
   }),
   B2 = Et([0.038, 0.56, 0.93], Qe, (t) => {
     if (t.last) return zo(t, 4, 1.64, 0.46, 0.71)
-    let { fx: o, frame: s, age: e, fade: n, tint: r } = t,
-      c = o.offset(s.root, s.forward, -1.41).addScaledVector(v, 0.34),
-      a = o.offset(o.current.root, v, 0.92)
+    let { fx: o, frame, age, fade, tint } = t,
+      c = o.offset(frame.root, frame.forward, -1.41).addScaledVector(vector33, 0.34),
+      a = o.offset(o.current.root, vector33, 0.92)
     for (let l of [-1, 1]) {
-      let i = D(o, s.forward, 0, l * (0.61 + e))
-      O(o, c, a, i, 0.12, r, n)
+      let i = D(o, frame.forward, 0, l * (0.61 + age))
+      O(o, c, a, i, 0.12, tint, fade)
     }
   }),
   G2 = Et([1, 0.32, 0.109], [1, 0.81, 0.34], (t) => {
@@ -12350,25 +12109,25 @@ var P2 = Et(zh, Qe, (t) => {
   }),
   U2 = Et([0.97, 0.056, 0.125], Qe, (t) => {
     ;(Ze(t, 1.66, 0.64), a1(t, 0.97, 7))
-    let { fx: o, point: s, age: e, bloom: n, fade: r } = t
-    $t(o, o.floor(s), v, 0.71 * n, 1.9 * n, 1.27, e * 3, 0.11, t.tint, r)
+    let { fx: o, point, age, bloom, fade } = t
+    $t(o, o.floor(point), vector33, 0.71 * bloom, 1.9 * bloom, 1.27, age * 3, 0.11, t.tint, fade)
   }),
   O2 = Et([0.91, 0.062, 0.36], [0.58, 0.88, 1], (t) => {
-    let { fx: o, point: s, origin: e, age: n, index: r, tint: c, last: a } = t,
-      l = D(o, t.axis, (r * TAU) / 4, 0.49)
-    ;(O(o, e, s, l, 0.083, c, M(n, -0.042, 0.018, 0.07, 0.27)), Wt(t, a ? 5 : 2, 0.67, r * 0.77 + n * 4))
+    let { fx: o, point, origin, age, index, tint, last } = t,
+      l = D(o, t.axis, (index * TAU) / 4, 0.49)
+    ;(O(o, origin, point, l, 0.083, tint, M(age, -0.042, 0.018, 0.07, 0.27)), Wt(t, last ? 5 : 2, 0.67, index * 0.77 + age * 4))
   }),
   W2 = Et([1, 0.23, 0.046], Yn, (t) => {
-    let { fx: o, point: s, age: e, last: n, tint: r, index: c } = t
-    if (!n) return Wt(t, c + 2, 0.66, c)
+    let { fx: o, point, age, last, tint, index } = t
+    if (!last) return Wt(t, index + 2, 0.66, index)
     let a = D(o, t.axis, 0)
-    for (let l = 0; l < 3; l++) {
-      let i = o.offset(s, a, [0, -0.87, 0.87][l]),
-        d = e - l * 0.063,
-        p = o.offset(i, v, 1.51 * easeOutCubic(d / 0.49)),
+    for (let index2 = 0; index2 < 3; index2++) {
+      let i = o.offset(point, a, [0, -0.87, 0.87][index2]),
+        d = age - index2 * 0.063,
+        p = o.offset(i, vector33, 1.51 * easeOutCubic(d / 0.49)),
         h = M(d, 0, 0.04, 0.079, 0.45)
-      ;(o.light.line(i, p, 0.18, r, h),
-        $t(o, i, v, 0.36, 1.43 * easeOutCubic(d / 0.42), 0.78, d * 5, 0.086, Yn, h))
+      ;(o.light.line(i, p, 0.18, tint, h),
+        $t(o, i, vector33, 0.36, 1.43 * easeOutCubic(d / 0.42), 0.78, d * 5, 0.086, Yn, h))
     }
   }),
   E2 = Et(Q2, Kn, (t) => {
@@ -12385,8 +12144,8 @@ var P2 = Et(zh, Qe, (t) => {
       let e = t.t - s.hits.at(-1),
         n = M(e, -0.74, -0.12, -0.028, 0.08),
         r = 0.46 - 0.34 * k(e, -0.71, 0)
-      for (let c = 0; c < 3; c++) {
-        let a = D(t, t.current.normal, (c * TAU) / 3 + 3 * e)
+      for (let index = 0; index < 3; index++) {
+        let a = D(t, t.current.normal, (index * TAU) / 3 + 3 * e)
         St(t, t.offset(t.current.shield, a, r), a, 0.19, 0.053, s.accent, n)
       }
     },
@@ -12397,24 +12156,24 @@ var P2 = Et(zh, Qe, (t) => {
   }),
   J2 = Et([0.74, 0.065, 0.047], Qe, (t) => {
     if (!t.last) return a1(t, 1.11, 5 + t.index)
-    let { fx: o, point: s, age: e, frame: n, tint: r, fade: c, bloom: a } = t
+    let { fx: o, point, age, frame, tint, fade, bloom } = t
     for (let l of [-1, 1]) {
-      let i = o.offset(s, D(o, n.forward, 0), l * 0.41),
-        d = o.offset(i, n.forward, 1.49 * a)
-      ;(o.light.line(i, d, 0.13, r, c), o.wave(d, e - 0.13, 0.91, 0.44, Qe))
+      let i = o.offset(point, D(o, frame.forward, 0), l * 0.41),
+        d = o.offset(i, frame.forward, 1.49 * bloom)
+      ;(o.light.line(i, d, 0.13, tint, fade), o.wave(d, age - 0.13, 0.91, 0.44, Qe))
     }
   }),
   X2 = Et([1, 0.094, 0.026], [0.95, 0.76, 0.32], (t) => {
     if ((Wt(t, t.index + 2, 0.57 + 0.043 * t.index, t.age * 2 + t.index * 0.83), t.last)) {
       zo(t, 6, 2.04, 0.51, 0.42)
-      let { fx: o, point: s, axis: e, age: n, bloom: r, fade: c, accent: a } = t
-      for (let l = 1; l <= 3; l++) {
-        let i = o.offset(s, e, l * 0.53 * r)
-        o.arc(i, e, (0.59 - l * 0.107) * r, n * 5, 5.94, 0.021, a, c)
+      let { fx: o, point, axis, age, bloom, fade, accent } = t
+      for (let index = 1; index <= 3; index++) {
+        let i = o.offset(point, axis, index * 0.53 * bloom)
+        o.arc(i, axis, (0.59 - index * 0.107) * bloom, age * 5, 5.94, 0.021, accent, fade)
       }
     }
   })
-var bc = {
+var details2 = {
   gun_skill_a_spinner_all: {
     role: 'Mobile burst',
     cooldown: 4.1,
@@ -12748,7 +12507,7 @@ var Qh = {
     ['star', 210, 51, 0.49],
   ],
 }
-var $2 = {
+var voice2 = {
     pitch: 0.91,
     edge: 'pulse',
     hit: 'hit_hero',
@@ -12925,8 +12684,8 @@ var $2 = {
     },
   ])
 var jh = {
-    details: bc,
-    voice: $2,
+    details: details2,
+    voice: voice2,
     audio: Ia,
     skills: N2.map((t) =>
       c2({
@@ -12937,20 +12696,20 @@ var jh = {
   },
   Ph = Ho(jh, 'gun_')
 function Th(t) {
-  let o = smoothStep01((t - 1.13) / 0.19),
-    s = clamp((t - 1.52) / 0.79)
-  return 1.65 * o * (1 - s * s)
+  let fraction = smoothStep01((t - 1.13) / 0.19),
+    fraction2 = clamp((t - 1.52) / 0.79)
+  return 1.65 * fraction * (1 - fraction2 * fraction2)
 }
 function Mg(t, o, s) {
   let e = Ph(t, o.flat(), {
       ...s,
       poseHeight: Th,
     }),
-    { rounds: n, hitStops: r } = e.skill
-  for (let [c, a] of e.hits.entries())
-    ((a.hand = n[c].hand === 'shield' ? 'left' : 'right'),
-      (a.overhead = n[c].kind === 'drop'),
-      (a.hitStop = c === n.length - 1 ? r[c] : 0))
+    { rounds, hitStops } = e.skill
+  for (let [c, action] of e.hits.entries())
+    ((action.hand = rounds[c].hand === 'shield' ? 'left' : 'right'),
+      (action.overhead = rounds[c].kind === 'drop'),
+      (action.hitStop = c === rounds.length - 1 ? hitStops[c] : 0))
   return e
 }
 var Oh = {}
@@ -12961,35 +12720,35 @@ defineGetters(Oh, {
   voice: () => Bh,
 })
 var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
-    let { fx: o, axis: s, point: e, origin: n, age: r, tint: c, accent: a, flight: l, scale: i } = t
+    let { fx: o, axis, point, origin, age, tint, accent, flight, scale } = t
     dt(t, {
       width: 0.167,
       linger: 0.38,
     })
-    let d = r + l,
-      p = o.offset(n, s, -0.93)
-    for (let h = 0; h < 4; h++) {
+    let d = age + flight,
+      p = o.offset(origin, axis, -0.93)
+    for (let index = 0; index < 4; index++) {
       let u = k(d, -0.23, 0),
-        f = h % 2 ? 1 : -1,
-        m = D(o, s, 0.79 + 1.57 * h, 0.64 - 0.39 * u),
+        f = index % 2 ? 1 : -1,
+        m = D(o, axis, 0.79 + 1.57 * index, 0.64 - 0.39 * u),
         _ = o.offset(p, m, 1),
-        g = o.offset(n, m, 0.4),
+        g = o.offset(origin, m, 0.4),
         b = M(d, -0.32, -0.08, 0.054, 0.15)
-      ;(O(o, _, g, m.multiplyScalar(0.45), 0.077, c, b), St(o, _, s, 0.38, 0.042, a, b))
-      let w = r - h * 0.023,
+      ;(O(o, _, g, m.multiplyScalar(0.45), 0.077, tint, b), St(o, _, axis, 0.38, 0.042, accent, b))
+      let w = age - index * 0.023,
         y = M(w, -0.013, 0.055, 0.097, 0.404),
-        V = D(o, s, h * 1.57 + 0.79, i),
-        S = o.offset(e, V, 0.58 * easeOutCubic(w / 0.25)).addScaledVector(s, 0.73)
+        V = D(o, axis, index * 1.57 + 0.79, scale),
+        S = o.offset(point, V, 0.58 * easeOutCubic(w / 0.25)).addScaledVector(axis, 0.73)
       O(
         o,
-        e,
+        point,
         S,
         o
           .v()
-          .crossVectors(V, s)
+          .crossVectors(V, axis)
           .multiplyScalar(f * 0.26),
         0.094,
-        a,
+        accent,
         y,
       )
     }
@@ -13024,19 +12783,19 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
             a = M(r, -0.19, -0.038, 0.132, 0.69)
           if (!a) continue
           let l = t.floor(t.at(n).root, 0.052),
-            i = easeOutCubic((r + 0.19) / 0.64),
-            d = 0.64 + 1.37 * i
-          for (let p = 0; p < 3; p++) {
+            fraction = easeOutCubic((r + 0.19) / 0.64),
+            d = 0.64 + 1.37 * fraction
+          for (let index = 0; index < 3; index++) {
             let h = (f, m) => {
-              let _ = -2.01 + c * (m * 2.89 + i * 0.94 - 1.91),
-                g = d - 0.101 * p + 0.33 * m
+              let angle = -2.01 + c * (m * 2.89 + fraction * 0.94 - 1.91),
+                g = d - 0.101 * index + 0.33 * m
               f.set(
-                g * Math.sin(_),
-                (p * 0.21 + 0.21) * Math.sin(m * Math.PI) * (1 - i),
-                g * Math.cos(_),
+                g * Math.sin(angle),
+                (index * 0.21 + 0.21) * Math.sin(m * Math.PI) * (1 - fraction),
+                g * Math.cos(angle),
               ).add(l)
             }
-            ct(t, p === 1 ? s.accent : s.tint, a * (1 - p * 0.21), p ? 0.069 : 0.155, h, 44)
+            ct(t, index === 1 ? s.accent : s.tint, a * (1 - index * 0.21), index ? 0.069 : 0.155, h, 44)
             let u = t.v()
             ;(h(u, 0.94),
               t.burst(u, r, s.tint, 11, 3.66, {
@@ -13044,7 +12803,7 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
                 spread: 0.76,
                 gravity: 3.2,
                 life: 0.53,
-                seed: p * 132,
+                seed: index * 132,
               }))
           }
         }
@@ -13062,9 +12821,9 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
           arc: 0.21,
           width: 0.114,
         })
-        let o = t.fx.at(t.skill.hits[t.index - 1]).tip
+        let tip = t.fx.at(t.skill.hits[t.index - 1]).tip
         dt(t, {
-          origin: o,
+          origin: tip,
           arc: 0.69,
           bend: -0.47,
           width: 0.08,
@@ -13090,19 +12849,19 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
         1: [0.48, 0.92, 4.81],
       },
       (t) => {
-        for (let o = -2; o <= 2; o++) {
-          let s = t.fx.offset(t.point, t.side, o * 0.68)
-          ;((s.y -= 0.19 * Math.abs(o)),
+        for (let index = -2; index <= 2; index++) {
+          let s = t.fx.offset(t.point, t.side, index * 0.68)
+          ;((s.y -= 0.19 * Math.abs(index)),
             dt(t, {
               end: s,
-              arc: 0.76 - 0.18 * Math.abs(o),
-              width: o ? 0.048 : 0.095,
-              delay: Math.abs(o) * 0.026,
+              arc: 0.76 - 0.18 * Math.abs(index),
+              width: index ? 0.048 : 0.095,
+              delay: Math.abs(index) * 0.026,
             }),
-            o &&
-              t.fx.burst(s, t.age - 0.026 * Math.abs(o), t.accent, 12, 4.21, {
+            index &&
+              t.fx.burst(s, t.age - 0.026 * Math.abs(index), t.accent, 12, 4.21, {
                 lift: 0.41,
-                seed: 39 * o,
+                seed: 39 * index,
               }))
         }
       },
@@ -13172,22 +12931,22 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
         4: [-0.22, 1.27, 1.23],
       },
       (t) => {
-        let { fx: o, origin: s, point: e, age: n, tint: r, accent: c } = t
+        let { fx: o, origin, point, age, tint, accent } = t
         dt(t, {
           width: 0.151,
           linger: 0.31,
         })
-        let a = n + t.flight,
+        let a = age + t.flight,
           l = M(a, -0.09, 0.013, 0.104, 0.342)
         for (let i of [-1, 1]) {
-          let d = o.offset(t.side, v, 0.18).multiplyScalar(0.54 * i),
+          let d = o.offset(t.side, vector33, 0.18).multiplyScalar(0.54 * i),
             p = o
               .v()
-              .lerpVectors(s, e, 0.42)
+              .lerpVectors(origin, point, 0.42)
               .addScaledVector(d, 1.47 * l)
-          ;(O(o, s, p, d, 0.15, r, l), O(o, p, e, d.multiplyScalar(-0.37), 0.082, c, l))
+          ;(O(o, origin, p, d, 0.15, tint, l), O(o, p, point, d.multiplyScalar(-0.37), 0.082, accent, l))
         }
-        o.mist(o.floor(e), n, 1.52, r)
+        o.mist(o.floor(point), age, 1.52, tint)
       },
     ),
     reaction: {
@@ -13203,20 +12962,20 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
       8: [-0.54, 0.83, 6.01],
     },
     (t) => {
-      let { fx: o, index: s, skill: e } = t
+      let { fx: o, index, skill } = t
       if (
         (dt(t, {
           width: 0.118,
-          bend: s % 2 ? -0.43 : 0.39,
+          bend: index % 2 ? -0.43 : 0.39,
           arc: 0.34,
           linger: 0.28,
         }),
-        !(s < 7))
+        !(index < 7))
       )
         for (let n of [-1, 1]) {
-          let r = o.at(e.hits[s === 7 ? 5 : 6]).tip
+          let tip = o.at(skill.hits[index === 7 ? 5 : 6]).tip
           dt(t, {
-            origin: r,
+            origin: tip,
             width: 0.076,
             arc: 1.37,
             bend: n * 0.91,
@@ -13278,10 +13037,10 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
           !t.last)
         )
           return
-        let { fx: o, point: s, axis: e, age: n, accent: r } = t,
-          c = o.offset(s, e, 1.7 * easeOutCubic(n / 0.149)),
-          a = M(n, 0, 0.051, 0.114, 0.31)
-        ;(o.light.line(s, c, 0.095, r, a), o.glint(c, 0.34, r, a))
+        let { fx: o, point, axis, age, accent } = t,
+          c = o.offset(point, axis, 1.7 * easeOutCubic(age / 0.149)),
+          a = M(age, 0, 0.051, 0.114, 0.31)
+        ;(o.light.line(point, c, 0.095, accent, a), o.glint(c, 0.34, accent, a))
       },
     ),
   },
@@ -13293,15 +13052,15 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
         [-1.34, 0.22, -1.42],
       ],
       (t) => {
-        let { fx: o, point: s, last: e, index: n, frame: r } = t,
-          c = e ? 2 : 0
-        for (let a = -c; a <= c; a++) {
-          let l = o.offset(s, D(o, r.forward, 0), a * 0.56)
+        let { fx: o, point, last, index, frame } = t,
+          c = last ? 2 : 0
+        for (let index2 = -c; index2 <= c; index2++) {
+          let l = o.offset(point, D(o, frame.forward, 0), index2 * 0.56)
           dt(t, {
             end: l,
-            arc: 0.46 * (n + 1),
-            bend: 0.21 * a,
-            width: a ? 0.046 : 0.092,
+            arc: 0.46 * (index + 1),
+            bend: 0.21 * index2,
+            width: index2 ? 0.046 : 0.092,
             linger: 0.24,
           })
         }
@@ -13316,15 +13075,15 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
         [0.54, 1.29, -2.36],
       ],
       (t) => {
-        let { index: o, last: s } = t,
-          e = s ? 0.29 : 0.17
-        for (let n = 0; n < o + 1; n++)
+        let { index, last } = t,
+          radius = last ? 0.29 : 0.17
+        for (let index2 = 0; index2 < index + 1; index2++)
           dt(t, {
-            radius: e,
-            phase: n * 2.09,
-            twist: 0.33 + 0.23 * o,
+            radius,
+            phase: index2 * 2.09,
+            twist: 0.33 + 0.23 * index,
             width: 0.083,
-            delay: 0.022 * n,
+            delay: 0.022 * index2,
           })
       },
     ),
@@ -13370,16 +13129,16 @@ function vc(t, o, s, e, n, r, c, a) {
   t.glint(d, e * 0.098, c, a * 0.53)
 }
 function Ch(t, o, s, e, n) {
-  let r = o.hits[s],
-    c = t.t - r,
+  let hit = o.hits[s],
+    c = t.t - hit,
     a = M(c, -0.042, 0.027, 0.22, 0.58)
   if (!a) return
-  let l = t.at(r),
+  let l = t.at(hit),
     i = t.v().subVectors(l.base, l.tip).normalize(),
     d = t.offset(l.tip, i, -0.58 * easeOutCubic(c / 0.43))
   ;((d.y += 0.44 * k(c, 0, 0.54)), vc(t, d, i, 1.21, c, i1, Xs, 0.74 * a))
   let p = M(c, 0.07, 0.16, 0.28, 0.54),
-    h = D(t, v, r * 2.4, 0.57),
+    h = D(t, vector33, hit * 2.4, 0.57),
     u = t.offset(d, i, 0.81)
   O(t, u, e, h, 0.094, s % 2 ? ls : wc, p * k(t.t, n, n - 0.27))
 }
@@ -13387,22 +13146,22 @@ function Ah(t, o, s, e, n, r) {
   let c = M(e, 0, 0.053, 0.23, 0.79)
   if (!c) return
   let a = t.floor(o, 0.034),
-    l = t.v().crossVectors(v, s),
-    i = easeOutCubic(e / 0.48)
+    l = t.v().crossVectors(vector33, s),
+    fraction = easeOutCubic(e / 0.48)
   for (let d of [-1, 1]) {
     let p = a
-    for (let h = 1; h <= 13; h++) {
-      let u = i * h * 0.198,
+    for (let index = 1; index <= 13; index++) {
+      let u = fraction * index * 0.198,
         f = t.offset(a, s, d * u)
       if (
-        (f.addScaledVector(l, 0.083 * Math.sin(h * 2.7 + d)),
+        (f.addScaledVector(l, 0.083 * Math.sin(index * 2.7 + d)),
         t.line(p, f, 0.067, n, c * 0.91),
         t.line(p, f, 0.013, r, c * 1.74),
-        h % 3 === 1)
+        index % 3 === 1)
       ) {
-        let m = i * (1.29 - h * 0.087) * c,
-          _ = t.offset(f, v, m).addScaledVector(s, m * 0.37 * d)
-        gt(t, f, _, 0.112, 5, h, n, r, c)
+        let m = fraction * (1.29 - index * 0.087) * c,
+          _ = t.offset(f, vector33, m).addScaledVector(s, m * 0.37 * d)
+        gt(t, f, _, 0.112, 5, index, n, r, c)
       }
       p = f
     }
@@ -13425,7 +13184,7 @@ var ud = {
       n = t.t - e,
       r = Ro(t, s, 'offhand')
     for (let i of [0, 2, 3, 5, 6]) {
-      let d = s.shots.find((p) => p > i)
+      let d = s.shots.find((shot) => shot > i)
       t.t < s.hits[i] - 0.042 || t.t > s.hits[i] + 0.58 || Ch(t, s, i, Ro(t, s, 'offhand', d), e)
     }
     let c = M(n, -1.02, -0.56, 0.111, 0.53),
@@ -13433,21 +13192,21 @@ var ud = {
       l = 0.63 * k(n, -0.93, -0.28)
     if (c) {
       let i = t.v().subVectors(t.light.eye, r).normalize(),
-        d = t.v().crossVectors(v, i).normalize(),
+        d = t.v().crossVectors(vector33, i).normalize(),
         p = t.v().crossVectors(i, d),
-        h = t.offset(r, i, -0.53).addScaledVector(v, 1.16 - 0.79 * a),
+        h = t.offset(r, i, -0.53).addScaledVector(vector33, 1.16 - 0.79 * a),
         u = 1.04 + 0.28 * l - 0.73 * a,
         f = c * k(n, 0.32, -0.08)
       t.veil.plane(h, d, p, u, u, i1, f * 0.61, T.seal, -l)
-      for (let _ = 0; _ < 2; _++) {
-        let g = _ ? ls : wc,
-          b = l + _ * Math.PI
+      for (let index = 0; index < 2; index++) {
+        let g = index ? ls : wc,
+          b = l + index * Math.PI
         t.arc(h, i, u, b, 3.13, 0.038, g, f * 1.28)
-        for (let w = 0; w < 15; w++) {
-          let y = b + w * 0.21,
+        for (let index2 = 0; index2 < 15; index2++) {
+          let y = b + index2 * 0.21,
             V = D(t, i, y),
             S = t.offset(h, V, u),
-            L = t.offset(S, V, (0.13 + 0.28 * (w % 3 === 0)) * (1 - a))
+            L = t.offset(S, V, (0.13 + 0.28 * (index2 % 3 === 0)) * (1 - a))
           t.line(S, L, 0.022, g, f)
         }
       }
@@ -13457,9 +13216,9 @@ var ud = {
     for (let i of [-1, 1]) {
       let d = i === 1 ? wc : i1,
         p = i === 1 ? Xs : ls,
-        h = D(t, v, 0.22 - l + (i > 0 ? Math.PI : 0))
+        h = D(t, vector33, 0.22 - l + (i > 0 ? Math.PI : 0))
       if (c) {
-        let u = t.offset(v, h, 0.96).normalize(),
+        let u = t.offset(vector33, h, 0.96).normalize(),
           f = t.offset(r, u, 1 - 1.96 * a)
         vc(t, f, u, 2.86, 0.47 + i * l, d, p, c)
         let m = t.offset(f, u, 2.42),
@@ -13469,15 +13228,15 @@ var ud = {
             .multiplyScalar(i * 0.53)
         O(t, m, f, _, 0.21, d, c * a)
         let g = M(n, -0.49, -0.21, -0.043, 0.08)
-        for (let b = 0; b < 3; b++) {
-          let w = t.offset(m, D(t, u, l + (b * TAU) / 3), 0.46)
+        for (let index3 = 0; index3 < 3; index3++) {
+          let w = t.offset(m, D(t, u, l + (index3 * TAU) / 3), 0.46)
           ;(t.glint(w, 0.18, p, g), t.light.line(w, r, 0.033, p, g))
         }
       }
-      Ah(t, r, D(t, v, l + i * 0.85), n, d, p)
+      Ah(t, r, D(t, vector33, l + i * 0.85), n, d, p)
     }
     ;(t.burst(r, n, Xs, 172, 9.25, {
-      axis: v,
+      axis: vector33,
       spread: 1.25,
       life: 0.85,
     }),
@@ -13489,39 +13248,39 @@ function Rh(t, o, s, e) {
   let n = M(s, -0.35, -0.06, 0.04, 0.24),
     r = M(s, 0, 0.057, 0.17, 0.47)
   if (!n && !r) return
-  let c = easeOutCubic(s / 0.47),
+  let fraction = easeOutCubic(s / 0.47),
     a = 1.41 - 1.26 * k(s, -0.35, 0)
-  for (let l = 0; l < 4; l++) {
-    let i = (l * TAU) / 4 + 3.78 * e,
-      d = l % 2 ? Xs : ls,
-      p = D(t, v, i),
-      h = t.v().crossVectors(v, p)
+  for (let index = 0; index < 4; index++) {
+    let i = (index * TAU) / 4 + 3.78 * e,
+      d = index % 2 ? Xs : ls,
+      axis = D(t, vector33, i),
+      h = t.v().crossVectors(vector33, axis)
     if (n) {
-      let _ = t.offset(o, p, a)
-      ;(t.glint(_, 0.19, d, n), t.arc(o, v, a, i - 1.26, 1.26, 0.042, d, n, 21))
+      let _ = t.offset(o, axis, a)
+      ;(t.glint(_, 0.19, d, n), t.arc(o, vector33, a, i - 1.26, 1.26, 0.042, d, n, 21))
     }
     if (!r) continue
-    let u = t.offset(o, p, c * 1.91).addScaledVector(v, 0.64 * r),
-      f = t.offset(t.v(0, 0.29, 0), h, c * 0.91)
+    let u = t.offset(o, axis, fraction * 1.91).addScaledVector(vector33, 0.64 * r),
+      f = t.offset(t.v(0, 0.29, 0), h, fraction * 0.91)
     O(t, o, u, f, 0.21, d, r)
     let m = t.v().lerpVectors(o, u, 0.74).addScaledVector(f, 0.39)
     ;(gt(t, m, u, 0.081 * r, 4, i + s * 8, i1, d, r),
       t.glint(u, 0.22, d, r),
       t.burst(o, s, d, 21, 6.39, {
-        axis: p,
+        axis,
         lift: 0.69,
         spread: 0.43,
         gravity: 9,
         life: 0.47,
-        seed: 733 + l * 17,
+        seed: 733 + index * 17,
       }))
   }
 }
-var pd = [0.683, 1.55, 1.85, 2.2],
+var hits3 = [0.683, 1.55, 1.85, 2.2],
   hd = 0.184,
   fd = {
-    hits: pd,
-    landingTimes: [pd.at(-1) + hd],
+    hits: hits3,
+    landingTimes: [hits3.at(-1) + hd],
     view: {
       turn: -2.02,
       pitch: 0.14,
@@ -13544,28 +13303,28 @@ var pd = [0.683, 1.55, 1.85, 2.2],
       if (t.reduced) return
       let e = s.hits.at(-1),
         n = t.t - e,
-        r = t.at(e).tip,
-        c = t.floor(r),
+        tip = t.at(e).tip,
+        c = t.floor(tip),
         a = n - hd,
         l = k(a, -0.301, 0),
-        i = t.v().lerpVectors(r, c, l),
+        i = t.v().lerpVectors(tip, c, l),
         d = k(t.t, s.hits[0], e)
-      for (let h = 0; h < 4; h++) {
-        let u = s.hits[h],
-          m = k(t.t, u - 0.24, u - 0.061) * k(n, 0.57, 0.22)
+      for (let index = 0; index < 4; index++) {
+        let hit = s.hits[index],
+          m = k(t.t, hit - 0.24, hit - 0.061) * k(n, 0.57, 0.22)
         if (!m) continue
-        let _ = D(t, v, (h * TAU) / 4 + 3.78 * d),
+        let _ = D(t, vector33, (index * TAU) / 4 + 3.78 * d),
           g = t.offset(i, _, 1.24 * (1 - l) + 0.21),
-          b = t.offset(v, _, 0.51 + 0.49 * (1 - d)).normalize(),
-          w = t.v().lerpVectors(t.at(u).tip, g, k(t.t, u - 0.11, u + 0.22))
-        vc(t, w, b, 1.22, d, h % 2 ? ls : i1, Xs, m)
+          b = t.offset(vector33, _, 0.51 + 0.49 * (1 - d)).normalize(),
+          w = t.v().lerpVectors(t.at(hit).tip, g, k(t.t, hit - 0.11, hit + 0.22))
+        vc(t, w, b, 1.22, d, index % 2 ? ls : i1, Xs, m)
         let y = t.offset(w, b, 0.81)
         t.light.line(y, i, 0.038, ls, m * k(n, -0.29, 0.017))
       }
       let p = M(n, -0.28, -0.02, 0.19, 0.47)
       ;(p &&
-        ($t(t, c, v, 1.35 - 0.97 * l, r.y, 1.44, -n * 6, 0.16, ls, p),
-        $t(t, c, v, 1.14 - 0.94 * l, r.y, -1.67, n * 6, 0.078, Xs, p)),
+        ($t(t, c, vector33, 1.35 - 0.97 * l, tip.y, 1.44, -n * 6, 0.16, ls, p),
+        $t(t, c, vector33, 1.14 - 0.94 * l, tip.y, -1.67, n * 6, 0.078, Xs, p)),
         Rh(t, c, a, d),
         t.flash(c, a, 1.15, Xs),
         t.wave(c, a, 2.72, 0.46, ls, 1.35),
@@ -13593,64 +13352,64 @@ function yo(t, o, s, e) {
   )
 }
 function $s(t, o, s, e = 0) {
-  let { fx: n, point: r, frame: c, size: a, tint: l, accent: i, index: d, skill: p } = t,
+  let { fx: n, point, frame, size, tint, accent, index, skill } = t,
     h = t.age - e,
     u = M(h, -0.048, 0.033, 0.097, 0.43)
   if (!u) return
-  let f = p.hits[d],
-    m = n.at(f - 0.061),
-    _ = n.at(f + 0.061),
+  let hit = skill.hits[index],
+    m = n.at(hit - 0.061),
+    _ = n.at(hit + 0.061),
     g = n.v().subVectors(_.tip, m.tip).normalize(),
-    b = (0.34 + 0.95 * easeOutCubic((h + 0.048) / 0.34)) * o * a,
-    w = n.offset(r, c.forward, h * 1.49),
+    b = (0.34 + 0.95 * easeOutCubic((h + 0.048) / 0.34)) * o * size,
+    w = n.offset(point, frame.forward, h * 1.49),
     y = n
       .v()
-      .crossVectors(c.forward, g)
-      .setLength(s * a),
+      .crossVectors(frame.forward, g)
+      .setLength(s * size),
     V = n.offset(w, g, b),
     S = n.offset(w, g, -b)
-  ;(O(n, S, V, y, 0.14 * a, l, u), O(n, S, V, y.multiplyScalar(0.63), 0.051 * a, i, u * 0.72))
+  ;(O(n, S, V, y, 0.14 * size, tint, u), O(n, S, V, y.multiplyScalar(0.63), 0.051 * size, accent, u * 0.72))
 }
 function Ns(t, o, s, e = 0) {
-  let { fx: n, point: r, axis: c, size: a, tint: l, accent: i } = t,
+  let { fx: n, point, axis, size, tint, accent } = t,
     d = t.age - e,
     p = M(d, 0, 0.036, 0.081, 0.45)
   if (!p) return
-  let h = D(n, c, o, s * a * easeOutCubic(d / 0.21)),
-    u = n.offset(r, h, 1),
-    f = n.offset(r, h, -1)
-  ;(n.light.line(u, f, 0.095, l, p * 1.14), n.light.line(u, f, 0.017, i, p * 2.4), n.glint(u, 0.12, i, p))
+  let h = D(n, axis, o, s * size * easeOutCubic(d / 0.21)),
+    u = n.offset(point, h, 1),
+    f = n.offset(point, h, -1)
+  ;(n.light.line(u, f, 0.095, tint, p * 1.14), n.light.line(u, f, 0.017, accent, p * 2.4), n.glint(u, 0.12, accent, p))
 }
 var _d = yo(
     md,
     yc,
     (t) => {
       ;(zo(t, 4, 1.53, 0.42, 0.76), Wt(t, 4, 0.94, 0.76))
-      let { fx: o, frame: s, age: e, bloom: n, fade: r, tint: c } = t,
-        a = o.floor(s.root, 0.063)
+      let { fx: o, frame, age, bloom, fade, tint } = t,
+        a = o.floor(frame.root, 0.063)
       for (let l of [-1, 1]) {
-        let i = D(o, s.forward, 0, l * 0.33),
+        let i = D(o, frame.forward, 0, l * 0.33),
           d = o.offset(a, i, 1),
-          p = o.offset(d, s.forward, -1.32 * n)
-        ;(o.light.line(d, p, 0.074, c, r), o.mist(p, e * 1.71, 0.47, Jn, 4))
+          p = o.offset(d, frame.forward, -1.32 * bloom)
+        ;(o.light.line(d, p, 0.074, tint, fade), o.mist(p, age * 1.71, 0.47, Jn, 4))
       }
     },
     (t, o, s) => {
       let e = M(t.t, 0.16, 1.08, s.charge, s.hits[0]),
-        { shield: n, normal: r, tip: c } = t.current
+        { shield, normal, tip } = t.current
       for (let a of [-1, 1]) {
-        let l = D(t, r, t.t * 3, a * 0.35 * o)
-        O(t, c, n, l, 0.073, s.tint, e)
+        let l = D(t, normal, t.t * 3, a * 0.35 * o)
+        O(t, tip, shield, l, 0.073, s.tint, e)
       }
-      t.arc(n, r, 0.49 - 0.28 * o, 4 * t.t, 5.53, 0.016, yc, e)
+      t.arc(shield, normal, 0.49 - 0.28 * o, 4 * t.t, 5.53, 0.016, yc, e)
     },
   ),
   gd = yo([0.07, 0.83, 0.74], Jn, (t) => {
-    let { fx: o, point: s, frame: e, last: n, size: r, fade: c, bloom: a, accent: l } = t,
-      i = o.floor(s, 0.044),
-      d = D(o, e.forward, 0, r * 1.47 * a),
-      p = o.offset(o.v(), e.forward, n ? 0.52 : -0.42)
-    ;(O(o, o.offset(i, d, -1), o.offset(i, d, 1), p, 0.082, l, c), $s(t, 0.93, n ? -0.23 : 0.23))
+    let { fx: o, point, frame, last, size, fade, bloom, accent } = t,
+      i = o.floor(point, 0.044),
+      d = D(o, frame.forward, 0, size * 1.47 * bloom),
+      p = o.offset(o.v(), frame.forward, last ? 0.52 : -0.42)
+    ;(O(o, o.offset(i, d, -1), o.offset(i, d, 1), p, 0.082, accent, fade), $s(t, 0.93, last ? -0.23 : 0.23))
   }),
   bd = yo(Fh, Dh, (t, o) => {
     let s = t.index < 2 ? 1 : -1
@@ -13659,49 +13418,49 @@ var _d = yo(
   }),
   wd = yo([0.096, 0.56, 0.97], [0.94, 0.84, 0.43], (t, o) => {
     if (!o) return Ze(t, 1.45, 0.38)
-    let { fx: s, point: e, frame: n, bloom: r, fade: c, accent: a } = t,
-      l = s.floor(e)
-    for (let i = -2; i <= 2; i++) {
-      let d = s.offset(l, D(s, n.forward, 0), i * 0.51 * r)
-      O(s, e, d, s.v(0, 0.31, 0.19), 0.062, a, c)
+    let { fx: s, point, frame, bloom, fade, accent } = t,
+      l = s.floor(point)
+    for (let index = -2; index <= 2; index++) {
+      let d = s.offset(l, D(s, frame.forward, 0), index * 0.51 * bloom)
+      O(s, point, d, s.v(0, 0.31, 0.19), 0.062, accent, fade)
     }
   }),
   vd = yo(
     [0.12, 0.43, 0.95],
     [0.87, 0.92, 1],
     (t) => {
-      let { fx: o, point: s, frame: e, size: n, age: r, bloom: c, fade: a, tint: l, last: i } = t,
-        d = o.offset(e.root, v, 0.81)
-      ;($t(o, d, v, 1.27 * n, 0.38 * c, i ? -1.28 : 0.81, r * 7, 0.115, l, a),
-        i &&
+      let { fx: o, point, frame, size, age, bloom, fade, tint, last } = t,
+        d = o.offset(frame.root, vector33, 0.81)
+      ;($t(o, d, vector33, 1.27 * size, 0.38 * bloom, last ? -1.28 : 0.81, age * 7, 0.115, tint, fade),
+        last &&
           Xt(
             {
               ...t,
-              point: o.floor(s),
+              point: o.floor(point),
             },
             6,
             1.05,
             0.37,
             0.16,
-            r,
-            v,
+            age,
+            vector33,
           ))
     },
     (t, o, s) => {
       let e = M(t.t, 0.35, 0.76, s.charge, s.hits[1] + 0.1),
-        n = t.offset(t.current.root, v, 0.73)
-      for (let r = 0; r < 3; r++) {
-        let c = D(t, v, t.t * 7 + (r * TAU) / 3),
+        n = t.offset(t.current.root, vector33, 0.73)
+      for (let index = 0; index < 3; index++) {
+        let c = D(t, vector33, t.t * 7 + (index * TAU) / 3),
           a = t.offset(n, c, 0.73 + o * 0.43)
-        St(t, a, t.v().crossVectors(c, v), 0.49, 0.086, Jn, e)
+        St(t, a, t.v().crossVectors(c, vector33), 0.49, 0.086, Jn, e)
       }
     },
   ),
   yd = yo([0.044, 0.78, 0.97], yc, (t, o) => {
     if (!o) return $s(t, 0.91, t.index === 2 ? -0.43 : 0.33)
     if ((zo(t, 2, 1.11, 0.38, 0.68), t.last)) {
-      let { fx: s, point: e, age: n, axis: r, bloom: c, fade: a, tint: l } = t
-      $t(s, e, r, 0.5 * c, 0.84, -0.83, -n * 4, 0.13, l, a)
+      let { fx: s, point, age, axis, bloom, fade, tint } = t
+      $t(s, point, axis, 0.5 * bloom, 0.84, -0.83, -age * 4, 0.13, tint, fade)
     }
   }),
   Md = yo([0.21, 0.29, 1], [0.97, 0.35, 0.049], (t, o) => {
@@ -13720,32 +13479,32 @@ var _d = yo(
     ;(Ns(t, s, 1.18), t.index >= 7 && Wt(t, t.last ? 6 : 3, 0.71, s), t.last && Ns(t, s + 1.57, 1.22, 0.069))
   }),
   Vd = yo([0.089, 0.89, 0.64], [0.97, 0.89, 0.3], (t, o) => {
-    let { fx: s, frame: e, index: n, age: r, bloom: c, size: a, fade: l, tint: i } = t,
-      d = s.offset(e.root, v, 0.64 + n * 0.071)
-    ;(s.arc(d, v, a * 1.43 * c, r * 3 + n * 1.05, 2.45, 0.042, i, l),
-      o && (Ns(t, 0.21, t.last ? 1.68 : 1.14), t.last && Xt(t, 5, 1.18, -0.35, 0.26, r)))
+    let { fx: s, frame, index, age, bloom, size, fade, tint } = t,
+      d = s.offset(frame.root, vector33, 0.64 + index * 0.071)
+    ;(s.arc(d, vector33, size * 1.43 * bloom, age * 3 + index * 1.05, 2.45, 0.042, tint, fade),
+      o && (Ns(t, 0.21, t.last ? 1.68 : 1.14), t.last && Xt(t, 5, 1.18, -0.35, 0.26, age)))
   }),
   Sd = yo(md, [0.56, 0.96, 0.91], (t, o) => {
     if (!o) return $s(t, 0.96, 0.38)
-    let { fx: s, origin: e, point: n, axis: r, last: c, index: a, tint: l, fade: i } = t
-    for (let d of [-1, 1]) O(s, e, n, D(s, r, a, d * 0.32), 0.064, l, i)
-    c && (zo(t, 3, 1.89, 0.46, 0.31), Ns(t, 0.01, 1.16))
+    let { fx: s, origin, point, axis, last, index, tint, fade } = t
+    for (let d of [-1, 1]) O(s, origin, point, D(s, axis, index, d * 0.32), 0.064, tint, fade)
+    last && (zo(t, 3, 1.89, 0.46, 0.31), Ns(t, 0.01, 1.16))
   }),
   Ld = yo([0.126, 0.68, 1], [0.69, 0.65, 1], (t) => {
     $s(t, 0.87 + t.index * 0.109, t.index % 2 ? -0.37 : 0.37)
-    let { fx: o, point: s, frame: e, age: n, bloom: r, fade: c, last: a, accent: l } = t,
-      i = o.offset(v, e.forward, 0.57).normalize()
-    ;(o.arc(s, i, 0.77 * r, n * 4, 3.92, 0.033, l, c),
-      a && $t(o, s, i, 1.16 * r, -1.24 * r, 1.67, n * 7, 0.14, l, c))
+    let { fx: o, point, frame, age, bloom, fade, last, accent } = t,
+      i = o.offset(vector33, frame.forward, 0.57).normalize()
+    ;(o.arc(point, i, 0.77 * bloom, age * 4, 3.92, 0.033, accent, fade),
+      last && $t(o, point, i, 1.16 * bloom, -1.24 * bloom, 1.67, age * 7, 0.14, accent, fade))
   }),
   zd = yo([0.11, 0.57, 0.97], [0.92, 0.51, 0.072], (t) => {
-    let { fx: o, point: s, frame: e, last: n, age: r, index: c, fade: a, tint: l } = t
-    if ((Wt(t, 3 + c, 0.76, -r * 2), !!n))
-      for (let i = -2; i <= 2; i++) {
-        let d = o.offset(o.floor(s), D(o, e.forward, 0), i * 0.56),
-          p = 0.57 * easeOutCubic(r / 0.38)
-        ;(St(o, o.offset(d, v, p), v, 2 * p, 0.079, l, a),
-          o.wave(d, r - 0.04 * Math.abs(i), 0.59, 0.41, t.accent))
+    let { fx: o, point, frame, last, age, index, fade, tint } = t
+    if ((Wt(t, 3 + index, 0.76, -age * 2), !!last))
+      for (let index2 = -2; index2 <= 2; index2++) {
+        let d = o.offset(o.floor(point), D(o, frame.forward, 0), index2 * 0.56),
+          p = 0.57 * easeOutCubic(age / 0.38)
+        ;(St(o, o.offset(d, vector33, p), vector33, 2 * p, 0.079, tint, fade),
+          o.wave(d, age - 0.04 * Math.abs(index2), 0.59, 0.41, t.accent))
       }
   }),
   Zd = yo([1, 0.35, 0.102], Jn, (t) => {
@@ -13753,14 +13512,14 @@ var _d = yo(
     ;(zo(t, t.index + 2, 0.88, 0.33, o), t.last && (Wt(t, 3, 0.84, o), Ns(t, -0.42, 0.95, 0.084)))
   }),
   Qd = yo([0.034, 0.72, 0.87], [0.39, 1, 0.69], (t) => {
-    let { fx: o, frame: s, point: e, axis: n, age: r, fade: c, bloom: a, tint: l } = t,
-      i = o.offset(s.root, v, 0.68),
-      d = o.offset(o.current.root, v, 0.46)
+    let { fx: o, frame, point, axis, age, fade, bloom, tint } = t,
+      i = o.offset(frame.root, vector33, 0.68),
+      d = o.offset(o.current.root, vector33, 0.46)
     for (let p of [-1, 1]) {
-      let h = D(o, s.forward, 0.17, p * 0.78)
-      O(o, i, d, h, 0.079, l, c)
+      let h = D(o, frame.forward, 0.17, p * 0.78)
+      O(o, i, d, h, 0.079, tint, fade)
     }
-    ;($t(o, e, n, 0.61 * a, -0.81, -1.36, -r * 4, 0.1, l, c), Ns(t, -0.78, 1.07))
+    ;($t(o, point, axis, 0.61 * bloom, -0.81, -1.36, -age * 4, 0.1, tint, fade), Ns(t, -0.78, 1.07))
   })
 var qd = {
   gun_sword_skill_01_sequence: {
@@ -14165,7 +13924,7 @@ var Bh = {
   ])
 var qc = {}
 defineGetters(qc, {
-  details: () => Nd,
+  details: () => fistSkillInfo,
   icons: () => xd,
   kit: () => en,
   skills: () => Qc,
@@ -14174,53 +13933,53 @@ defineGetters(qc, {
 function l1(t, o) {
   return t.map((s) => {
     if (s.draw) return s
-    let { tint: e, accent: n, beats: r, cast: c, gesture: a } = o[s.clip] ?? {}
-    if (r?.length !== s.hits.length || typeof a != 'function' || r.some((l) => typeof l != 'function'))
+    let { tint, accent, beats, cast, gesture } = o[s.clip] ?? {}
+    if (beats?.length !== s.hits.length || typeof gesture != 'function' || beats.some((beat) => typeof beat != 'function'))
       throw new Error('Unscored contact on ' + s.clip)
     return {
       ...s,
-      tint: e,
-      accent: n,
-      cast: s.cast ?? c,
-      strikes: r.map(() => 'contact'),
+      tint,
+      accent,
+      cast: s.cast ?? cast,
+      strikes: beats.map(() => 'contact'),
       finisher: !1,
-      impact(l, i, d, p, h, u) {
-        if (p < -0.49 || p > 1.24) return
-        let f = (h + 1) / r.length,
+      impact(l, point, frame, age, h, u) {
+        if (age < -0.49 || age > 1.24) return
+        let f = (h + 1) / beats.length,
           m = u * (0.82 + 0.18 * f),
-          _ = (0.6 + 0.4 * f) * (l.reduced ? 0.36 : 1),
-          g = d.forward,
-          b = l.v().crossVectors(v, g).normalize(),
-          w = i.distanceToSquared(d.tip) > i.distanceToSquared(d.shield) ? 'shield' : 'tip',
-          y = s.hits[h],
-          V = l
+          power = (0.6 + 0.4 * f) * (l.reduced ? 0.36 : 1),
+          forward = frame.forward,
+          side = l.v().crossVectors(vector33, forward).normalize(),
+          socket = point.distanceToSquared(frame.tip) > point.distanceToSquared(frame.shield) ? 'shield' : 'tip',
+          hit = s.hits[h],
+          velocity = l
             .v()
-            .subVectors(l.point(y + 0.042, w), l.point(y - 0.042, w))
+            .subVectors(l.point(hit + 0.042, socket), l.point(hit - 0.042, socket))
             .normalize()
-        V.lengthSq() || V.copy(g)
+        velocity.lengthSq() || velocity.copy(forward)
         let S = {
           clip: s.clip,
-          time: y,
-          socket: w,
-          velocity: V,
-          last: h === r.length - 1,
-          wind: Math.min(0.48, (y - (s.hits[h - 1] ?? 0)) * 0.78),
+          time: hit,
+          socket,
+          velocity,
+          last: h === beats.length - 1,
+          wind: Math.min(0.48, (hit - (s.hits[h - 1] ?? 0)) * 0.78),
           fx: l,
-          point: i,
-          frame: d,
-          age: p,
+          point,
+          frame,
+          age,
           index: h,
           size: m,
-          power: _,
-          forward: g,
-          side: b,
-          tint: e,
-          accent: n,
-          ground: l.floor(i, 0.049),
-          phase: easeOutCubic(p / 0.56),
+          power,
+          forward,
+          side,
+          tint,
+          accent,
+          ground: l.floor(point, 0.049),
+          phase: easeOutCubic(age / 0.56),
           hand: h % 2 ? -1 : 1,
         }
-        ;(a(S), r[h](S))
+        ;(gesture(S), beats[h](S))
       },
     }
   })
@@ -14230,24 +13989,24 @@ function K(...t) {
     for (let s of t) s(o)
   }
 }
-function Zt({ fx: t, tint: o, accent: s, size: e, power: n }, r, c, a, l = 32) {
-  if (r * n < 0.004 || c < 0.001) return
+function Zt({ fx: t, tint, accent, size, power }, r, c, a, l = 32) {
+  if (r * power < 0.004 || c < 0.001) return
   let i = t.v(),
     d = t.v(),
     p = t.v(),
     h = t.v(),
     u = t.v(),
     f = t.reduced ? Math.ceil(l / 2) : l
-  for (let m = 0; m <= f; m++) {
-    let _ = m / f,
-      g = Math.sin(Math.PI * _)
+  for (let index = 0; index <= f; index++) {
+    let _ = index / f,
+      sine = Math.sin(Math.PI * _)
     a(p, u, _)
     let b = k(p.y, 0, 0.12),
-      w = c * g * g * b
-    if ((h.copy(p).addScaledVector(u, w), m)) {
-      let y = r * n * k((d.y + p.y) * 0.5, 0, 0.1)
-      ;(t.veil.quad(i, h, p, d, o, y * 0.91, T.silk, (m - 1) / f, _),
-        t.reduced || t.line(d, p, 0.017 * e * g, s, y * g * 0.96))
+      w = c * sine * sine * b
+    if ((h.copy(p).addScaledVector(u, w), index)) {
+      let y = r * power * k((d.y + p.y) * 0.5, 0, 0.1)
+      ;(t.veil.quad(i, h, p, d, tint, y * 0.91, T.silk, (index - 1) / f, _),
+        t.reduced || t.line(d, p, 0.017 * size * sine, accent, y * sine * 0.96))
     }
     ;(i.copy(h), d.copy(p))
   }
@@ -14257,7 +14016,7 @@ function Ft(t, o, s, e, n, r, c, a, l, i) {
   let { fx: d } = t,
     p = d
       .v()
-      .crossVectors(s, t.basis ?? (Math.abs(s.y) > 0.98 ? zt : v))
+      .crossVectors(s, t.basis ?? (Math.abs(s.y) > 0.98 ? vector322 : vector33))
       .normalize(),
     h = d.v().crossVectors(s, p).normalize()
   Zt(
@@ -14265,9 +14024,9 @@ function Ft(t, o, s, e, n, r, c, a, l, i) {
     e,
     i,
     (u, f, m) => {
-      let _ = n + m * r,
+      let angle = n + m * r,
         g = a + (l - a) * m
-      ;(f.copy(p).multiplyScalar(Math.cos(_)).addScaledVector(h, Math.sin(_)),
+      ;(f.copy(p).multiplyScalar(Math.cos(angle)).addScaledVector(h, Math.sin(angle)),
         u
           .copy(o)
           .addScaledVector(f, g)
@@ -14277,38 +14036,38 @@ function Ft(t, o, s, e, n, r, c, a, l, i) {
     Math.max(20, Math.ceil(Math.abs(r) * 9)),
   )
 }
-function Bt({ fx: t, power: o, tint: s, accent: e }, n, r, c, a, l = 0) {
-  let i = o * a
+function Bt({ fx: t, power, tint, accent }, n, r, c, a, l = 0) {
+  let i = power * a
   if (i < 0.006 || c < 0.001) return
   let d = t.v().subVectors(r, n).normalize(),
     p = t
       .v()
-      .crossVectors(d, Math.abs(d.y) > 0.98 ? zt : v)
+      .crossVectors(d, Math.abs(d.y) > 0.98 ? vector322 : vector33)
       .normalize(),
     h = t.v().crossVectors(d, p),
     u = t.v().lerpVectors(n, r, 0.37),
     f = t.v(),
     m = t.v()
-  for (let _ = 0; _ <= 4; _++) {
-    let g = l + (_ * Math.PI) / 2
+  for (let index = 0; index <= 4; index++) {
+    let angle = l + (index * Math.PI) / 2
     ;(m
       .copy(u)
-      .addScaledVector(p, c * Math.sin(g))
-      .addScaledVector(h, c * Math.cos(g)),
-      _ &&
-        (t.veil.quad(n, f, r, m, s, i * (_ % 2 ? 0.75 : 1.42), T.silk, 0, 1),
-        t.line(n, m, c * 0.13, s, i),
-        t.line(m, r, c * 0.085, _ % 2 ? e : s, i * 1.48)),
+      .addScaledVector(p, c * Math.sin(angle))
+      .addScaledVector(h, c * Math.cos(angle)),
+      index &&
+        (t.veil.quad(n, f, r, m, tint, i * (index % 2 ? 0.75 : 1.42), T.silk, 0, 1),
+        t.line(n, m, c * 0.13, tint, i),
+        t.line(m, r, c * 0.085, index % 2 ? accent : tint, i * 1.48)),
       f.copy(m))
   }
-  t.light.line(n, r, c * 0.75, s, i * 0.57)
+  t.light.line(n, r, c * 0.75, tint, i * 0.57)
 }
-function B(t, o, s, ...e) {
+function B(tint, accent, gesture, ...beats) {
   return {
-    tint: t,
-    accent: o,
-    gesture: s,
-    beats: e,
+    tint,
+    accent,
+    gesture,
+    beats,
   }
 }
 function Zo(t, o, s, e, n = 'shaft') {
@@ -14318,21 +14077,21 @@ function Zo(t, o, s, e, n = 'shaft') {
       let l = r.t - a.charge,
         i = M(l, -a.charge, -0.07, 0.03, 0.25)
       if (!i || r.reduced) return
-      let { base: d, forward: p, up: h } = r.current,
+      let { base, forward, up: h } = r.current,
         u = r.current[a.chargeAt],
         f = n === 'fist',
-        m = f ? p : r.v().subVectors(u, d).normalize(),
+        m = f ? forward : r.v().subVectors(u, base).normalize(),
         _ = r.offset(u, m, -0.4),
         g = {
           fx: r,
-          basis: f ? v : h,
+          basis: f ? vector33 : h,
           tint: t.tint,
           accent: t.accent,
           size: 1,
           power: 0.36 + 0.36 * c,
         }
-      for (let b = 0; b < o; b++) {
-        let w = (b * 2 * Math.PI) / o - s * r.t
+      for (let index = 0; index < o; index++) {
+        let w = (index * 2 * Math.PI) / o - s * r.t
         Ft(g, _, m, i, w, s, 0.5, e * (0.86 + c * 0.43), 0.08, 0.104)
       }
     },
@@ -14342,7 +14101,7 @@ function xs(t, o, s, e, n, r, c, a, l, i, d) {
   if (i < 0.004 || r < 0.004) return
   let p = t
       .v()
-      .crossVectors(s, d ?? (Math.abs(s.y) > 0.98 ? zt : v))
+      .crossVectors(s, d ?? (Math.abs(s.y) > 0.98 ? vector322 : vector33))
       .normalize(),
     h = t.v().crossVectors(s, p).normalize(),
     u = t.v(),
@@ -14351,115 +14110,115 @@ function xs(t, o, s, e, n, r, c, a, l, i, d) {
     _ = t.v(),
     g = t.v(),
     b = t.v()
-  for (let w = 0; w < n; w++) {
-    let y = c + (w * TAU) / n,
-      V = y + TAU / n
-    ;(g.copy(p).multiplyScalar(Math.cos(y)).addScaledVector(h, Math.sin(y)),
-      b.copy(p).multiplyScalar(Math.cos(V)).addScaledVector(h, Math.sin(V)))
-    let S = i * (0.68 + 0.27 * Math.cos(y * 2))
-    for (let L = 0; L < e.length; L++) {
-      let [Z, Q, j] = e[L]
+  for (let index = 0; index < n; index++) {
+    let angle = c + (index * TAU) / n,
+      angle2 = angle + TAU / n
+    ;(g.copy(p).multiplyScalar(Math.cos(angle)).addScaledVector(h, Math.sin(angle)),
+      b.copy(p).multiplyScalar(Math.cos(angle2)).addScaledVector(h, Math.sin(angle2)))
+    let S = i * (0.68 + 0.27 * Math.cos(angle * 2))
+    for (let index2 = 0; index2 < e.length; index2++) {
+      let [Z, Q, j] = e[index2]
       ;(_.copy(o).addScaledVector(s, r * Z),
         m.copy(_).addScaledVector(b, r * Q),
         _.addScaledVector(g, r * Q),
-        L && (t.veil.quad(u, f, m, _, a, S, T.silk, 0, 1, y), t.light.line(u, _, 0.012 * r, a, i * 1.21)),
+        index2 && (t.veil.quad(u, f, m, _, a, S, T.silk, 0, 1, angle), t.light.line(u, _, 0.012 * r, a, i * 1.21)),
         j && Q > 0 && t.line(m, _, 0.018 * r, l, i * j),
         u.copy(_),
         f.copy(m))
     }
   }
 }
-function Qo(t, o, s = 0) {
-  return t.v(Math.sin(o), s, Math.cos(o)).normalize()
+function Qo(t, angle, s = 0) {
+  return t.v(Math.sin(angle), s, Math.cos(angle)).normalize()
 }
-function Yo(t, o) {
-  let s = o.hits.at(-1),
-    e = t.at(s),
-    n = t.v().copy(e.tip)
-  n.y = Math.max(0.076, n.y)
-  let r = t.floor(n, 0.048)
+function Yo(t, skill) {
+  let s = skill.hits.at(-1),
+    frame = t.at(s),
+    point = t.v().copy(frame.tip)
+  point.y = Math.max(0.076, point.y)
+  let ground = t.floor(point, 0.048)
   return {
     fx: t,
-    skill: o,
-    frame: e,
-    point: n,
-    ground: r,
+    skill,
+    frame,
+    point,
+    ground,
     end: s,
     age: t.t - s,
-    tint: o.tint,
-    accent: o.accent,
+    tint: skill.tint,
+    accent: skill.accent,
     size: 1.21,
     power: t.reduced ? 0.36 : 1,
   }
 }
-function qe(t, o, s, e, n, r = t.socket) {
-  let { fx: c, time: a, age: l, wind: i, size: d, side: p, tint: h, accent: u, power: f } = t,
-    m = M(l, -i, -0.014, 0.061, n + 0.09)
+function qe(t, o, s, e, n, socket = t.socket) {
+  let { fx: c, time, age, wind, size, side, tint, accent, power } = t,
+    m = M(age, -wind, -0.014, 0.061, n + 0.09)
   if (!m || c.reduced) return
-  let _ = Math.min(c.t, a + 0.09),
-    g = Math.max(a - i, c.t - n),
-    b = c.point(_, r),
-    w = c.point(g, r),
-    y = c.v(),
-    V = easeOutCubic((l + i) / (i + n))
-  for (let S = 0; S < o; S++) {
-    let L = (S - (o - 1) / 2) * s
+  let _ = Math.min(c.t, time + 0.09),
+    g = Math.max(time - wind, c.t - n),
+    b = c.point(_, socket),
+    w = c.point(g, socket),
+    from = c.v(),
+    fraction = easeOutCubic((age + wind) / (wind + n))
+  for (let index = 0; index < o; index++) {
+    let L = (index - (o - 1) / 2) * s
     Zt(
       t,
       m * 0.81,
-      d * 0.116,
+      size * 0.116,
       (Q, j, P) => {
-        let A = (L + s * (P - V)) * 2.71
-        ;(c.point(g + P * (_ - g), r, y),
-          Q.lerpVectors(w, b, P).lerp(y, 0.82),
-          j.copy(p).multiplyScalar(Math.cos(A)).addScaledVector(v, Math.sin(A)),
-          Q.addScaledVector(j, d * e * Math.sin(Math.PI * P) * (1.21 - P)),
+        let angle = (L + s * (P - fraction)) * 2.71
+        ;(c.point(g + P * (_ - g), socket, from),
+          Q.lerpVectors(w, b, P).lerp(from, 0.82),
+          j.copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(vector33, Math.sin(angle)),
+          Q.addScaledVector(j, size * e * Math.sin(Math.PI * P) * (1.21 - P)),
           j.multiplyScalar(-1))
       },
       22,
     )
-    let Z = c.point(g + (_ - g) * (0.46 + (S / o) * 0.5), r)
-    c.glint(Z, 0.092 * d, S ? h : u, m * f)
+    let Z = c.point(g + (_ - g) * (0.46 + (index / o) * 0.5), socket)
+    c.glint(Z, 0.092 * size, index ? tint : accent, m * power)
   }
 }
 function Ko(t, o, s, e, n, r, c, a) {
-  let { fx: l, tint: i, accent: d, power: p } = t,
-    h = M(n, 0, 0.051, a * 0.41, a) * p
+  let { fx: l, tint, accent, power } = t,
+    h = M(n, 0, 0.051, a * 0.41, a) * power
   if (!h) return
-  let u = easeOutCubic(n / (0.41 * a)),
+  let fraction = easeOutCubic(n / (0.41 * a)),
     f = l.v().copy(o),
     m = l.v(),
     _ = l.reduced ? 7 : 18
-  for (let g = 1; g <= _; g++) {
-    let b = (g * u) / _,
+  for (let index = 1; index <= _; index++) {
+    let b = (index * fraction) / _,
       w = 0.43 * Math.sin(b * 13 + c) + 0.29 * Math.sin(b * 22 - c) + 0.25 * Math.sin(b * 69 + c)
     m.lerpVectors(o, s, b).addScaledVector(e, w * c * Math.sin(b * Math.PI))
     let y = r * (0.97 - b * 0.73)
-    ;(l.line(f, m, y * 2.97, i, h * 0.39), l.line(f, m, y, d, h * 1.46), f.copy(m))
+    ;(l.line(f, m, y * 2.97, tint, h * 0.39), l.line(f, m, y, accent, h * 1.46), f.copy(m))
   }
-  l.glint(f, r * 4, d, h)
+  l.glint(f, r * 4, accent, h)
 }
 function d1(t, o, s, e, n, r) {
-  let { fx: c, side: a, forward: l, tint: i, power: d, size: p } = t
+  let { fx: c, side, forward, tint, power, size } = t
   if (s < -0.34 || s > 0.63) return
-  let h = c.offset(o, a, -0.39 * n * r).addScaledVector(v, e * 0.32),
-    u = c.offset(o, a, r * n).addScaledVector(v, e)
-  ;(Ko(t, u, h, l, s + 0.097, 0.028 * p, 0.41 * r, 0.52),
-    Ko(t, h, o, a, s + 0.039, 0.048 * p, -0.27 * r, 0.44))
-  let f = M(s, -0.29, -0.09, 0.069, 0.56) * d
-  if ((c.light.flare(u, n, 0.17, i, 0.47 * f), c.reduced)) return
-  let m = c.offset(o, l, 0.78 * n).addScaledVector(a, -r * n)
-  ;(Ko(t, h, m, a, s + 0.021, 0.023, 0.26 * r, 0.41),
-    c.burst(m, s, i, 24, 5.34, {
-      axis: v,
+  let h = c.offset(o, side, -0.39 * n * r).addScaledVector(vector33, e * 0.32),
+    u = c.offset(o, side, r * n).addScaledVector(vector33, e)
+  ;(Ko(t, u, h, forward, s + 0.097, 0.028 * size, 0.41 * r, 0.52),
+    Ko(t, h, o, side, s + 0.039, 0.048 * size, -0.27 * r, 0.44))
+  let f = M(s, -0.29, -0.09, 0.069, 0.56) * power
+  if ((c.light.flare(u, n, 0.17, tint, 0.47 * f), c.reduced)) return
+  let m = c.offset(o, forward, 0.78 * n).addScaledVector(side, -r * n)
+  ;(Ko(t, h, m, side, s + 0.021, 0.023, 0.26 * r, 0.41),
+    c.burst(m, s, tint, 24, 5.34, {
+      axis: vector33,
       spread: 0.68,
       life: 0.54,
       gravity: 8.7,
     }),
-    c.illuminate(o, i, 1.65 * M(s, -0.036, 0.01, 0.047, 0.28)))
+    c.illuminate(o, tint, 1.65 * M(s, -0.036, 0.01, 0.047, 0.28)))
 }
 function Gt(t, o, s, e, n, r, c, a) {
-  let { fx: l, accent: i, power: d } = t,
+  let { fx: l, accent, power } = t,
     p = r / c,
     h = M(p, 0, 0.23, 0.62, 1)
   if (!h) return
@@ -14470,17 +14229,17 @@ function Gt(t, o, s, e, n, r, c, a) {
     a,
     (f, m, _) => {
       let g = Math.min(1, Math.max(0, p * 1.28 - 0.39 * (1 - _))),
-        b = Math.sin(g * Math.PI)
+        sine = Math.sin(g * Math.PI)
       ;(f
         .lerpVectors(o, s, g)
-        .addScaledVector(e, b)
-        .addScaledVector(v, n * b),
-        m.copy(v).addScaledVector(e, -0.62).normalize(),
+        .addScaledVector(e, sine)
+        .addScaledVector(vector33, n * sine),
+        m.copy(vector33).addScaledVector(e, -0.62).normalize(),
         _ === 1 && u.copy(f))
     },
     24,
   ),
-    l.glint(u, a * 0.83, i, h * d))
+    l.glint(u, a * 0.83, accent, h * power))
 }
 var N = {
   fists_charge_attack_sequence: [20, 199, 62, 7, 212, 21, 76, 237, 221, 209, 235, 65],
@@ -14586,16 +14345,16 @@ var Xn = [0.225, 0.032, 0.64],
   ]
 function Td(t, o, s, e, n, r) {
   if (e < 0.01 || n < 0.01) return
-  let c = 0.32 + 0.85 * r,
-    a = t.v().crossVectors(s, v).normalize(),
-    l = t.v().crossVectors(a, s)
-  a.multiplyScalar(Math.cos(c)).addScaledVector(l, -Math.sin(c))
-  let i = t.v().crossVectors(a, s),
+  let angle = 0.32 + 0.85 * r,
+    vector = t.v().crossVectors(s, vector33).normalize(),
+    l = t.v().crossVectors(vector, s)
+  vector.multiplyScalar(Math.cos(angle)).addScaledVector(l, -Math.sin(angle))
+  let i = t.v().crossVectors(vector, s),
     d = (V) => (V < -0.68 ? -0.68 + (V + 0.68) * 0.67 : V),
     p = (V, S, L) =>
       t
         .offset(o, s, d(V) * e)
-        .addScaledVector(a, S * e)
+        .addScaledVector(vector, S * e)
         .addScaledVector(i, L * e),
     h = t.v(),
     u = t.v(),
@@ -14603,41 +14362,41 @@ function Td(t, o, s, e, n, r) {
     m = t.v(),
     _ = Te.map(() => t.v()),
     g = Te.map(() => t.v())
-  function b(V, S, L = 0, Z = 0, Q = 0, j = T.gilt) {
-    for (let P = 0; P < V.length; P++) {
-      let [A, F, H, G] = V[P]
+  function b(V, S, L = 0, Z = 0, Q = 0, gilt = T.gilt) {
+    for (let index = 0; index < V.length; index++) {
+      let [A, F, H, G] = V[index]
       h.copy(o)
         .addScaledVector(s, d(A + Z) * e)
-        .addScaledVector(a, L * e)
+        .addScaledVector(vector, L * e)
         .addScaledVector(i, F * e)
-      let J = (Q * P) / (V.length - 1),
-        rt = Math.sin(J) * G * e,
-        Pt = Math.cos(J) * G * e
-      for (let qt = 0; qt < Te.length; qt++) {
-        let [To, Bs] = Te[qt]
-        g[qt]
+      let angle2 = (Q * index) / (V.length - 1),
+        rt = Math.sin(angle2) * G * e,
+        Pt = Math.cos(angle2) * G * e
+      for (let index2 = 0; index2 < Te.length; index2++) {
+        let [To, Bs] = Te[index2]
+        g[index2]
           .copy(h)
-          .addScaledVector(a, H * e * To)
+          .addScaledVector(vector, H * e * To)
           .addScaledVector(i, Pt * Bs)
           .addScaledVector(s, rt * Bs)
       }
-      if (P) {
+      if (index) {
         f.subVectors(t.light.eye, h)
-        for (let qt = 0; qt < Te.length; qt++) {
-          let To = (qt + 1) % Te.length
-          if ((u.subVectors(g[To], _[qt]).cross(m.subVectors(g[qt], _[To])), u.dot(f) >= 0)) continue
-          let Bs = 0.82 + Te[qt][1] * 0.26 + 0.18 * r
+        for (let index3 = 0; index3 < Te.length; index3++) {
+          let To = (index3 + 1) % Te.length
+          if ((u.subVectors(g[To], _[index3]).cross(m.subVectors(g[index3], _[To])), u.dot(f) >= 0)) continue
+          let Bs = 0.82 + Te[index3][1] * 0.26 + 0.18 * r
           t.veil.quad(
-            _[qt],
-            g[qt],
+            _[index3],
+            g[index3],
             g[To],
             _[To],
             S,
             Bs * n,
-            j,
-            (P - 1) / (V.length - 1),
-            P / (V.length - 1),
-            qt,
+            gilt,
+            (index - 1) / (V.length - 1),
+            index / (V.length - 1),
+            index3,
           )
         }
       }
@@ -14657,14 +14416,14 @@ function Td(t, o, s, e, n, r) {
       t.line(Q, p(-0.89, 0.137 * V, 0.278), 0.022 * e, je, n),
       t.line(p(-0.6, 0.249 * V, 0.168), p(-0.24, 0.394 * V, 0.12), 0.018 * e, je, n))
   }
-  for (let V = 0; V < 3; V++) {
-    let S = -0.88 - 0.175 * V,
-      L = 0.335 + 0.042 * V,
+  for (let index = 0; index < 3; index++) {
+    let S = -0.88 - 0.175 * index,
+      L = 0.335 + 0.042 * index,
       Z = p(S, 0, L),
-      Q = p(S - 0.34, 0, L + 0.17 + 0.047 * V)
+      Q = p(S - 0.34, 0, L + 0.17 + 0.047 * index)
     for (let j of [-1, 1]) {
       let P = p(S - 0.12, 0.168 * j, L - 0.028)
-      ;(t.veil.quad(Z, P, Q, p(S - 0.2, 0, L + 0.083), V === 1 ? Xn : je, n, T.gilt),
+      ;(t.veil.quad(Z, P, Q, p(S - 0.2, 0, L + 0.083), index === 1 ? Xn : je, n, T.gilt),
         t.line(Z, P, 0.016 * e, Pe, n),
         t.line(P, Q, 0.017 * e, Mc, n * 0.92))
     }
@@ -14680,22 +14439,22 @@ function Td(t, o, s, e, n, r) {
     T.gilt,
   ),
     t.glint(w, 0.09 * e, Pe, n * (0.41 + r)))
-  let y = a.dot(f) > 0 ? 1 : -1
-  for (let V = 0; V < 4; V++) {
-    let S = (V - 1.5) * 0.207 * y,
+  let y = vector.dot(f) > 0 ? 1 : -1
+  for (let index2 = 0; index2 < 4; index2++) {
+    let S = (index2 - 1.5) * 0.207 * y,
       L = -0.117 * Math.abs(S - 0.062),
       Z = p(-0.34 + L, S, 0.263),
       Q = p(-0.664, S * 0.61, 0.213),
       j = p(-0.49, S * 0.84, 0.252)
-    ;(t.veil.quad(Q, t.offset(j, a, 0.079 * e), Z, t.offset(j, a, -0.079 * e), Pd, n, T.gilt),
+    ;(t.veil.quad(Q, t.offset(j, vector, 0.079 * e), Z, t.offset(j, vector, -0.079 * e), Pd, n, T.gilt),
       t.line(Q, Z, 0.018 * e, Pe, n * 0.93),
       b(Kh, je, S, L, 1.93))
     let P = p(-0.205 + L, S, 0.305)
     ;(t.veil.quad(
       p(-0.278 + L, S, 0.286),
-      t.offset(P, a, 0.058 * e),
+      t.offset(P, vector, 0.058 * e),
       p(-0.139 + L, S, 0.294),
-      t.offset(P, a, -0.058 * e),
+      t.offset(P, vector, -0.058 * e),
       Xn,
       n,
       T.gilt,
@@ -14707,7 +14466,7 @@ function Td(t, o, s, e, n, r) {
   ;(b(Jh, Xn, 0.391), t.line(p(-0.324, 0.493, -0.069), p(-0.128, 0.421, -0.167), 0.037 * e, je, n))
 }
 var te = [0.35, 1.167, 1.667, 2, 2.917, 3.233, 3.633, 4.017],
-  Vc = [1, 3, 5, 6],
+  offhand = [1, 3, 5, 6],
   Xh = [
     [0.433, 1],
     [0.95, 1],
@@ -14732,80 +14491,80 @@ var te = [0.35, 1.167, 1.667, 2, 2.917, 3.233, 3.633, 4.017],
     [3.433, 1],
     [3.533, -1],
   ],
-  Qs = [...Xh, ...te.map((t, o) => [t, Vc.includes(o) ? 1 : -1, !0])].sort((t, o) => t[0] - o[0]),
+  Qs = [...Xh, ...te.map((t, index) => [t, offhand.includes(index) ? 1 : -1, !0])].sort((t, o) => t[0] - o[0]),
   Id = 2.34,
   Sc = [0.18, 0.72, 1],
   Cd = te.at(-1),
   $1 = 4.168,
   p1 = 4.443,
   _o = $1 - Cd,
-  $n = new WeakMap()
-function kc(t, o, s) {
-  da(o.travel, s, t)
+  weakMap = new WeakMap()
+function kc(position, o, s) {
+  da(o.travel, s, position)
   let e = M(s, 0.57, 0.938, 3.69, te.at(-1)),
     n = M(s, 0.645, 0.95, 0.97, 1.093),
     r = 0.117 * M(s, 0.945, 1.09, 1.101, 1.188) + 0.052 * M(s, 1.547, 1.667, 1.678, 1.786),
     c = 0.041 * M(s, 4.09, $1, $1, 4.28) + 0.067 * M(s, 4.35, p1, p1, 4.53),
     a = 0.021 * k(s, 4.916, 4.953) + 0.053 * k(s, 4.99, 5.045)
   return (
-    (t.x = -t.x - r),
-    (t.y += a - 0.143 * e - 0.355 * n - c),
-    (t.z = 0.09 + 0.231 * k(s, 1.164, 0.9) + 0.22 * k(s, 3.69, te.at(-1)) - t.z),
-    (t.yaw += Math.PI),
-    t
+    (position.x = -position.x - r),
+    (position.y += a - 0.143 * e - 0.355 * n - c),
+    (position.z = 0.09 + 0.231 * k(s, 1.164, 0.9) + 0.22 * k(s, 3.69, te.at(-1)) - position.z),
+    (position.yaw += Math.PI),
+    position
   )
 }
 function $h(t, o, s) {
   let e = o.hits.at(-1),
-    n = t.sample(e).tip,
-    r = createActor(113, 'hero', n.x, n.z, Math.PI),
-    c = s?.combo
-  if (c) {
-    let a = kc({}, c, $1),
-      l = kc({}, c, p1)
+    tip = t.sample(e).tip,
+    actor = createActor(113, 'hero', tip.x, tip.z, Math.PI),
+    combo = s?.combo
+  if (combo) {
+    let a = kc({}, combo, $1),
+      second = kc({}, combo, p1)
     ;((a.z -= 0.03),
-      (l.z += 0.06),
-      $n.set(t, {
+      (second.z += 0.06),
+      weakMap.set(t, {
         first: a,
-        second: l,
+        second,
       }))
-  } else $n.delete(t)
+  } else weakMap.delete(t)
   return (a, l) => {
-    let i = a.clock,
+    let clock = a.clock,
       d = l ? 0.35 : 1,
       p = 0,
       h = 0,
       u = 0,
-      f = -1
+      time = -1
     for (let [w, y, V] of Qs) {
-      let S = i - w
+      let S = clock - w
       if (S < 0) break
-      if ((V && (f = S), S > 0.21)) continue
+      if ((V && (time = S), S > 0.21)) continue
       let L = V ? 1 : 0.49
-      if (((u = Math.max(u, L * k(S, V ? 0.118 : 0.08, 0.023))), c)) continue
+      if (((u = Math.max(u, L * k(S, V ? 0.118 : 0.08, 0.023))), combo)) continue
       let Z = M(S, 0, 0.047, 0.061, 0.21) * L
       ;((p += 0.116 * Z), (h -= y * 0.079 * Z))
     }
-    if (((a.actors[1] = r), (r.flash = u * 0.235 * d), c)) {
-      ;(kc(r, c, i),
-        (r.opacity = 0.335 * M(i, 0.018, 0.27, c.seconds, a.clip.seconds - 0.06)),
-        setClip(r, 'feedback_combo', Math.min(i, c.seconds)))
+    if (((a.actors[1] = actor), (actor.flash = u * 0.235 * d), combo)) {
+      ;(kc(actor, combo, clock),
+        (actor.opacity = 0.335 * M(clock, 0.018, 0.27, combo.seconds, a.clip.seconds - 0.06)),
+        setClip(actor, 'feedback_combo', Math.min(clock, combo.seconds)))
       return
     }
-    let m = i - e,
+    let m = clock - e,
       _ = clampRef(m / _o),
       g = k(_, 0, 1),
       b = k(m, -0.38, -0.139)
-    ;((r.x = n.x + 0.074 * (1 - b) + d * h),
-      (r.y = d * (1.19 * _ * (1 - _) + p * 0.36)),
-      (r.z = n.z + 0.17 - 0.37 * (1 - b) + d * (p + Id * g)),
-      (r.yaw = Math.PI + 0.83 * h * d),
-      (r.opacity = 0.44 * M(i, 0.018, 0.27, e + _o + 0.68, a.clip.seconds - 0.16)),
-      f < 0
-        ? setClip(r, 'idle_combat', i, !0)
+    ;((actor.x = tip.x + 0.074 * (1 - b) + d * h),
+      (actor.y = d * (1.19 * _ * (1 - _) + p * 0.36)),
+      (actor.z = tip.z + 0.17 - 0.37 * (1 - b) + d * (p + Id * g)),
+      (actor.yaw = Math.PI + 0.83 * h * d),
+      (actor.opacity = 0.44 * M(clock, 0.018, 0.27, e + _o + 0.68, a.clip.seconds - 0.16)),
+      time < 0
+        ? setClip(actor, 'idle_combat', clock, !0)
         : m >= _o
-          ? setClip(r, 'gun_hit', m - _o)
-          : setClip(r, 'hit_combat_f', f, !1, -0.31 * d * M(m, 0, 0.05, 0.09, _o)))
+          ? setClip(actor, 'gun_hit', m - _o)
+          : setClip(actor, 'hit_combat_f', time, !1, -0.31 * d * M(m, 0, 0.05, 0.09, _o)))
   }
 }
 function Nh(t, o) {
@@ -14833,7 +14592,7 @@ function N1(t, o) {
   }
   return s
 }
-function Ad({ fx: t, power: o, accent: s }) {
+function Ad({ fx: t, power, accent }) {
   for (let [e, n, r] of Qs) {
     let c = t.t - e
     if (c < 0) break
@@ -14841,24 +14600,24 @@ function Ad({ fx: t, power: o, accent: s }) {
     if (c > (a ? 0.61 : r ? 0.37 : 0.19)) continue
     let l = n < 0 ? 'tip' : 'shield',
       i = t.point(e, l),
-      d = t
+      axis = t
         .v()
         .subVectors(i, t.point(e - 0.042, l))
         .normalize(),
-      p = n > 0 ? Sc : s,
+      p = n > 0 ? Sc : accent,
       h = Math.round(e * 997)
     if (r) {
       t.flash(i, c, a ? 0.59 : 0.315 + e * 0.022, p)
-      for (let u = 0; u < 2; u++) {
-        let f = (0.068 + (a ? 0.91 : 0.36) * easeOutCubic(c / 0.265)) * (1 - u * 0.16)
-        t.arc(i, d, f, h + Math.PI * u + c * 8, 2.97, 0.029, p, o * k(c, 0.24, 0), 24)
+      for (let index = 0; index < 2; index++) {
+        let f = (0.068 + (a ? 0.91 : 0.36) * easeOutCubic(c / 0.265)) * (1 - index * 0.16)
+        t.arc(i, axis, f, h + Math.PI * index + c * 8, 2.97, 0.029, p, power * k(c, 0.24, 0), 24)
       }
     } else {
-      let u = o * k(c, 0.105, 0)
+      let u = power * k(c, 0.105, 0)
       ;(t.glint(i, 0.14, p, 1.19 * u), t.illuminate(i, p, 0.68 * u))
     }
     t.burst(i, c, p, a ? 51 : r ? 23 : 9, a ? 12.1 : 4.77, {
-      axis: d,
+      axis,
       spread: a ? 0.86 : 1.18,
       life: a ? 0.58 : r ? 0.35 : 0.18,
       size: r ? 1 : 0.64,
@@ -14868,48 +14627,48 @@ function Ad({ fx: t, power: o, accent: s }) {
 }
 function h1(t, o, s) {
   if (t.target) return t.floor(t.target)
-  let e = $n.get(t.track)
+  let e = weakMap.get(t.track)
   return e ? t.floor(e.first) : t.floor(o).addScaledVector(s, 0.17 + Id * (t.reduced ? 0.35 : 1))
 }
-function Nn({ fx: t, point: o, frame: s, age: e, tint: n, accent: r, power: c }) {
-  let a = $n.get(t.track),
-    l = e - _o
+function Nn({ fx: t, point, frame, age, tint, accent, power }) {
+  let a = weakMap.get(t.track),
+    l = age - _o
   if (l < 0) return
-  let i = h1(t, o, s.forward)
+  let i = h1(t, point, frame.forward)
   if (
-    (t.wave(i, l, 2.16, 0.55, Sc, c),
-    t.wave(i, l - 0.062, 1.42, 0.48, n, c),
-    t.burst(i, l, r, 47, 5.33, {
-      axis: v,
+    (t.wave(i, l, 2.16, 0.55, Sc, power),
+    t.wave(i, l - 0.062, 1.42, 0.48, tint, power),
+    t.burst(i, l, accent, 47, 5.33, {
+      axis: vector33,
       gravity: 10.4,
       spread: 1.34,
       life: 0.54,
     }),
-    t.mist(i, l * 1.92, 1.11, n, 8),
+    t.mist(i, l * 1.92, 1.11, tint, 8),
     t.target || !a || t.t < p1)
   )
     return
   let d = t.floor(a.second),
     p = t.t - p1
-  ;(t.wave(d, p, 1.23, 0.42, r, c * 0.72),
+  ;(t.wave(d, p, 1.23, 0.42, accent, power * 0.72),
     t.burst(d, p, Sc, 24, 3.6, {
-      axis: v,
+      axis: vector33,
       gravity: 8.2,
       spread: 1.6,
       life: 0.39,
       seed: 43,
     }),
-    t.mist(d, p * 2.5, 0.75, n, 5))
+    t.mist(d, p * 2.5, 0.75, tint, 5))
 }
 var Rd = {
   landingTimes: [$1, p1],
   hits: te,
   contacts: te,
-  offhand: Vc,
+  offhand,
   spawnTargets: $h,
   focus: Nh,
   impactPoint(t, o) {
-    return t.sample(te[o])[Vc.includes(o) ? 'shield' : 'tip']
+    return t.sample(te[o])[offhand.includes(o) ? 'shield' : 'tip']
   },
 }
 var xh = [
@@ -14932,17 +14691,17 @@ var xh = [
   Fd = [1, 0.53, 0.038],
   x1 = [1, 0.91, 0.43]
 function Lc(t, o, s, e, n, r) {
-  let { fx: c, tint: a, accent: l, power: i } = t,
-    d = c.v().crossVectors(v, s).normalize(),
+  let { fx: c, tint, accent, power } = t,
+    d = c.v().crossVectors(vector33, s).normalize(),
     p = c.v().crossVectors(s, d),
-    h = n * i
-  xs(c, o, s, xh, 6, e, 0.26 * r, a, l, h)
+    h = n * power
+  xs(c, o, s, xh, 6, e, 0.26 * r, tint, accent, h)
   let u = c.offset(o, s, -0.26 * e)
-  c.light.line(u, c.offset(o, s, -1.17 * e), 0.21 * e, a, h * 0.46)
-  for (let g = 0; g < 4; g++) {
-    let b = 1 - 0.18 * Math.abs(g - 1),
+  c.light.line(u, c.offset(o, s, -1.17 * e), 0.21 * e, tint, h * 0.46)
+  for (let index = 0; index < 4; index++) {
+    let b = 1 - 0.18 * Math.abs(index - 1),
       w = c
-        .offset(o, d, (g - 1.5) * 0.172 * r * e)
+        .offset(o, d, (index - 1.5) * 0.172 * r * e)
         .addScaledVector(p, 0.119 * e)
         .addScaledVector(s, e * (b - 1) * 0.23)
     xs(c, w, s, t5, 4, b * e, 0.78, Fd, x1, h, p)
@@ -14953,7 +14712,7 @@ function Lc(t, o, s, e, n, r) {
     m = c.offset(o, p, -0.148 * e).addScaledVector(s, -0.076 * e)
   Bt(t, f, m, 0.137 * e, n, 0.41)
   let _ = c.offset(o, s, -0.61 * e)
-  c.arc(_, s, e * 0.289, r * c.t, 5.2, 0.029 * e, l, h, 24)
+  c.arc(_, s, e * 0.289, r * c.t, 5.2, 0.029 * e, accent, h, 24)
 }
 function Jo(t, o, s, e, n, r) {
   if (e < 0.004 || t.reduced) return
@@ -14963,85 +14722,85 @@ function Jo(t, o, s, e, n, r) {
   c.normalize()
   let l = t
       .v()
-      .crossVectors(c, Math.abs(c.y) > 0.94 ? zt : v)
+      .crossVectors(c, Math.abs(c.y) > 0.94 ? vector322 : vector33)
       .normalize(),
     i = t.v().crossVectors(l, c),
     d = t.v().copy(o),
     p = t.v(),
     h = Math.min(22, 3 + Math.ceil(a * 6)),
     u = r + t.t * 27.5
-  for (let f = 1; f <= h; f++) {
-    let m = f / h,
-      _ = Math.sin(Math.PI * m),
-      g = 0.083 * a * _,
-      b = u + r * m + 2.32 * f
+  for (let index = 1; index <= h; index++) {
+    let m = index / h,
+      sine = Math.sin(Math.PI * m),
+      g = 0.083 * a * sine,
+      angle = u + r * m + 2.32 * index
     p.lerpVectors(o, s, m)
-      .addScaledVector(l, g * (0.62 * Math.sin(b) + 0.79 * Math.sin(u * 0.57 + f * 0.83)))
-      .addScaledVector(i, g * Math.cos(b * 1.36))
-    let w = n * (0.35 + 0.65 * _)
-    if ((t.line(d, p, w * 3.85, xn, e * 0.31), t.line(d, p, w, u1, e * 1.64), h > 5 && f % 5 === 3)) {
-      let y = t.offset(p, c, a * 0.121).addScaledVector(l, g * Math.sin(b) * 1.63)
+      .addScaledVector(l, g * (0.62 * Math.sin(angle) + 0.79 * Math.sin(u * 0.57 + index * 0.83)))
+      .addScaledVector(i, g * Math.cos(angle * 1.36))
+    let w = n * (0.35 + 0.65 * sine)
+    if ((t.line(d, p, w * 3.85, xn, e * 0.31), t.line(d, p, w, u1, e * 1.64), h > 5 && index % 5 === 3)) {
+      let y = t.offset(p, c, a * 0.121).addScaledVector(l, g * Math.sin(angle) * 1.63)
       t.light.line(p, y, w * 0.71, u1, e * 0.82)
     }
     d.copy(p)
   }
 }
 function Dd(t, o, s) {
-  let { fx: e, age: n, power: r } = t,
-    c = k(e.t, 0, 0.23) * k(n, 0.095, -0.038)
+  let { fx: e, age, power } = t,
+    c = k(e.t, 0, 0.23) * k(age, 0.095, -0.038)
   if (!c) return
-  let { tip: a, base: l, normal: i, up: d } = e.current,
+  let { tip, base, normal, up: d } = e.current,
     p = e.current[o],
     h =
       s < 0
-        ? e.v().subVectors(a, l).normalize()
+        ? e.v().subVectors(tip, base).normalize()
         : e
             .v()
-            .crossVectors(d, i)
+            .crossVectors(d, normal)
             .multiplyScalar(0.42)
             .addScaledVector(d, 0.46)
-            .addScaledVector(i, 0.78)
+            .addScaledVector(normal, 0.78)
             .normalize(),
     u = N1(e.t, s),
-    f = s < 0 ? M(n, -0.36, -0.046, 0.007, 0.091) : 0,
+    f = s < 0 ? M(age, -0.36, -0.046, 0.007, 0.091) : 0,
     m = u * 0.49 + f * 0.83,
     _ = c * (0.58 + m + k(e.t, 0.3, 3.5) * 0.33),
     g = 0.126 + m * 0.057,
-    b = s < 0 ? xn : o5,
-    w = s < 0 ? x1 : u1,
+    tint = s < 0 ? xn : o5,
+    accent = s < 0 ? x1 : u1,
     y = s * e.t * 12.7,
     V = e.offset(p, h, -0.155),
     S = e.offset(p, h, g * 0.4),
     L = {
       fx: e,
-      power: r,
-      tint: b,
-      accent: w,
+      power,
+      tint,
+      accent,
       size: 0.67,
     }
-  ;(e.light.flare(p, g * 2.31, g * 2.31, b, _ * r * 0.82),
-    e.illuminate(p, b, _ * r * 0.51),
-    e.arc(V, h, 0.094, y, 5.59, 0.019, w, _ * r, 21))
-  for (let F = 0; F < 2; F++) {
-    let H = y + Math.PI * F
-    Ft(L, S, h, _ * 0.79, H, s * 5.27, -0.31, g, g * 0.58, 0.052)
-    let G = e.offset(p, e.light.right, Math.sin(H) * g).addScaledVector(v, Math.cos(H) * g)
-    ;(Jo(e, V, G, _ * r * 0.72, 0.014, s * 3.71 + F), Jo(e, G, S, _ * r * 0.6, 0.012, s * 5.1 + F))
+  ;(e.light.flare(p, g * 2.31, g * 2.31, tint, _ * power * 0.82),
+    e.illuminate(p, tint, _ * power * 0.51),
+    e.arc(V, h, 0.094, y, 5.59, 0.019, accent, _ * power, 21))
+  for (let index = 0; index < 2; index++) {
+    let angle = y + Math.PI * index
+    Ft(L, S, h, _ * 0.79, angle, s * 5.27, -0.31, g, g * 0.58, 0.052)
+    let G = e.offset(p, e.light.right, Math.sin(angle) * g).addScaledVector(vector33, Math.cos(angle) * g)
+    ;(Jo(e, V, G, _ * power * 0.72, 0.014, s * 3.71 + index), Jo(e, G, S, _ * power * 0.6, 0.012, s * 5.1 + index))
   }
   if (e.reduced) return
   let Z = 0.105 + m * 0.027,
     Q = e.v(),
     j = e.v()
-  for (let F = 0; F < 3; F++) {
+  for (let index2 = 0; index2 < 3; index2++) {
     Q.copy(p)
-    for (let H = 1; H <= 4; H++) {
-      let G = H / 4,
-        J = y + (F * TAU) / 3 + G * 4.61,
+    for (let index3 = 1; index3 <= 4; index3++) {
+      let G = index3 / 4,
+        angle2 = y + (index2 * TAU) / 3 + G * 4.61,
         rt = g * (1.38 + u * 0.51) * Math.sin(G * 2.72)
       ;(e.point(e.t - G * Z * 0.71, o, j),
-        j.addScaledVector(e.light.right, Math.cos(J) * rt).addScaledVector(e.light.up, Math.sin(J) * rt),
+        j.addScaledVector(e.light.right, Math.cos(angle2) * rt).addScaledVector(e.light.up, Math.sin(angle2) * rt),
         j.addScaledVector(h, -0.21 * G),
-        Jo(e, Q, j, _ * (0.79 - 0.55 * G), 0.018 - 0.009 * G, F * 23.07 + H + s),
+        Jo(e, Q, j, _ * (0.79 - 0.55 * G), 0.018 - 0.009 * G, index2 * 23.07 + index3 + s),
         Q.copy(j))
     }
   }
@@ -15049,15 +14808,15 @@ function Dd(t, o, s) {
     A = _ * k(P, 0.04, 0.46)
   if (A > 0.01) {
     let F = e.v()
-    for (let H = 0; H < 2; H++)
+    for (let index4 = 0; index4 < 2; index4++)
       Zt(
         L,
-        A * (H ? 0.7 : 1.18),
-        g * (H ? 0.79 : 1.68),
+        A * (index4 ? 0.7 : 1.18),
+        g * (index4 ? 0.79 : 1.68),
         (G, J, rt) => {
           e.point(e.t - (1 - rt) * Z, o, F)
-          let Pt = y + s * (1 - rt) * 3.62 + H * Math.PI
-          ;(J.copy(e.light.right).multiplyScalar(Math.cos(Pt)).addScaledVector(e.light.up, Math.sin(Pt)),
+          let angle3 = y + s * (1 - rt) * 3.62 + index4 * Math.PI
+          ;(J.copy(e.light.right).multiplyScalar(Math.cos(angle3)).addScaledVector(e.light.up, Math.sin(angle3)),
             G.copy(F).addScaledVector(J, -g * (0.45 + 0.28 * rt)))
         },
         19,
@@ -15065,63 +14824,63 @@ function Dd(t, o, s) {
   }
   if (f > 0) {
     for (let F = 0; F < 4; F++) {
-      let H = y + Math.PI * F * 0.5,
-        G = e.offset(p, zt, Math.cos(H) * 0.34).addScaledVector(v, Math.sin(H) * 0.34)
+      let angle3 = y + Math.PI * F * 0.5,
+        G = e.offset(p, vector322, Math.cos(angle3) * 0.34).addScaledVector(vector33, Math.sin(angle3) * 0.34)
       ;((G.z -= 0.21 * Math.sin(y * 0.73 + F)), Jo(e, G, p, f * 0.81, 0.017, 11.18 * F))
     }
     e.glint(p, 0.22, x1, 0.78 * f)
   }
 }
 function zc(t) {
-  let { fx: o, point: s, age: e, power: n, frame: r } = t
-  if (e <= 0 || e >= 0.53) return
-  let c = M(e, 0, 0.066, 0.224, 0.53),
-    a = n * c,
-    l = k(e, 0.023, _o),
-    i = k(e, _o, 0.52),
-    d = (0.21 + 1.16 * k(e, 0, _o)) * (1 - 0.29 * i),
-    p = h1(o, s, r.forward),
-    h = o.point(t.end + Math.min(0.053, e), 'tip'),
-    u = o.offset(p, r.forward, -0.41 + i * 0.62)
-  ;((u.y = 0.58 + 0.14 * i), h.lerp(u, l), (h.y += 0.15 * Math.sin(l * Math.PI)))
-  let f = o.offset(r.forward, v, -0.12 - l * 0.49 + i * 0.13).normalize(),
-    m = o.offset(h, f, -0.91 * d),
-    _ = d * (0.42 + 0.15 * l)
-  for (let g = 0; g < 3; g++) {
-    let b = (g * TAU) / 3 + e * 5.13,
-      w = o.offset(m, zt, _ * Math.sin(b)).addScaledVector(v, _ * Math.cos(b)),
-      y = o.offset(h, zt, d * 0.31 * Math.sin(b)).addScaledVector(v, d * 0.26 * Math.cos(b))
-    ;(Jo(o, w, y, a * 0.84, 0.022, 7 + 3.76 * g),
-      Ft(t, m, f, c * 0.91, b, 3.58, -d * 0.79, _ * 0.83, _ * 0.45, 0.177))
+  let { fx: o, point, age, power, frame } = t
+  if (age <= 0 || age >= 0.53) return
+  let c = M(age, 0, 0.066, 0.224, 0.53),
+    a = power * c,
+    to2 = k(age, 0.023, _o),
+    i = k(age, _o, 0.52),
+    d = (0.21 + 1.16 * k(age, 0, _o)) * (1 - 0.29 * i),
+    p = h1(o, point, frame.forward),
+    h = o.point(t.end + Math.min(0.053, age), 'tip'),
+    from = o.offset(p, frame.forward, -0.41 + i * 0.62)
+  ;((from.y = 0.58 + 0.14 * i), h.lerp(from, to2), (h.y += 0.15 * Math.sin(to2 * Math.PI)))
+  let axis = o.offset(frame.forward, vector33, -0.12 - to2 * 0.49 + i * 0.13).normalize(),
+    m = o.offset(h, axis, -0.91 * d),
+    _ = d * (0.42 + 0.15 * to2)
+  for (let index = 0; index < 3; index++) {
+    let angle = (index * TAU) / 3 + age * 5.13,
+      w = o.offset(m, vector322, _ * Math.sin(angle)).addScaledVector(vector33, _ * Math.cos(angle)),
+      y = o.offset(h, vector322, d * 0.31 * Math.sin(angle)).addScaledVector(vector33, d * 0.26 * Math.cos(angle))
+    ;(Jo(o, w, y, a * 0.84, 0.022, 7 + 3.76 * index),
+      Ft(t, m, axis, c * 0.91, angle, 3.58, -d * 0.79, _ * 0.83, _ * 0.45, 0.177))
   }
-  ;(Td(o, h, f, d, a * 0.92, l),
+  ;(Td(o, h, axis, d, a * 0.92, to2),
     o.illuminate(h, u1, a * 1.47),
-    e > _o &&
-      o.burst(m, e - _o, u1, 42, 7.3, {
-        axis: f,
+    age > _o &&
+      o.burst(m, age - _o, u1, 42, 7.3, {
+        axis,
         spread: 1.48,
         life: 0.36,
         seed: 761,
       }))
 }
 function s5(t) {
-  let { fx: o, point: s, frame: e, age: n, power: r } = t,
-    c = n - _o
+  let { fx: o, point, frame, age, power } = t,
+    c = age - _o
   if (c <= 0 || c > 0.73) return
-  let a = h1(o, s, e.forward),
-    l = r * M(c, 0, 0.033, 0.079, 0.38),
-    i = easeOutCubic(c / 0.42)
+  let a = h1(o, point, frame.forward),
+    l = power * M(c, 0, 0.033, 0.079, 0.38),
+    fraction = easeOutCubic(c / 0.42)
   if (l && !o.reduced)
-    for (let d = 0; d < 9; d++) {
-      let p = (TAU * (d + 0.16)) / 9,
-        h = o.v(Math.cos(p), 0, Math.sin(p)),
-        u = o.offset(a, h, 0.12 + 0.52 * i),
-        f = o.offset(a, h, 0.28 + i * (1.96 + 0.67 * Math.cos(d * 13.7)))
-      ;((f.y += 0.058), Jo(o, u, f, l * 0.84, 0.019, 37.9 * d), o.glint(f, 0.113, u1, l * 0.76))
+    for (let index = 0; index < 9; index++) {
+      let angle = (TAU * (index + 0.16)) / 9,
+        h = o.v(Math.cos(angle), 0, Math.sin(angle)),
+        u = o.offset(a, h, 0.12 + 0.52 * fraction),
+        f = o.offset(a, h, 0.28 + fraction * (1.96 + 0.67 * Math.cos(index * 13.7)))
+      ;((f.y += 0.058), Jo(o, u, f, l * 0.84, 0.019, 37.9 * index), o.glint(f, 0.113, u1, l * 0.76))
     }
-  ;(o.wave(a, c, 3.28, 0.71, xn, r * 0.94),
+  ;(o.wave(a, c, 3.28, 0.71, xn, power * 0.94),
     o.burst(a, c, x1, 64, 7.68, {
-      axis: v,
+      axis: vector33,
       lift: 0.18,
       spread: 1.36,
       gravity: 12,
@@ -15137,33 +14896,33 @@ var tn = {
     ;(Dd(o, 'tip', -1), Dd(o, 'shield', 1), Ad(o), zc(o), s5(o), Nn(o))
   },
 }
-function oe(t, o, s, e, n) {
+function oe(t, angle, s, e, n) {
   let {
       fx: r,
-      clip: c,
-      point: a,
-      forward: l,
-      size: i,
-      last: d,
-      side: p,
-      index: h,
-      age: u,
-      power: f,
-      accent: m,
+      clip,
+      point,
+      forward,
+      size,
+      last,
+      side,
+      index,
+      age,
+      power,
+      accent,
     } = t,
-    _ = N[c],
-    g = r.v().copy(p).multiplyScalar(Math.cos(o)).addScaledVector(l, Math.sin(o)),
-    b = r.v().crossVectors(g, v)
+    _ = N[clip],
+    g = r.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(forward, Math.sin(angle)),
+    b = r.v().crossVectors(g, vector33)
   for (let w = 0; w < _.length; w += 6) {
-    if (!d && w !== (h % (_.length / 6)) * 6) continue
-    let y = u - (w / 6) * n,
+    if (!last && w !== (index % (_.length / 6)) * 6) continue
+    let y = age - (w / 6) * n,
       V = M(y, -0.083, 0.011, 0.19, 0.62)
     if (!V) continue
     let S = k(y, -0.091, 0.164),
       L = k(y, 0.136, 0.69),
-      Z = (i * s * (0.51 + easeOutCubic((y + 0.091) / 0.46) * 0.63)) / 128,
-      Q = r.v().copy(a)
-    ;(Zt(t, V, e * i, (j, P, A) => {
+      Z = (size * s * (0.51 + easeOutCubic((y + 0.091) / 0.46) * 0.63)) / 128,
+      Q = r.v().copy(point)
+    ;(Zt(t, V, e * size, (j, P, A) => {
       let F = L + (S - L) * A,
         H = 1 - F,
         G = H * H * _[w] + 2 * H * F * _[w + 2] + F * F * _[w + 4],
@@ -15171,35 +14930,35 @@ function oe(t, o, s, e, n) {
         rt = H * (_[w + 2] - _[w]) + F * (_[w + 4] - _[w + 2]),
         Pt = H * (_[w + 3] - _[w + 1]) + F * (_[w + 5] - _[w + 3])
       ;(j
-        .copy(a)
+        .copy(point)
         .addScaledVector(g, (G - 128) * Z)
-        .addScaledVector(v, (128 - J) * Z)
-        .addScaledVector(b, i * (0.54 * Math.sin(F * Math.PI) + y * 0.46)),
-        P.copy(g).multiplyScalar(Pt).addScaledVector(v, rt).normalize().addScaledVector(b, -0.37),
+        .addScaledVector(vector33, (128 - J) * Z)
+        .addScaledVector(b, size * (0.54 * Math.sin(F * Math.PI) + y * 0.46)),
+        P.copy(g).multiplyScalar(Pt).addScaledVector(vector33, rt).normalize().addScaledVector(b, -0.37),
         A === 1 && Q.copy(j))
     }),
-      r.glint(Q, 0.17 * i, m, f * V))
+      r.glint(Q, 0.17 * size, accent, power * V))
   }
 }
 function f1(t, o) {
   return (s) => {
-    let { age: e, size: n, fx: r, wind: c, socket: a, last: l, tint: i, power: d, point: p, velocity: h } = s,
-      u = r.current[a],
-      f = M(e, -c, -0.057, 0.014, 0.12)
+    let { age, size, fx: r, wind, socket, last, tint, power, point, velocity } = s,
+      u = r.current[socket],
+      f = M(age, -wind, -0.057, 0.014, 0.12)
     if (f && !r.reduced) {
-      let m = r.offset(r.current.root, v, 1.24),
+      let m = r.offset(r.current.root, vector33, 1.24),
         _ = r
           .v()
           .copy(s.side)
-          .multiplyScalar(a === 'tip' ? -0.57 : 0.57)
-      ;(Gt(s, m, u, _, t, e + c, c + 0.067, 0.163 * n),
-        r.veil.flare(u, 0.21, 0.29, i, f * d, T.mist, s.index))
+          .multiplyScalar(socket === 'tip' ? -0.57 : 0.57)
+      ;(Gt(s, m, u, _, t, age + wind, wind + 0.067, 0.163 * size),
+        r.veil.flare(u, 0.21, 0.29, tint, f * power, T.mist, s.index))
     }
-    ;(qe(s, l ? 2 : 1, t, 0.16 + Math.abs(t) * 0.27, 0.21),
+    ;(qe(s, last ? 2 : 1, t, 0.16 + Math.abs(t) * 0.27, 0.21),
       o(s),
-      l &&
-        r.burst(p, e - 0.083, i, 27, 4.12 * n, {
-          axis: h,
+      last &&
+        r.burst(point, age - 0.083, tint, 27, 4.12 * size, {
+          axis: velocity,
           life: 0.54,
           gravity: 3.71,
           spread: 0.84,
@@ -15208,21 +14967,21 @@ function f1(t, o) {
 }
 function se(t, o, s = 1) {
   return f1(0.17, (e) => {
-    let { fx: n, side: r, velocity: c, age: a, point: l, forward: i, last: d, size: p, tint: h } = e
-    if ((oe(e, 0.83, t * 0.59, 0.25, 0.043), !d)) return
-    let u = n.offset(i, c, 0.38).normalize()
-    for (let f = 0; f < s; f++) {
-      let m = a - f * 0.067,
-        _ = f - (s - 1) * 0.5,
-        g = n.offset(u, r, _ * o).normalize(),
-        b = n.offset(l, g, t * easeOutCubic(m / 0.49) * p),
+    let { fx: n, side, velocity, age, point, forward, last, size, tint } = e
+    if ((oe(e, 0.83, t * 0.59, 0.25, 0.043), !last)) return
+    let u = n.offset(forward, velocity, 0.38).normalize()
+    for (let index = 0; index < s; index++) {
+      let m = age - index * 0.067,
+        _ = index - (s - 1) * 0.5,
+        axis = n.offset(u, side, _ * o).normalize(),
+        b = n.offset(point, axis, t * easeOutCubic(m / 0.49) * size),
         w = M(m, 0, 0.057, 0.142, 0.46)
       if (!w) continue
-      let y = n.offset(b, g, -0.61 * p)
-      ;(Bt(e, y, b, 0.106 * p, w, m * 5),
-        n.light.line(l, b, 0.078 * p, h, w * e.power),
-        n.burst(b, m - 0.21, h, 9, 3.47, {
-          axis: g,
+      let y = n.offset(b, axis, -0.61 * size)
+      ;(Bt(e, y, b, 0.106 * size, w, m * 5),
+        n.light.line(point, b, 0.078 * size, tint, w * e.power),
+        n.burst(b, m - 0.21, tint, 9, 3.47, {
+          axis,
           spread: 0.74,
           life: 0.36,
         }))
@@ -15231,39 +14990,39 @@ function se(t, o, s = 1) {
 }
 function Bo(t, o, s, e) {
   return f1(t, (n) => {
-    let { fx: r, point: c, age: a, side: l, velocity: i, hand: d, last: p, size: h } = n
+    let { fx: r, point, age, side, velocity, hand, last, size } = n
     oe(n, t, o, 0.34, 0.081)
-    let u = p ? s : 1
-    for (let f = 0; f < u; f++) {
-      let m = f % 2 ? -d : d,
-        _ = r.offset(i, l, m * 0.47).normalize(),
-        g = r.offset(c, _, h * o).addScaledVector(v, e * h)
+    let u = last ? s : 1
+    for (let index = 0; index < u; index++) {
+      let m = index % 2 ? -hand : hand,
+        _ = r.offset(velocity, side, m * 0.47).normalize(),
+        g = r.offset(point, _, size * o).addScaledVector(vector33, e * size)
       g.y = Math.max(0.19, g.y)
-      let b = r.offset(l, i, -0.42).multiplyScalar(m * (0.46 + f * 0.09))
-      Gt(n, c, g, b, 0.24 + f * 0.16, a - 0.043 * f, 0.57, 0.22)
+      let b = r.offset(side, velocity, -0.42).multiplyScalar(m * (0.46 + index * 0.09))
+      Gt(n, point, g, b, 0.24 + index * 0.16, age - 0.043 * index, 0.57, 0.22)
     }
   })
 }
 function ee(t, o, s, e = 0) {
   return f1(-0.58, (n) => {
-    let { fx: r, age: c, ground: a, point: l, last: i, size: d, tint: p, velocity: h } = n
-    if ((oe(n, 0.42, 0.78, 0.23, 0.046), !!i)) {
-      Gt(n, l, a, h, 0.17, c + 0.09, 0.27, 0.21)
-      for (let u = 0; u < t; u++) {
-        let f = Qo(r, e + o * ((u + 0.5) / t - 0.5)),
-          m = r.offset(a, f, d * s * (0.78 + (u % 3) * 0.11)),
-          _ = r.v().crossVectors(v, f),
-          g = c - 0.026 * u
-        Ko(n, a, m, _, g, 0.043 * d, 0.38, 0.77)
+    let { fx: r, age, ground, point, last, size, tint, velocity } = n
+    if ((oe(n, 0.42, 0.78, 0.23, 0.046), !!last)) {
+      Gt(n, point, ground, velocity, 0.17, age + 0.09, 0.27, 0.21)
+      for (let index = 0; index < t; index++) {
+        let f = Qo(r, e + o * ((index + 0.5) / t - 0.5)),
+          m = r.offset(ground, f, size * s * (0.78 + (index % 3) * 0.11)),
+          _ = r.v().crossVectors(vector33, f),
+          g = age - 0.026 * index
+        Ko(n, ground, m, _, g, 0.043 * size, 0.38, 0.77)
         let b = M(g, 0.048, 0.17, 0.24, 0.69),
-          w = r.offset(m, v, b * (0.51 + 0.19 * (u % 4)))
-        ;(Bt(n, m, w, 0.13 * b, b, u),
-          r.burst(m, g - 0.13, p, 12, 4.7, {
-            axis: v,
+          w = r.offset(m, vector33, b * (0.51 + 0.19 * (index % 4)))
+        ;(Bt(n, m, w, 0.13 * b, b, index),
+          r.burst(m, g - 0.13, tint, 12, 4.7, {
+            axis: vector33,
             spread: 0.73,
             gravity: 8.67,
             life: 0.57,
-            seed: u * 41,
+            seed: index * 41,
           }))
       }
     }
@@ -15271,65 +15030,65 @@ function ee(t, o, s, e = 0) {
 }
 function Ie(t, o, s) {
   return f1(0.64, (e) => {
-    let { fx: n, point: r, age: c, last: a, wind: l, socket: i, side: d, index: p } = e
+    let { fx: n, point, age, last, wind, socket, side, index } = e
     if (
       (oe(e, -0.71, 0.91, 0.21, 0.067),
-      Ko(e, n.offset(n.current[i], v, 0.83), n.current[i], d, c + l, 0.018, 0.19, l),
-      !!a)
+      Ko(e, n.offset(n.current[socket], vector33, 0.83), n.current[socket], side, age + wind, 0.018, 0.19, wind),
+      !!last)
     )
-      for (let h = 0; h < t; h++) {
-        let u = Qo(n, (h * TAU) / t + 0.71 * p),
-          f = n.offset(r, u, (o * h) / t)
-        ;((f.y = Math.max(0.116, r.y - h * 0.49)), d1(e, f, c - 0.129 * h, s, o * 0.81, h % 2 ? -1 : 1))
+      for (let index2 = 0; index2 < t; index2++) {
+        let u = Qo(n, (index2 * TAU) / t + 0.71 * index),
+          f = n.offset(point, u, (o * index2) / t)
+        ;((f.y = Math.max(0.116, point.y - index2 * 0.49)), d1(e, f, age - 0.129 * index2, s, o * 0.81, index2 % 2 ? -1 : 1))
       }
   })
 }
 function Ce(t, o, s) {
   return f1(t * 0.47, (e) => {
-    let { fx: n, last: r, point: c, age: a, frame: l, forward: i, hand: d, side: p, size: h, index: u } = e
+    let { fx: n, last, point, age, frame, forward, hand, side, size, index } = e
     oe(e, -0.44, 0.81, 0.25, 0.067)
-    for (let f = 0; f < (r ? s : 1); f++) {
-      let m = f % 2 ? -d : d,
-        _ = a - f * 0.079,
+    for (let index2 = 0; index2 < (last ? s : 1); index2++) {
+      let m = index2 % 2 ? -hand : hand,
+        _ = age - index2 * 0.079,
         g = M(_, -0.26, -0.095, 0.072, 0.41)
       if (!g) continue
-      let b = n.offset(l.root, p, m * (0.82 + 0.23 * f))
-      b.y += 1.13 + 0.36 * Math.sin(u + f)
+      let b = n.offset(frame.root, side, m * (0.82 + 0.23 * index2))
+      b.y += 1.13 + 0.36 * Math.sin(index + index2)
       let w = n
-          .offset(i, v, t * 0.32)
-          .addScaledVector(p, -m * 0.26)
+          .offset(forward, vector33, t * 0.32)
+          .addScaledVector(side, -m * 0.26)
           .normalize(),
         y = n
           .v()
-          .lerpVectors(b, c, k(_, -0.24, 0))
+          .lerpVectors(b, point, k(_, -0.24, 0))
           .addScaledVector(w, o * easeOutCubic(_ / 0.51))
-      Lc(e, y, w, g * h * 0.61, g, m)
+      Lc(e, y, w, g * size * 0.61, g, m)
     }
   })
 }
 function ds(t, o, s) {
   return f1(0.41, (e) => {
-    let { fx: n, age: r, last: c, point: a, size: l, index: i, power: d, tint: p } = e
-    if ((oe(e, -0.82, o * 0.62, 0.29, 0.078), !!c))
-      for (let h = 0; h < t; h++) {
-        let u = Qo(n, (TAU * h) / t + i),
-          f = n.v().crossVectors(v, u).multiplyScalar(0.96),
-          m = n.offset(a, u, o * l)
-        m.y = Math.max(0.19, a.y + s * (h % 2 ? 0.51 : 1))
-        let _ = r - 0.026 * h,
-          g = M(_, 0.12, 0.29, 0.37, 0.81) * d
-        ;(Gt(e, a, m, f, 0.53, _, 0.69, 0.37), n.veil.flare(m, 0.47, 0.39, p, g * 0.69, T.mist, h))
+    let { fx: n, age, last, point, size, index, power, tint } = e
+    if ((oe(e, -0.82, o * 0.62, 0.29, 0.078), !!last))
+      for (let index2 = 0; index2 < t; index2++) {
+        let u = Qo(n, (TAU * index2) / t + index),
+          f = n.v().crossVectors(vector33, u).multiplyScalar(0.96),
+          m = n.offset(point, u, o * size)
+        m.y = Math.max(0.19, point.y + s * (index2 % 2 ? 0.51 : 1))
+        let _ = age - 0.026 * index2,
+          g = M(_, 0.12, 0.29, 0.37, 0.81) * power
+        ;(Gt(e, point, m, f, 0.53, _, 0.69, 0.37), n.veil.flare(m, 0.47, 0.39, tint, g * 0.69, T.mist, index2))
       }
   })
 }
 function tr(t, o) {
   return (s) => {
     oe(s, t, 1.23, 0.26, 0.12)
-    let { fx: e, age: n, frame: r, side: c, point: a } = s
+    let { fx: e, age, frame, side, point } = s
     for (let l of [-1, 1]) {
-      let i = e.offset(r.root, c, l * 1.18).addScaledVector(v, o),
+      let i = e.offset(frame.root, side, l * 1.18).addScaledVector(vector33, o),
         d = l < 0 ? e.current.tip : e.current.shield
-      ;(Gt(s, i, d, c, 0.86, n + 0.41, 0.61, 0.24), Gt(s, a, i, r.forward, 0.57, n, 0.83, 0.31))
+      ;(Gt(s, i, d, side, 0.86, age + 0.41, 0.61, 0.24), Gt(s, point, i, frame.forward, 0.57, age, 0.83, 0.31))
     }
   }
 }
@@ -15337,74 +15096,74 @@ function Hd(t) {
   oe(t, t.hand * 0.38, t.last ? 1.44 : 0.63, 0.34, 0.071)
 }
 function Bd(t) {
-  let { fx: o, age: s, point: e } = t,
-    n = k(s, -0.24, 0.084),
-    r = k(s, 0.24, 0.68),
-    c = M(s, -0.37, -0.03, 0.31, 0.67),
-    a = o.v().subVectors(o.light.eye, e).normalize()
+  let { fx: o, age, point } = t,
+    n = k(age, -0.24, 0.084),
+    to2 = k(age, 0.24, 0.68),
+    c = M(age, -0.37, -0.03, 0.31, 0.67),
+    a = o.v().subVectors(o.light.eye, point).normalize()
   for (let l of [-1, 1]) {
-    let i = l < 0 ? o.current.tip : o.current.shield,
+    let from = l < 0 ? o.current.tip : o.current.shield,
       d = o
-        .offset(e, o.light.right, l * (1.34 - 0.25 * n))
-        .addScaledVector(v, n * 0.51)
-        .lerp(i, r),
+        .offset(point, o.light.right, l * (1.34 - 0.25 * n))
+        .addScaledVector(vector33, n * 0.51)
+        .lerp(from, to2),
       p = o
         .offset(a, o.light.right, -0.33 * l)
-        .addScaledVector(v, 0.69)
+        .addScaledVector(vector33, 0.69)
         .normalize()
-    ;(Lc(t, d, p, (1.17 - 0.85 * r) * c, c, l), Gt(t, d, i, o.light.right, l * 0.67, s - 0.09, 0.56, 0.29))
+    ;(Lc(t, d, p, (1.17 - 0.85 * to2) * c, c, l), Gt(t, d, from, o.light.right, l * 0.67, age - 0.09, 0.56, 0.29))
   }
 }
 function Gd(t) {
-  let { fx: o, age: s, ground: e, accent: n, power: r } = t,
-    c = o.light.right
+  let { fx: o, age, ground, accent, power } = t,
+    right = o.light.right
   for (let a of [-1, 1]) {
-    let l = o.offset(e, c, a * 0.46),
-      i = o.offset(c, v, -0.38).multiplyScalar(a * 0.77),
-      d = o.offset(l, v, 3.19).addScaledVector(c, a * 0.64)
-    ;(Ko(t, l, d, c, s + 0.081, 0.073, a * 0.51, 0.73), Gt(t, l, d, i, 0.67, s + 0.24, 0.73, 0.34))
-    for (let p = 0; p < 4; p++) {
-      let h = s - 0.053 * p,
+    let l = o.offset(ground, right, a * 0.46),
+      i = o.offset(right, vector33, -0.38).multiplyScalar(a * 0.77),
+      d = o.offset(l, vector33, 3.19).addScaledVector(right, a * 0.64)
+    ;(Ko(t, l, d, right, age + 0.081, 0.073, a * 0.51, 0.73), Gt(t, l, d, i, 0.67, age + 0.24, 0.73, 0.34))
+    for (let index = 0; index < 4; index++) {
+      let h = age - 0.053 * index,
         u = M(h, -0.32, -0.011, 0.17, 0.56),
-        f = o.offset(l, v, 0.32 + 2.56 * k(h, -0.29, 0.38)).addScaledVector(c, a * (0.41 + p * 0.24)),
-        m = o.offset(f, v, -0.74).addScaledVector(c, -a * 0.23)
-      ;(Bt(t, m, f, 0.104, u, s * 3 + p), o.glint(f, 0.14, n, r * u))
+        f = o.offset(l, vector33, 0.32 + 2.56 * k(h, -0.29, 0.38)).addScaledVector(right, a * (0.41 + index * 0.24)),
+        m = o.offset(f, vector33, -0.74).addScaledVector(right, -a * 0.23)
+      ;(Bt(t, m, f, 0.104, u, age * 3 + index), o.glint(f, 0.14, accent, power * u))
     }
   }
 }
 function Ud(t) {
-  let { fx: o, age: s, point: e, power: n, accent: r } = t,
-    c = o.light.right,
-    a = M(s, -0.41, -0.072, 0.57, 1.18),
-    l = k(s, -0.26, 0.09) - 0.73 * k(s, 0.53, 1.12),
-    i = o.v().subVectors(e, o.light.eye).normalize(),
-    d = o.offset(e, v, 0.62 + 0.61 * l).addScaledVector(i, 0.86)
+  let { fx: o, age, point, power, accent } = t,
+    right = o.light.right,
+    a = M(age, -0.41, -0.072, 0.57, 1.18),
+    l = k(age, -0.26, 0.09) - 0.73 * k(age, 0.53, 1.12),
+    i = o.v().subVectors(point, o.light.eye).normalize(),
+    d = o.offset(point, vector33, 0.62 + 0.61 * l).addScaledVector(i, 0.86)
   for (let p of [-1, 1]) {
-    let h = o.offset(d, c, p * 0.24),
-      u = o.offset(h, c, p * 0.33).addScaledVector(v, 0.146)
-    ;(o.line(h, u, 0.058, r, a * n * 1.53),
-      Bt(t, u, o.offset(u, c, p * 0.44).addScaledVector(v, 0.53), 0.16, a, p))
-    let f = o.offset(h, c, p * 0.19).addScaledVector(v, -0.24)
-    Bt(t, f, o.offset(f, v, -0.51), 0.083, a)
-    for (let m = 0; m < 7; m++) {
-      let _ = -0.89 + m * 0.48,
-        g = 0.56 + l * (1.04 + 0.18 * Math.sin(7 * s + m))
+    let h = o.offset(d, right, p * 0.24),
+      u = o.offset(h, right, p * 0.33).addScaledVector(vector33, 0.146)
+    ;(o.line(h, u, 0.058, accent, a * power * 1.53),
+      Bt(t, u, o.offset(u, right, p * 0.44).addScaledVector(vector33, 0.53), 0.16, a, p))
+    let f = o.offset(h, right, p * 0.19).addScaledVector(vector33, -0.24)
+    Bt(t, f, o.offset(f, vector33, -0.51), 0.083, a)
+    for (let index = 0; index < 7; index++) {
+      let _ = -0.89 + index * 0.48,
+        g = 0.56 + l * (1.04 + 0.18 * Math.sin(7 * age + index))
       Zt(
         t,
         a,
         0.49,
         (b, w, y) => {
-          let V = _ + 0.57 * Math.sin(y * 3 + s * 2),
+          let angle = _ + 0.57 * Math.sin(y * 3 + age * 2),
             S = 0.31 + y * g
           ;(b
             .copy(d)
-            .addScaledVector(c, p * (0.41 + S * Math.cos(V) * 0.72))
-            .addScaledVector(v, S * Math.sin(V) - 0.59 * y)
+            .addScaledVector(right, p * (0.41 + S * Math.cos(angle) * 0.72))
+            .addScaledVector(vector33, S * Math.sin(angle) - 0.59 * y)
             .addScaledVector(i, -0.31 * y),
             w
-              .copy(c)
-              .multiplyScalar(p * Math.sin(V))
-              .addScaledVector(v, -Math.cos(V)))
+              .copy(right)
+              .multiplyScalar(p * Math.sin(angle))
+              .addScaledVector(vector33, -Math.cos(angle)))
         },
         26,
       )
@@ -15413,69 +15172,69 @@ function Ud(t) {
 }
 function it(t, o, s = 0) {
   return (e) => {
-    let { fx: n, age: r, forward: c, size: a, point: l, hand: i, phase: d, tint: p, power: h } = e,
-      u = M(r, -0.091, 0.022, 0.101, 0.46)
+    let { fx: n, age, forward, size, point, hand, phase, tint, power } = e,
+      u = M(age, -0.091, 0.022, 0.101, 0.46)
     if (!u) return
-    let f = n.offset(c, v, s).normalize(),
-      m = n.offset(l, f, -0.38 * a),
-      _ = (0.43 + d * t) * a,
+    let f = n.offset(forward, vector33, s).normalize(),
+      m = n.offset(point, f, -0.38 * size),
+      _ = (0.43 + phase * t) * size,
       g = n.offset(m, f, _),
-      b = (0.084 + d * 0.29) * a
+      b = (0.084 + phase * 0.29) * size
     for (let w of [-1, 1]) {
-      let y = (w * Math.PI) / 2 - i * d * o
-      Ft(e, m, f, u, y, i * o, _, b * 0.29, b, 0.178 * a)
+      let y = (w * Math.PI) / 2 - hand * phase * o
+      Ft(e, m, f, u, y, hand * o, _, b * 0.29, b, 0.178 * size)
     }
-    ;(n.light.line(m, g, 0.074 * a, p, 0.79 * u * h), n.glint(g, a * 0.118, p, u * h))
+    ;(n.light.line(m, g, 0.074 * size, tint, 0.79 * u * power), n.glint(g, size * 0.118, tint, u * power))
   }
 }
-function nt(t, o, s = !1) {
+function nt(angle, o, s = !1) {
   return (e) => {
-    let { fx: n, side: r, point: c, forward: a, size: l, age: i, hand: d, phase: p, tint: h, power: u } = e,
-      f = n.v().copy(r).multiplyScalar(Math.cos(t)).addScaledVector(v, Math.sin(t)),
-      m = n.v().crossVectors(a, f),
-      _ = s ? -d : d,
-      g = (0.24 + p) * o * l
-    for (let b = 0; b < 2; b++) {
-      let w = i - b * 0.041,
+    let { fx: n, side, point, forward, size, age, hand, phase, tint, power } = e,
+      f = n.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(vector33, Math.sin(angle)),
+      m = n.v().crossVectors(forward, f),
+      _ = s ? -hand : hand,
+      g = (0.24 + phase) * o * size
+    for (let index = 0; index < 2; index++) {
+      let w = age - index * 0.041,
         y = M(w, -0.08, 0.036, 0.107, 0.455),
         V = easeOutCubic((w + 0.09) / 0.31) * 0.68,
-        S = n.v().copy(c)
-      ;(Zt(e, y, (0.24 - 0.121 * b) * l, (L, Z, Q) => {
-        let j = (Q - 0.61) * 2.71 + V
-        ;(L.copy(c)
-          .addScaledVector(f, _ * g * Math.sin(j))
-          .addScaledVector(a, g * (Math.cos(j) - 0.81 + p * 0.21))
-          .addScaledVector(m, l * (0.19 * b + 0.145 * Math.sin(Q * Math.PI))),
-          Z.copy(a).multiplyScalar(-1).addScaledVector(m, -0.85),
+        S = n.v().copy(point)
+      ;(Zt(e, y, (0.24 - 0.121 * index) * size, (L, Z, Q) => {
+        let angle2 = (Q - 0.61) * 2.71 + V
+        ;(L.copy(point)
+          .addScaledVector(f, _ * g * Math.sin(angle2))
+          .addScaledVector(forward, g * (Math.cos(angle2) - 0.81 + phase * 0.21))
+          .addScaledVector(m, size * (0.19 * index + 0.145 * Math.sin(Q * Math.PI))),
+          Z.copy(forward).multiplyScalar(-1).addScaledVector(m, -0.85),
           Q === 1 && S.copy(L))
       }),
-        y && n.veil.flare(S, 0.27 * l, 0.21 * l, h, y * u * 0.6, T.mist, b))
+        y && n.veil.flare(S, 0.27 * size, 0.21 * size, tint, y * power * 0.6, T.mist, index))
     }
   }
 }
 function ft(t, o, s = 0) {
   return (e) => {
-    let { fx: n, age: r, forward: c, side: a, size: l, point: i, phase: d, hand: p } = e,
-      h = M(r, -0.17, -0.016, 0.129, 0.59)
+    let { fx: n, age, forward, side, size, point, phase, hand } = e,
+      h = M(age, -0.17, -0.016, 0.129, 0.59)
     if (!h) return
-    let u = n.offset(c, v, s).normalize(),
-      f = n.v().crossVectors(u, a),
-      m = n.offset(i, u, d * 0.62 * l),
-      _ = o * l * (0.27 + 0.42 * k(r, 0, -0.18) + 0.89 * d)
+    let u = n.offset(forward, vector33, s).normalize(),
+      f = n.v().crossVectors(u, side),
+      m = n.offset(point, u, phase * 0.62 * size),
+      _ = o * size * (0.27 + 0.42 * k(age, 0, -0.18) + 0.89 * phase)
     for (let g = 0; g < t; g += n.reduced ? 2 : 1) {
-      let b = (g * TAU) / t + p * (d * 0.73 + r)
+      let b = (g * TAU) / t + hand * (phase * 0.73 + age)
       Zt(
         e,
         h,
-        0.173 * l,
+        0.173 * size,
         (w, y, V) => {
-          let S = b + ((V - 0.5) * TAU) / t,
-            L = Math.sin(Math.PI * V)
-          ;(y.copy(a).multiplyScalar(Math.cos(S)).addScaledVector(f, Math.sin(S)),
+          let angle = b + ((V - 0.5) * TAU) / t,
+            sine = Math.sin(Math.PI * V)
+          ;(y.copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(f, Math.sin(angle)),
             w
               .copy(m)
-              .addScaledVector(y, _ * (0.28 + L ** 2 * 0.74))
-              .addScaledVector(u, 0.32 * l * L),
+              .addScaledVector(y, _ * (0.28 + sine ** 2 * 0.74))
+              .addScaledVector(u, 0.32 * size * sine),
             y.multiplyScalar(-1).addScaledVector(u, -0.82))
         },
         17,
@@ -15485,52 +15244,52 @@ function ft(t, o, s = 0) {
 }
 function Mo(t, o) {
   return (s) => {
-    let { fx: e, age: n, point: r, size: c, phase: a, hand: l, ground: i, tint: d, power: p } = s,
-      h = M(n, -0.103, 0.034, 0.13, 0.57),
-      u = e.offset(r, v, -Math.min(0.62 * c, r.y - 0.04)),
-      f = (t * a + 0.34) * c
-    for (let m = 0; m < 3; m++) {
-      let _ = (m * TAU) / 3 + l * a * 3.17
-      Ft(s, u, v, h, _, o, f, c * 0.12, c * (0.25 + a * 0.41), c * 0.21)
+    let { fx: e, age, point, size, phase, hand, ground, tint, power } = s,
+      h = M(age, -0.103, 0.034, 0.13, 0.57),
+      u = e.offset(point, vector33, -Math.min(0.62 * size, point.y - 0.04)),
+      f = (t * phase + 0.34) * size
+    for (let index = 0; index < 3; index++) {
+      let _ = (index * TAU) / 3 + hand * phase * 3.17
+      Ft(s, u, vector33, h, _, o, f, size * 0.12, size * (0.25 + phase * 0.41), size * 0.21)
     }
-    e.wave(i, n, 0.94 * c, 0.36, d, p)
+    e.wave(ground, age, 0.94 * size, 0.36, tint, power)
   }
 }
 function uo(t, o, s) {
   return (e) => {
-    let { fx: n, age: r, ground: c, forward: a, size: l, tint: i, accent: d, power: p } = e
-    for (let h = 0; h < t; h++) {
-      let u = r - h * 0.085,
+    let { fx: n, age, ground, forward, size, tint, accent, power } = e
+    for (let index = 0; index < t; index++) {
+      let u = age - index * 0.085,
         f = M(u, 0, 0.057, 0.152, 0.57)
       if (!f) continue
-      let m = o * (0.77 + h * 0.15) * l * easeOutCubic(u / 0.49),
-        _ = n.offset(c, a, s * h * l),
-        g = n.offset(_, v, 0.18 * l * k(u, 0.44, 0.07))
-      ;(Ft(e, g, v, f, h * 1.17 - u * 5, 5.94, 0.12, 0.41 * m, m, 0.17 * l),
-        n.wave(_, u, o * 1.16 * l, 0.47, h % 2 ? i : d, 0.64 * p),
-        n.burst(_, u, d, 12, 3 * l, {
-          axis: v,
+      let m = o * (0.77 + index * 0.15) * size * easeOutCubic(u / 0.49),
+        _ = n.offset(ground, forward, s * index * size),
+        g = n.offset(_, vector33, 0.18 * size * k(u, 0.44, 0.07))
+      ;(Ft(e, g, vector33, f, index * 1.17 - u * 5, 5.94, 0.12, 0.41 * m, m, 0.17 * size),
+        n.wave(_, u, o * 1.16 * size, 0.47, index % 2 ? tint : accent, 0.64 * power),
+        n.burst(_, u, accent, 12, 3 * size, {
+          axis: vector33,
           spread: 0.73,
           gravity: 8,
           life: 0.54,
-          seed: h * 47,
+          seed: index * 47,
         }))
     }
   }
 }
 function Ae(t, o, s) {
   return (e) => {
-    let { fx: n, age: r, forward: c, size: a, tint: l, power: i } = e,
-      d = M(r, -0.43, -0.072, 0.26, 0.85)
+    let { fx: n, age, forward, size, tint, power } = e,
+      d = M(age, -0.43, -0.072, 0.26, 0.85)
     if (d)
       for (let p of [-1, 1]) {
         let h = p < 0 ? n.current.tip : n.current.shield,
-          u = n.offset(c, v, o).normalize(),
+          u = n.offset(forward, vector33, o).normalize(),
           f = n.offset(h, u, -s * 0.41)
-        n.glint(h, 0.216 * a, l, i * d * 0.74)
-        for (let m = 0; m < t; m++) {
-          let _ = (m * TAU) / t - p * r * 4
-          Ft(e, f, u, d * 0.83, _, p * 4.12, s, 0.33 * a * d, 0.086, a * 0.113)
+        n.glint(h, 0.216 * size, tint, power * d * 0.74)
+        for (let index = 0; index < t; index++) {
+          let _ = (index * TAU) / t - p * age * 4
+          Ft(e, f, u, d * 0.83, _, p * 4.12, s, 0.33 * size * d, 0.086, size * 0.113)
         }
       }
   }
@@ -15862,41 +15621,41 @@ var or = [1, 0.049, 0.013],
       length: sn,
     },
     (t, o) => {
-      let s = (o * TAU) / sn
-      return [Math.cos(s), Math.sin(s)]
+      let angle = (o * TAU) / sn
+      return [Math.cos(angle), Math.sin(angle)]
     },
   )
 function Ed(t, o) {
-  let { hits: s } = o,
-    e = s.map((a, l) => o.impactPoint(t, l)),
-    n = s.at(-1),
-    r = t.sample(n).forward,
-    c = createActor(113, 'hero', 0, 0, Math.PI)
+  let { hits } = o,
+    e = hits.map((hit, index) => o.impactPoint(t, index)),
+    n = hits.at(-1),
+    forward = t.sample(n).forward,
+    actor = createActor(113, 'hero', 0, 0, Math.PI)
   return (
-    (c.tumbling = !0),
+    (actor.tumbling = !0),
     (a, l) => {
-      let i = a.clock,
-        d = s.findLastIndex((y) => y <= i),
-        p = e[Math.max(0, d)],
-        h = e[d + 1] ?? p,
-        u = p === h ? 0 : clampRef((i - s[d]) / (s[d + 1] - s[d])),
-        f = u * (1.64 - 0.64 * u),
-        m = i - n,
-        _ = clampRef(m / 0.536),
-        g = i - (s[d] ?? s[0]),
+      let clock = a.clock,
+        d = hits.findLastIndex((y) => y <= clock),
+        position = e[Math.max(0, d)],
+        position2 = e[d + 1] ?? position,
+        u = position === position2 ? 0 : clampRef((clock - hits[d]) / (hits[d + 1] - hits[d])),
+        fraction = u * (1.64 - 0.64 * u),
+        m = clock - n,
+        progress = clampRef(m / 0.536),
+        time = clock - (hits[d] ?? hits[0]),
         b = l ? 0.34 : 1,
-        w = b * (3.08 * easeOutCubic(_) + 0.12 * M(g, 0, 0.074, 0.09, 0.23))
-      ;((c.x = lerp(p.x, h.x, f) + r.x * w),
-        (c.z = lerp(p.z, h.z, f) + r.z * w + 0.18),
-        (c.y =
-          (lerp(p.y, h.y, f) - 1.31) * (1 - _ * _) +
-          b * (0.26 * Math.sin(Math.PI * u) + 0.37 * Math.sin(Math.PI * _))),
-        (c.opacity = 0.42 * M(i, -0.11, 0.14, n + 0.36, a.clip.seconds)),
-        (c.flash = 0.53 * M(g, 0, 0.023, 0.049, 0.137)),
+        w = b * (3.08 * easeOutCubic(progress) + 0.12 * M(time, 0, 0.074, 0.09, 0.23))
+      ;((actor.x = lerp(position.x, position2.x, fraction) + forward.x * w),
+        (actor.z = lerp(position.z, position2.z, fraction) + forward.z * w + 0.18),
+        (actor.y =
+          (lerp(position.y, position2.y, fraction) - 1.31) * (1 - progress * progress) +
+          b * (0.26 * Math.sin(Math.PI * u) + 0.37 * Math.sin(Math.PI * progress))),
+        (actor.opacity = 0.42 * M(clock, -0.11, 0.14, n + 0.36, a.clip.seconds)),
+        (actor.flash = 0.53 * M(time, 0, 0.023, 0.049, 0.137)),
         d < 0
-          ? setClip(c, 'idle_combat', i, !0)
-          : setClip(c, 'hit_combat_f', g, !1, -b * (0.36 * M(g, 0, 0.094, 0.13, 0.4) + 0.66 * _)),
-        (a.actors[1] = c))
+          ? setClip(actor, 'idle_combat', clock, !0)
+          : setClip(actor, 'hit_combat_f', time, !1, -b * (0.36 * M(time, 0, 0.094, 0.13, 0.4) + 0.66 * progress)),
+        (a.actors[1] = actor))
     }
   )
 }
@@ -15920,17 +15679,17 @@ function Kd(t, o, s, e, n, r) {
     d = on.map(() => t.v()),
     p = t.v(),
     h = t.v()
-  for (let u = 0; u <= o; u++) {
-    let f = u / o,
-      m = s(c, a, l, f, u)
+  for (let index = 0; index <= o; index++) {
+    let f = index / o,
+      m = s(c, a, l, f, index)
     p.subVectors(t.light.eye, c)
-    for (let g = 0; g < sn; g++) d[g].copy(c).addScaledVector(a, on[g][0]).addScaledVector(l, on[g][1])
-    if (u)
-      for (let g = 0; g < sn; g++) {
-        let b = (g + 1) % sn
-        if ((h.addVectors(d[g], d[b]).addScaledVector(c, -2), h.dot(p) < 0)) continue
-        let w = n * m * (0.74 + 0.34 * on[g][1])
-        t.veil.quad(i[g], d[g], d[b], i[b], e, w, r, (u - 1) / o, f, g)
+    for (let index2 = 0; index2 < sn; index2++) d[index2].copy(c).addScaledVector(a, on[index2][0]).addScaledVector(l, on[index2][1])
+    if (index)
+      for (let index3 = 0; index3 < sn; index3++) {
+        let b = (index3 + 1) % sn
+        if ((h.addVectors(d[index3], d[b]).addScaledVector(c, -2), h.dot(p) < 0)) continue
+        let w = n * m * (0.74 + 0.34 * on[index3][1])
+        t.veil.quad(i[index3], d[index3], d[b], i[b], e, w, r, (index - 1) / o, f, index3)
       }
     let _ = i
     ;((i = d), (d = _))
@@ -15945,10 +15704,10 @@ function js(t, o, s, e, n, r, c) {
     t.line(o, s, n * 0.24, r, c * 0.77))
 }
 function r5(t, o, s, e, n, r) {
-  let { fx: c, age: a, power: l } = t,
-    i = c.v().crossVectors(v, s).normalize(),
+  let { fx: c, age, power } = t,
+    i = c.v().crossVectors(vector33, s).normalize(),
     d = c.v().crossVectors(s, i),
-    p = n * l,
+    p = n * power,
     h = (b, w, y) =>
       c
         .offset(o, s, b * e)
@@ -15986,26 +15745,26 @@ function r5(t, o, s, e, n, r) {
       V = h(0.148, b * 0.289, 0.105),
       S = h(-0.022, b * 0.388, 0.118),
       L = h(-0.68, b * 0.52, 0.59),
-      Z = h(-1.34, b * 0.67, 0.82 + 0.068 * Math.sin(5 * a))
+      Z = h(-1.34, b * 0.67, 0.82 + 0.068 * Math.sin(5 * age))
     ;(js(c, h(-0.24, b * 0.252, 0.24), L, d, 0.157 * e, ae, p),
       js(c, h(-0.53, b * 0.46, 0.503), Z, d, 0.091 * e, ae, p),
       js(c, L, h(-0.82, b * 0.5, 0.96), s, 0.055 * e, ae, p))
-    for (let A = 0; A < 5; A++) {
-      let F = 0.53 - A * 0.221 + 0.075 * Math.sin(a * 8 + A),
-        H = h(-1.13 - 0.28 * Math.sin(0.94 * A), b * (0.55 + 0.09 * Math.cos(A)), F),
-        G = h(-0.189, b * 0.32, 0.153 - A * 0.101)
-      js(c, G, H, d, (0.178 - A * 0.016) * e, A % 2 ? Ps : or, p)
+    for (let index = 0; index < 5; index++) {
+      let F = 0.53 - index * 0.221 + 0.075 * Math.sin(age * 8 + index),
+        H = h(-1.13 - 0.28 * Math.sin(0.94 * index), b * (0.55 + 0.09 * Math.cos(index)), F),
+        G = h(-0.189, b * 0.32, 0.153 - index * 0.101)
+      js(c, G, H, d, (0.178 - index * 0.016) * e, index % 2 ? Ps : or, p)
     }
     if (!y) continue
     let Q = h(0.561, b * 0.177, -0.068),
       j = h(0.432, b * 0.203, -0.29 - 0.105 * r)
     js(c, Q, j, s, 0.057 * e, Zc, p)
-    for (let A = 0; A < 3; A++) {
-      let F = 0.356 - 0.147 * A
+    for (let index2 = 0; index2 < 3; index2++) {
+      let F = 0.356 - 0.147 * index2
       js(
         c,
-        h(F, b * (0.18 + 0.033 * A), -0.12),
-        h(F - 0.05, b * (0.18 + 0.03 * A), -0.27),
+        h(F, b * (0.18 + 0.033 * index2), -0.12),
+        h(F - 0.05, b * (0.18 + 0.03 * index2), -0.27),
         s,
         0.036 * e,
         ae,
@@ -16023,11 +15782,11 @@ function r5(t, o, s, e, n, r) {
         n * 0.94,
         0.064 * e,
         (A, F, H) => {
-          let G = H * 7.7 - 4.97 * a
+          let angle = H * 7.7 - 4.97 * age
           ;(A.copy(P)
             .addScaledVector(s, e * (Math.sin(H * 4.91) * 0.22 - 1.93 * H))
             .addScaledVector(i, b * e * (0.69 * Math.sin(H * 2.63) + 0.18 * H))
-            .addScaledVector(d, e * (0.28 * Math.sin(G) - 0.47) * Math.sin(H * Math.PI) + 0.25 * H),
+            .addScaledVector(d, e * (0.28 * Math.sin(angle) - 0.47) * Math.sin(H * Math.PI) + 0.25 * H),
             F.copy(d))
         },
         26,
@@ -16035,28 +15794,28 @@ function r5(t, o, s, e, n, r) {
   }
 }
 function c5(t, o, s) {
-  let { fx: e, point: n, age: r, power: c, frame: a } = t,
-    l = k(r, -0.66, -0.048),
-    i = easeOutCubic(r / 0.61),
-    d = 0.48 + 0.26 * k(e.t, 0.11, 1.39) + 0.24 * l + 0.26 * i,
-    p = e.offset(n, a.forward, 0.47 + 2.97 * i)
-  ;((p.x += 1.19), (p.y += 0.48 - 0.57 * i))
+  let { fx: e, point, age, power, frame } = t,
+    l = k(age, -0.66, -0.048),
+    fraction = easeOutCubic(age / 0.61),
+    d = 0.48 + 0.26 * k(e.t, 0.11, 1.39) + 0.24 * l + 0.26 * fraction,
+    position = e.offset(point, frame.forward, 0.47 + 2.97 * fraction)
+  ;((position.x += 1.19), (position.y += 0.48 - 0.57 * fraction))
   let h = 1.05 + s * 0.14,
     u = e.t * 4.56 + 2.16,
-    f = e.v(),
-    m = e.v()
+    position2 = e.v(),
+    position3 = e.v()
   function _(Q, j) {
-    let P = u - j * 7.96,
+    let angle = u - j * 7.96,
       A = h * (1 - 0.42 * j)
     return (
-      m.copy(e.current.root),
-      (m.x += A * Math.cos(P)),
-      (m.y += 1.72 + 0.72 * A * Math.sin(P) - 0.37 * (1 - Math.cos(P)) * Math.sin(j * Math.PI)),
-      (m.z += 1.38 - j * 4.96),
-      f.copy(p).addScaledVector(a.forward, -(5.88 + i * 1.46) * j),
-      (f.y += 0.69 * Math.sin(j * 8.9 - i * 1.31) - j * 1.56 + 0.56 * i),
-      (f.x += 0.64 * Math.sin(j * 7.9 + 0.12)),
-      Q.lerpVectors(m, f, l)
+      position3.copy(e.current.root),
+      (position3.x += A * Math.cos(angle)),
+      (position3.y += 1.72 + 0.72 * A * Math.sin(angle) - 0.37 * (1 - Math.cos(angle)) * Math.sin(j * Math.PI)),
+      (position3.z += 1.38 - j * 4.96),
+      position2.copy(position).addScaledVector(frame.forward, -(5.88 + fraction * 1.46) * j),
+      (position2.y += 0.69 * Math.sin(j * 8.9 - fraction * 1.31) - j * 1.56 + 0.56 * fraction),
+      (position2.x += 0.64 * Math.sin(j * 7.9 + 0.12)),
+      Q.lerpVectors(position3, position2, l)
     )
   }
   let g = _(e.v(), 0),
@@ -16064,34 +15823,34 @@ function c5(t, o, s) {
       .v()
       .subVectors(g, _(e.v(), 0.018))
       .normalize()
-      .lerp(a.forward, 0.74 + 0.19 * l)
+      .lerp(frame.forward, 0.74 + 0.19 * l)
       .normalize(),
     w = e.v(),
     y = e.v(),
     V = e.v(),
     S = e.reduced ? 26 : 50,
-    L = k(r, -0.2, 0.12)
+    L = k(age, -0.2, 0.12)
   Kd(
     e,
     S,
-    (Q, j, P, A, F) => {
+    (position4, j, P, A, F) => {
       let H = 1 - A
-      ;(_(Q, H),
+      ;(_(position4, H),
         w.subVectors(_(y, H - 0.008), _(V, H + 0.008)).normalize(),
-        j.crossVectors(v, w).normalize(),
+        j.crossVectors(vector33, w).normalize(),
         P.crossVectors(w, j).normalize())
       let G = d * (0.011 + 0.31 * Math.sqrt(A)) * (0.93 + 0.069 * Math.cos(27 * A - e.t * 8))
       if (F % 3 === 1 && A > 0.07 && A < 0.94) {
-        let rt = e.offset(Q, P, G * 0.77),
-          Pt = e.offset(Q, P, G * (1.89 + 0.26 * s)).addScaledVector(w, -0.47 * d)
-        js(e, rt, Pt, w, G * 0.36, Ps, o * c)
+        let rt = e.offset(position4, P, G * 0.77),
+          Pt = e.offset(position4, P, G * (1.89 + 0.26 * s)).addScaledVector(w, -0.47 * d)
+        js(e, rt, Pt, w, G * 0.36, Ps, o * power)
       }
       ;(j.multiplyScalar(G), P.multiplyScalar(G))
-      let J = k(Q.x, -0.19, -0.68) * k(Math.abs(Q.z - e.current.root.z), 0.8, 0.22)
+      let J = k(position4.x, -0.19, -0.68) * k(Math.abs(position4.z - e.current.root.z), 0.8, 0.22)
       return k(A, 0, 0.24) * (0.71 + 0.39 * s + 0.32 * L) * (1 - 0.82 * J)
     },
     or,
-    c * o,
+    power * o,
     T.scales,
   )
   for (let Q of [-1, 1])
@@ -16100,51 +15859,51 @@ function c5(t, o, s) {
       o * 0.72,
       0.15 * d,
       (j, P, A) => {
-        let F = 0.31 * e.t + A * 6.31
-        ;(P.set(Q * Math.cos(F), Q * Math.sin(F), 0),
+        let angle = 0.31 * e.t + A * 6.31
+        ;(P.set(Q * Math.cos(angle), Q * Math.sin(angle), 0),
           _(j, 0.066 + (1 - A) * 0.94).addScaledVector(P, d * (0.41 + 0.073 * Math.sin(A * 16))),
           P.multiplyScalar(-1))
       },
       40,
     )
-  let Z = 0.23 + 0.53 * s + 0.69 * M(r, -0.48, -0.15, 0.047, 0.29)
-  ;(r5(t, g, b, d, o, Z), e.illuminate(g, Ps, o * c * (1.47 + s * 1.86)))
+  let Z = 0.23 + 0.53 * s + 0.69 * M(age, -0.48, -0.15, 0.047, 0.29)
+  ;(r5(t, g, b, d, o, Z), e.illuminate(g, Ps, o * power * (1.47 + s * 1.86)))
 }
 function a5(t) {
-  let { fx: o, point: s, frame: e, ground: n, age: r, power: c } = t,
-    a = M(r, -0.26, 0.01, 0.15, 0.63)
+  let { fx: o, point, frame, ground, age, power } = t,
+    a = M(age, -0.26, 0.01, 0.15, 0.63)
   if (!a) return
-  let l = easeOutCubic(r / 0.63),
-    i = o.offset(s, e.forward, 1.26 * l),
-    d = 0.47 + 1.34 * l
-  for (let h = 0; h < 3; h++) Ft(t, i, e.forward, a, (h * TAU) / 3 + r * 4.3, 3.27, -0.82, d * 0.56, d, 0.25)
-  if (r <= 0) return
-  let p = e.forward
-  for (let h = 0; h < 3; h++) {
-    let u = r - h * 0.086
+  let fraction = easeOutCubic(age / 0.63),
+    i = o.offset(point, frame.forward, 1.26 * fraction),
+    d = 0.47 + 1.34 * fraction
+  for (let index = 0; index < 3; index++) Ft(t, i, frame.forward, a, (index * TAU) / 3 + age * 4.3, 3.27, -0.82, d * 0.56, d, 0.25)
+  if (age <= 0) return
+  let forward = frame.forward
+  for (let index2 = 0; index2 < 3; index2++) {
+    let u = age - index2 * 0.086
     if (u <= 0) break
-    let f = o.offset(n, p, 1.35 * h),
-      m = o.offset(s, p, 1.35 * h),
-      _ = (0.51 + 1.37 * easeOutCubic(u / 0.41)) * (1 + h * 0.11),
-      g = o.v(1, 0, 0.39 + 0.15 * h).normalize()
-    ;(o.veil.plane(m, g, v, _, _, h === 1 ? ae : Ps, k(u, 0.47, 0) * c * 0.74, T.surge, u),
-      o.wave(f, u, 1.73 + h * 0.45, 0.52, Ps, c * 0.94),
+    let f = o.offset(ground, forward, 1.35 * index2),
+      m = o.offset(point, forward, 1.35 * index2),
+      _ = (0.51 + 1.37 * easeOutCubic(u / 0.41)) * (1 + index2 * 0.11),
+      g = o.v(1, 0, 0.39 + 0.15 * index2).normalize()
+    ;(o.veil.plane(m, g, vector33, _, _, index2 === 1 ? ae : Ps, k(u, 0.47, 0) * power * 0.74, T.surge, u),
+      o.wave(f, u, 1.73 + index2 * 0.45, 0.52, Ps, power * 0.94),
       o.mist(f, u, 1.16, or, 5),
       o.burst(f, u, ae, 24, 6.6, {
-        axis: p,
+        axis: forward,
         lift: 1.42,
-        seed: 713 + h * 57,
+        seed: 713 + index2 * 57,
         life: 0.58,
       }))
   }
-  ;(o.burst(s, r, Ps, 73, 12.25, {
-    axis: p,
+  ;(o.burst(point, age, Ps, 73, 12.25, {
+    axis: forward,
     spread: 0.81,
     gravity: 3.76,
     life: 0.62,
   }),
-    o.burst(s, r, Zc, 48, 16.35, {
-      axis: p,
+    o.burst(point, age, Zc, 48, 16.35, {
+      axis: forward,
       spread: 0.45,
       gravity: 3.37,
       life: 0.56,
@@ -16155,8 +15914,8 @@ function Jd(t, o, s) {
   if (!e) return
   let n = Yo(t, s),
     r = 0
-  for (let c = 0; c < s.hits.length; c++) {
-    let a = t.t - s.hits[c]
+  for (let index = 0; index < s.hits.length; index++) {
+    let a = t.t - s.hits[index]
     r += M(a, -0.176, 0.016, 0.037, 0.28)
   }
   ;(c5(n, e, r), a5(n))
@@ -16166,7 +15925,7 @@ var Xd = {
   offset: 0,
   sync: !0,
 }
-function $d({ hits: t }) {
+function $d({ hits }) {
   return [
     {
       ...Xd,
@@ -16178,7 +15937,7 @@ function $d({ hits: t }) {
     },
     {
       ...Xd,
-      at: t.at(-1) - 0.66,
+      at: hits.at(-1) - 0.66,
       level: 0.85,
       rate: 1,
       pan: 0,
@@ -16186,347 +15945,14 @@ function $d({ hits: t }) {
     },
   ]
 }
-var Nd = {
-  fists_charge_attack_sequence: {
-    role: '蓄力爆发',
-    cooldown: 4.7,
-    range: 2.5,
-    description: 'Hold to gather power in one fist. Release a burst when the enemy closes to melee range.',
-  },
-  fists_charge_air_attack_sequence: {
-    role: 'Charged aerial',
-    cooldown: 5.3,
-    range: 3,
-    description: 'Charge a punch in midair and release to call lightning down on enemies below.',
-  },
-  fists_coolhandtohand_skill01: {
-    role: 'Ground combo',
-    cooldown: 4.8,
-    range: 5,
-    description: 'Step in with three palm strikes. Split the ground on the last hit to catch nearby enemies.',
-  },
-  fists_grz_rage_mode: {
-    role: 'Damage boost',
-    cooldown: 8.5,
-    range: 0,
-    description:
-      'Settle into a stance that strengthens heavy blows. Prepare it while the enemy is still out of reach.',
-  },
-  fists_grz_skill_a: {
-    role: 'Ground burst',
-    cooldown: 3.6,
-    range: 3,
-    description: 'Step forward and crack the ground with one heavy blow as enemies bunch up.',
-  },
-  fists_grz_skill_b: {
-    role: 'Close strike',
-    cooldown: 2.2,
-    range: 1.5,
-    description: 'Swing a short hook across your front to catch an enemy moving past you.',
-  },
-  fists_grz_skill_c: {
-    role: 'Rising strike',
-    cooldown: 3,
-    range: 2.5,
-    description: 'Drive an upward strike through a nearby target. Catch an enemy as it leaves the ground.',
-  },
-  fists_grz_skill_d: {
-    role: '突进',
-    cooldown: 3.3,
-    range: 5,
-    description: 'Surge straight ahead with a body blow. Close the distance before your target can retreat.',
-  },
-  fists_grz_skill_e: {
-    role: 'Spinning burst',
-    cooldown: 3.7,
-    range: 3.5,
-    description:
-      'Land three blows in quick succession and raise a whirlwind. Use the turn against enemies closing in.',
-  },
-  fists_grz_skill_f: {
-    role: 'Counterattack',
-    cooldown: 3.1,
-    range: 4,
-    description:
-      'Answer a missed swing with a fast punch. Tap again for a crossing blow before the enemy recovers.',
-  },
-  fists_grz_skill_g: {
-    role: 'Ground burst',
-    cooldown: 2.9,
-    range: 3.5,
-    description:
-      'Rush in low and split the ground. Use the quick impact against enemies stepping toward you.',
-  },
-  fists_grz_skill_h: {
-    role: 'Charged combo',
-    cooldown: 4.9,
-    range: 2.5,
-    description:
-      'Hold to land a quick opening blow and charge the follow-up. Release as the enemy comes back into range for lightning.',
-  },
-  fists_grz_skill_i: {
-    role: 'Rising burst',
-    cooldown: 4,
-    range: 3.5,
-    description: 'Wind up for a rising punch, then tap again for a fast burst against nearby enemies.',
-  },
-  fists_grz_skill_j: {
-    role: 'Wide strike',
-    cooldown: 2.8,
-    range: 2,
-    description: 'Throw a broad hook in place to catch two enemies standing shoulder to shoulder.',
-  },
-  fists_grz_skill_k: {
-    role: 'Opener',
-    cooldown: 1.8,
-    range: 2.5,
-    description: 'Step in with a fast jab to take a brief opening before the next swing.',
-  },
-  fists_grz_skill_l: {
-    role: 'Piercing strike',
-    cooldown: 2.2,
-    range: 3,
-    description: 'Send a sharp pulse straight ahead. Catch an enemy just beyond the reach of a jab.',
-  },
-  fists_grz_skill_m: {
-    role: 'Close strike',
-    cooldown: 2.4,
-    range: 2,
-    description: 'Snap upward with a crossing burst. Use it when a target lands beside you.',
-  },
-  fists_grz_skill_n: {
-    role: 'Two-hit burst',
-    cooldown: 3,
-    range: 2.5,
-    description:
-      'Follow a short punch with a crossing blow that bursts outward. Catch enemies beside your target.',
-  },
-  fists_grz_skill_o: {
-    role: 'Quick combo',
-    cooldown: 2.8,
-    range: 2,
-    description: 'Lead with a jab and sweep across on the next tap. Use the second hit against a sidestep.',
-  },
-  fists_grz_skill_p: {
-    role: 'Spinning combo',
-    cooldown: 3.8,
-    range: 4,
-    description:
-      'Advance with two palm blows. The second raises a whirlwind when several enemies close around you.',
-  },
-  fists_grz_skill_q: {
-    role: 'Lightning combo',
-    cooldown: 4.4,
-    range: 4.5,
-    description:
-      'Strike in two quick pairs. Time the second pair to bring lightning down as the enemy recovers.',
-  },
-  fists_grz_skill_r: {
-    role: 'Ground finisher',
-    cooldown: 3.4,
-    range: 2.5,
-    description: 'Crack the ground with a single close punch. Use it at the end of a stagger.',
-  },
-  fists_buff: {
-    role: 'Damage boost',
-    cooldown: 7.2,
-    range: 0,
-    description: 'Boost your next combination of punches before committing to a close exchange.',
-  },
-  fists_buff_air: {
-    role: 'Aerial boost',
-    cooldown: 6.6,
-    range: 0,
-    description: 'Empower your next airborne strike as you rise toward a target.',
-  },
-  fists_air_combo: {
-    role: 'Air ultimate',
-    cooldown: 0,
-    range: 7.5,
-    description:
-      'Chase an airborne enemy with four blows. The final punch sends a coiling dragon through targets behind it.',
-  },
-  fists_combo_01: {
-    role: 'Advancing combo',
-    cooldown: 4.7,
-    range: 6.5,
-    description:
-      'Advance in a straight line with five punches. The last erupts when you reach the middle of a group.',
-  },
-  fists_combo_02: {
-    role: 'Pursuit combo',
-    cooldown: 6.4,
-    range: 12,
-    description:
-      'Pursue a distant target with rising hooks. Keep tapping to call lightning down at the end of the chase.',
-  },
-  fists_combo_03: {
-    role: 'Ground combo',
-    cooldown: 5.6,
-    range: 7,
-    description:
-      'Press forward with six low strikes. Finish by splitting the ground along the enemy\u2019s retreat.',
-  },
-  fists_combo_04: {
-    role: 'Delayed combo',
-    cooldown: 5.9,
-    range: 7.5,
-    description:
-      'Open with three crossing punches and wind up for a delayed fourth. Use a long recovery to land the finish.',
-  },
-  fists_combo_05_all: {
-    role: 'Closing burst',
-    cooldown: 5,
-    range: 8,
-    description: 'Rush a distant group with a flurry of punches. Tap again to end the rush in a whirlwind.',
-  },
-  fists_coolhandtohand_comboa: {
-    role: 'Close combo',
-    cooldown: 2.9,
-    range: 1.5,
-    description: 'Stay in place and chain three short jabs. Fit them between two slow enemy swings.',
-  },
-  fists_coolhandtohand_combob: {
-    role: 'Wide combo',
-    cooldown: 3.2,
-    range: 2,
-    description:
-      'Land two fast punches and swing wide on the third. Cover a nearby target as it moves sideways.',
-  },
-  fists_coolhandtohand_comboc: {
-    role: 'Delayed pair',
-    cooldown: 3.5,
-    range: 2.5,
-    description:
-      'Lead with a palm strike and pause before a forward burst. Time it for the enemy\u2019s next approach.',
-  },
-  fists_coolhandtohand_combod: {
-    role: 'Burst combo',
-    cooldown: 3.4,
-    range: 3.5,
-    description: 'Step through three hooks and burst outward. Use the short chain to break into a group.',
-  },
-  fists_coolhandtohand_comboe: {
-    role: 'Lightning burst',
-    cooldown: 3.8,
-    range: 2.5,
-    description:
-      'Strike upward with both palms. Chain the final blow into lightning while the enemy stays close.',
-  },
-  fists_dynamichandv1_combo_a: {
-    role: 'Ground combo',
-    cooldown: 4.7,
-    range: 5.5,
-    description:
-      'Drive forward through four punches. Break the ground on the last to catch enemies beyond the first.',
-  },
-  fists_dynamichandv1_combo_b: {
-    role: 'Two-hit combo',
-    cooldown: 2.6,
-    range: 2,
-    description: 'Jab once and cross back on the next tap. Punish a nearby enemy after it misses.',
-  },
-  fists_dynamichandv1_combo_c: {
-    role: 'Spinning strike',
-    cooldown: 3.2,
-    range: 2.5,
-    description: 'Start a whirlwind with one quick rising jab. Use it as enemies surround you.',
-  },
-  fists_dynamichandv1_combo_d: {
-    role: 'Rising strike',
-    cooldown: 2.4,
-    range: 1.5,
-    description: 'Deliver a short upward punch in place while an enemy is within arm\u2019s reach.',
-  },
-  fists_dynamichandv1_combo_e: {
-    role: 'Wide finisher',
-    cooldown: 4,
-    range: 2.5,
-    description:
-      'Open with a jab and work toward a wide crossing punch. Catch a second enemy stepping into the final arc.',
-  },
-  fists_dynamichandv2_combo_a: {
-    role: 'Piercing combo',
-    cooldown: 4.6,
-    range: 3.5,
-    description:
-      'Keep one target in front through five punches. Send the last blow straight through the line behind it.',
-  },
-  fists_dynamichandv2_combo_b: {
-    role: 'Burst combo',
-    cooldown: 4.3,
-    range: 4,
-    description: 'Follow a slow opening punch with two heavier blows. The third bursts across a tight group.',
-  },
-  fists_dynamichandv2_combo_c: {
-    role: 'Lightning combo',
-    cooldown: 5.6,
-    range: 5.5,
-    description:
-      'Turn through a chain of blows and call down lightning on the last. Use it against enemies circling you.',
-  },
-  fists_grz_attack_3combo_all: {
-    role: 'Ground combo',
-    cooldown: 3.5,
-    range: 3,
-    description:
-      'Tap through a short sequence of body blows. Crack the floor before the group can pull away.',
-  },
-  fists_grz_attack_4combo_all: {
-    role: '收势连招',
-    cooldown: 4.3,
-    range: 5.5,
-    description: 'Close the gap with four quick punches. Cross the last blow over a target trying to escape.',
-  },
-  fists_grz_attack_5combo_a_all: {
-    role: 'Spinning combo',
-    cooldown: 4.5,
-    range: 4.5,
-    description:
-      'Rush into a group with a flurry of punches. Turn the final blow into a whirlwind around you.',
-  },
-  fists_grz_attack_5combo_b_all: {
-    role: 'Sustained combo',
-    cooldown: 5.8,
-    range: 5.5,
-    description:
-      'Stay on a moving target with a string of quick blows. Keep tapping during a long opening to reach the last punch.',
-  },
-  fists_grz_attack_5combo_c_all: {
-    role: 'Wide finisher',
-    cooldown: 4.2,
-    range: 3.5,
-    description: 'Build up to a wide finishing hook. Start the windup while the enemy is staggered.',
-  },
-  fists_grz_attack_gauntlet_3combo_a_all: {
-    role: 'Piercing combo',
-    cooldown: 3.9,
-    range: 3,
-    description:
-      'Press forward with three gauntlet blows. Aim the final straight punch at enemies standing in line.',
-  },
-  fists_grz_attack_gauntlet_3combo_b_all: {
-    role: 'Close burst',
-    cooldown: 3.7,
-    range: 3,
-    description:
-      'Open quickly with a gauntlet strike and follow with two more. Catch nearby enemies in the final burst.',
-  },
-  fists_grz_attack_rapid_combo_all: {
-    role: '终结技',
-    cooldown: 0,
-    range: 3.5,
-    description:
-      'Build lightning around your hands with each blow. The final punch unleashes a giant fist that drives the enemy into the ground.',
-  },
-}
+var fistSkillInfo = fistSkillInfoData
 function st(t) {
   let o = ''
   for (let s = 0; s < t.length; s += 6) {
     let [e, n, r, c, a, l] = t.slice(s, s + 6),
-      i = Math.hypot(a - e, l - n),
-      d = Math.round((14 * (n - l)) / i),
-      p = Math.round((14 * (a - e)) / i)
+      magnitude = Math.hypot(a - e, l - n),
+      d = Math.round((14 * (n - l)) / magnitude),
+      p = Math.round((14 * (a - e)) / magnitude)
     o +=
       'M' +
       e +
@@ -16988,13 +16414,13 @@ var i5 = {
     distance: 1.3,
     lead: 0.38,
   }
-function Fe(t) {
-  let { pitch: o, distance: s, lead: e } = en
+function Fe(turn) {
+  let { pitch, distance, lead } = en
   return {
-    turn: t,
-    pitch: o,
-    distance: s,
-    lead: e,
+    turn,
+    pitch,
+    distance,
+    lead,
   }
 }
 var Qc = Ut(
@@ -17414,14 +16840,14 @@ var Qc = Ut(
 )
 function t3(t) {
   if (t?.clip !== 'fists_grz_skill_q') return t
-  let o = [0, 1],
-    s = t.hits.map((n, r) => (o.includes(r) ? 'shield' : 'tip')),
+  let offhand2 = [0, 1],
+    targetAnchors2 = t.hits.map((hit, index) => (offhand2.includes(index) ? 'shield' : 'tip')),
     [e] = Ut(en, [
       {
         ...t,
         draw: void 0,
-        offhand: o,
-        targetAnchors: s,
+        offhand: offhand2,
+        targetAnchors: targetAnchors2,
       },
     ])
   return {
@@ -17459,13 +16885,13 @@ function o3(t, o, s, e, n) {
       b = t.v(),
       w = t.v(),
       y = t.v().crossVectors(d, t.v().subVectors(t.light.eye, l)).normalize()
-    for (let V = 0; V <= 9; V++) {
-      let S = V / 9
+    for (let index = 0; index <= 9; index++) {
+      let S = index / 9
       t.point(t.t - 0.104 * (1 - S), r, w)
       let L = (0.027 + 0.064 * s) * Math.sin(S * 2.3)
       ;(g.copy(w).addScaledVector(y, L),
         b.copy(w).addScaledVector(y, -L),
-        V && (t.veil.ribbon(m, b, g, _, c, u * 0.82, (V - 1) / 9, S), t.line(_, g, 0.01, a, u * S)),
+        index && (t.veil.ribbon(m, b, g, _, c, u * 0.82, (index - 1) / 9, S), t.line(_, g, 0.01, a, u * S)),
         m.copy(b),
         _.copy(g))
     }
@@ -17473,100 +16899,100 @@ function o3(t, o, s, e, n) {
   }
   if (!e) return
   let f = 0.12 + 0.52 * (1 - k(t.t, 3.727, 4.015))
-  for (let m = 0; m < 5; m++) {
-    let _ = h + (m * TAU) / 5,
-      g = t.offset(l, t.light.right, f * Math.cos(_)).addScaledVector(t.light.up, f * Math.sin(_))
-    ;(Jo(t, g, l, e * n, 0.019, m * 9), t.glint(g, 0.067, De, e * n))
+  for (let index2 = 0; index2 < 5; index2++) {
+    let angle = h + (index2 * TAU) / 5,
+      g = t.offset(l, t.light.right, f * Math.cos(angle)).addScaledVector(t.light.up, f * Math.sin(angle))
+    ;(Jo(t, g, l, e * n, 0.019, index2 * 9), t.glint(g, 0.067, De, e * n))
   }
   t.arc(l, t.current.forward, f, h, 5.98, 0.022, De, e * n)
 }
-function d5(t, o, s, e, n, r, c, a) {
+function d5(t, o, s, e, n, r, c, seed) {
   let l = s < 0 ? 'tip' : 'shield',
     i = t.point(o, l),
-    d = t
+    axis = t
       .v()
       .subVectors(i, t.point(o - 0.042, l))
       .normalize(),
     p = t
       .v()
-      .crossVectors(d, Math.abs(d.y) > 0.96 ? zt : v)
+      .crossVectors(axis, Math.abs(axis.y) > 0.96 ? vector322 : vector33)
       .normalize(),
-    h = t.v().crossVectors(p, d),
+    h = t.v().crossVectors(p, axis),
     u = s < 0 ? jc : s3,
     f = s < 0 ? e3 : De,
     m = n ? 1.69 : e ? 1 : 0.55,
     _ = c * k(r, e ? 0.124 : 0.073, 0.009),
-    g = easeOutCubic(r / (e ? 0.23 : 0.11))
+    fraction = easeOutCubic(r / (e ? 0.23 : 0.11))
   ;(e && !t.reduced && t.fields?.pressure?.(i, r, n ? 1.65 : 1.14),
     _ > 0 &&
       (t.glint(i, m * 0.237, f, _ * 1.32),
       t.illuminate(i, f, 0.249 * m * _),
-      t.veil.flare(i, m * (0.193 + 0.24 * g), m * (0.19 + 0.16 * g), u, _, T.impact, r)))
+      t.veil.flare(i, m * (0.193 + 0.24 * fraction), m * (0.19 + 0.16 * fraction), u, _, T.impact, r)))
   let b = c * k(r, e ? 0.221 : 0.106, 0.015)
   if (b && !t.reduced) {
     let w = e ? 13 : 6,
       y = t.v(),
       V = t.v(),
       S = t.v()
-    for (let Q = 0; Q < w; Q++) {
-      let j = a + (TAU * Q) / w,
-        P = m * (0.31 + 0.46 * I(a + 3 * Q))
-      ;(S.copy(d)
-        .multiplyScalar(0.2 + I(a + 3 * Q + 1) * 1.63)
-        .addScaledVector(p, Math.cos(j))
-        .addScaledVector(h, Math.sin(j))
+    for (let index = 0; index < w; index++) {
+      let angle = seed + (TAU * index) / w,
+        P = m * (0.31 + 0.46 * I(seed + 3 * index))
+      ;(S.copy(axis)
+        .multiplyScalar(0.2 + I(seed + 3 * index + 1) * 1.63)
+        .addScaledVector(p, Math.cos(angle))
+        .addScaledVector(h, Math.sin(angle))
         .normalize(),
-        y.copy(i).addScaledVector(S, P * g * g),
-        V.copy(i).addScaledVector(S, P * (0.28 + 0.8 * g)),
-        t.line(y, V, 0.011 + 0.018 * I(a + 3 * Q + 2), Q % 3 ? u : f, b * 1.34))
+        y.copy(i).addScaledVector(S, P * fraction * fraction),
+        V.copy(i).addScaledVector(S, P * (0.28 + 0.8 * fraction)),
+        t.line(y, V, 0.011 + 0.018 * I(seed + 3 * index + 2), index % 3 ? u : f, b * 1.34))
     }
-    let L = t.offset(i, d, m * g * 0.26),
-      Z = m * (0.067 + 0.41 * g)
-    for (let Q = 0; Q < 2; Q++) {
-      let j = a + Math.PI * Q + r * 9
-      ;(t.arc(L, d, Z, j, 2.83, m * 0.037, u, b, 18), t.arc(L, d, Z * 0.92, j, 1.87, m * 0.013, f, b, 12))
+    let L = t.offset(i, axis, m * fraction * 0.26),
+      Z = m * (0.067 + 0.41 * fraction)
+    for (let index2 = 0; index2 < 2; index2++) {
+      let j = seed + Math.PI * index2 + r * 9
+      ;(t.arc(L, axis, Z, j, 2.83, m * 0.037, u, b, 18), t.arc(L, axis, Z * 0.92, j, 1.87, m * 0.013, f, b, 12))
     }
-    e && r < 0.12 && Jo(t, y, i, b, 0.015, a)
+    e && r < 0.12 && Jo(t, y, i, b, 0.015, seed)
   }
   t.burst(i, r, f, n ? 41 : e ? 22 : 9, 6.34 * m, {
-    axis: d,
+    axis,
     spread: 1.24,
     life: n ? 0.45 : e ? 0.29 : 0.161,
     size: e ? 1 : 0.68,
-    seed: a,
+    seed,
   })
 }
 function p5(t) {
-  let { fx: o, age: s, point: e, frame: n, power: r } = t,
-    c = s - _o
+  let { fx: o, age, point, frame, power } = t,
+    c = age - _o
   if (c < 0 || c > 0.88) return
-  let a = h1(o, e, n.forward)
+  let a = h1(o, point, frame.forward)
   if (
-    (o.wave(a, c, 3.07, 0.67, jc, 0.84 * r),
-    o.illuminate(o.offset(a, v, 0.31), De, r * 1.36 * k(c, 0.27, 0)),
+    (o.wave(a, c, 3.07, 0.67, jc, 0.84 * power),
+    o.illuminate(o.offset(a, vector33, 0.31), De, power * 1.36 * k(c, 0.27, 0)),
     o.reduced)
   )
     return
   o.fields?.pressure?.(a, c, 1.9)
   let l = k(c, 0.52, 0.028),
-    i = easeOutCubic(c / 0.335)
-  for (let d = 0; d < 11; d++) {
-    let p = (d * TAU) / 11 + I(d * 9) * 0.29,
-      h = o.v(Math.cos(p), 0, Math.sin(p)),
-      u = 0.83 + I(91 + d) * 1.51,
-      f = o.offset(a, h, 0.09 + 0.19 * i),
-      m = o.offset(a, h, u * i + 0.26)
-    ;((m.y += 0.035), Jo(o, f, m, l, 0.017, d * 5), o.glint(m, 0.079, De, l))
-    for (let _ = 0; _ < 3; _++) {
-      let g = d * 17 + _ * 3,
+    fraction = easeOutCubic(c / 0.335)
+  for (let index = 0; index < 11; index++) {
+    let angle = (index * TAU) / 11 + I(index * 9) * 0.29,
+      h = o.v(Math.cos(angle), 0, Math.sin(angle)),
+      u = 0.83 + I(91 + index) * 1.51,
+      f = o.offset(a, h, 0.09 + 0.19 * fraction),
+      m = o.offset(a, h, u * fraction + 0.26)
+    ;((m.y += 0.035), Jo(o, f, m, l, 0.017, index * 5), o.glint(m, 0.079, De, l))
+    for (let index2 = 0; index2 < 3; index2++) {
+      let g = index * 17 + index2 * 3,
         b = c - 0.074 * I(g),
         w = b * (1.39 + 3.52 * I(g + 1) - 6.7 * b)
       if (w <= 0) continue
       let y = (0.019 + 0.046 * I(g + 2)) * k(w, 0, 0.065),
-        V = o.offset(a, h, 0.16 + b * (u + _ * 1.37))
+        V = o.offset(a, h, 0.16 + b * (u + index2 * 1.37))
       V.y += w
-      let S = p + b * (8 + _ * 6),
-        L = o.v(Math.cos(S), Math.sin(S), 0.41).normalize(),
+      let angle2 = angle + b * (8 + index2 * 6),
+        L = o.v(Math.cos(angle2), Math.sin(angle2), 0.41).normalize(),
         Z = o.v().crossVectors(h, L).normalize(),
         Q = o.offset(V, L, y),
         j = o.offset(V, Z, y * 0.82),
@@ -17578,14 +17004,14 @@ function p5(t) {
 }
 function n3(t) {
   let o = Yo(t, tn),
-    { age: s, power: e, end: n } = o,
-    r = e * M(t.t, 0.038, 0.224, n, n + 0.085)
-  r && (o3(t, -1, N1(t.t, -1), M(s, -0.354, -0.162, -0.051, 0.012), r), o3(t, 1, N1(t.t, 1), 0, r))
-  for (let c = 0; c < Qs.length; c++) {
-    let [a, l, i] = Qs[c],
+    { age, power, end } = o,
+    r = power * M(t.t, 0.038, 0.224, end, end + 0.085)
+  r && (o3(t, -1, N1(t.t, -1), M(age, -0.354, -0.162, -0.051, 0.012), r), o3(t, 1, N1(t.t, 1), 0, r))
+  for (let index = 0; index < Qs.length; index++) {
+    let [a, l, i] = Qs[index],
       d = t.t - a
     if (d < 0) break
-    d <= (a === n ? 0.45 : i ? 0.29 : 0.161) && d5(t, a, l, i, a === n, d, e, 37 * c)
+    d <= (a === end ? 0.45 : i ? 0.29 : 0.161) && d5(t, a, l, i, a === end, d, power, 37 * index)
   }
   ;(zc(o), Nn(o), p5(o))
 }
@@ -17593,10 +17019,10 @@ function r3(t) {
   if ((t.weapon ?? t.actor?.weapon) !== 'fists') return null
   let o = Ca(t)
   if (!o) return null
-  let s = t.actor?.previewClip?.effect,
+  let effect = t.actor?.previewClip?.effect,
     e = t.index ?? 0,
-    n = s?.skill?.clip === t.technique ? s?.hands?.[e] : void 0
-  return (n != null && (o.side = n), o)
+    side = effect?.skill?.clip === t.technique ? effect?.hands?.[e] : void 0
+  return (side != null && (o.side = side), o)
 }
 var h5 = {
     slash: 'jab-1',
@@ -17615,33 +17041,33 @@ var h5 = {
     fists_grz_skill_r: ['release'],
     fists_air_combo: ['drive-3', 'jab-2', 'drive-1', 'drive-4'],
   }
-function f5({ targetAnchors: t, offhand: o }, s) {
-  return t ? (t[s] === 'shield' ? -1 : 1) : o ? (o.includes(s) ? -1 : 1) : s % 2 ? -1 : 1
+function f5({ targetAnchors: targetAnchors2, offhand: offhand2 }, s) {
+  return targetAnchors2 ? (targetAnchors2[s] === 'shield' ? -1 : 1) : offhand2 ? (offhand2.includes(s) ? -1 : 1) : s % 2 ? -1 : 1
 }
 function c3(t, o = '/app/motions/thunder/') {
-  let { clip: s, charge: e, contacts: n = t.hits, style: r } = t,
+  let { clip, charge, contacts = t.hits, style } = t,
     c = t.soundLayers?.(t) ?? []
-  function a(i, d, p, h, u, f) {
+  function a(i, d, level, rate, pan, f) {
     c.push({
       at: i,
       name: o + d + '.mp3',
       offset: 0,
-      level: p,
-      rate: h,
-      pan: u,
+      level,
+      rate,
+      pan,
       ...f,
     })
   }
-  let l = e ? 'release' : (h5[r] ?? 'drive-1')
-  for (let [i, d] of n.entries()) {
-    let p = i === n.length - 1,
-      h = f5(t, i),
-      u = i % 3 === 2 && d - n[i - 1] > 0.28 ? 'drive-2' : 'jab-' + (1 + (i % 3)),
-      f = u5[s]?.[i] ?? (p ? l : u),
+  let l = charge ? 'release' : (h5[style] ?? 'drive-1')
+  for (let [beat, d] of contacts.entries()) {
+    let p = beat === contacts.length - 1,
+      h = f5(t, beat),
+      u = beat % 3 === 2 && d - contacts[beat - 1] > 0.28 ? 'drive-2' : 'jab-' + (1 + (beat % 3)),
+      f = u5[clip]?.[beat] ?? (p ? l : u),
       m = !f.startsWith('jab-'),
       _ = p ? (m ? 0.68 : 0.53) : m ? 0.53 : 0.45,
-      g = p ? (e ? 0.95 : 1) : [1.04, 0.99, 1.08, 0.95][i % 4],
-      b = d - Math.max(n[i - 1] ?? 0, p ? (e ?? 0) : 0)
+      g = p ? (charge ? 0.95 : 1) : [1.04, 0.99, 1.08, 0.95][beat % 4],
+      b = d - Math.max(contacts[beat - 1] ?? 0, p ? (charge ?? 0) : 0)
     if (b > 0.1) {
       let w = m && b >= 0.33,
         y = w ? Math.min(0.336, b - 0.045) : 0.09
@@ -17653,18 +17079,18 @@ function c3(t, o = '/app/motions/thunder/') {
     ;(a(d, f, _, g, 0.085 * h, {
       impact: !0,
       fallback: 'depth',
-      beat: i,
+      beat,
     }),
       p &&
-        r === 'storm' &&
+        style === 'storm' &&
         a(d + 0.019, 'spark', 0.143, 1, -0.095 * h, {
-          beat: i,
+          beat,
         }))
   }
   return {
     cues: c.sort((i, d) => i.at - d.at),
     pitch: t.voice.pitch,
-    charge: e,
+    charge,
   }
 }
 var m5 = [
@@ -17681,16 +17107,16 @@ var m5 = [
     0.207, 0.237, 0.16, 0.194, 0.251, 0.179, 0.144, 0.255, 0.174, 0.164, 0.26, 0.135, 0.198, 0.254, 0.191,
     0.231, 0.135, 0.196, 0.226, 0.234, 0.254, 0.154,
   ]
-function i3({ landingTimes: t }, o = '/app/motions/thunder/') {
+function i3({ landingTimes }, o = '/app/motions/thunder/') {
   let s = []
-  function e(d, p, h, u, f, m) {
+  function e(d, p, level, rate, pan, m) {
     s.push({
       at: d,
       name: o + p + '.mp3',
       offset: 0,
-      level: h,
-      rate: u,
-      pan: f,
+      level,
+      rate,
+      pan,
       ...m,
     })
   }
@@ -17722,12 +17148,12 @@ function i3({ landingTimes: t }, o = '/app/motions/thunder/') {
       })
     }
     if (h) {
-      let [f, m, _, g] = m5[r],
+      let [f, m, _, offset] = m5[r],
         b =
-          g === void 0
+          offset === void 0
             ? {}
             : {
-                offset: g,
+                offset,
                 gate: 0.276,
               }
       e(d, f, m, _, d === n ? 0 : 0.085 * p, {
@@ -17758,11 +17184,11 @@ function i3({ landingTimes: t }, o = '/app/motions/thunder/') {
     e(n + 0.016, 'spark', 0.21, 0.81, 0.05, {
       beat: r - 1,
     }),
-    t &&
-      (e(t[0], 'slam', 0.49, 1, 0, {
+    landingTimes &&
+      (e(landingTimes[0], 'slam', 0.49, 1, 0, {
         fallback: 'stone',
       }),
-      e(t[1], 'bounce', 0.175, 1, -0.18)),
+      e(landingTimes[1], 'bounce', 0.175, 1, -0.18)),
     {
       cues: s.sort((d, p) => d.at - p.at),
     }
@@ -17781,7 +17207,7 @@ var Pc = 'fists/gdc/',
   }
 function d3(t) {
   let o = _5[t] ?? [],
-    s = {
+    score = {
       cues: [
         l3,
         {
@@ -17793,28 +17219,28 @@ function d3(t) {
       ],
     },
     e = 0
-  function n(c, a, { impact: l, kind: i }) {
-    let { armored: d, side: p, weight: h } = l,
-      u = 0.085 * p,
-      f = a.level * (d ? 0.8 : 1)
+  function n(c, a, { impact, kind }) {
+    let { armored, side, weight } = impact,
+      pan = 0.085 * side,
+      level = a.level * (armored ? 0.8 : 1)
     if (
       (c.play({
         ...a,
-        level: f,
-        pan: u,
+        level,
+        pan,
         contact: !0,
       }),
       !o.length)
     )
       return
-    let m = i === 'heavy' || i === 'finish'
+    let m = kind === 'heavy' || kind === 'finish'
     c.play(
       {
         name: o[e++ % o.length],
-        pan: u,
-        rate: (1.15 - 0.26 * h) * (d ? 1.12 : 1),
-        level: f * (t === 'plate' ? 0.64 : 0.79),
-        gate: d ? 0.09 : m ? 0.29 : 0.15,
+        pan,
+        rate: (1.15 - 0.26 * weight) * (armored ? 1.12 : 1),
+        level: level * (t === 'plate' ? 0.64 : 0.79),
+        gate: armored ? 0.09 : m ? 0.29 : 0.15,
       },
       0.007,
     )
@@ -17831,20 +17257,20 @@ function d3(t) {
       : a.impact && n(c, l3, a)
   }
   return {
-    score: s,
+    score,
     play: r,
     punch: n,
   }
 }
-function p3(t, o, s) {
-  if (t.style === 'rally') return wn(t, o, s)
-  let e =
+function p3(t, voice, s) {
+  if (t.style === 'rally') return wn(t, voice, s)
+  let score =
       t.clip === 'fists_grz_attack_rapid_combo_all'
         ? i3({}, Pc)
         : c3(
             {
               ...t,
-              voice: o,
+              voice,
             },
             Pc,
           ),
@@ -17853,20 +17279,20 @@ function p3(t, o, s) {
     c = s?.map(() => ({
       cues: [],
     }))
-  for (let i of e.cues)
-    if ((i.beat != null && r[i.beat].push(i), c)) {
-      let d = n.find((p) => p >= i.at) ?? n.at(-1)
-      c[s.findLastIndex((p) => p <= d)].cues.push(i)
+  for (let cue of score.cues)
+    if ((cue.beat != null && r[cue.beat].push(cue), c)) {
+      let d = n.find((p) => p >= cue.at) ?? n.at(-1)
+      c[s.findLastIndex((p) => p <= d)].cues.push(cue)
     }
-  let a = P1(t, e, c)
+  let advance = P1(t, score, c)
   function l(i) {
     let d
-    function p(u, { section: f, from: m, to: _ }) {
-      let { cues: g } = c?.[f] ?? e
-      for (let b = m; b < _; b++) {
-        let w = g[b]
-        ;(i && (w.impact && (d = void 0), w.beat != null || (w.follow != null && w.follow !== d))) ||
-          u.play(w)
+    function p(u, { section, from, to: _ }) {
+      let { cues } = c?.[section] ?? score
+      for (let index = from; index < _; index++) {
+        let cue2 = cues[index]
+        ;(i && (cue2.impact && (d = void 0), cue2.beat != null || (cue2.follow != null && cue2.follow !== d))) ||
+          u.play(cue2)
       }
     }
     function h(u, f) {
@@ -17874,20 +17300,20 @@ function p3(t, o, s) {
       for (let m of r[d]) m.impact ? i.punch(u, m, f) : u.play(m, m.at - n[d])
     }
     return {
-      score: e,
+      score,
       play: p,
       contact: h,
     }
   }
   return {
     clip: t.clip,
-    score: e,
-    advance: a,
+    score,
+    advance,
     play: l().play,
     swings: l,
   }
 }
-var g5 = Qc.map((t) =>
+var skills2 = Qc.map((t) =>
     t.clip === 'fists_grz_attack_rapid_combo_all'
       ? {
           ...t,
@@ -17900,7 +17326,7 @@ var g5 = Qc.map((t) =>
   et = Ho(
     {
       ...qc,
-      skills: g5,
+      skills: skills2,
       audio: p3,
     },
     'fists_',
@@ -18162,15 +17588,15 @@ defineGetters(Ac, {
 })
 var b5 = [0.058, 0.026, 0.18]
 function h3(t, o, s, e) {
-  let { fx: n, power: r, accent: c } = t,
-    a = e * r,
-    l = n.light.right,
+  let { fx: n, power, accent } = t,
+    a = e * power,
+    right = n.light.right,
     i = n.light.up
   n.veil.flare(o, 0.41 * s, 0.53 * s, b5, 1.67 * a, T.mist, 0.41)
   for (let d of [-1, 1]) {
-    let p = n.offset(o, l, d * 0.12 * s),
-      h = n.offset(p, l, d * 0.126 * s).addScaledVector(i, 0.093 * s)
-    n.line(p, h, 0.041 * s, c, a * 1.61)
+    let p = n.offset(o, right, d * 0.12 * s),
+      h = n.offset(p, right, d * 0.126 * s).addScaledVector(i, 0.093 * s)
+    n.line(p, h, 0.041 * s, accent, a * 1.61)
     let u = n.offset(p, i, -0.12 * s)
     ;(Bt(t, u, n.offset(p, i, -0.36 * s), 0.041 * s, e, d),
       Zt(
@@ -18178,12 +17604,12 @@ function h3(t, o, s, e) {
         e,
         0.117 * s,
         (f, m, _) => {
-          let g = -0.31 + 3.14 * _
+          let angle = -0.31 + 3.14 * _
           ;(f
             .copy(o)
-            .addScaledVector(l, d * 0.31 * s * Math.sin(g))
-            .addScaledVector(i, s * (0.34 * Math.cos(g) + 0.21 * (1 - _))),
-            m.copy(l).multiplyScalar(-d))
+            .addScaledVector(right, d * 0.31 * s * Math.sin(angle))
+            .addScaledVector(i, s * (0.34 * Math.cos(angle) + 0.21 * (1 - _))),
+            m.copy(right).multiplyScalar(-d))
         },
         17,
       ))
@@ -18191,27 +17617,27 @@ function h3(t, o, s, e) {
 }
 function w1(t, o, s = !1) {
   return (e) => {
-    let { fx: n, point: r, frame: c, last: a, age: l, ground: i, wind: d, index: p, size: h, side: u } = e
-    qe(e, 1, p + 0.7, 0.31, 0.29, 'tip')
-    let f = a ? t : 1
-    for (let m = 0; m < f; m++) {
-      let _ = l - m * 0.061,
-        g = M(_, -d, -0.073, 0.16, 0.86)
+    let { fx: n, point, frame, last, age, ground, wind, index, size, side } = e
+    qe(e, 1, index + 0.7, 0.31, 0.29, 'tip')
+    let f = last ? t : 1
+    for (let index2 = 0; index2 < f; index2++) {
+      let _ = age - index2 * 0.061,
+        g = M(_, -wind, -0.073, 0.16, 0.86)
       if (!g) continue
-      let b = Qo(n, (TAU * m) / f + 0.93 + p),
-        w = n.offset(i, b, h * (1.33 + 0.23 * (m % 2))),
-        y = s ? w : r,
+      let b = Qo(n, (TAU * index2) / f + 0.93 + index),
+        w = n.offset(ground, b, size * (1.33 + 0.23 * (index2 % 2))),
+        y = s ? w : point,
         V = s ? n.current.tip : w,
         S = k(_, -0.27, 0.73),
         L = n.v().lerpVectors(y, V, S)
       L.y += o * Math.sin(S * Math.PI) + 0.51 * (1 - S)
       let Z = n
         .v()
-        .crossVectors(v, b)
+        .crossVectors(vector33, b)
         .multiplyScalar(Math.sin(Math.PI * S) * 0.79)
-      ;(L.add(Z), h3(e, L, h * (0.73 + 0.33 * g), g))
-      let Q = n.offset(L, u, 0.27 * Math.sin(_ * 3))
-      Gt(e, s ? c.root : r, Q, b, 0.42, _ + 0.13, 0.72, 0.26)
+      ;(L.add(Z), h3(e, L, size * (0.73 + 0.33 * g), g))
+      let Q = n.offset(L, side, 0.27 * Math.sin(_ * 3))
+      Gt(e, s ? frame.root : point, Q, b, 0.42, _ + 0.13, 0.72, 0.26)
     }
   }
 }
@@ -18219,52 +17645,52 @@ function ie(t, o, s, e) {
   return (n) => {
     let {
       fx: r,
-      point: c,
-      age: a,
-      hand: l,
-      side: i,
-      forward: d,
-      size: p,
-      last: h,
-      velocity: u,
-      tint: f,
-      power: m,
+      point,
+      age,
+      hand,
+      side,
+      forward,
+      size,
+      last,
+      velocity,
+      tint,
+      power,
     } = n
     qe(n, 2, o, 0.44, 0.36)
-    let _ = h ? t : 1
-    for (let g = 0; g < _; g++) {
-      let b = a - g * 0.093,
+    let _ = last ? t : 1
+    for (let index = 0; index < _; index++) {
+      let b = age - index * 0.093,
         w = M(b, -0.043, 0.091, 0.31, 0.76),
-        y = r.offset(c, d, e * p)
+        y = r.offset(point, forward, e * size)
       if (
-        ((y.y = Math.max(0.19, c.y + s)),
-        r.burst(y, b - 0.51, f, 26, 4.12, {
-          axis: u,
+        ((y.y = Math.max(0.19, point.y + s)),
+        r.burst(y, b - 0.51, tint, 26, 4.12, {
+          axis: velocity,
           gravity: 3.41,
           spread: 0.84,
           life: 0.51,
         }),
-        r.illuminate(y, f, m * M(b, 0.44, 0.5, 0.56, 0.71) * 1.52),
+        r.illuminate(y, tint, power * M(b, 0.44, 0.5, 0.56, 0.71) * 1.52),
         !w)
       )
         continue
-      let V = o * l * (1 - 2 * (g % 2)),
+      let angle = o * hand * (1 - 2 * (index % 2)),
         S = k(b, -0.061, 0.65),
-        L = r.offset(c, d, S * e * p)
-      L.y = Math.max(0.19, c.y + S * s)
-      let Z = (0.43 + easeOutCubic(b / 0.49)) * p
+        L = r.offset(point, forward, S * e * size)
+      L.y = Math.max(0.19, point.y + S * s)
+      let Z = (0.43 + easeOutCubic(b / 0.49)) * size
       Zt(
         n,
         w,
-        0.37 * p,
+        0.37 * size,
         (Q, j, P) => {
-          let A = (P - 0.5) * 2.67 + V * (S - 0.41),
-            F = Z * Math.sin(A)
+          let angle2 = (P - 0.5) * 2.67 + angle * (S - 0.41),
+            F = Z * Math.sin(angle2)
           ;(Q.copy(L)
-            .addScaledVector(i, Math.cos(V) * F)
-            .addScaledVector(v, Math.sin(V) * F)
-            .addScaledVector(d, Z * (Math.cos(A) - 0.91)),
-            j.copy(d).negate().addScaledVector(u, -0.36))
+            .addScaledVector(side, Math.cos(angle) * F)
+            .addScaledVector(vector33, Math.sin(angle) * F)
+            .addScaledVector(forward, Z * (Math.cos(angle2) - 0.91)),
+            j.copy(forward).negate().addScaledVector(velocity, -0.36))
         },
         39,
       )
@@ -18273,38 +17699,38 @@ function ie(t, o, s, e) {
 }
 function nn(t, o, s = !1) {
   return (e) => {
-    let { fx: n, age: r, ground: c, index: a, side: l, point: i, last: d, wind: p, size: h } = e,
-      u = M(r, -p, -0.069, 0.13, 0.69)
-    for (let f = 0; f < (d ? t : 2); f++) {
-      let m = Qo(n, (f * TAU) / t + 0.36 * a),
-        _ = n.offset(c, m, 1.72 * h),
-        g = r - 0.051 * f,
-        b = n.offset(_, v, easeOutCubic(g / 0.49) * o)
+    let { fx: n, age, ground, index, side, point, last, wind, size } = e,
+      u = M(age, -wind, -0.069, 0.13, 0.69)
+    for (let index2 = 0; index2 < (last ? t : 2); index2++) {
+      let m = Qo(n, (index2 * TAU) / t + 0.36 * index),
+        _ = n.offset(ground, m, 1.72 * size),
+        g = age - 0.051 * index2,
+        b = n.offset(_, vector33, easeOutCubic(g / 0.49) * o)
       if (
-        (Gt(e, _, n.current.tip, m, 0.87, r + p, p + 0.12, 0.17),
-        Ko(e, c, _, l, g, 0.032, 0.37, 0.82),
-        s && d)
+        (Gt(e, _, n.current.tip, m, 0.87, age + wind, wind + 0.12, 0.17),
+        Ko(e, ground, _, side, g, 0.032, 0.37, 0.82),
+        s && last)
       )
-        d1(e, b, g, 3.4, 1.31, f % 2 ? -1 : 1)
+        d1(e, b, g, 3.4, 1.31, index2 % 2 ? -1 : 1)
       else {
         let w = n.offset(b, m, -0.61 * u)
-        ;(Bt(e, _, w, u * h * 0.14, u, f), Gt(e, w, i, l, o * 0.71, g + 0.19, 0.74, 0.19))
+        ;(Bt(e, _, w, u * size * 0.14, u, index2), Gt(e, w, point, side, o * 0.71, g + 0.19, 0.74, 0.19))
       }
     }
   }
 }
 function u3(t) {
-  let { fx: o, age: s, frame: e, accent: n, power: r } = t,
-    c = M(s, -0.43, -0.071, 0.36, 0.9),
-    a = k(s, -0.34, 0.094),
-    l = k(s, 0.34, 0.84),
-    i = o.v().subVectors(e.root, o.light.eye).normalize(),
+  let { fx: o, age, frame, accent, power } = t,
+    c = M(age, -0.43, -0.071, 0.36, 0.9),
+    a = k(age, -0.34, 0.094),
+    to2 = k(age, 0.34, 0.84),
+    i = o.v().subVectors(frame.root, o.light.eye).normalize(),
     d = o
-      .offset(e.root, v, 1.47 + 0.62 * a)
+      .offset(frame.root, vector33, 1.47 + 0.62 * a)
       .addScaledVector(i, 0.67)
-      .lerp(o.current.tip, l),
-    p = o.light.right,
-    h = 0.42 + a * 1.03 - l * 0.94
+      .lerp(o.current.tip, to2),
+    right = o.light.right,
+    h = 0.42 + a * 1.03 - to2 * 0.94
   h3(t, d, 0.97 * h, c)
   for (let u of [-1, 1]) {
     let f = o.v().copy(d)
@@ -18313,75 +17739,75 @@ function u3(t) {
       c * 1.23,
       0.37 * h,
       (m, _, g) => {
-        let b = (g - 0.43) * 3.11
+        let angle = (g - 0.43) * 3.11
         ;(m
           .copy(d)
-          .addScaledVector(p, u * h * (0.17 + 0.87 * Math.cos(b)))
-          .addScaledVector(v, h * (0.83 * Math.sin(b) + 0.77 * g - 0.85))
+          .addScaledVector(right, u * h * (0.17 + 0.87 * Math.cos(angle)))
+          .addScaledVector(vector33, h * (0.83 * Math.sin(angle) + 0.77 * g - 0.85))
           .addScaledVector(i, -0.63 * h * g),
-          _.copy(p)
-            .multiplyScalar(-u * Math.cos(b))
-            .addScaledVector(v, -Math.sin(b)),
+          _.copy(right)
+            .multiplyScalar(-u * Math.cos(angle))
+            .addScaledVector(vector33, -Math.sin(angle)),
           g === 1 && f.copy(m))
       },
       49,
     ),
-      o.glint(f, 0.26, n, r * c))
-    for (let m = 0; m < 3; m++) {
-      let _ = o.offset(d, p, u * h * (0.63 + 0.171 * m)).addScaledVector(v, -h * (0.17 + 0.23 * m)),
-        g = o.offset(_, p, u * h * (0.29 + m * 0.03)).addScaledVector(v, -h * (0.74 - m * 0.11))
-      Bt(t, _, g, 0.094 * h, c * 0.81, m + s)
+      o.glint(f, 0.26, accent, power * c))
+    for (let index = 0; index < 3; index++) {
+      let _ = o.offset(d, right, u * h * (0.63 + 0.171 * index)).addScaledVector(vector33, -h * (0.17 + 0.23 * index)),
+        g = o.offset(_, right, u * h * (0.29 + index * 0.03)).addScaledVector(vector33, -h * (0.74 - index * 0.11))
+      Bt(t, _, g, 0.094 * h, c * 0.81, index + age)
     }
   }
 }
 function f3(t) {
-  let { fx: o, age: s, frame: e, tint: n, power: r } = t,
-    c = o.v().subVectors(e.root, o.light.eye).normalize(),
-    a = o.offset(e.root, v, 1.22).addScaledVector(c, 0.49),
-    l = o.light.right
+  let { fx: o, age, frame, tint, power } = t,
+    c = o.v().subVectors(frame.root, o.light.eye).normalize(),
+    a = o.offset(frame.root, vector33, 1.22).addScaledVector(c, 0.49),
+    right = o.light.right
   for (let i of [-1, 1]) {
-    let d = o.v().copy(l).multiplyScalar(i)
-    for (let p = 0; p <= 7; p++) {
-      let h = s - p * 0.019,
+    let d = o.v().copy(right).multiplyScalar(i)
+    for (let index = 0; index <= 7; index++) {
+      let h = age - index * 0.019,
         u = k(h, -0.29, 0.07),
         f = k(h, 0.26, 0.78),
         m = u * (1 - 0.83 * f),
         _ = M(h, -0.42, -0.02, 0.34, 0.77),
-        g = p / 7,
+        g = index / 7,
         b = (0.25 + 1.88 * m) * (1.08 - 0.49 * g),
         w = m * (1.16 - 1.94 * g),
         y = o.v().copy(a)
       ;(Zt(
         t,
         _,
-        p ? 0.31 : 0.46,
+        index ? 0.31 : 0.46,
         (V, S, L) => {
-          let Z = Math.sin(Math.PI * L)
+          let sine = Math.sin(Math.PI * L)
           ;(V.copy(a)
             .addScaledVector(d, b * L)
-            .addScaledVector(v, w * L + Z * (0.64 - 0.25 * g) + 0.32 * L * L * L)
+            .addScaledVector(vector33, w * L + sine * (0.64 - 0.25 * g) + 0.32 * L * L * L)
             .addScaledVector(c, 0.62 * L - 0.59 * g),
-            S.copy(v)
+            S.copy(vector33)
               .multiplyScalar(-1)
               .addScaledVector(d, -0.37 * L),
             L === 1 && y.copy(V))
         },
         26,
       ),
-        o.reduced || o.veil.flare(y, 0.243, 0.31, n, _ * r, T.mist, p))
+        o.reduced || o.veil.flare(y, 0.243, 0.31, tint, _ * power, T.mist, index))
     }
   }
 }
-function Mt(t, o, s, e = 0) {
+function Mt(angle, o, s, e = 0) {
   return (n) => {
-    let { fx: r, side: c, forward: a, size: l, point: i, hand: d, age: p, power: h, tint: u } = n,
-      f = M(p, -0.117, 0.038, 0.197, 0.78)
+    let { fx: r, side, forward, size, point, hand, age, power, tint } = n,
+      f = M(age, -0.117, 0.038, 0.197, 0.78)
     if (!f) return
-    let m = easeOutCubic((p + 0.079) / 0.77),
-      _ = o * l * (0.19 + m),
-      g = r.v().copy(c).multiplyScalar(Math.cos(t)).addScaledVector(v, Math.sin(t)),
-      b = r.v().crossVectors(a, g),
-      w = r.offset(i, a, s * m).addScaledVector(v, e * m)
+    let fraction = easeOutCubic((age + 0.079) / 0.77),
+      _ = o * size * (0.19 + fraction),
+      g = r.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(vector33, Math.sin(angle)),
+      b = r.v().crossVectors(forward, g),
+      w = r.offset(point, forward, s * fraction).addScaledVector(vector33, e * fraction)
     if (
       ((w.y = Math.max(0.18, w.y)),
       Zt(
@@ -18389,67 +17815,67 @@ function Mt(t, o, s, e = 0) {
         f,
         0.4 * _,
         (y, V, S) => {
-          let L = (S - 0.5) * 3.64
+          let angle2 = (S - 0.5) * 3.64
           ;(y
             .copy(w)
-            .addScaledVector(g, d * _ * Math.sin(L))
-            .addScaledVector(a, _ * (Math.cos(L) - 0.91))
-            .addScaledVector(b, 0.19 * _ * Math.sin(L * 2)),
-            V.copy(a).multiplyScalar(-1).addScaledVector(b, 0.24))
+            .addScaledVector(g, hand * _ * Math.sin(angle2))
+            .addScaledVector(forward, _ * (Math.cos(angle2) - 0.91))
+            .addScaledVector(b, 0.19 * _ * Math.sin(angle2 * 2)),
+            V.copy(forward).multiplyScalar(-1).addScaledVector(b, 0.24))
         },
         47,
       ),
       !r.reduced)
     )
-      for (let y = 0; y < 9; y++) {
-        let V = y * 0.38 - 1.52,
-          S = r.offset(w, g, _ * Math.sin(V)).addScaledVector(a, _ * (Math.cos(V) - 1.13)),
-          L = (0.17 + m * 0.19) * l
-        r.veil.flare(S, L * 1.16, L, u, h * f * 0.51, T.mist, y)
+      for (let index = 0; index < 9; index++) {
+        let angle2 = index * 0.38 - 1.52,
+          S = r.offset(w, g, _ * Math.sin(angle2)).addScaledVector(forward, _ * (Math.cos(angle2) - 1.13)),
+          L = (0.17 + fraction * 0.19) * size
+        r.veil.flare(S, L * 1.16, L, tint, power * f * 0.51, T.mist, index)
       }
   }
 }
 function oo(t, o, s, e = !1) {
   return (n) => {
-    let { fx: r, age: c, size: a, hand: l, point: i, power: d, tint: p, accent: h, frame: u } = n,
-      f = e ? r.current.tip : i
+    let { fx: r, age, size, hand, point, power, tint, accent, frame } = n,
+      from = e ? r.current.tip : point
     for (let m = 0; m < t; m += r.reduced ? 2 : 1) {
-      let _ = c - m * 0.036,
+      let _ = age - m * 0.036,
         g = e ? M(_, -0.45, -0.22, 0.024, 0.39) : M(_, -0.08, 0.092, 0.34, 0.94)
       if (!g) continue
-      let b = r.v().copy(i)
+      let b = r.v().copy(point)
       Zt(
         n,
         g,
-        0.132 * a,
+        0.132 * size,
         (y, V, S) => {
-          let L = k(_ - 0.263 * (1 - S), e ? -0.41 : -0.12, e ? 0.1 : 0.81),
-            Z = (m * TAU) / t + l * (L * 5.84 + m * 0.13),
-            Q = o * a * (e ? 1 - L : L)
-          ;(V.set(Math.cos(Z), 0, Math.sin(Z)),
-            y.copy(e ? u.root : f).addScaledVector(V, Q),
-            (y.y += s * a * (e ? 0.44 : L) + Math.sin(L * Math.PI) * 0.28),
-            e && y.lerp(f, L),
+          let to2 = k(_ - 0.263 * (1 - S), e ? -0.41 : -0.12, e ? 0.1 : 0.81),
+            angle = (m * TAU) / t + hand * (to2 * 5.84 + m * 0.13),
+            Q = o * size * (e ? 1 - to2 : to2)
+          ;(V.set(Math.cos(angle), 0, Math.sin(angle)),
+            y.copy(e ? frame.root : from).addScaledVector(V, Q),
+            (y.y += s * size * (e ? 0.44 : to2) + Math.sin(to2 * Math.PI) * 0.28),
+            e && y.lerp(from, to2),
             S === 1 && b.copy(y),
-            V.multiplyScalar(-1).addScaledVector(v, -0.72))
+            V.multiplyScalar(-1).addScaledVector(vector33, -0.72))
         },
         23,
       )
-      let w = g * d * (e ? k(_, 0.21, -0.07) : 1)
-      ;(r.glint(b, 0.104 * a, h, w), r.veil.flare(b, 0.205 * a, 0.26 * a, p, w, T.mist, m))
+      let w = g * power * (e ? k(_, 0.21, -0.07) : 1)
+      ;(r.glint(b, 0.104 * size, accent, w), r.veil.flare(b, 0.205 * size, 0.26 * size, tint, w, T.mist, m))
     }
   }
 }
-function Yt(t, o, s = 0) {
+function Yt(t, angle, s = 0) {
   return (e) => {
-    let { fx: n, frame: r, side: c, point: a, age: l, size: i, hand: d, phase: p } = e,
-      h = M(l, -0.19, 0.013, 0.21, 0.71),
-      u = n.offset(a, v, p * s * i),
-      f = n.v().copy(v).multiplyScalar(Math.cos(o)).addScaledVector(c, Math.sin(o)),
-      m = t * i * (0.29 + 0.71 * p),
-      _ = d * (l * 2 + p * 3.4) + r.forward.x
-    ;(Ft(e, u, f, h, _, d * 4.92, 0.17, m * 0.19, m, 0.33 * i),
-      Ft(e, u, f, h * 0.71, _ + Math.PI, d * 3.78, -0.23, m, m * 0.49, 0.19 * i))
+    let { fx: n, frame, side, point, age, size, hand, phase } = e,
+      h = M(age, -0.19, 0.013, 0.21, 0.71),
+      u = n.offset(point, vector33, phase * s * size),
+      f = n.v().copy(vector33).multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)),
+      m = t * size * (0.29 + 0.71 * phase),
+      _ = hand * (age * 2 + phase * 3.4) + frame.forward.x
+    ;(Ft(e, u, f, h, _, hand * 4.92, 0.17, m * 0.19, m, 0.33 * size),
+      Ft(e, u, f, h * 0.71, _ + Math.PI, hand * 3.78, -0.23, m, m * 0.49, 0.19 * size))
   }
 }
 var sr = [0.21, 0.039, 0.68],
@@ -18604,30 +18030,30 @@ var qo = [0.05, 0.94, 0.61],
     [0.25, 0],
   ]
 function v5(t) {
-  let { fx: o, age: s, ground: e, power: n } = t,
-    r = M(s, -1.73, -0.76, -0.11, 0.26)
+  let { fx: o, age, ground, power } = t,
+    r = M(age, -1.73, -0.76, -0.11, 0.26)
   if (!r) return
-  let c = k(s, -0.25, o.target ? 0 : 0.079),
-    a = o.offset(e, v, 2.71).addScaledVector(o.light.right, 0.58),
+  let to2 = k(age, -0.25, o.target ? 0 : 0.079),
+    a = o.offset(ground, vector33, 2.71).addScaledVector(o.light.right, 0.58),
     l = o.v().subVectors(a, o.light.eye).normalize(),
-    i = o.light.right,
+    right = o.light.right,
     d = o.light.up,
-    p = o.offset(a, l, 1.14).lerp(e, c),
-    h = (0.28 + 1.43 * k(s, -1.63, -0.73)) * (1 - 0.89 * c),
-    u = r * n
-  for (let f = 0; f < 4; f++) {
-    let m = f === 3 ? qo : cn,
-      _ = h * (f === 3 ? 1.34 : 1.18)
-    o.veil.flare(p, _, _, m, u * (f === 3 ? 0.83 : 1.19), f === 3 ? T.surge : T.mist, f * 0.77)
+    p = o.offset(a, l, 1.14).lerp(ground, to2),
+    h = (0.28 + 1.43 * k(age, -1.63, -0.73)) * (1 - 0.89 * to2),
+    u = r * power
+  for (let index = 0; index < 4; index++) {
+    let m = index === 3 ? qo : cn,
+      _ = h * (index === 3 ? 1.34 : 1.18)
+    o.veil.flare(p, _, _, m, u * (index === 3 ? 0.83 : 1.19), index === 3 ? T.surge : T.mist, index * 0.77)
   }
-  for (let f = 0; f < 7; f++) {
-    let m = (TAU * f) / 7 - s * 1.21,
-      _ = f % 2 ? qo : v1
-    o.arc(p, l, h, m, 0.91, 0.029, _, u * 1.76, 19)
-    let g = o.v().copy(i).multiplyScalar(Math.sin(m)).addScaledVector(d, Math.cos(m)),
+  for (let index2 = 0; index2 < 7; index2++) {
+    let angle = (TAU * index2) / 7 - age * 1.21,
+      _ = index2 % 2 ? qo : v1
+    o.arc(p, l, h, angle, 0.91, 0.029, _, u * 1.76, 19)
+    let g = o.v().copy(right).multiplyScalar(Math.sin(angle)).addScaledVector(d, Math.cos(angle)),
       b = o.offset(p, g, h * 0.98),
-      w = o.offset(p, g, h * (f % 2 ? 1.31 : 1.22))
-    ;(Bt(t, b, w, 0.053, r, s + f), o.reduced || Ft(t, p, l, r * 0.81, m, 1.64, 0.29, h, h * 1.31, 0.19))
+      w = o.offset(p, g, h * (index2 % 2 ? 1.31 : 1.22))
+    ;(Bt(t, b, w, 0.053, r, age + index2), o.reduced || Ft(t, p, l, r * 0.81, angle, 1.64, 0.29, h, h * 1.31, 0.19))
   }
   o.illuminate(p, qo, u * 1.89)
 }
@@ -18635,75 +18061,75 @@ var _3 = 0.074,
   g3 = 0.74
 function b3(t, o) {
   let [s, e, n] = o.hits,
-    r = t.sample(s).tip,
-    c = t.sample(e).tip,
-    a = t.sample(n).tip,
-    l = t.sample(n + g3).root,
-    i = l.clone().sub(a).setY(0).normalize(),
-    d = i.clone().cross(v),
+    tip = t.sample(s).tip,
+    tip2 = t.sample(e).tip,
+    tip3 = t.sample(n).tip,
+    root = t.sample(n + g3).root,
+    position = root.clone().sub(tip3).setY(0).normalize(),
+    position2 = position.clone().cross(vector33),
     p = [0, 3, 5].map((h) => {
-      let u = createActor(114 + h, 'hero', 0, 0, Math.PI),
-        f = a
+      let actor = createActor(114 + h, 'hero', 0, 0, Math.PI),
+        base = tip3
           .clone()
-          .lerp(l, h / 8)
-          .addScaledVector(d, h ? 0.21 : 0)
+          .lerp(root, h / 8)
+          .addScaledVector(position2, h ? 0.21 : 0)
       return {
         i: h,
-        target: u,
-        base: f,
+        target: actor,
+        base,
       }
     })
   return (h, u) => {
     h.actors.length = 1
-    let f = h.clock,
+    let clock = h.clock,
       m = u ? 0.28 : 1
-    for (let { target: _, i: g, base: b } of p) {
-      let w = f - n - g * _3
+    for (let { target, i: g, base } of p) {
+      let w = clock - n - g * _3
       if (
-        ((_.opacity = 0.31 * (g ? M(w, -0.42, -0.12, 0.51, 0.78) : M(f, 0, 0.23, n + 0.51, n + 0.78))),
-        _.opacity <= 0.001)
+        ((target.opacity = 0.31 * (g ? M(w, -0.42, -0.12, 0.51, 0.78) : M(clock, 0, 0.23, n + 0.51, n + 0.78))),
+        target.opacity <= 0.001)
       )
         continue
-      let y = clampRef(w / 0.51),
+      let progress = clampRef(w / 0.51),
         V = g % 2 ? 1 : -1,
-        S = easeOutCubic(y) * (0.72 + 0.28 * m),
-        L = g || f >= n ? w : f - (f >= e ? e : s)
-      if (!g && f < n) {
-        let Z = f < e,
-          Q = Z ? r : c,
-          j = Z ? c : a,
-          P = Z ? k(f, s, e) : k(f, e, n)
-        ;((_.x = lerp(Q.x, j.x, P)),
-          (_.z = lerp(Q.z, j.z, P)),
-          (_.y =
-            lerp(Math.max(0, Q.y - 1.61), Math.max(0, j.y - 1.61), P) * k(f, 0, s) + m * 1.49 * P * (1 - P)))
+        S = easeOutCubic(progress) * (0.72 + 0.28 * m),
+        time = g || clock >= n ? w : clock - (clock >= e ? e : s)
+      if (!g && clock < n) {
+        let Z = clock < e,
+          position3 = Z ? tip : tip2,
+          position4 = Z ? tip2 : tip3,
+          fraction = Z ? k(clock, s, e) : k(clock, e, n)
+        ;((target.x = lerp(position3.x, position4.x, fraction)),
+          (target.z = lerp(position3.z, position4.z, fraction)),
+          (target.y =
+            lerp(Math.max(0, position3.y - 1.61), Math.max(0, position4.y - 1.61), fraction) * k(clock, 0, s) + m * 1.49 * fraction * (1 - fraction)))
       } else
-        ((_.x = b.x + S * (0.52 * i.x + 0.87 * V * d.x)),
-          (_.z = b.z + S * (0.52 * i.z + 0.87 * V * d.z)),
-          (_.y = m * 3.42 * y * (1 - y)))
-      ;((_.flash = 0.44 * M(L, 0, 0.032, 0.06, 0.19)),
-        L < 0 ? setClip(_, 'idle_combat', f, !0) : setClip(_, 'hit_combat_f', L),
-        h.actors.push(_))
+        ((target.x = base.x + S * (0.52 * position.x + 0.87 * V * position2.x)),
+          (target.z = base.z + S * (0.52 * position.z + 0.87 * V * position2.z)),
+          (target.y = m * 3.42 * progress * (1 - progress)))
+      ;((target.flash = 0.44 * M(time, 0, 0.032, 0.06, 0.19)),
+        time < 0 ? setClip(target, 'idle_combat', clock, !0) : setClip(target, 'hit_combat_f', time),
+        h.actors.push(target))
     }
   }
 }
 function y5(t) {
-  let { fx: o, age: s, end: e, ground: n, frame: r, power: c } = t,
-    a = o.floor(o.at(e + g3).root, 0.046)
-  o.target && ((a.x += n.x - r.tip.x), (a.z += n.z - r.tip.z))
-  let l = o.v().subVectors(a, n).normalize(),
-    i = o.v().crossVectors(v, l),
-    d = o.v().lerpVectors(n, a, easeOutCubic(s / 0.65)),
-    p = M(s, 0, 0.13, 0.57, 1.56)
-  ;(o.light.line(n, d, 0.19, qo, c * p * 0.57), o.line(n, d, 0.018, qo, c * p * 2.1))
-  for (let h = 0; h < 9; h++) {
-    let u = s - h * _3,
+  let { fx: o, age, end, ground, frame, power } = t,
+    position = o.floor(o.at(end + g3).root, 0.046)
+  o.target && ((position.x += ground.x - frame.tip.x), (position.z += ground.z - frame.tip.z))
+  let l = o.v().subVectors(position, ground).normalize(),
+    i = o.v().crossVectors(vector33, l),
+    d = o.v().lerpVectors(ground, position, easeOutCubic(age / 0.65)),
+    p = M(age, 0, 0.13, 0.57, 1.56)
+  ;(o.light.line(ground, d, 0.19, qo, power * p * 0.57), o.line(ground, d, 0.018, qo, power * p * 2.1))
+  for (let index = 0; index < 9; index++) {
+    let u = age - index * _3,
       f = M(u, -0.09, 0.028, 0.31, 1.22)
     if (!f) continue
-    let m = o.v().lerpVectors(n, a, h / 8),
-      _ = 1.45 + 0.22 * (h % 3),
-      g = h % 2 ? 1 : -1,
-      b = easeOutCubic(u / 0.49),
+    let m = o.v().lerpVectors(ground, position, index / 8),
+      _ = 1.45 + 0.22 * (index % 3),
+      g = index % 2 ? 1 : -1,
+      fraction = easeOutCubic(u / 0.49),
       w = k(u, -0.09, 0.42)
     if (
       (Zt(
@@ -18711,55 +18137,55 @@ function y5(t) {
         f,
         0.4 * _,
         (V, S, L) => {
-          let Z = (0.15 + L * 1.21 + w * 0.76) * Math.PI,
-            Q = _ * (0.41 + b * 0.39)
+          let angle = (0.15 + L * 1.21 + w * 0.76) * Math.PI,
+            Q = _ * (0.41 + fraction * 0.39)
           ;(V.copy(m)
-            .addScaledVector(i, g * Q * Math.cos(Z))
-            .addScaledVector(v, Q * (0.13 + b - Math.sin(Z)))
-            .addScaledVector(l, (L - 0.5) * 0.93 + 0.48 * b),
+            .addScaledVector(i, g * Q * Math.cos(angle))
+            .addScaledVector(vector33, Q * (0.13 + fraction - Math.sin(angle)))
+            .addScaledVector(l, (L - 0.5) * 0.93 + 0.48 * fraction),
             S.copy(i)
-              .multiplyScalar(-g * Math.cos(Z))
-              .addScaledVector(v, Math.sin(Z)))
+              .multiplyScalar(-g * Math.cos(angle))
+              .addScaledVector(vector33, Math.sin(angle)))
         },
         49,
       ),
-      o.wave(m, u, 1.69, 0.67, h % 2 ? qo : v1, c * 0.72),
+      o.wave(m, u, 1.69, 0.67, index % 2 ? qo : v1, power * 0.72),
       o.burst(m, u, qo, 19, 5.84, {
-        axis: v,
+        axis: vector33,
         spread: 0.68,
         gravity: 3.42,
         life: 0.89,
-        seed: h * 31,
+        seed: index * 31,
       }),
       o.reduced)
     )
       continue
-    let y = o.offset(m, i, g * _ * (0.87 - w * 0.63)).addScaledVector(v, _ * b)
-    ;(o.veil.flare(y, 0.43, 0.67, cn, f, T.mist, h), o.glint(y, 0.14, qo, f))
+    let y = o.offset(m, i, g * _ * (0.87 - w * 0.63)).addScaledVector(vector33, _ * fraction)
+    ;(o.veil.flare(y, 0.43, 0.67, cn, f, T.mist, index), o.glint(y, 0.14, qo, f))
   }
-  ;(o.wave(n, s, 3.21, 0.66, qo, c),
-    o.wave(a, s - 0.61, 2.28, 1.14, v1, c),
-    o.mist(n, s, 1.81, cn, 14),
-    o.mist(a, s - 0.61, 2.04, qo, 12))
+  ;(o.wave(ground, age, 3.21, 0.66, qo, power),
+    o.wave(position, age - 0.61, 2.28, 1.14, v1, power),
+    o.mist(ground, age, 1.81, cn, 14),
+    o.mist(position, age - 0.61, 2.04, qo, 12))
 }
 var ar = [0.342, 1.194, 1.97]
-function Cc(t, o, s = ar.length - 1) {
-  s === ar.length - 1 && t.set(o.x, t.y, o.z)
+function Cc(t, position, s = ar.length - 1) {
+  s === ar.length - 1 && t.set(position.x, t.y, position.z)
 }
 function w3(t, o, s) {
   let e = Yo(t, s)
   ;(t.target && Cc(e.ground, t.target), v5(e), y5(e))
 }
-function M5(t, o, s, e, n, r) {
-  let { fx: c, power: a } = t,
-    l = c.v().crossVectors(v, s).normalize()
-  xs(c, o, s, w5, 4, e, 0.73, v1, qo, r * a)
+function M5(t, o, s, e, angle, r) {
+  let { fx: c, power } = t,
+    l = c.v().crossVectors(vector33, s).normalize()
+  xs(c, o, s, w5, 4, e, 0.73, v1, qo, r * power)
   for (let i of [-1, 1]) {
-    let d = c.offset(o, l, i * 0.29 * e).addScaledVector(v, 0.19 * e),
+    let d = c.offset(o, l, i * 0.29 * e).addScaledVector(vector33, 0.19 * e),
       p = c
         .offset(d, l, i * 0.48 * e)
         .addScaledVector(s, -0.28 * e)
-        .addScaledVector(v, (0.21 + 0.27 * Math.sin(n)) * e)
+        .addScaledVector(vector33, (0.21 + 0.27 * Math.sin(angle)) * e)
     if (
       (Zt(
         t,
@@ -18769,43 +18195,43 @@ function M5(t, o, s, e, n, r) {
           ;(h
             .lerpVectors(o, p, f)
             .addScaledVector(s, Math.sin(f * Math.PI) * 0.16 * e)
-            .addScaledVector(v, Math.sin(f * Math.PI) * 0.18 * e),
-            u.copy(s).negate().addScaledVector(v, -0.51))
+            .addScaledVector(vector33, Math.sin(f * Math.PI) * 0.18 * e),
+            u.copy(s).negate().addScaledVector(vector33, -0.51))
         },
         11,
       ),
       !c.reduced)
     )
-      for (let h = 0; h < 3; h++) {
-        let u = c.v().lerpVectors(d, p, h * 0.28),
-          f = c.offset(u, s, e * (-0.29 - 0.073 * h)).addScaledVector(l, i * 0.19 * e)
-        c.line(u, f, 0.019 * e, h === 2 ? qo : v1, r * a)
+      for (let index = 0; index < 3; index++) {
+        let u = c.v().lerpVectors(d, p, index * 0.28),
+          f = c.offset(u, s, e * (-0.29 - 0.073 * index)).addScaledVector(l, i * 0.19 * e)
+        c.line(u, f, 0.019 * e, index === 2 ? qo : v1, r * power)
       }
   }
 }
 function v3(t, o) {
-  let s = o.hits,
-    e = s.map((c) => t.sample(c).tip),
-    n = t.sample(s.at(-1) + 0.42).root
-  n.z += 1.24
-  let r = createActor(113, 'hero', 0, 0, Math.PI)
+  let hits = o.hits,
+    e = hits.map((hit) => t.sample(hit).tip),
+    root = t.sample(hits.at(-1) + 0.42).root
+  root.z += 1.24
+  let actor = createActor(113, 'hero', 0, 0, Math.PI)
   return (c, a) => {
-    let l = c.clock,
-      i = s.findLastIndex((b) => b <= l),
-      d = l - s[Math.max(0, i)],
-      p = e[Math.max(0, i)],
-      h = e[i + 1] ?? n,
-      u = i === s.length - 1,
-      f = i === s.length - 2 ? 1.67 : (s[i] ?? 0),
-      m = u ? k(d, 0.01, 0.41) : k(l, f, s[i + 1]),
-      _ = i < 0 ? 0 : (a ? 0.31 : 1) * m * (1 - m)
-    ;((r.x = lerp(p.x, h.x, m) + (u ? -1 : 1) * _), (r.z = lerp(p.z, h.z, m)))
-    let g = Math.max(0, p.y - 1.38)
-    ;((r.y = lerp(g, u ? 0 : Math.max(0, h.y - 1.38), m) + 1.74 * _),
-      (r.flash = 0.43 * M(d, 0, 0.023, 0.069, 0.18)),
-      (r.opacity = 0.31 * M(l, 0, 0.17, s.at(-1) + 0.51, s.at(-1) + 0.84)),
-      i < 0 ? setClip(r, 'idle_combat', l, !0) : setClip(r, 'hit_combat_f', d),
-      (c.actors[1] = r))
+    let clock = c.clock,
+      i = hits.findLastIndex((b) => b <= clock),
+      time = clock - hits[Math.max(0, i)],
+      position = e[Math.max(0, i)],
+      position2 = e[i + 1] ?? root,
+      u = i === hits.length - 1,
+      f = i === hits.length - 2 ? 1.67 : (hits[i] ?? 0),
+      fraction = u ? k(time, 0.01, 0.41) : k(clock, f, hits[i + 1]),
+      _ = i < 0 ? 0 : (a ? 0.31 : 1) * fraction * (1 - fraction)
+    ;((actor.x = lerp(position.x, position2.x, fraction) + (u ? -1 : 1) * _), (actor.z = lerp(position.z, position2.z, fraction)))
+    let g = Math.max(0, position.y - 1.38)
+    ;((actor.y = lerp(g, u ? 0 : Math.max(0, position2.y - 1.38), fraction) + 1.74 * _),
+      (actor.flash = 0.43 * M(time, 0, 0.023, 0.069, 0.18)),
+      (actor.opacity = 0.31 * M(clock, 0, 0.17, hits.at(-1) + 0.51, hits.at(-1) + 0.84)),
+      i < 0 ? setClip(actor, 'idle_combat', clock, !0) : setClip(actor, 'hit_combat_f', time),
+      (c.actors[1] = actor))
   }
 }
 function y3(t, o) {
@@ -18813,60 +18239,60 @@ function y3(t, o) {
     e = M(t, 1.74, 2.008, 2.061, 2.39),
     n = M(t, 1.81, 1.927, 1.948, 2.038) - M(t, 2.018, 2.124, 2.146, 2.28),
     r = M(t, 1.66, 1.835, 2.21, 2.47),
-    c = 0.04,
-    a = 1.37 + 0.38 * s
+    lead = 0.04,
+    distance = 1.37 + 0.38 * s
   if (!r || !o)
     return {
-      distance: a,
-      lead: c,
+      distance,
+      lead,
     }
   let { x: l, y: i, z: d } = o.hero,
-    p = {
+    center = {
       x: l + (-0.09 + 1.52 * n - l) * r,
       y: o.focusHeight(i),
-      z: d + c + (0.48 + 4.93 * e - d - c) * r,
+      z: d + lead + (0.48 + 4.93 * e - d - lead) * r,
     }
   return {
-    distance: a,
-    lead: c,
-    center: p,
+    distance,
+    lead,
+    center,
   }
 }
 function M3(t, o, s) {
   let e = Yo(t, s),
-    { age: n, point: r, power: c, end: a } = e,
-    l = t.offset(t.at(a + 0.42).root, v, 1.4),
-    i = k(n, -0.24, 0.011),
-    d = k(n, 0.021, 0.44),
-    p = t.offset(t.current.root, v, 1.46)
-  p.lerp(r, i).lerp(l, d)
+    { age, point, power, end } = e,
+    from = t.offset(t.at(end + 0.42).root, vector33, 1.4),
+    to2 = k(age, -0.24, 0.011),
+    to3 = k(age, 0.021, 0.44),
+    p = t.offset(t.current.root, vector33, 1.46)
+  p.lerp(point, to2).lerp(from, to3)
   for (let f = 0; f < 12; f += t.reduced ? 2 : 1) {
-    let m = M(t.t, f * 0.083, 0.51 + f * 0.076, a + 0.47, a + 0.99)
+    let m = M(t.t, f * 0.083, 0.51 + f * 0.076, end + 0.47, end + 0.99)
     if (!m) continue
-    let _ = (f * TAU) / 12 + n * 2.14 + d * 2.71,
-      g = Qo(t, _, 0.34 * Math.sin(_ * 3 + n)),
-      b = (0.97 + (f % 3) * 0.32) * (1 - 0.91 * i) + d * (1.29 + 0.83 * easeOutCubic((n - 0.41) / 0.56)),
+    let _ = (f * TAU) / 12 + age * 2.14 + to3 * 2.71,
+      g = Qo(t, _, 0.34 * Math.sin(_ * 3 + age)),
+      b = (0.97 + (f % 3) * 0.32) * (1 - 0.91 * to2) + to3 * (1.29 + 0.83 * easeOutCubic((age - 0.41) / 0.56)),
       w = t.offset(p, g, b)
-    w.y += 0.35 * Math.cos(_ * 2.7 + f) + 0.61 * d
+    w.y += 0.35 * Math.cos(_ * 2.7 + f) + 0.61 * to3
     let y = t
       .v()
-      .crossVectors(v, g)
-      .addScaledVector(g, -i + d * 1.73)
+      .crossVectors(vector33, g)
+      .addScaledVector(g, -to2 + to3 * 1.73)
       .normalize()
     ;(M5(e, w, y, (0.47 + (f % 3) * 0.11) * m, f + t.t * 11.6, m),
       t.reduced || t.veil.flare(w, 0.27, 0.19, cn, m, T.mist, f))
   }
-  let h = M(n, -0.04, 0.081, 0.41, 0.81),
-    u = t.v().subVectors(l, r).normalize()
-  for (let f = 0; f < 3; f++)
-    Ft(e, r, u, h, (TAU * f) / 3 + n * 3.73, 7.13, r.distanceTo(l) * d, 0.071, 1.31, 0.37)
-  ;(t.burst(r, n, qo, 69, 9.41, {
-    axis: u,
+  let h = M(age, -0.04, 0.081, 0.41, 0.81),
+    axis = t.v().subVectors(from, point).normalize()
+  for (let index = 0; index < 3; index++)
+    Ft(e, point, axis, h, (TAU * index) / 3 + age * 3.73, 7.13, point.distanceTo(from) * to3, 0.071, 1.31, 0.37)
+  ;(t.burst(point, age, qo, 69, 9.41, {
+    axis,
     life: 0.83,
     gravity: 2.43,
   }),
-    t.wave(t.floor(l), n - 0.31, 2.84, 0.71, v1, c),
-    t.mist(t.floor(l), n - 0.31, 2.1, cn, 15))
+    t.wave(t.floor(from), age - 0.31, 2.84, 0.71, v1, power),
+    t.mist(t.floor(from), age - 0.31, 2.1, cn, 15))
 }
 var k3 = {
   scythe_skill_01: {
@@ -19375,52 +18801,52 @@ defineGetters(Hc, {
   skills: () => A5,
   voice: () => I5,
 })
-function Rc({ lanes: t, x: o, z: s, spacing: e, lift: n, push: r, hang: c, drawIn: a = 0, drop: l = !1 }) {
-  let i = t.length - 1
+function Rc({ lanes, x: o, z: s, spacing, lift, push, hang, drawIn = 0, drop = !1 }) {
+  let i = lanes.length - 1
   function d(p, h) {
-    let u = t[h],
-      f = l && h === i ? 0.041 : 1.18
-    return p.set(o + u * e, f, s - Math.abs(u) * 0.32)
+    let lane = lanes[h],
+      f = drop && h === i ? 0.041 : 1.18
+    return p.set(o + lane * spacing, f, s - Math.abs(lane) * 0.32)
   }
   return {
     aim: d,
     spawnTargets(p, h) {
-      let u = h.contacts[i],
-        f = p.sample(h.hits[i]).root,
-        m = [0, -1, 1].map((_, g) => {
-          let b = d(f.clone(), t.indexOf(_)),
-            w = Math.atan2(f.x - b.x, f.z - b.z),
-            y = createActor(114 + g, 'hero', b.x, b.z, w),
-            V = h.contacts.filter((S, L) => L !== i && _ === t[L])
+      let contact = h.contacts[i],
+        root = p.sample(h.hits[i]).root,
+        m = [0, -1, 1].map((lane, index) => {
+          let foot = d(root.clone(), lanes.indexOf(lane)),
+            angle = Math.atan2(root.x - foot.x, root.z - foot.z),
+            actor = createActor(114 + index, 'hero', foot.x, foot.z, angle),
+            times = h.contacts.filter((contact2, index2) => index2 !== i && lane === lanes[index2])
           return {
-            unit: y,
-            lane: _,
-            foot: b,
-            times: V,
+            unit: actor,
+            lane,
+            foot,
+            times,
           }
         })
       return (_, g) => {
-        let b = _.clock,
+        let clock = _.clock,
           w = g ? 0.28 : 1,
-          y = b - u,
+          y = clock - contact,
           V = k(y, -0.57, -0.084) * k(y, 0.32, 0.021)
-        for (let S = 0; S < m.length; S++) {
-          let { lane: L, foot: Z, unit: Q, times: j } = m[S],
-            P = y - 0.036 * Math.abs(L),
-            A = clampRef(P / c),
-            F = easeOutCubic(A) * r,
-            H = P
+        for (let index = 0; index < m.length; index++) {
+          let { lane, foot, unit, times } = m[index],
+            P = y - 0.036 * Math.abs(lane),
+            progress = clampRef(P / hang),
+            F = easeOutCubic(progress) * push,
+            time = P
           if (P < 0) {
-            H = -1
-            for (let G of j) b >= G && (H = b - G)
+            time = -1
+            for (let time2 of times) clock >= time2 && (time = clock - time2)
           }
-          ;((Q.x = Z.x + w * L * (0.73 * F - a * V)),
-            (Q.y = w * (4 * A * (1 - A) * n + V * a * 0.69)),
-            (Q.z = Z.z + w * (F + 0.14 * M(H, 0, 0.068, 0.088, 0.24))),
-            (Q.opacity = 0.34 * M(b, 0, 0.25, _.clip.seconds - 0.23, _.clip.seconds)),
-            (Q.flash = 0.41 * M(H, -0.008, 0.016, 0.043, 0.169)),
-            H < 0 ? setClip(Q, 'idle_combat', b, !0) : setClip(Q, 'hit_combat_f', H),
-            (_.actors[S + 1] = Q))
+          ;((unit.x = foot.x + w * lane * (0.73 * F - drawIn * V)),
+            (unit.y = w * (4 * progress * (1 - progress) * lift + V * drawIn * 0.69)),
+            (unit.z = foot.z + w * (F + 0.14 * M(time, 0, 0.068, 0.088, 0.24))),
+            (unit.opacity = 0.34 * M(clock, 0, 0.25, _.clip.seconds - 0.23, _.clip.seconds)),
+            (unit.flash = 0.41 * M(time, -0.008, 0.016, 0.043, 0.169)),
+            time < 0 ? setClip(unit, 'idle_combat', clock, !0) : setClip(unit, 'hit_combat_f', time),
+            (_.actors[index + 1] = unit))
         }
       }
     },
@@ -19436,8 +18862,8 @@ function y1(t, o, s, e, n, r, c) {
 }
 function de(t, o, s, e, n, r, c, a) {
   if (a)
-    for (let l = 0; l < r; l++) {
-      let i = n + (l * TAU) / r,
+    for (let index = 0; index < r; index++) {
+      let i = n + (index * TAU) / r,
         d = t.offset(o, D(t, s, i), e),
         p = Math.min(1.58, 4.7 / r)
       ;(t.arc(o, s, e, i - p, p, 0.023, c, a, 21), t.glint(d, e * 0.15, c, a))
@@ -19447,18 +18873,18 @@ var ir = 5.14
 function so(t, o, s, e, n, r, c = 1) {
   if (!e) return
   let a = t.v().subVectors(o, s).normalize(),
-    l = Math.sqrt(c),
+    root = Math.sqrt(c),
     i = o
-  for (let d = 1; d <= 17; d++) {
-    let p = d / 17,
-      h = l * Math.sin(Math.PI * p) * (0.11 + 0.105 * Math.sin(d * 2.45 + r)),
+  for (let index = 1; index <= 17; index++) {
+    let p = index / 17,
+      h = root * Math.sin(Math.PI * p) * (0.11 + 0.105 * Math.sin(index * 2.45 + r)),
       u = t
         .v()
         .lerpVectors(o, s, p)
-        .addScaledVector(D(t, a, r + d * 2.22), h)
-    if ((t.line(i, u, 0.016 * c, le, e * 1.65), t.line(i, u, 0.083 * c, n, e * 0.46), d === 5 || d === 10)) {
-      let f = t.offset(u, D(t, a, d + r), 0.51 * l).addScaledVector(a, -0.28 * l)
-      O(t, u, f, t.v(0, -0.12, 0.09), 0.04 * l, le, e)
+        .addScaledVector(D(t, a, r + index * 2.22), h)
+    if ((t.line(i, u, 0.016 * c, le, e * 1.65), t.line(i, u, 0.083 * c, n, e * 0.46), index === 5 || index === 10)) {
+      let f = t.offset(u, D(t, a, index + r), 0.51 * root).addScaledVector(a, -0.28 * root)
+      O(t, u, f, t.v(0, -0.12, 0.09), 0.04 * root, le, e)
     }
     i = u
   }
@@ -19467,191 +18893,191 @@ var L3 = Ot(
     [0.18, 0.24, 1],
     le,
     (t) => {
-      let { fx: o, point: s, age: e, size: n, tint: r } = t,
-        c = o.offset(s, v, 2.72)
-      y1(o, c, v, n * 1.2, e * 2, le, M(e, -0.27, -0.09, 0.05, 0.49) * 0.59)
-      for (let a = 0; a < 3; a++) {
-        let l = o.offset(c, D(o, v, (a * TAU) / 3), n * 0.82)
-        so(o, l, s, M(e, -0.041 + a * 0.058, a * 0.058, 0.042 + a * 0.058, 0.26 + a * 0.058), r, a)
+      let { fx: o, point, age, size, tint } = t,
+        c = o.offset(point, vector33, 2.72)
+      y1(o, c, vector33, size * 1.2, age * 2, le, M(age, -0.27, -0.09, 0.05, 0.49) * 0.59)
+      for (let index = 0; index < 3; index++) {
+        let l = o.offset(c, D(o, vector33, (index * TAU) / 3), size * 0.82)
+        so(o, l, point, M(age, -0.041 + index * 0.058, index * 0.058, 0.042 + index * 0.058, 0.26 + index * 0.058), tint, index)
       }
-      Xt(t, 8, 1.42, 0.17, 0.16, 0, v)
+      Xt(t, 8, 1.42, 0.17, 0.16, 0, vector33)
     },
     (t, o, s) => {
       let e = M(t.t, 0.22, 1.23, s.charge, s.hits[0]),
-        { tip: n, root: r } = t.current,
-        c = t.offset(r, v, 2.65)
-      ;(de(t, c, v, 0.34 + 0.48 * o, 3 * t.t, 3, le, e), so(t, c, n, e * 0.58, s.tint, t.t * 6))
+        { tip, root } = t.current,
+        c = t.offset(root, vector33, 2.65)
+      ;(de(t, c, vector33, 0.34 + 0.48 * o, 3 * t.t, 3, le, e), so(t, c, tip, e * 0.58, s.tint, t.t * 6))
     },
   ),
   z3 = Ot(
     [0.42, 0.037, 1],
     [1, 0.34, 0.68],
     (t) => {
-      let { fx: o, point: s, age: e, size: n, axis: r, accent: c, tint: a, bloom: l } = t,
-        i = M(e, -0.26, -0.085, 0.06, 0.63),
-        d = (0.17 + 0.53 * k(e, 0, -0.24) + 1.09 * l) * n
-      ;(de(o, s, r, d, -e * 5, 5, c, i),
-        de(o, s, v, d * 0.78, e * 7, 3, a, i),
-        Xt(t, 6, 1.37, -0.4, 0.4, 3 * e))
+      let { fx: o, point, age, size, axis, accent, tint, bloom } = t,
+        i = M(age, -0.26, -0.085, 0.06, 0.63),
+        d = (0.17 + 0.53 * k(age, 0, -0.24) + 1.09 * bloom) * size
+      ;(de(o, point, axis, d, -age * 5, 5, accent, i),
+        de(o, point, vector33, d * 0.78, age * 7, 3, tint, i),
+        Xt(t, 6, 1.37, -0.4, 0.4, 3 * age))
     },
     (t, o, s) => {
       let e = M(t.t, 0.13, 1.65, s.charge, s.hits[0]),
-        n = D(t, v, 2 * t.t)
+        n = D(t, vector33, 2 * t.t)
       ;(de(t, t.current.tip, n, 0.24 + o * 0.44, t.t * 4, 4, s.accent, e),
-        y1(t, t.floor(t.current.root), v, 1.24, t.t, s.tint, e * 0.77))
+        y1(t, t.floor(t.current.root), vector33, 1.24, t.t, s.tint, e * 0.77))
     },
   ),
   Z3 = Ot([0.055, 0.65, 0.95], [0.92, 1, 0.46], (t) => {
-    let { fx: o, point: s, axis: e, age: n, bloom: r, fade: c, accent: a } = t,
-      l = D(o, e, -0.55)
-    for (let i = -2; i <= 2; i++) {
-      let d = o.offset(s, l, i * (0.34 + 0.13 * r)),
-        p = D(o, e, -0.55 + i * 0.53 + n * 2)
-      ;(St(o, d, p, r * 0.78, 0.074, a, c), o.glint(d, 0.15, a, c))
+    let { fx: o, point, axis, age, bloom, fade, accent } = t,
+      l = D(o, axis, -0.55)
+    for (let index = -2; index <= 2; index++) {
+      let d = o.offset(point, l, index * (0.34 + 0.13 * bloom)),
+        p = D(o, axis, -0.55 + index * 0.53 + age * 2)
+      ;(St(o, d, p, bloom * 0.78, 0.074, accent, fade), o.glint(d, 0.15, accent, fade))
     }
   }),
   Q3 = Ot([0.035, 0.46, 1], [0.66, 0.99, 1], (t) => {
     if (!t.last) return Xt(t, 4, 0.83, 0, -0.26, 0.78)
-    let { fx: o, axis: s, point: e, age: n, fade: r, bloom: c, tint: a, accent: l } = t,
-      i = o.offset(e, s, 1.57 * c)
-    for (let d = 0; d < 3; d++) {
-      let p = o.offset(e, s, (d - 1) * 0.69 * c)
-      y1(o, p, s, (0.77 - d * 0.18) * c, (d - 1) * n * 3, a, r * 0.89)
+    let { fx: o, axis, point, age, fade, bloom, tint, accent } = t,
+      i = o.offset(point, axis, 1.57 * bloom)
+    for (let index = 0; index < 3; index++) {
+      let p = o.offset(point, axis, (index - 1) * 0.69 * bloom)
+      y1(o, p, axis, (0.77 - index * 0.18) * bloom, (index - 1) * age * 3, tint, fade * 0.89)
     }
-    o.light.line(e, i, 0.055, l, r * 1.3)
+    o.light.line(point, i, 0.055, accent, fade * 1.3)
   }),
   q3 = Ot([0.84, 0.056, 0.45], [1, 0.62, 0.32], (t) => {
-    let { fx: o, point: s, axis: e, age: n, last: r, size: c, bloom: a, tint: l, fade: i } = t
-    ;($t(o, s, e, a * c * 0.71, -0.63 * c, r ? 1.7 : -0.88, n * 8, 0.121, l, i),
-      r && Xt(t, 3, 1.24, 0.54, 0.12, -n * 4))
+    let { fx: o, point, axis, age, last, size, bloom, tint, fade } = t
+    ;($t(o, point, axis, bloom * size * 0.71, -0.63 * size, last ? 1.7 : -0.88, age * 8, 0.121, tint, fade),
+      last && Xt(t, 3, 1.24, 0.54, 0.12, -age * 4))
   }),
   j3 = Ot([0.38, 0.025, 1], Fc, (t) => {
-    let { fx: o, point: s, age: e, index: n, last: r, tint: c, accent: a, fade: l, bloom: i, axis: d } = t
-    if (!r) return de(o, s, d, 0.58 * i, -e * 5 + n, n + 2, c, l)
-    let p = 0.22 + 1.16 * i
-    for (let h = 0; h < 3; h++) {
-      let u = o.offset(v, D(o, v, (h * TAU) / 3), 1.28).normalize()
-      de(o, s, u, p, e * 4, 3, h ? c : a, l)
+    let { fx: o, point, age, index, last, tint, accent, fade, bloom, axis } = t
+    if (!last) return de(o, point, axis, 0.58 * bloom, -age * 5 + index, index + 2, tint, fade)
+    let p = 0.22 + 1.16 * bloom
+    for (let index2 = 0; index2 < 3; index2++) {
+      let u = o.offset(vector33, D(o, vector33, (index2 * TAU) / 3), 1.28).normalize()
+      de(o, point, u, p, age * 4, 3, index2 ? tint : accent, fade)
     }
-    ;(y1(o, o.floor(s), v, p * 1.47, -0.68 * e, a, l * 0.71), Xt(t, 9, 1.67, 0.31, 0.46, 1.34 * e))
+    ;(y1(o, o.floor(point), vector33, p * 1.47, -0.68 * age, accent, fade * 0.71), Xt(t, 9, 1.67, 0.31, 0.46, 1.34 * age))
   }),
   P3 = Ot([0.155, 0.32, 1], S3, (t) => {
-    let { fx: o, point: s, tint: e, frame: n, last: r, index: c, age: a, fade: l, bloom: i } = t,
-      d = o.offset(n.root, v, 2.45),
-      p = D(o, v, c * 2.09, 0.91)
-    if ((so(o, d.add(p), s, M(a, -0.051, 0.012, 0.065, 0.29), e, c), r)) {
-      for (let h = 0; h < 5; h++) {
-        let u = o.offset(s, D(o, v, (h * TAU) / 5), 1.46 * i)
-        so(o, s, u.addScaledVector(v, 0.28 * l), l * 0.71, e, h)
+    let { fx: o, point, tint, frame, last, index, age, fade, bloom } = t,
+      d = o.offset(frame.root, vector33, 2.45),
+      p = D(o, vector33, index * 2.09, 0.91)
+    if ((so(o, d.add(p), point, M(age, -0.051, 0.012, 0.065, 0.29), tint, index), last)) {
+      for (let index2 = 0; index2 < 5; index2++) {
+        let u = o.offset(point, D(o, vector33, (index2 * TAU) / 5), 1.46 * bloom)
+        so(o, point, u.addScaledVector(vector33, 0.28 * fade), fade * 0.71, tint, index2)
       }
-      y1(o, o.floor(s), v, i * 2, a * 0.87, le, l * 0.71)
+      y1(o, o.floor(point), vector33, bloom * 2, age * 0.87, le, fade * 0.71)
     }
   }),
   T3 = Ot([0.94, 0.24, 0.049], [1, 0.79, 0.29], (t) => {
-    let { fx: o, point: s, age: e, tint: n, accent: r } = t,
-      c = M(e, -0.19, 0.053, 0.28, 0.92),
-      a = o.current.tip,
-      l = M(e, -0.34, -0.08, 0.02, 0.44)
-    for (let i = 0; i < 5; i++) {
-      let d = D(o, v, (i * TAU) / 5 + e * 3),
-        p = o.offset(a, d, 0.42 * l).addScaledVector(v, i % 2 ? 0.16 : 0.49)
-      ;(O(o, a, p, d.multiplyScalar(0.23), 0.103, r, l), St(o, p, v, 0.29 * l, 0.067, n, l))
+    let { fx: o, point, age, tint, accent } = t,
+      c = M(age, -0.19, 0.053, 0.28, 0.92),
+      tip = o.current.tip,
+      l = M(age, -0.34, -0.08, 0.02, 0.44)
+    for (let index = 0; index < 5; index++) {
+      let d = D(o, vector33, (index * TAU) / 5 + age * 3),
+        p = o.offset(tip, d, 0.42 * l).addScaledVector(vector33, index % 2 ? 0.16 : 0.49)
+      ;(O(o, tip, p, d.multiplyScalar(0.23), 0.103, accent, l), St(o, p, vector33, 0.29 * l, 0.067, tint, l))
     }
-    for (let i = 0; i < 6; i++) {
-      let d = (i * TAU) / 6 + e,
-        p = D(o, v, d),
-        h = easeOutCubic((e + 0.16) / 1.14),
-        u = o.offset(s, p, 1.19 * (1 - k(e, 0.32, 0.87)))
-      u.y += (i % 2 ? 0.47 : -0.16) + 1.23 * h
+    for (let index2 = 0; index2 < 6; index2++) {
+      let d = (index2 * TAU) / 6 + age,
+        p = D(o, vector33, d),
+        fraction = easeOutCubic((age + 0.16) / 1.14),
+        u = o.offset(point, p, 1.19 * (1 - k(age, 0.32, 0.87)))
+      u.y += (index2 % 2 ? 0.47 : -0.16) + 1.23 * fraction
       let f = o.floor(u)
-      y1(o, u, p, 0.41, -e, i % 2 ? n : r, c)
-      let m = o.offset(u, v, 0.45),
-        _ = o.v().crossVectors(v, p),
+      y1(o, u, p, 0.41, -age, index2 % 2 ? tint : accent, c)
+      let m = o.offset(u, vector33, 0.45),
+        _ = o.v().crossVectors(vector33, p),
         g = 0.43 * c,
-        b = o.offset(s, v, 1.81)
+        b = o.offset(point, vector33, 1.81)
       for (let w of [-1, 1]) {
         let y = o.offset(u, _, w * g)
-        ;(o.line(f, y, 0.016, r, c), o.line(y, m, 0.021, n, c))
+        ;(o.line(f, y, 0.016, accent, c), o.line(y, m, 0.021, tint, c))
       }
-      ;(O(o, m, b, o.offset(o.v(0, 0.67, 0), _, 0.46), 0.073, r, c),
-        gt(o, o.offset(m, v, -0.16), o.offset(m, v, 0.28), 0.092 * c, 4, d * 3, n, r, c),
-        o.glint(m, 0.16, r, c))
+      ;(O(o, m, b, o.offset(o.v(0, 0.67, 0), _, 0.46), 0.073, accent, c),
+        gt(o, o.offset(m, vector33, -0.16), o.offset(m, vector33, 0.28), 0.092 * c, 4, d * 3, tint, accent, c),
+        o.glint(m, 0.16, accent, c))
     }
   }),
   I3 = Ot([0.23, 0.62, 1], S3, (t) => {
-    let { fx: o, frame: s, age: e, accent: n, tint: r } = t,
-      c = M(e, -0.18, 0.018, 0.22, 0.82),
-      a = o.offset(o.current.root, v, 1.39)
+    let { fx: o, frame, age, accent, tint } = t,
+      c = M(age, -0.18, 0.018, 0.22, 0.82),
+      a = o.offset(o.current.root, vector33, 1.39)
     for (let l of [-1, 1]) {
-      let i = D(o, s.forward, 0, l),
-        d = M(e, -0.33, -0.05, 0.061, 0.52),
+      let i = D(o, frame.forward, 0, l),
+        d = M(age, -0.33, -0.05, 0.061, 0.52),
         p = o.offset(o.current.root, i, 0.15),
         h = o.offset(a, i, 0.86)
-      ;(O(o, p, h, o.offset(o.v(), i, 0.54), 0.14, r, d), so(o, h, o.current.tip, d * 0.39, r, l * e * 7))
-      for (let u = 0; u < 6; u++) {
-        let f = k(e, -0.19, 0.24),
-          m = (u - 2.5) * 0.51,
+      ;(O(o, p, h, o.offset(o.v(), i, 0.54), 0.14, tint, d), so(o, h, o.current.tip, d * 0.39, tint, l * age * 7))
+      for (let index = 0; index < 6; index++) {
+        let f = k(age, -0.19, 0.24),
+          angle = (index - 2.5) * 0.51,
           _ = o
-            .offset(a, i, (0.41 + 1.14 * f) * Math.cos(m))
-            .addScaledVector(v, 1.18 * Math.sin(m))
-            .addScaledVector(s.forward, -0.38),
+            .offset(a, i, (0.41 + 1.14 * f) * Math.cos(angle))
+            .addScaledVector(vector33, 1.18 * Math.sin(angle))
+            .addScaledVector(frame.forward, -0.38),
           g = o.v().subVectors(_, a).normalize(),
           b = o.offset(_, g, -0.41 * c),
-          w = o.offset(_, g, (0.17 + 0.24 * Math.cos(m)) * c)
-        gt(o, b, w, 0.157 * c, 4, m + e * l * 3.5, r, n, c)
-        let y = M(e - u * 0.032, 0.095, 0.23, 0.28, 0.59),
-          V = o.v().lerpVectors(w, o.current.tip, k(e - u * 0.032, 0.07, 0.49))
-        ;(O(o, b, V, o.offset(o.v(), v, 0.46 - u * 0.091), 0.103, n, y), o.glint(V, 0.19, r, y))
+          w = o.offset(_, g, (0.17 + 0.24 * Math.cos(angle)) * c)
+        gt(o, b, w, 0.157 * c, 4, angle + age * l * 3.5, tint, accent, c)
+        let y = M(age - index * 0.032, 0.095, 0.23, 0.28, 0.59),
+          V = o.v().lerpVectors(w, o.current.tip, k(age - index * 0.032, 0.07, 0.49))
+        ;(O(o, b, V, o.offset(o.v(), vector33, 0.46 - index * 0.091), 0.103, accent, y), o.glint(V, 0.19, tint, y))
       }
     }
   }),
   C3 = Ot([0.91, 0.095, 0.35], Fc, (t) => {
-    let { fx: o, point: s, age: e, frame: n, index: r, size: c, bloom: a, accent: l, fade: i } = t,
-      d = o.floor(s),
-      p = o.offset(d, n.forward, c * a),
-      h = o.offset(s, v, c * 0.52)
-    ;(O(o, d, h, D(o, v, e + r * 1.57, c * 0.44), 0.15, l, i), t.last && o.wave(p, e - 0.08, 1.36, 0.51, l))
+    let { fx: o, point, age, frame, index, size, bloom, accent, fade } = t,
+      d = o.floor(point),
+      p = o.offset(d, frame.forward, size * bloom),
+      h = o.offset(point, vector33, size * 0.52)
+    ;(O(o, d, h, D(o, vector33, age + index * 1.57, size * 0.44), 0.15, accent, fade), t.last && o.wave(p, age - 0.08, 1.36, 0.51, accent))
   }),
   A3 = Ot([0.76, 0.073, 0.93], [0.52, 0.9, 1], (t) => {
-    let { fx: o, point: s, axis: e, index: n, fade: r, bloom: c, age: a, tint: l } = t
-    if ((de(o, s, e, 0.81 * c, a * 8, 2 + n, l, r), t.last))
-      for (let i = 0; i < 4; i++) {
-        let d = o.offset(s, D(o, e, (i * TAU) / 4 + 0.61), c * 0.76)
-        o.flash(d, a - 0.13 - i * 0.032, 0.37, le)
+    let { fx: o, point, axis, index, fade, bloom, age, tint } = t
+    if ((de(o, point, axis, 0.81 * bloom, age * 8, 2 + index, tint, fade), t.last))
+      for (let index2 = 0; index2 < 4; index2++) {
+        let d = o.offset(point, D(o, axis, (index2 * TAU) / 4 + 0.61), bloom * 0.76)
+        o.flash(d, age - 0.13 - index2 * 0.032, 0.37, le)
       }
   }),
   R3 = Ot([0.075, 0.74, 0.55], [0.64, 0.98, 0.28], (t) => {
-    let { fx: o, point: s, axis: e, index: n, fade: r, bloom: c, age: a, tint: l, last: i } = t,
-      d = D(o, e, (n * TAU) / 6)
-    ;($t(o, s, d, 0.38 * c, 0.84 * c, 1.1, a * 6, 0.076, l, r),
-      i && $t(o, s, d, 0.57 * c, -1.2 * c, -1.6, -a * 6, 0.101, t.accent, r))
+    let { fx: o, point, axis, index, fade, bloom, age, tint, last } = t,
+      d = D(o, axis, (index * TAU) / 6)
+    ;($t(o, point, d, 0.38 * bloom, 0.84 * bloom, 1.1, age * 6, 0.076, tint, fade),
+      last && $t(o, point, d, 0.57 * bloom, -1.2 * bloom, -1.6, -age * 6, 0.101, t.accent, fade))
   }),
   F3 = Ot([1, 0.125, 0.035], Fc, (t) => {
-    let { fx: o, point: s, index: e, last: n, size: r, age: c, fade: a, tint: l, accent: i } = t,
-      d = o.offset(s, D(o, v, e * 1.7), 1.16 * r * easeOutCubic(c / 0.56))
-    ;(O(o, s, d, o.v(0, 0.28, 0), 0.13, l, a),
-      n
-        ? (Xt(t, 7, 1.58, 0.12, 0.64, 0.51, v), o.mist(s, c * 1.25, 1.43, l, 9))
-        : St(o, s, v, r * 0.82, 0.17, i, a))
+    let { fx: o, point, index, last, size, age, fade, tint, accent } = t,
+      d = o.offset(point, D(o, vector33, index * 1.7), 1.16 * size * easeOutCubic(age / 0.56))
+    ;(O(o, point, d, o.v(0, 0.28, 0), 0.13, tint, fade),
+      last
+        ? (Xt(t, 7, 1.58, 0.12, 0.64, 0.51, vector33), o.mist(point, age * 1.25, 1.43, tint, 9))
+        : St(o, point, vector33, size * 0.82, 0.17, accent, fade))
   }),
   D3 = Ot([0.17, 0.15, 0.95], le, (t) => {
-    let { fx: o, point: s, axis: e, origin: n, age: r, last: c, index: a, tint: l } = t,
-      i = M(r, -0.033, 0.013, 0.058, 0.31)
-    if ((so(o, n, s, i * 0.84, l, a), c)) {
-      let d = o.offset(s, e, 1.47)
+    let { fx: o, point, axis, origin, age, last, index, tint } = t,
+      i = M(age, -0.033, 0.013, 0.058, 0.31)
+    if ((so(o, origin, point, i * 0.84, tint, index), last)) {
+      let d = o.offset(point, axis, 1.47)
       for (let p of [-1, 1]) {
-        let h = o.offset(d, D(o, e, 0.48), 0.44 * p)
-        so(o, s, h, i, l, p)
+        let h = o.offset(d, D(o, axis, 0.48), 0.44 * p)
+        so(o, point, h, i, tint, p)
       }
     }
   }),
   H3 = Ot([0.052, 0.57, 0.81], [1, 0.55, 0.88], (t) => {
-    let { fx: o, point: s, frame: e, size: n, last: r, index: c, age: a, bloom: l, fade: i, tint: d } = t,
-      p = o.floor(s),
-      h = D(o, v, c * 2.4)
-    ;(O(o, s, p, h.multiplyScalar(0.42 * n), 0.12, d, i),
-      de(o, p, v, n * l, -a * 3, 2 + c, t.accent, i),
-      r && Xt(t, 5, 1.18, -0.35, 0.29, 0, e.forward))
+    let { fx: o, point, frame, size, last, index, age, bloom, fade, tint } = t,
+      p = o.floor(point),
+      h = D(o, vector33, index * 2.4)
+    ;(O(o, point, p, h.multiplyScalar(0.42 * size), 0.12, tint, fade),
+      de(o, p, vector33, size * bloom, -age * 3, 2 + index, t.accent, fade),
+      last && Xt(t, 5, 1.18, -0.35, 0.29, 0, frame.forward))
   })
 var B3 = [0.95, 0.51, 0.083],
   Ts = [0.47, 0.98, 1],
@@ -19659,84 +19085,84 @@ var B3 = [0.95, 0.51, 0.083],
 function jo(t, o) {
   return {
     aim: o && ((s, e) => s.fromArray(o[e])),
-    projectile(s, e, n, r, c, a, l) {
-      let { tint: i, accent: d, hits: p, contacts: h } = l,
-        u = h[c] - p[c],
-        f = r + u,
-        m = c === p.length - 1,
-        _ = M(f, -0.39, -0.07, -0.008, 0.091),
-        g = f < 0 ? s.current.tip : n.tip,
-        b = s.v().subVectors(e, n.tip).normalize(),
-        w = M(r, -u, -0.42 * u, 0.052, 0.29),
-        y = M(r, 0, 0.057, 0.137, m ? 0.73 : 0.37)
-      if ((s.flash(e, r, a * (m ? 1.09 : 0.84), d), s.glint(g, a * 0.29, i, _), s.reduced)) {
-        s.light.line(n.tip, e, 0.055 * a, i, w * 0.61)
+    projectile(s, point, frame, age, c, a, skill) {
+      let { tint, accent, hits, contacts } = skill,
+        flight = contacts[c] - hits[c],
+        time = age + flight,
+        m = c === hits.length - 1,
+        wind = M(time, -0.39, -0.07, -0.008, 0.091),
+        hand = time < 0 ? s.current.tip : frame.tip,
+        axis = s.v().subVectors(point, frame.tip).normalize(),
+        power = M(age, -flight, -0.42 * flight, 0.052, 0.29),
+        after = M(age, 0, 0.057, 0.137, m ? 0.73 : 0.37)
+      if ((s.flash(point, age, a * (m ? 1.09 : 0.84), accent), s.glint(hand, a * 0.29, tint, wind), s.reduced)) {
+        s.light.line(frame.tip, point, 0.055 * a, tint, power * 0.61)
         return
       }
-      ;(s.burst(e, r, i, m ? 42 : 17, 5.83 * a, {
+      ;(s.burst(point, age, tint, m ? 42 : 17, 5.83 * a, {
         size: a,
         life: 0.67,
         seed: 35 * c,
       }),
         t({
           fx: s,
-          point: e,
-          frame: n,
-          age: r,
+          point,
+          frame,
+          age,
           index: c,
           size: a,
-          skill: l,
-          wind: _,
-          axis: b,
-          hand: g,
-          time: f,
-          flight: u,
-          power: w,
-          after: y,
+          skill,
+          wind,
+          axis,
+          hand,
+          time,
+          flight,
+          power,
+          after,
           last: m,
-          tint: i,
-          accent: d,
+          tint,
+          accent,
         }))
     },
   }
 }
 function hs(t, o, s, e, n, r, c = 0, a = 0, l = 0) {
-  let { fx: i, age: d, flight: p, size: h } = t,
-    u = d - l,
-    f = M(u, -p, -0.66 * p, 0.032, 0.25),
-    m = clampRef(1 + u / p),
-    _ = clampRef(1 + (u - 0.19) / p),
+  let { fx: i, age, flight, size } = t,
+    u = age - l,
+    f = M(u, -flight, -0.66 * flight, 0.032, 0.25),
+    m = clampRef(1 + u / flight),
+    _ = clampRef(1 + (u - 0.19) / flight),
     g = i.v().subVectors(s, o).normalize().cross(e),
     b = (y, V) => {
-      let S = Math.sin(Math.PI * V),
-        L = c + a * TAU * V
+      let sine = Math.sin(Math.PI * V),
+        angle = c + a * TAU * V
       return y
         .lerpVectors(o, s, V)
-        .addScaledVector(e, S * Math.cos(L))
-        .addScaledVector(g, S * Math.sin(L))
+        .addScaledVector(e, sine * Math.cos(angle))
+        .addScaledVector(g, sine * Math.sin(angle))
     },
     w = b(i.v(), m)
   return (
     f &&
-      (_ < m && ct(i, r, f, n * h, (y, V) => b(y, _ + V * (m - _)), a ? 54 : 26),
-      i.glint(w, n * h * 1.84, r, f)),
+      (_ < m && ct(i, r, f, n * size, (y, V) => b(y, _ + V * (m - _)), a ? 54 : 26),
+      i.glint(w, n * size * 1.84, r, f)),
     w
   )
 }
 var U3 = jo((t) => {
-    let { fx: o, point: s, hand: e, age: n, wind: r, tint: c, accent: a, time: l } = t,
-      i = o.offset(s, v, 2.92),
-      d = M(l, -0.48, -0.04, 0.11, 0.38)
-    so(o, e, i, 0.49 * d, c, l * 6)
+    let { fx: o, point, hand, age, wind, tint, accent, time } = t,
+      i = o.offset(point, vector33, 2.92),
+      d = M(time, -0.48, -0.04, 0.11, 0.38)
+    so(o, hand, i, 0.49 * d, tint, time * 6)
     for (let p of [-1, 1]) {
       let h = o.offset(i, o.v(p, 0.17, -0.12), 0.84)
-      O(o, e, h, o.v(p * 0.46, 0.22, -0.11), 0.084, a, r * 0.53)
-      let u = o.offset(s, o.v(p, 0, -0.26), 0.89),
-        f = n - (p === 1 ? 0.059 : 0.109)
-      ;(so(o, h, u, M(f, -0.023, 0.017, 0.051, 0.19), c, p),
-        o.wave(u, f, 0.97, 0.31, a, 0.84),
-        o.burst(u, f, a, 27, 4.3, {
-          axis: v,
+      O(o, hand, h, o.v(p * 0.46, 0.22, -0.11), 0.084, accent, wind * 0.53)
+      let u = o.offset(point, o.v(p, 0, -0.26), 0.89),
+        f = age - (p === 1 ? 0.059 : 0.109)
+      ;(so(o, h, u, M(f, -0.023, 0.017, 0.051, 0.19), tint, p),
+        o.wave(u, f, 0.97, 0.31, accent, 0.84),
+        o.burst(u, f, accent, 27, 4.3, {
+          axis: vector33,
           spread: 0.81,
           life: 0.4,
         }))
@@ -19746,55 +19172,55 @@ var U3 = jo((t) => {
     (t) => {
       let {
           fx: o,
-          hand: s,
-          point: e,
-          axis: n,
-          wind: r,
-          power: c,
-          time: a,
-          size: l,
-          after: i,
-          tint: d,
-          accent: p,
+          hand,
+          point,
+          axis,
+          wind,
+          power,
+          time,
+          size,
+          after,
+          tint,
+          accent,
         } = t,
-        h = hs(t, s, e, o.v(0, 0.47, 0), 0.33, d),
-        u = (0.17 + 0.25 * r + 0.19 * c) * l,
-        f = Math.max(r, c)
-      o.light.flare(h, u, u, d, f * 0.81)
-      for (let m = 0; m < 8; m++) {
-        let _ = (m * TAU) / 8 + 4 * a,
-          g = D(o, n, _),
-          b = o.offset(h, g, u * (1.1 + 0.43 * i)),
-          w = o.v().crossVectors(g, n),
+        h = hs(t, hand, point, o.v(0, 0.47, 0), 0.33, tint),
+        u = (0.17 + 0.25 * wind + 0.19 * power) * size,
+        f = Math.max(wind, power)
+      o.light.flare(h, u, u, tint, f * 0.81)
+      for (let index = 0; index < 8; index++) {
+        let _ = (index * TAU) / 8 + 4 * time,
+          g = D(o, axis, _),
+          b = o.offset(h, g, u * (1.1 + 0.43 * after)),
+          w = o.v().crossVectors(g, axis),
           y = o.offset(b, w, u * 0.53),
           V = o.offset(b, w, -u * 0.39)
-        gt(o, V, y, u * 0.2, 4, _, d, p, f)
-        let S = o.offset(e, g, i * l)
-        St(o, S, w, 0.29, 0.047, p, i)
+        gt(o, V, y, u * 0.2, 4, _, tint, accent, f)
+        let S = o.offset(point, g, after * size)
+        St(o, S, w, 0.29, 0.047, accent, after)
       }
     },
     [[-0.75, 1.15, 2.55]],
   ),
   W3 = jo(
     (t) => {
-      let { fx: o, hand: s, wind: e, point: n, frame: r, axis: c, tint: a, accent: l, age: i } = t
-      for (let d = -2; d <= 2; d++) {
-        let p = Math.abs(d),
-          h = o.offset(s, o.v(0.185, 0, 0), d * e).addScaledVector(v, e * (0.41 - p * 0.123)),
-          u = o.offset(n, o.v(0.61, -0.19 * Math.sign(d), -0.087 * Math.sign(d)), d),
-          f = hs(t, h, u, o.v(0.12 * d, 0.69 - p * 0.1, -0.21), 0.086, a, 0, 0, p * 0.032),
-          m = i - p * 0.032,
-          _ = o.v().subVectors(u, r.tip).normalize(),
-          g = o.offset(f, _, -0.42)
-        gt(o, g, f, 0.089, 5, m * 7, a, l, M(m, -0.37, -0.114, 0.012, 0.133))
+      let { fx: o, hand, wind, point, frame, axis, tint, accent, age } = t
+      for (let index = -2; index <= 2; index++) {
+        let p = Math.abs(index),
+          h = o.offset(hand, o.v(0.185, 0, 0), index * wind).addScaledVector(vector33, wind * (0.41 - p * 0.123)),
+          u = o.offset(point, o.v(0.61, -0.19 * Math.sign(index), -0.087 * Math.sign(index)), index),
+          f = hs(t, h, u, o.v(0.12 * index, 0.69 - p * 0.1, -0.21), 0.086, tint, 0, 0, p * 0.032),
+          m = age - p * 0.032,
+          axis2 = o.v().subVectors(u, frame.tip).normalize(),
+          g = o.offset(f, axis2, -0.42)
+        gt(o, g, f, 0.089, 5, m * 7, tint, accent, M(m, -0.37, -0.114, 0.012, 0.133))
         let b = M(m, 0, 0.04, 0.11, 0.46),
           w = o.floor(u)
-        ;(O(o, u, w, o.offset(o.v(), c, 0.21), 0.097, Ts, b),
+        ;(O(o, u, w, o.offset(o.v(), axis, 0.21), 0.097, Ts, b),
           o.burst(u, m, Ts, 16, 5, {
-            axis: _,
+            axis: axis2,
             gravity: 3.3,
             life: 0.46,
-            seed: d * 17,
+            seed: index * 17,
           }))
       }
     },
@@ -19804,32 +19230,32 @@ var U3 = jo((t) => {
     (t) => {
       let {
           fx: o,
-          point: s,
-          hand: e,
-          age: n,
-          time: r,
-          axis: c,
-          last: a,
-          power: l,
-          wind: i,
-          tint: d,
-          accent: p,
+          point,
+          hand,
+          age,
+          time,
+          axis,
+          last,
+          power,
+          wind,
+          tint,
+          accent,
         } = t,
-        h = hs(t, e, s, o.v(0, a ? 0 : 0.46, 0), 0.127, d)
+        h = hs(t, hand, point, o.v(0, last ? 0 : 0.46, 0), 0.127, tint)
       for (let f of [-1, 1]) {
-        let m = o.offset(e, v, f * 0.15),
-          _ = o.offset(e, c, 0.79),
-          g = o.offset(_, v, f * 0.43 * (1 - i))
-        o.light.line(m, g, 0.057, p, i)
+        let m = o.offset(hand, vector33, f * 0.15),
+          _ = o.offset(hand, axis, 0.79),
+          g = o.offset(_, vector33, f * 0.43 * (1 - wind))
+        o.light.line(m, g, 0.057, accent, wind)
       }
-      if (!a) {
-        gt(o, o.offset(h, v, -0.44), o.offset(h, v, 0.44), 0.28, 6, r * 4, d, Ts, M(r, -0.32, 0, 0.32, 0.91))
+      if (!last) {
+        gt(o, o.offset(h, vector33, -0.44), o.offset(h, vector33, 0.44), 0.28, 6, time * 4, tint, Ts, M(time, -0.32, 0, 0.32, 0.91))
         return
       }
-      let u = o.offset(h, c, 1.73 * easeOutCubic(n / 0.26))
-      for (let f = -1; f <= 1; f++) {
-        let m = o.offset(u, o.v(0.24, 0.12, 0), f * easeOutCubic(n / 0.2))
-        o.light.line(e, m, f ? 0.036 : 0.132, f ? p : d, l * 1.16)
+      let u = o.offset(h, axis, 1.73 * easeOutCubic(age / 0.26))
+      for (let index = -1; index <= 1; index++) {
+        let m = o.offset(u, o.v(0.24, 0.12, 0), index * easeOutCubic(age / 0.2))
+        o.light.line(hand, m, index ? 0.036 : 0.132, index ? accent : tint, power * 1.16)
       }
     },
     [
@@ -19839,13 +19265,13 @@ var U3 = jo((t) => {
   ),
   Y3 = jo(
     (t) => {
-      let { fx: o, point: s, hand: e, time: n, wind: r, axis: c, last: a, size: l, tint: i, accent: d } = t
-      for (let p = 0; p < (a ? 4 : 2); p++) {
-        let h = D(o, c, (p * TAU) / (a ? 4 : 2) + n * 3),
-          u = o.offset(e, h, 0.59 * r),
-          f = p % 2 ? i : d
-        ;(O(o, u, e, o.v().crossVectors(c, h).multiplyScalar(0.34), 0.098, f, r),
-          hs(t, e, s, h.multiplyScalar(0.47 * l), 0.123, f, 0, a ? 1.08 : -0.35))
+      let { fx: o, point, hand, time, wind, axis, last, size, tint, accent } = t
+      for (let index = 0; index < (last ? 4 : 2); index++) {
+        let h = D(o, axis, (index * TAU) / (last ? 4 : 2) + time * 3),
+          u = o.offset(hand, h, 0.59 * wind),
+          f = index % 2 ? tint : accent
+        ;(O(o, u, hand, o.v().crossVectors(axis, h).multiplyScalar(0.34), 0.098, f, wind),
+          hs(t, hand, point, h.multiplyScalar(0.47 * size), 0.123, f, 0, last ? 1.08 : -0.35))
       }
     },
     [
@@ -19855,14 +19281,14 @@ var U3 = jo((t) => {
   ),
   K3 = {
     ...jo((t) => {
-      let { hand: o, point: s, axis: e, last: n, time: r, wind: c, fx: a, index: l, tint: i, accent: d } = t
-      for (let p = 0; p < (n ? 5 : 2); p++) {
-        let h = (p * TAU) / (n ? 5 : 2) + l,
-          u = D(a, e, h, n ? 0.57 : 0.32),
-          f = a.offset(o, u, c),
-          m = hs(t, f, s, u, 0.121, p ? i : d, 0, 0.39),
-          _ = a.offset(m, e, -0.42)
-        gt(a, _, m, 0.094, 4, h, G3, d, M(r, -0.29, -0.048, 0.09, 0.27))
+      let { hand, point, axis, last, time, wind, fx: a, index, tint, accent } = t
+      for (let index2 = 0; index2 < (last ? 5 : 2); index2++) {
+        let h = (index2 * TAU) / (last ? 5 : 2) + index,
+          u = D(a, axis, h, last ? 0.57 : 0.32),
+          f = a.offset(hand, u, wind),
+          m = hs(t, f, point, u, 0.121, index2 ? tint : accent, 0, 0.39),
+          _ = a.offset(m, axis, -0.42)
+        gt(a, _, m, 0.094, 4, h, G3, accent, M(time, -0.29, -0.048, 0.09, 0.27))
       }
     }),
     ...Rc({
@@ -19878,12 +19304,12 @@ var U3 = jo((t) => {
   },
   J3 = {
     ...jo((t) => {
-      let { fx: o, hand: s, point: e, time: n, age: r, wind: c, index: a, last: l, tint: i, accent: d } = t,
-        p = o.offset(e, v, l ? ir : 1.15)
-      ;(so(o, s, p, M(n, -0.052, 0.041, 0.118, 0.24), i, n * 2.8),
-        l || so(o, p, e, M(r, -0.046, 0.016, 0.058, 0.23), i, a))
-      let h = o.offset(s, D(o, v, a), c * 0.81)
-      O(o, h, s, o.v(0, 0.36, 0), 0.088, d, c)
+      let { fx: o, hand, point, time, age, wind, index, last, tint, accent } = t,
+        p = o.offset(point, vector33, last ? ir : 1.15)
+      ;(so(o, hand, p, M(time, -0.052, 0.041, 0.118, 0.24), tint, time * 2.8),
+        last || so(o, p, point, M(age, -0.046, 0.016, 0.058, 0.23), tint, index))
+      let h = o.offset(hand, D(o, vector33, index), wind * 0.81)
+      O(o, h, hand, o.v(0, 0.36, 0), 0.088, accent, wind)
     }),
     ...Rc({
       x: 0.24,
@@ -19900,27 +19326,27 @@ var U3 = jo((t) => {
     (t) => {
       let {
           fx: o,
-          hand: s,
-          point: e,
-          wind: n,
-          frame: r,
-          index: c,
-          tint: a,
-          accent: l,
-          age: i,
-          after: d,
-          last: p,
+          hand,
+          point,
+          wind,
+          frame,
+          index,
+          tint,
+          accent,
+          age,
+          after,
+          last,
         } = t,
-        h = c % 2 ? -1 : 1
-      for (let u = 0; u < 3; u++) {
-        let f = o.offset(s, v, (u - 1) * 0.22 * n),
-          m = o.offset(f, r.forward, -0.64 * n)
-        O(o, m, f, o.v(0.29 * h, 0.04, 0), 0.111, a, n)
-        let _ = o.offset(e, v, (u - 1) * 0.17)
-        hs(t, f, _, o.v(h * (0.43 - u * 0.09), u * 0.21, 0), 0.1, u ? a : l)
-        let g = o.floor(_, 0.051).addScaledVector(r.forward, u * 0.41 * easeOutCubic(i / 0.49)),
-          b = o.offset(g, v, (0.48 + u * 0.33) * d)
-        O(o, g, b, o.v(0.23 * h, 0.05, 0), p ? 0.193 : 0.104, a, d)
+        h = index % 2 ? -1 : 1
+      for (let index2 = 0; index2 < 3; index2++) {
+        let f = o.offset(hand, vector33, (index2 - 1) * 0.22 * wind),
+          m = o.offset(f, frame.forward, -0.64 * wind)
+        O(o, m, f, o.v(0.29 * h, 0.04, 0), 0.111, tint, wind)
+        let _ = o.offset(point, vector33, (index2 - 1) * 0.17)
+        hs(t, f, _, o.v(h * (0.43 - index2 * 0.09), index2 * 0.21, 0), 0.1, index2 ? tint : accent)
+        let g = o.floor(_, 0.051).addScaledVector(frame.forward, index2 * 0.41 * easeOutCubic(age / 0.49)),
+          b = o.offset(g, vector33, (0.48 + index2 * 0.33) * after)
+        O(o, g, b, o.v(0.23 * h, 0.05, 0), last ? 0.193 : 0.104, tint, after)
       }
     },
     [
@@ -19932,23 +19358,23 @@ var U3 = jo((t) => {
   ),
   $3 = jo(
     (t) => {
-      let { fx: o, hand: s, point: e, wind: n, time: r, index: c, tint: a, accent: l, last: i, age: d } = t,
-        p = (c * TAU) / 3,
-        h = D(o, v, p, 0.74),
-        u = o.offset(s, h, n).addScaledVector(v, 0.29 * n),
-        f = hs(t, u, e, h, 0.22, a),
-        m = M(r, -0.36, -0.04, 0.089, 0.346),
-        _ = i ? 0.41 : 0.21
-      o.light.flare(f, _, _, l, m)
-      for (let g = 0; g < c + 2; g++) {
-        let b = o.offset(f, D(o, v, p + (g * TAU) / (c + 2) + r * 7), _)
-        gt(o, o.offset(b, v, -0.15), o.offset(b, v, 0.15), 0.068, 4, p, G3, Ts, m)
+      let { fx: o, hand, point, wind, time, index, tint, accent, last, age } = t,
+        p = (index * TAU) / 3,
+        h = D(o, vector33, p, 0.74),
+        u = o.offset(hand, h, wind).addScaledVector(vector33, 0.29 * wind),
+        f = hs(t, u, point, h, 0.22, tint),
+        m = M(time, -0.36, -0.04, 0.089, 0.346),
+        _ = last ? 0.41 : 0.21
+      o.light.flare(f, _, _, accent, m)
+      for (let index2 = 0; index2 < index + 2; index2++) {
+        let b = o.offset(f, D(o, vector33, p + (index2 * TAU) / (index + 2) + time * 7), _)
+        gt(o, o.offset(b, vector33, -0.15), o.offset(b, vector33, 0.15), 0.068, 4, p, G3, Ts, m)
       }
-      if (i)
-        for (let g = 0; g < 2; g++) {
-          let b = Ro(o, t.skill, 'staff', g),
-            w = o.v(g ? 0.51 : -0.51, 0.74, 0)
-          O(o, b, e, w, 0.174, a, M(d, -0.21, 0, 0.12, 0.48))
+      if (last)
+        for (let index3 = 0; index3 < 2; index3++) {
+          let b = Ro(o, t.skill, 'staff', index3),
+            w = o.v(index3 ? 0.51 : -0.51, 0.74, 0)
+          O(o, b, point, w, 0.174, tint, M(age, -0.21, 0, 0.12, 0.48))
         }
     },
     [
@@ -19959,16 +19385,16 @@ var U3 = jo((t) => {
   ),
   N3 = jo(
     (t) => {
-      let { fx: o, time: s, index: e, point: n, hand: r, tint: c, accent: a, last: l, axis: i, wind: d } = t,
-        p = (e * TAU) / 6
-      for (let h = 0; h <= (l ? 5 : 1); h++) {
-        let u = D(o, i, p + (h * TAU) / (l ? 6 : 2)),
-          f = o.offset(r, u, d * 0.62),
-          m = hs(t, f, n, u, 0.091, h % 2 ? a : c, 0, 0.68),
-          _ = o.v().crossVectors(i, u)
-        St(o, f, _, 0.34, 0.071, a, d)
-        let g = M(s, -0.071, 0.024, 0.106, 0.219)
-        O(o, f, m, _.multiplyScalar(0.58), 0.086, c, g * 0.78)
+      let { fx: o, time, index, point, hand, tint, accent, last, axis, wind } = t,
+        p = (index * TAU) / 6
+      for (let index2 = 0; index2 <= (last ? 5 : 1); index2++) {
+        let u = D(o, axis, p + (index2 * TAU) / (last ? 6 : 2)),
+          f = o.offset(hand, u, wind * 0.62),
+          m = hs(t, f, point, u, 0.091, index2 % 2 ? accent : tint, 0, 0.68),
+          _ = o.v().crossVectors(axis, u)
+        St(o, f, _, 0.34, 0.071, accent, wind)
+        let g = M(time, -0.071, 0.024, 0.106, 0.219)
+        O(o, f, m, _.multiplyScalar(0.58), 0.086, tint, g * 0.78)
       }
     },
     [
@@ -19982,21 +19408,21 @@ var U3 = jo((t) => {
   ),
   x3 = jo(
     (t) => {
-      let { fx: o, point: s, index: e, last: n, wind: r, hand: c, tint: a, age: l, flight: i, time: d } = t
-      for (let p = 0; p < (n ? 3 : 1); p++) {
-        let h = [0, 1, -1][p],
-          u = o.offset(s, o.v(1, 0, 0), h * 0.94),
-          f = o.offset(u, v, 3.25).addScaledVector(D(o, v, e * 1.64 + p), 1.06),
-          m = l - p * 0.064,
-          _ = k(m, -i, 0),
+      let { fx: o, point, index, last, wind, hand, tint, age, flight, time } = t
+      for (let index2 = 0; index2 < (last ? 3 : 1); index2++) {
+        let h = [0, 1, -1][index2],
+          u = o.offset(point, o.v(1, 0, 0), h * 0.94),
+          f = o.offset(u, vector33, 3.25).addScaledVector(D(o, vector33, index * 1.64 + index2), 1.06),
+          m = age - index2 * 0.064,
+          _ = k(m, -flight, 0),
           g = o.v().lerpVectors(f, u, _),
           b = M(m, -0.31, -0.126, 0.053, 0.261),
-          w = 0.18 * (n && !p ? 1.57 : 1)
-        ;(O(o, c, f, o.v(h * 0.36, 0.44, 0), 0.075, B3, r * 0.71),
-          o.light.line(f, g, w, a, b * 0.88),
-          gt(o, o.offset(g, v, -w), o.offset(g, v, w), w, 6, d * 4, a, B3, b),
-          p && o.wave(u, m, 1.08, 0.52, a),
-          o.mist(u, m * 2.1, 0.84, a, 5))
+          w = 0.18 * (last && !index2 ? 1.57 : 1)
+        ;(O(o, hand, f, o.v(h * 0.36, 0.44, 0), 0.075, B3, wind * 0.71),
+          o.light.line(f, g, w, tint, b * 0.88),
+          gt(o, o.offset(g, vector33, -w), o.offset(g, vector33, w), w, 6, time * 4, tint, B3, b),
+          index2 && o.wave(u, m, 1.08, 0.52, tint),
+          o.mist(u, m * 2.1, 0.84, tint, 5))
       }
     },
     [
@@ -20008,20 +19434,20 @@ var U3 = jo((t) => {
   ),
   t0 = jo(
     (t) => {
-      let { fx: o, index: s, point: e, axis: n, hand: r, tint: c, wind: a, last: l, age: i, power: d } = t,
-        p = o.v().lerpVectors(r, e, 0.58),
-        h = D(o, n, (s * TAU) / 5 + a, 0.64),
-        u = o.offset(p, h, 1 - k(i, -0.09, 0.06))
+      let { fx: o, index, point, axis, hand, tint, wind, last, age, power } = t,
+        p = o.v().lerpVectors(hand, point, 0.58),
+        h = D(o, axis, (index * TAU) / 5 + wind, 0.64),
+        u = o.offset(p, h, 1 - k(age, -0.09, 0.06))
       if (
-        (so(o, r, u, a * 0.59, c, s),
-        so(o, u, e, d * 0.78, c, s + 4),
-        s === 3 && hs(t, r, e, h, 0.097, Ts, 0, 1.26),
-        l)
+        (so(o, hand, u, wind * 0.59, tint, index),
+        so(o, u, point, power * 0.78, tint, index + 4),
+        index === 3 && hs(t, hand, point, h, 0.097, Ts, 0, 1.26),
+        last)
       ) {
-        let f = o.offset(e, n, 1.84 * easeOutCubic(i / 0.32))
-        ;(o.light.line(r, f, 0.093, Ts, d),
-          o.burst(f, i, Ts, 32, 5, {
-            axis: n,
+        let f = o.offset(point, axis, 1.84 * easeOutCubic(age / 0.32))
+        ;(o.light.line(hand, f, 0.093, Ts, power),
+          o.burst(f, age, Ts, 32, 5, {
+            axis,
             spread: 0.62,
             life: 0.51,
           }))
@@ -20037,17 +19463,17 @@ var U3 = jo((t) => {
   ),
   o0 = jo(
     (t) => {
-      let { fx: o, frame: s, point: e, hand: n, last: r, tint: c, wind: a, age: l, index: i } = t
-      for (let d = -2; d <= 2; d++) {
-        let p = D(o, s.forward, d * 0.31 + i * 0.74),
-          h = o.offset(n, p, a * 0.51)
-        if ((gt(o, n, h, 0.083, 4, l, c, Ts, a), !r && d)) continue
-        let u = o.offset(e, o.v(0.54, -0.13 * Math.sign(d), 0), d)
-        hs(t, h, u, o.v(d * 0.17, 0.61, 0.31), 0.135, c)
+      let { fx: o, frame, point, hand, last, tint, wind, age, index } = t
+      for (let index2 = -2; index2 <= 2; index2++) {
+        let p = D(o, frame.forward, index2 * 0.31 + index * 0.74),
+          h = o.offset(hand, p, wind * 0.51)
+        if ((gt(o, hand, h, 0.083, 4, age, tint, Ts, wind), !last && index2)) continue
+        let u = o.offset(point, o.v(0.54, -0.13 * Math.sign(index2), 0), index2)
+        hs(t, h, u, o.v(index2 * 0.17, 0.61, 0.31), 0.135, tint)
         let f = o.floor(u),
-          m = M(l, 0, 0.083, 0.14, 0.44),
-          _ = o.v().lerpVectors(u, f, k(l, 0, 0.13))
-        gt(o, u, _, 0.11, 5, d, c, Ts, m)
+          m = M(age, 0, 0.083, 0.14, 0.44),
+          _ = o.v().lerpVectors(u, f, k(age, 0, 0.13))
+        gt(o, u, _, 0.11, 5, index2, tint, Ts, m)
       }
     },
     [
@@ -20064,16 +19490,16 @@ var He = [0.25, 0.043, 0.88],
   fs = [0.51, 0.92, 1],
   Be = [0.085, 0.29, 1]
 function q5(t, o, s) {
-  for (let e = 0; e < o.contacts.length - 1; e++) {
-    let n = t.t - o.contacts[e],
+  for (let index = 0; index < o.contacts.length - 1; index++) {
+    let n = t.t - o.contacts[index],
       r = M(n, 0, 0.068, 0.27, 0.49)
     if (!r) continue
-    let c = Ro(t, o, 'staff', e),
-      a = D(t, v, (e * TAU) / 3, 1.14).addScaledVector(v, 0.91),
+    let c = Ro(t, o, 'staff', index),
+      a = D(t, vector33, (index * TAU) / 3, 1.14).addScaledVector(vector33, 0.91),
       l = (p, h) => p.lerpVectors(c, s, h).addScaledVector(a, 4 * h * (1 - h)),
       i = k(n, 0, 0.37),
       d = k(n, 0.21, 0.49)
-    ;(ct(t, e % 2 ? M1 : us, r, 0.095, (p, h) => l(p, d + h * (i - d)), 34),
+    ;(ct(t, index % 2 ? M1 : us, r, 0.095, (p, h) => l(p, d + h * (i - d)), 34),
       t.glint(l(t.v(), i), 0.27, us, r))
   }
 }
@@ -20082,19 +19508,19 @@ function j5(t, o, s, e) {
     r = k(s, -0.25, -0.008),
     c = (0.47 + 0.61 * n) * (1 - 0.89 * r),
     a = t.t * 1.93 + 1.51 * n + 0.69 * r
-  for (let l = 0; l < 3; l++) {
-    let i = t.offset(v, D(t, v, (l * TAU) / 3 + 0.24 * t.t), 1.34).normalize(),
-      d = c * (0.84 + 0.21 * l),
+  for (let index = 0; index < 3; index++) {
+    let i = t.offset(vector33, D(t, vector33, (index * TAU) / 3 + 0.24 * t.t), 1.34).normalize(),
+      d = c * (0.84 + 0.21 * index),
       p = D(t, i, a),
       h = t.v().crossVectors(i, p)
-    t.veil.plane(o, p, h, d, d, l ? He : us, e * 0.46, T.seal, l * t.t)
-    for (let u = 0; u < 4; u++) {
-      let f = a + (u * TAU) / 4,
+    t.veil.plane(o, p, h, d, d, index ? He : us, e * 0.46, T.seal, index * t.t)
+    for (let index2 = 0; index2 < 4; index2++) {
+      let f = a + (index2 * TAU) / 4,
         m = D(t, i, f),
         _ = t.offset(o, m, d * 0.8),
         g = t.offset(o, m, d * 1.25)
-      ;(gt(t, _, g, d * 0.089, 4, f, l === 1 ? M1 : He, us, e),
-        t.arc(o, i, d, f, 1.41, 0.015, l ? M1 : us, e, 21),
+      ;(gt(t, _, g, d * 0.089, 4, f, index === 1 ? M1 : He, us, e),
+        t.arc(o, i, d, f, 1.41, 0.015, index ? M1 : us, e, 21),
         t.glint(g, 0.131, us, e))
     }
   }
@@ -20105,16 +19531,16 @@ function j5(t, o, s, e) {
 function P5(t, o, s) {
   let e = M(s, 0, 0.034, 0.21, 0.69)
   if (!e) return
-  let n = easeOutCubic(s / 0.62)
-  for (let c = 0; c < 24; c++) {
-    let a = (c + 0.5) / 12 - 1,
-      l = D(t, v, c * 2.4, Math.sqrt(1 - a * a)).addScaledVector(v, a),
-      i = n * (1.88 + 0.53 * Math.sin(c * 3.14 + 0.48)),
-      d = t.offset(o, l, i * (0.58 + 0.28 * n)),
+  let fraction = easeOutCubic(s / 0.62)
+  for (let index = 0; index < 24; index++) {
+    let a = (index + 0.5) / 12 - 1,
+      l = D(t, vector33, index * 2.4, Math.sqrt(1 - a * a)).addScaledVector(vector33, a),
+      i = fraction * (1.88 + 0.53 * Math.sin(index * 3.14 + 0.48)),
+      d = t.offset(o, l, i * (0.58 + 0.28 * fraction)),
       p = t.offset(o, l, i * 1.12)
-    ;(gt(t, d, p, 0.067, 4, s * 5 + c, c % 3 ? He : M1, us, e),
+    ;(gt(t, d, p, 0.067, 4, s * 5 + index, index % 3 ? He : M1, us, e),
       t.light.line(o, d, 0.041, M1, e * 0.64),
-      c % 4 === 0 && t.glint(p, 0.18, us, e))
+      index % 4 === 0 && t.glint(p, 0.18, us, e))
   }
   let r = t.floor(o)
   ;(t.burst(o, s, us, 102, 8.53, {
@@ -20145,9 +19571,9 @@ function T5(t, o, s) {
     n = M(e, -1.47, -1.21, -0.05, 0.26)
   if (!n) return
   let r = t.current,
-    c = t.offset(r.chest, v, 0.115).addScaledVector(r.forward, -0.125),
-    a = t.offset(r.root, v, 1.45).addScaledVector(r.forward, -0.26)
-  a.lerp(c, 1 - k(t.t, 0.25, 0.81))
+    from = t.offset(r.chest, vector33, 0.115).addScaledVector(r.forward, -0.125),
+    a = t.offset(r.root, vector33, 1.45).addScaledVector(r.forward, -0.26)
+  a.lerp(from, 1 - k(t.t, 0.25, 0.81))
   let l = k(e, -1.41, -0.18),
     i = k(e, -0.09, 0.24)
   for (let d of [-1, 1]) {
@@ -20156,30 +19582,30 @@ function T5(t, o, s) {
       u = k(p, 0.216, 0.638),
       f = 4 * u * (1 - u),
       m = D(t, r.forward, 0, d),
-      _ = t.offset(a, m, 0.57 * h).addScaledVector(v, (0.21 + 0.63 * l) * h + 0.16 * f),
+      _ = t.offset(a, m, 0.57 * h).addScaledVector(vector33, (0.21 + 0.63 * l) * h + 0.16 * f),
       g = t
         .offset(_, m, (0.51 + 0.49 * l) * u)
-        .addScaledVector(v, (0.64 - i) * u - 0.18 * f)
+        .addScaledVector(vector33, (0.64 - i) * u - 0.18 * f)
         .addScaledVector(r.forward, -0.28 * f)
-    ;(gt(t, c, _, 0.083 * h, 5, e, Be, fs, n * h),
+    ;(gt(t, from, _, 0.083 * h, 5, e, Be, fs, n * h),
       gt(t, _, g, 0.116 * u, 5, -e, Be, fs, n * u),
-      Dc(t, c, _, k(p, 0.13, 0.381), n, 0.144),
+      Dc(t, from, _, k(p, 0.13, 0.381), n, 0.144),
       Dc(t, _, g, k(p, 0.321, 0.651), n, 0.167))
-    for (let b = 0; b < 8; b++) {
-      let w = b / 7,
+    for (let index = 0; index < 8; index++) {
+      let w = index / 7,
         y = k(p + 0.235 * w, 0.509, 0.821)
       if (!y) continue
       let V = 4 * y * (1 - y),
         S = t.v().lerpVectors(g, _, w),
         L = t.offset(S, m, (0.91 - 0.41 * w) * (1 - i) * y)
-      L.addScaledVector(v, (0.71 - 1.89 * w - i * 0.86) * y - 0.25 * V).addScaledVector(
+      L.addScaledVector(vector33, (0.71 - 1.89 * w - i * 0.86) * y - 0.25 * V).addScaledVector(
         r.forward,
         (-0.47 + 0.61 * w) * y - 0.22 * V,
       )
       let Z = n * y
-      if ((gt(t, S, L, (0.119 - 0.041 * w) * y, 4, w + e, b % 2 ? He : Be, fs, Z), b % 2 === 0)) {
+      if ((gt(t, S, L, (0.119 - 0.041 * w) * y, 4, w + e, index % 2 ? He : Be, fs, Z), index % 2 === 0)) {
         let Q = k(y, 0.36, 1)
-        ;(O(t, c, L, t.v(0, 0.44 * y, 0.12 * y), 0.082, fs, Z * 0.54 * Q), Dc(t, S, L, Q, Z * 0.83, 0.114))
+        ;(O(t, from, L, t.v(0, 0.44 * y, 0.12 * y), 0.082, fs, Z * 0.54 * Q), Dc(t, S, L, Q, Z * 0.83, 0.114))
       }
     }
     so(t, g, r.tip, 0.57 * n * k(p, 0.42, 0.692), o.tint, d * t.t * 5)
@@ -20195,28 +19621,28 @@ var e0 = {
     let r = M(n, -0.76, -0.4, 0.076, 0.31)
     if (!r) return
     let c = Ro(t, s, 'staff'),
-      a = t.offset(c, v, ir),
+      a = t.offset(c, vector33, ir),
       l = 1.53 * (1 - 0.44 * k(n, -0.22, 0.051))
     t.veil.disc(a, l, Be, r, T.seal, n * 1.81)
     let i = M(n, -0.055, 0, 0.055, 0.24)
     if (i) {
       let d = t.v().subVectors(t.current.root, c).setY(0).normalize(),
-        p = t.offset(c, v, 1.84).addScaledVector(d, 0.69)
+        p = t.offset(c, vector33, 1.84).addScaledVector(d, 0.69)
       ;(so(t, a, p, i * 1.91, Be, 0.37 + n * 4.6, 3.65),
         t.glint(a, 0.53, fs, i),
         t.glint(p, 1.16, fs, i * 1.27),
         t.light.flare(p, 1.46, 1.46, Be, i * 0.86),
         t.illuminate(p, fs, i * 5.3))
     }
-    for (let d = 0; d < 4; d++) {
-      let p = (d * TAU) / 4 + 0.36,
-        h = t.offset(a, D(t, v, p + 0.31), l * 0.88),
-        u = t.offset(c, D(t, v, p), 1.89 * easeOutCubic((n + 0.028) / 0.24)),
-        f = M(n - 0.025 * (d % 2), -0.101, -0.012, 0.078, 0.27)
-      ;(so(t, h, u, f * 1.03, Be, d + 0.17, 1.53), t.glint(u, 0.35, fs, f))
+    for (let index = 0; index < 4; index++) {
+      let p = (index * TAU) / 4 + 0.36,
+        h = t.offset(a, D(t, vector33, p + 0.31), l * 0.88),
+        u = t.offset(c, D(t, vector33, p), 1.89 * easeOutCubic((n + 0.028) / 0.24)),
+        f = M(n - 0.025 * (index % 2), -0.101, -0.012, 0.078, 0.27)
+      ;(so(t, h, u, f * 1.03, Be, index + 0.17, 1.53), t.glint(u, 0.35, fs, f))
     }
     t.burst(c, n, fs, 130, 9.32, {
-      axis: v,
+      axis: vector33,
       spread: 1.3,
       life: 0.46,
     })
@@ -20762,53 +20188,53 @@ var Tv = {
   ]
 var Ec = {}
 defineGetters(Ec, {
-  details: () => b0,
+  details: () => greatswordSkillInfo,
   icons: () => w0,
   skills: () => W5,
   voice: () => O5,
 })
 function an(t, o, s) {
-  let { fx: e, charge: n, size: r, side: c, forward: a, windup: l } = t
-  if (!n) return
-  let { tip: i, base: d } = e.current
-  for (let p = 0; p < (t.last ? 9 : 5); p++) {
-    let h = s + p * 2.4,
-      u = e.v().copy(c).multiplyScalar(Math.cos(h)).addScaledVector(a, Math.sin(h)),
-      f = e.offset(e.floor(d), u, r * o),
-      m = e.v().lerpVectors(d, i, 0.39 + (0.54 * p) / 9),
-      _ = e.v().lerpVectors(f, m, l ** (1.3 + 0.49 * Math.cos(h)))
-    _.y += 0.57 * Math.sin(Math.PI * l)
+  let { fx: e, charge, size, side, forward, windup } = t
+  if (!charge) return
+  let { tip, base } = e.current
+  for (let index = 0; index < (t.last ? 9 : 5); index++) {
+    let angle = s + index * 2.4,
+      u = e.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(forward, Math.sin(angle)),
+      f = e.offset(e.floor(base), u, size * o),
+      m = e.v().lerpVectors(base, tip, 0.39 + (0.54 * index) / 9),
+      _ = e.v().lerpVectors(f, m, windup ** (1.3 + 0.49 * Math.cos(angle)))
+    _.y += 0.57 * Math.sin(Math.PI * windup)
     let g = e.v().subVectors(m, f).normalize()
-    ;(ss(t, _, g, u, 0.31 * r, 0.075, n), e.light.line(_, f, 0.028, t.tint, n * t.power))
+    ;(ss(t, _, g, u, 0.31 * size, 0.075, charge), e.light.line(_, f, 0.028, t.tint, charge * t.power))
   }
 }
 function k1(t, o, s) {
   return (e) => {
-    let { age: n, size: r, fx: c, point: a, forward: l, side: i, swing: d, last: p, power: h, tint: u } = e
-    if ((an(e, o + 0.64, 0.1), n <= 0 || n > 1.13)) return
-    let f = c.floor(a, 0.042),
-      m = c.v().copy(l).addScaledVector(d, 0.42).setY(0).normalize()
-    for (let _ = 0; _ < (p ? 4 : 2); _++) {
-      let g = n - _ * s,
+    let { age, size, fx: c, point, forward, side, swing, last, power, tint } = e
+    if ((an(e, o + 0.64, 0.1), age <= 0 || age > 1.13)) return
+    let f = c.floor(point, 0.042),
+      m = c.v().copy(forward).addScaledVector(swing, 0.42).setY(0).normalize()
+    for (let index = 0; index < (last ? 4 : 2); index++) {
+      let g = age - index * s,
         b = M(g, 0, 0.068, 0.18, 0.72)
       if (!b) continue
-      let w = c.offset(f, m, ((_ + 1) * t * r) / 4),
-        y = 0.86 * r * easeOutCubic(g / 0.25) * k(g, 0.7, 0.27)
+      let w = c.offset(f, m, ((index + 1) * t * size) / 4),
+        y = 0.86 * size * easeOutCubic(g / 0.25) * k(g, 0.7, 0.27)
       for (let V of [-1, 1]) {
-        let S = c.offset(w, i, o * V * r).addScaledVector(l, -0.43)
+        let S = c.offset(w, side, o * V * size).addScaledVector(forward, -0.43)
         bt(e, b * 0.83, 25, (Z, Q, j, P) => {
-          ;(Z.lerpVectors(w, S, j).addScaledVector(v, y * P * (1.12 - 0.24 * Math.cos(11 * j))),
+          ;(Z.lerpVectors(w, S, j).addScaledVector(vector33, y * P * (1.12 - 0.24 * Math.cos(11 * j))),
             Q.copy(Z)
-              .addScaledVector(v, -y * P * 0.86)
-              .addScaledVector(l, -0.22 * P))
+              .addScaledVector(vector33, -y * P * 0.86)
+              .addScaledVector(forward, -0.22 * P))
         })
-        let L = c.offset(S, v, y * 1.28)
-        ;(ss(e, L, i, v, 0.47 * r, 0.13, b, u),
-          c.burst(S, g, u, 11, 4.23, {
-            axis: v,
+        let L = c.offset(S, vector33, y * 1.28)
+        ;(ss(e, L, side, vector33, 0.47 * size, 0.13, b, tint),
+          c.burst(S, g, tint, 11, 4.23, {
+            axis: vector33,
             gravity: 8.33,
             life: 0.54,
-            size: 1.51 * h,
+            size: 1.51 * power,
           }))
       }
     }
@@ -20816,39 +20242,39 @@ function k1(t, o, s) {
 }
 function V1(t, o, s) {
   return (e) => {
-    let { fx: n, swing: r, age: c, size: a, point: l, side: i, last: d, forward: p } = e
-    if ((an(e, s * 0.64, t), c <= 0 || c > 0.93)) return
-    let h = n.offset(l, r, 0.87 * a),
-      u = d ? 8 : 4
-    for (let f = 0; f < u; f++) {
-      let m = c - 0.027 * f,
-        _ = f / (u - 1) - 0.5,
+    let { fx: n, swing, age, size, point, side, last, forward } = e
+    if ((an(e, s * 0.64, t), age <= 0 || age > 0.93)) return
+    let h = n.offset(point, swing, 0.87 * size),
+      u = last ? 8 : 4
+    for (let index = 0; index < u; index++) {
+      let m = age - 0.027 * index,
+        _ = index / (u - 1) - 0.5,
         g = t + _ * 1.37,
         b = Jt(e, g),
-        w = n.offset(h, b, a * s).addScaledVector(p, 0.86 + _ * a)
+        w = n.offset(h, b, size * s).addScaledVector(forward, 0.86 + _ * size)
       w.y = Math.max(0.11, w.y + o * 0.23)
       let y = n
-        .offset(l, v, o * a)
-        .addScaledVector(i, _ * 2.11)
-        .addScaledVector(r, 0.83)
-      ;(io(e, l, y, w, m / 0.29, 0.21, 1.04), ss(e, w, b, p, 0.45, 0.083, M(m, 0.22, 0.29, 0.33, 0.54)))
+        .offset(point, vector33, o * size)
+        .addScaledVector(side, _ * 2.11)
+        .addScaledVector(swing, 0.83)
+      ;(io(e, point, y, w, m / 0.29, 0.21, 1.04), ss(e, w, b, forward, 0.45, 0.083, M(m, 0.22, 0.29, 0.33, 0.54)))
     }
   }
 }
 function a0(t) {
-  let { fx: o, age: s, frame: e, side: n, forward: r, tint: c, accent: a, power: l } = t
+  let { fx: o, age, frame, side, forward, tint, accent, power } = t
   an(t, 1.58, 2.26)
-  for (let i = -3; i <= 3; i++) {
-    let d = Math.abs(i),
-      p = s - d * 0.029,
+  for (let index = -3; index <= 3; index++) {
+    let d = Math.abs(index),
+      p = age - d * 0.029,
       h = M(p, -0.23, -0.067, 0.16, 0.82)
     if (!h) continue
-    let u = i * 0.56,
-      f = o.v().copy(n).multiplyScalar(Math.sin(u)).addScaledVector(r, -Math.cos(u)),
-      m = o.v().crossVectors(v, f),
-      _ = o.floor(o.offset(e.root, f, 1.29), 0.045),
+    let angle = index * 0.56,
+      f = o.v().copy(side).multiplyScalar(Math.sin(angle)).addScaledVector(forward, -Math.cos(angle)),
+      m = o.v().crossVectors(vector33, f),
+      _ = o.floor(o.offset(frame.root, f, 1.29), 0.045),
       g = (0.25 + (2.65 - 0.38 * d) * easeOutCubic((p + 0.014) / 0.24)) * k(p, 0.82, 0.21),
-      b = o.offset(_, v, g).addScaledVector(f, 0.23 * g)
+      b = o.offset(_, vector33, g).addScaledVector(f, 0.23 * g)
     for (let w of [-1, 1])
       bt(
         t,
@@ -20859,79 +20285,79 @@ function a0(t) {
           ;(y.lerpVectors(_, b, S).addScaledVector(m, w * Z),
             V.lerpVectors(_, b, S).addScaledVector(f, -0.17 * L))
         },
-        c,
-        a,
+        tint,
+        accent,
       )
-    ;(o.light.line(_, b, 0.065, a, l * h), o.glint(b, 0.15, a, l * h))
+    ;(o.light.line(_, b, 0.065, accent, power * h), o.glint(b, 0.15, accent, power * h))
   }
 }
 function i0(t) {
-  let { fx: o, age: s, frame: e, side: n, forward: r, accent: c, tint: a, power: l } = t,
-    { tip: i, base: d } = o.current,
-    p = M(s, -0.28, -0.046, 0.19, 0.74)
+  let { fx: o, age, frame, side, forward, accent, tint, power } = t,
+    { tip, base } = o.current,
+    p = M(age, -0.28, -0.046, 0.19, 0.74)
   if (!p) return
-  let h = o.v().subVectors(i, d).normalize(),
-    u = o.v().crossVectors(h, r).normalize(),
-    f = 0.42 + 1.23 * easeOutCubic(s / 0.34) * k(s, 0.72, 0.22),
-    m = o.offset(i, h, f)
-  ;(ss(t, o.v().lerpVectors(d, m, 0.5), h, u, d.distanceTo(m), 0.24, p),
-    o.light.line(d, m, 0.075, c, l * p),
-    o.glint(m, 0.25, c, p * l))
-  let _ = o.offset(e.root, v, 3.46)
+  let h = o.v().subVectors(tip, base).normalize(),
+    u = o.v().crossVectors(h, forward).normalize(),
+    f = 0.42 + 1.23 * easeOutCubic(age / 0.34) * k(age, 0.72, 0.22),
+    m = o.offset(tip, h, f)
+  ;(ss(t, o.v().lerpVectors(base, m, 0.5), h, u, base.distanceTo(m), 0.24, p),
+    o.light.line(base, m, 0.075, accent, power * p),
+    o.glint(m, 0.25, accent, p * power))
+  let _ = o.offset(frame.root, vector33, 3.46)
   for (let g of [-1, 1]) {
-    let b = o.offset(_, n, 1.54 * g).addScaledVector(r, -0.72),
-      w = o.offset(i, v, 1.91).addScaledVector(n, -0.94 * g)
-    io(t, b, w, i, (s + 0.28) / 0.29, g * 0.17, 0.82, a)
-    let y = o.floor(o.offset(e.root, n, g * 1.47).addScaledVector(r, -0.56), 0.047)
-    ;(Cr(t, o.v().lerpVectors(d, m, g < 0 ? 0.11 : 0.89), y, n, s - 0.013, 0.21, 0.025),
-      o.wave(y, s - 0.14, 0.95, 0.42, c, l * 0.81))
+    let b = o.offset(_, side, 1.54 * g).addScaledVector(forward, -0.72),
+      w = o.offset(tip, vector33, 1.91).addScaledVector(side, -0.94 * g)
+    io(t, b, w, tip, (age + 0.28) / 0.29, g * 0.17, 0.82, tint)
+    let y = o.floor(o.offset(frame.root, side, g * 1.47).addScaledVector(forward, -0.56), 0.047)
+    ;(Cr(t, o.v().lerpVectors(base, m, g < 0 ? 0.11 : 0.89), y, side, age - 0.013, 0.21, 0.025),
+      o.wave(y, age - 0.14, 0.95, 0.42, accent, power * 0.81))
   }
 }
 function lr(t, o, s) {
   return (e) => {
-    let { fx: n, age: r, point: c, frame: a, last: l, side: i, forward: d, size: p, accent: h, power: u } = e
+    let { fx: n, age, point, frame, last, side, forward, size, accent, power } = e
     an(e, o, s)
-    let f = M(r, -0.046, 0.082, 0.28, 0.96)
+    let f = M(age, -0.046, 0.082, 0.28, 0.96)
     if (!f) return
-    let m = easeOutCubic((r + 0.046) / 0.86),
-      _ = n.v().lerpVectors(c, a.root, 0.41 * m)
-    for (let g = 0; g < (l ? 5 : 2); g++) {
-      let b = (g * TAU) / 5 + s * m * (n.reduced ? 0.31 : 1),
+    let fraction = easeOutCubic((age + 0.046) / 0.86),
+      from = n.v().lerpVectors(point, frame.root, 0.41 * fraction)
+    for (let index = 0; index < (last ? 5 : 2); index++) {
+      let b = (index * TAU) / 5 + s * fraction * (n.reduced ? 0.31 : 1),
         w = n.v()
       ;(bt(e, f * 0.89, 32, (y, V, S, L) => {
-        let Z = b + S * s,
-          Q = o * p * (0.26 + 0.74 * m) * (0.41 + S * 0.64)
+        let angle = b + S * s,
+          Q = o * size * (0.26 + 0.74 * fraction) * (0.41 + S * 0.64)
         ;(y
-          .copy(_)
-          .addScaledVector(i, Q * Math.cos(Z))
-          .addScaledVector(d, Q * Math.sin(Z))
-          .addScaledVector(v, p * t * (S * S - 0.17) * m),
+          .copy(from)
+          .addScaledVector(side, Q * Math.cos(angle))
+          .addScaledVector(forward, Q * Math.sin(angle))
+          .addScaledVector(vector33, size * t * (S * S - 0.17) * fraction),
           V.copy(y)
-            .lerp(_, 0.16 * L)
-            .addScaledVector(v, -0.51 * L),
+            .lerp(from, 0.16 * L)
+            .addScaledVector(vector33, -0.51 * L),
           S === 1 && w.copy(y))
       }),
-        n.glint(w, 0.141, h, u * f))
+        n.glint(w, 0.141, accent, power * f))
     }
   }
 }
 function Bc(t, o) {
   return (s) => {
-    let { fx: e, age: n, side: r, frame: c, point: a, last: l, size: i, power: d, accent: p } = s,
-      h = e.current.tip,
-      u = e.offset(c.root, v, o)
+    let { fx: e, age, side, frame, point, last, size, power, accent } = s,
+      tip = e.current.tip,
+      u = e.offset(frame.root, vector33, o)
     if (s.charge) {
-      let m = s.charge * d
-      ;(e.light.line(h, u, 0.084, p, m), e.glint(u, 0.23 * i, p, m))
+      let m = s.charge * power
+      ;(e.light.line(tip, u, 0.084, accent, m), e.glint(u, 0.23 * size, accent, m))
     }
-    let f = l ? 5 : 1
-    for (let m = 0; m < f; m++) {
-      let _ = n - 0.076 * m,
-        g = e.offset(a, r, (m % 2 ? -1 : 1) * Math.ceil(m / 2) * t * i)
-      ;(m && (g.y = 0.061),
-        Cr(s, u, g, r, _, 0.38, 0.052),
-        e.burst(g, _, p, 16, 5.32, {
-          axis: v,
+    let f = last ? 5 : 1
+    for (let index = 0; index < f; index++) {
+      let _ = age - 0.076 * index,
+        g = e.offset(point, side, (index % 2 ? -1 : 1) * Math.ceil(index / 2) * t * size)
+      ;(index && (g.y = 0.061),
+        Cr(s, u, g, side, _, 0.38, 0.052),
+        e.burst(g, _, accent, 16, 5.32, {
+          axis: vector33,
           gravity: 6.24,
           life: 0.74,
         }))
@@ -20939,38 +20365,38 @@ function Bc(t, o) {
   }
 }
 function l0(t) {
-  let { fx: o, point: s, forward: e, size: n, side: r, tint: c, accent: a, age: l, power: i } = t,
-    d = M(l, -0.27, -0.007, 0.184, 0.79)
+  let { fx: o, point, forward, size, side, tint, accent, age, power } = t,
+    d = M(age, -0.27, -0.007, 0.184, 0.79)
   if (!d) return
-  let p = easeOutCubic((l + 0.21) / 0.64),
-    h = o.v().lerpVectors(o.current.tip, s, k(l, -0.23, 0))
-  for (let u = 0; u < 3; u++) {
-    let f = n * (0.84 + 1.77 * p) * (1 - u * 0.12),
-      m = o.offset(h, v, -0.21 * u),
+  let fraction = easeOutCubic((age + 0.21) / 0.64),
+    h = o.v().lerpVectors(o.current.tip, point, k(age, -0.23, 0))
+  for (let index = 0; index < 3; index++) {
+    let f = size * (0.84 + 1.77 * fraction) * (1 - index * 0.12),
+      m = o.offset(h, vector33, -0.21 * index),
       _ = o.v()
     ;(bt(
       t,
-      d * (1 - 0.19 * u),
+      d * (1 - 0.19 * index),
       54,
       (g, b, w, y) => {
-        let V = 1.55 - 2.92 * p * w + u * 0.19,
-          S = Math.sin(V),
-          L = Math.cos(V)
+        let angle = 1.55 - 2.92 * fraction * w + index * 0.19,
+          sine = Math.sin(angle),
+          cosine = Math.cos(angle)
         ;(g
           .copy(m)
-          .addScaledVector(r, f * S - 0.66)
-          .addScaledVector(e, f * (L - 0.61) + 0.43 * p),
+          .addScaledVector(side, f * sine - 0.66)
+          .addScaledVector(forward, f * (cosine - 0.61) + 0.43 * fraction),
           b
             .copy(g)
-            .addScaledVector(e, -0.43 * y)
-            .addScaledVector(v, -0.165 * y),
+            .addScaledVector(forward, -0.43 * y)
+            .addScaledVector(vector33, -0.165 * y),
           w === 1 && _.copy(g))
       },
-      u ? c : a,
+      index ? tint : accent,
     ),
-      o.glint(_, 0.178, a, d * i),
-      o.burst(_, l, c, 11, 3.66, {
-        axis: r,
+      o.glint(_, 0.178, accent, d * power),
+      o.burst(_, age, tint, 11, 3.66, {
+        axis: side,
         spread: 0.37,
         life: 0.54,
         gravity: 3.32,
@@ -20978,14 +20404,14 @@ function l0(t) {
   }
 }
 function d0(t) {
-  let { fx: o, frame: s, age: e, point: n, tint: r, power: c, side: a } = t
+  let { fx: o, frame, age, point, tint, power, side } = t
   an(t, 1.62, 0.41)
   for (let l of [-1, 1]) {
-    let i = o.offset(o.floor(n), a, l * 1.41),
-      d = o.offset(i, v, 2.18),
-      p = o.offset(s.root, v, 1.39)
-    ;(io(t, i, d, p, (e + 0.32) / 0.48, 0.32 * l, 0.96),
-      o.burst(i, e, r, 36, 4.22 * c, {
+    let i = o.offset(o.floor(point), side, l * 1.41),
+      d = o.offset(i, vector33, 2.18),
+      p = o.offset(frame.root, vector33, 1.39)
+    ;(io(t, i, d, p, (age + 0.32) / 0.48, 0.32 * l, 0.96),
+      o.burst(i, age, tint, 36, 4.22 * power, {
         lift: 1.56,
         life: 0.73,
       }))
@@ -21012,23 +20438,23 @@ var ln = [
     [0.57, 0.78, 1],
   ]
 function Uc(t, o, s, e, n, r) {
-  let { fx: c, side: a, forward: l, tint: i, accent: d, power: p } = t,
+  let { fx: c, side, forward, tint, accent, power } = t,
     h = M(e, 0, 0.068, 0.19, 0.82)
   if (!h) return
-  let u = easeOutCubic(e / 0.29),
-    f = n * u * k(e, 0.83, 0.31),
-    m = c.offset(o, v, f).addScaledVector(s, n * 0.38 * u)
-  for (let _ = 0; _ < 3; _++) {
-    let g = (_ * TAU) / 3,
-      b = c.v().copy(a).multiplyScalar(Math.cos(g)).addScaledVector(l, Math.sin(g)),
-      w = c.v().crossVectors(v, b)
+  let fraction = easeOutCubic(e / 0.29),
+    f = n * fraction * k(e, 0.83, 0.31),
+    m = c.offset(o, vector33, f).addScaledVector(s, n * 0.38 * fraction)
+  for (let index = 0; index < 3; index++) {
+    let angle = (index * TAU) / 3,
+      b = c.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(forward, Math.sin(angle)),
+      w = c.v().crossVectors(vector33, b)
     bt(
       t,
-      h * (_ === 0 ? 0.83 : 0.56),
+      h * (index === 0 ? 0.83 : 0.56),
       17,
       (y, V, S, L) => {
         let Z = L * r * (1.45 - S),
-          Q = Z * Math.sin(S * 7 - e * 8 + g)
+          Q = Z * Math.sin(S * 7 - e * 8 + angle)
         ;(y
           .lerpVectors(o, m, S)
           .addScaledVector(b, Z)
@@ -21037,70 +20463,70 @@ function Uc(t, o, s, e, n, r) {
             .addScaledVector(b, -0.95 * Z)
             .addScaledVector(w, Z))
       },
-      i,
-      _ ? null : d,
+      tint,
+      index ? null : accent,
     )
   }
-  ;(c.light.line(o, m, r * 0.96, i, h * p * 0.81), c.glint(m, r * 0.51, d, h * p))
+  ;(c.light.line(o, m, r * 0.96, tint, h * power * 0.81), c.glint(m, r * 0.51, accent, h * power))
 }
 function Cs(t, o, s, e) {
   return (n) => {
-    let { age: r, fx: c, point: a, size: l, forward: i, side: d, tint: p, power: h } = n,
-      u = c.floor(a, 0.032)
-    for (let f = 0; f < t; f++) {
-      let m = r - f * 0.063,
+    let { age, fx: c, point, size, forward, side, tint, power } = n,
+      u = c.floor(point, 0.032)
+    for (let index = 0; index < t; index++) {
+      let m = age - index * 0.063,
         _ = M(m, -0.066, 0.028, 0.22, 0.69)
       if (!_) continue
-      let g = t === 1 ? 0.5 : f / (t - 1),
-        b = c.offset(u, i, g * o * l).addScaledVector(d, s * l * (g - 0.5)),
-        w = c.offset(a, i, -0.27 * l),
+      let g = t === 1 ? 0.5 : index / (t - 1),
+        b = c.offset(u, forward, g * o * size).addScaledVector(side, s * size * (g - 0.5)),
+        w = c.offset(point, forward, -0.27 * size),
         y = k(m, -0.064, 0.035),
-        V = l * e * (0.72 + g * 0.36)
-      ;(c.light.line(w, c.v().lerpVectors(w, b, y), 0.092 * l, p, _ * h * 0.61),
-        c.wave(b, m, l * 0.72, 0.48, p, h * 0.78),
-        Uc(n, b, i, m, V, 0.23 * l))
+        V = size * e * (0.72 + g * 0.36)
+      ;(c.light.line(w, c.v().lerpVectors(w, b, y), 0.092 * size, tint, _ * power * 0.61),
+        c.wave(b, m, size * 0.72, 0.48, tint, power * 0.78),
+        Uc(n, b, forward, m, V, 0.23 * size))
     }
   }
 }
 function S1(t, o, s, e = TAU) {
   return (n) => {
-    let { fx: r, point: c, size: a, age: l, tint: i, power: d, side: p, forward: h } = n
-    if (l <= 0 || l > 1.06) return
-    let u = r.floor(c, 0.038)
-    for (let f = 0; f < t; f++) {
-      let m = ((f + 0.5) / t - 0.5) * e,
-        _ = r.v().copy(h).multiplyScalar(Math.cos(m)).addScaledVector(p, Math.sin(m)),
-        g = o * a * (0.91 + 0.12 * Math.cos(m * 3)),
+    let { fx: r, point, size, age, tint, power, side, forward } = n
+    if (age <= 0 || age > 1.06) return
+    let u = r.floor(point, 0.038)
+    for (let index = 0; index < t; index++) {
+      let angle = ((index + 0.5) / t - 0.5) * e,
+        _ = r.v().copy(forward).multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)),
+        g = o * size * (0.91 + 0.12 * Math.cos(angle * 3)),
         b = r.offset(u, _, g),
-        w = 0.059 + Math.abs(m) * 0.046,
-        y = r.offset(u, _, g * easeOutCubic(l / w)),
-        V = 0.088 * a * M(l, 0, 0.07, 0.19, 0.67)
-      ;(r.light.line(u, y, V, i, d * 0.92),
-        Uc(n, b, _, l - w, s * a * (1 + 0.21 * Math.cos(m * 5)), 0.21 * a))
+        w = 0.059 + Math.abs(angle) * 0.046,
+        y = r.offset(u, _, g * easeOutCubic(age / w)),
+        V = 0.088 * size * M(age, 0, 0.07, 0.19, 0.67)
+      ;(r.light.line(u, y, V, tint, power * 0.92),
+        Uc(n, b, _, age - w, s * size * (1 + 0.21 * Math.cos(angle * 5)), 0.21 * size))
     }
   }
 }
 function Rs(t, o, s, e = 1.8) {
   return (n) => {
-    let { fx: r, forward: c, side: a, age: l, point: i, tint: d, accent: p, size: h, power: u } = n
-    if (!(l < 0 || l > 1.05))
+    let { fx: r, forward, side, age, point, tint, accent, size, power } = n
+    if (!(age < 0 || age > 1.05))
       for (let f = 0; f < t; f += r.reduced ? 2 : 1) {
-        let m = l - (f / t) * 0.12,
+        let m = age - (f / t) * 0.12,
           _ = M(m, 0, 0.074, 0.26, 0.88)
         if (!_) continue
-        let g = f * 2.4,
-          b = easeOutCubic(m / 0.96),
-          w = r.v().copy(c).multiplyScalar(Math.cos(g)).addScaledVector(a, Math.sin(g)),
-          y = h * o * (0.79 + 0.26 * Math.cos(g * 1.67)),
-          V = h * s * (0.66 + 0.47 * Math.sin(g * 1.91)),
-          S = r.offset(i, w, y * b)
-        S.y += V * b - e * m * m
+        let angle = f * 2.4,
+          fraction = easeOutCubic(m / 0.96),
+          w = r.v().copy(forward).multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)),
+          y = size * o * (0.79 + 0.26 * Math.cos(angle * 1.67)),
+          V = size * s * (0.66 + 0.47 * Math.sin(angle * 1.91)),
+          S = r.offset(point, w, y * fraction)
+        S.y += V * fraction - e * m * m
         let L = _ * k(S.y, 0.03, 0.17)
         if (!L) continue
-        let Z = g + m * (r.reduced ? 1 : 7),
-          Q = (0.098 + 0.077 * Math.cos(g * 2.15)) * h,
-          j = r.v().copy(w).multiplyScalar(Math.cos(Z)).addScaledVector(v, Math.sin(Z)),
-          P = r.v().crossVectors(v, w)
+        let angle2 = angle + m * (r.reduced ? 1 : 7),
+          Q = (0.098 + 0.077 * Math.cos(angle * 2.15)) * size,
+          j = r.v().copy(w).multiplyScalar(Math.cos(angle2)).addScaledVector(vector33, Math.sin(angle2)),
+          P = r.v().crossVectors(vector33, w)
         bt(
           n,
           L,
@@ -21113,35 +20539,35 @@ function Rs(t, o, s, e = 1.8) {
                 .addScaledVector(P, -0.68 * Q * J)
                 .addScaledVector(w, -0.28 * Q * J))
           },
-          d,
+          tint,
           null,
         )
-        let A = r.offset(S, w, -y * 0.17 * (1 - b))
-        ;((A.y -= V * 0.16 * (1 - b) - e * m * 0.071),
-          r.light.line(A, S, Q * 0.31, d, L * u * 1.28),
-          r.light.flare(S, Q * 0.47, Q * 0.47, p, L * u))
+        let A = r.offset(S, w, -y * 0.17 * (1 - fraction))
+        ;((A.y -= V * 0.16 * (1 - fraction) - e * m * 0.071),
+          r.light.line(A, S, Q * 0.31, tint, L * power * 1.28),
+          r.light.flare(S, Q * 0.47, Q * 0.47, accent, L * power))
       }
   }
 }
 function R5(t) {
-  let { age: o, point: s, fx: e, forward: n, side: r, size: c, tint: a, accent: l, power: i } = t,
-    d = M(o, -0.48, -0.063, 0.22, 0.76)
+  let { age, point, fx: e, forward, side, size, tint, accent, power } = t,
+    d = M(age, -0.48, -0.063, 0.22, 0.76)
   if (d)
-    for (let p = -3; p <= 3; p++) {
-      let h = Math.abs(p),
-        u = easeOutCubic((o + 0.41 - 0.072 * h) / 0.34),
-        f = e.floor(e.offset(s, r, p * 0.48).addScaledVector(n, -0.092 * p * p), 0.056),
-        m = e.offset(f, v, u * c * (2.24 - 0.26 * h)).addScaledVector(n, u * 0.32),
-        _ = i * d * u
-      ;(e.light.line(f, m, 0.19 * c, a, _ * 0.68), e.glint(m, 0.11 * c, l, _))
+    for (let index = -3; index <= 3; index++) {
+      let h = Math.abs(index),
+        fraction = easeOutCubic((age + 0.41 - 0.072 * h) / 0.34),
+        f = e.floor(e.offset(point, side, index * 0.48).addScaledVector(forward, -0.092 * index * index), 0.056),
+        m = e.offset(f, vector33, fraction * size * (2.24 - 0.26 * h)).addScaledVector(forward, fraction * 0.32),
+        _ = power * d * fraction
+      ;(e.light.line(f, m, 0.19 * size, tint, _ * 0.68), e.glint(m, 0.11 * size, accent, _))
       for (let g of [-1, 1])
-        bt(t, d * u, 16, (b, w, y, V) => {
+        bt(t, d * fraction, 16, (b, w, y, V) => {
           let S = Math.min(V * 2, 1) * 0.21
-          ;(b.lerpVectors(f, m, y).addScaledVector(r, g * S),
+          ;(b.lerpVectors(f, m, y).addScaledVector(side, g * S),
             w
               .copy(b)
-              .addScaledVector(r, -g * S)
-              .addScaledVector(n, 0.13 * V))
+              .addScaledVector(side, -g * S)
+              .addScaledVector(forward, 0.13 * V))
         })
     }
 }
@@ -21166,7 +20592,7 @@ function p0(t) {
     e = 2.22,
     n = [...o.hits, e],
     r = at(S1(6, 1.08, 1.76), kt(0.091, Rs(25, 1.93, 2.27))),
-    [c, a] = ln
+    [tint, accent] = ln
   return {
     clip: o.clip,
     label: o.label,
@@ -21175,8 +20601,8 @@ function p0(t) {
       ...o.view,
       lead: 0.83,
     },
-    tint: c,
-    accent: a,
+    tint,
+    accent,
     hits: n,
     contacts: n,
     impactPoint(l, i) {
@@ -21189,40 +20615,40 @@ function p0(t) {
     }),
     draw(l) {
       o.draw(l)
-      let i = l.t - e
-      if (l.t < s || i > 1.19) return
-      let { tip: d, forward: p } = l.at(s),
-        h = l.floor(d, 0.075),
-        u = l.v().crossVectors(v, p),
-        f = l.reduced ? 0.34 : 1,
-        m = f * M(l.t, s, s + 0.11, e, e + 0.19),
+      let age = l.t - e
+      if (l.t < s || age > 1.19) return
+      let { tip, forward } = l.at(s),
+        point = l.floor(tip, 0.075),
+        side = l.v().crossVectors(vector33, forward),
+        power = l.reduced ? 0.34 : 1,
+        m = power * M(l.t, s, s + 0.11, e, e + 0.19),
         _ = 0.97 - 0.83 * k(l.t, s, e)
-      for (let b = 0; b < 3; b++) {
-        let w = (TAU * b) / 3 + (l.reduced ? 0 : i * 4)
-        l.arc(h, v, _, w, 1.83, 0.052, c, m * 1.52, 20)
+      for (let index = 0; index < 3; index++) {
+        let w = (TAU * index) / 3 + (l.reduced ? 0 : age * 4)
+        l.arc(point, vector33, _, w, 1.83, 0.052, tint, m * 1.52, 20)
       }
-      ;(l.light.line(h, d, 0.13, a, m * 0.84),
-        l.flash(h, i, 1.31, a),
-        l.wave(h, i, 2.46, 0.57, c, f),
-        l.burst(h, i, a, 103, 7.4, {
-          axis: v,
+      ;(l.light.line(point, tip, 0.13, accent, m * 0.84),
+        l.flash(point, age, 1.31, accent),
+        l.wave(point, age, 2.46, 0.57, tint, power),
+        l.burst(point, age, accent, 103, 7.4, {
+          axis: vector33,
           spread: 0.82,
           gravity: 8,
           life: 0.76,
         }),
-        l.mist(h, i, 1.66, c, 9))
+        l.mist(point, age, 1.66, tint, 9))
       let g = {
         fx: l,
-        point: h,
-        age: i,
-        forward: p,
-        side: u,
-        power: f,
-        tint: c,
-        accent: a,
+        point,
+        age,
+        forward,
+        side,
+        power,
+        tint,
+        accent,
         size: 1.03,
       }
-      ;(Uc(g, h, p, i, 2.81, 0.48), r(g))
+      ;(Uc(g, point, forward, age, 2.81, 0.48), r(g))
     },
   }
 }
@@ -21326,14 +20752,14 @@ var Kt = {
   ),
 }
 var F5 = [0.215, 0.15, 0.158, 0.17]
-function h0({ contacts: t }) {
-  let o = []
-  function s(e, n, r = !1) {
-    let c = new URL('./fourfold-rupture/' + n + '.mp3', import.meta.url).href
-    o.push({
+function h0({ contacts }) {
+  let cues = []
+  function s(e, n, impact = !1) {
+    let href = new URL('./fourfold-rupture/' + n + '.mp3', import.meta.url).href
+    cues.push({
       at: e,
-      name: c,
-      impact: r,
+      name: href,
+      impact,
       level: 1,
       pan: 0,
       rate: 1,
@@ -21341,11 +20767,11 @@ function h0({ contacts: t }) {
       recorded: !0,
     })
   }
-  for (let [e, n] of t.entries()) (s(n - F5[e], 'sweep-' + (e + 1)), s(n, 'strike-' + (e + 1), !0))
+  for (let [e, n] of contacts.entries()) (s(n - F5[e], 'sweep-' + (e + 1)), s(n, 'strike-' + (e + 1), !0))
   return (
-    s(t.at(-1) + 0.092, 'aftershock'),
+    s(contacts.at(-1) + 0.092, 'aftershock'),
     {
-      cues: o,
+      cues,
     }
   )
 }
@@ -21353,12 +20779,12 @@ var Wc = [0.33, 0.036, 0.01],
   Xo = [1, 0.123, 0.008],
   _s = [1, 0.69, 0.14]
 function Oc(t, o, s, e, n, r) {
-  let { fx: c, power: a } = t
-  if (r * a < 0.003) return
+  let { fx: c, power } = t
+  if (r * power < 0.003) return
   let l = c.v().subVectors(s, o).normalize(),
     i = c
       .v()
-      .crossVectors(l, Math.abs(l.y) > 0.91 ? c.light.right : v)
+      .crossVectors(l, Math.abs(l.y) > 0.91 ? c.light.right : vector33)
       .normalize(),
     d = c.v().crossVectors(l, i),
     p = c.v(),
@@ -21367,17 +20793,17 @@ function Oc(t, o, s, e, n, r) {
     f = c.v(),
     m = c.v(),
     _ = c.v()
-  for (let g = 0; g <= 5; g++) {
-    let b = n + (g * TAU) / 5,
-      w = c.v().copy(i).multiplyScalar(Math.cos(b)).addScaledVector(d, Math.sin(b)),
-      y = e * (1 + 0.21 * Math.sin(b * 3 + n))
+  for (let index = 0; index <= 5; index++) {
+    let angle = n + (index * TAU) / 5,
+      w = c.v().copy(i).multiplyScalar(Math.cos(angle)).addScaledVector(d, Math.sin(angle)),
+      y = e * (1 + 0.21 * Math.sin(angle * 3 + n))
     if (
       (u.lerpVectors(o, s, 0.22).addScaledVector(w, y),
-      f.lerpVectors(o, s, 0.71 + 0.14 * Math.sin(b * 2)).addScaledVector(w, y * 0.78),
-      g)
+      f.lerpVectors(o, s, 0.71 + 0.14 * Math.sin(angle * 2)).addScaledVector(w, y * 0.78),
+      index)
     ) {
-      let V = r * a,
-        S = g % 2 ? Wc : Xo
+      let V = r * power,
+        S = index % 2 ? Wc : Xo
       ;(c.veil.quad(o, p, u, o, S, V, T.silk, 0, 1),
         c.veil.quad(p, h, f, u, S, V, T.silk, 0, 1),
         c.veil.quad(h, s, s, f, S, V, T.silk, 0, 1),
@@ -21391,79 +20817,79 @@ function Oc(t, o, s, e, n, r) {
     }
     ;(p.copy(u), h.copy(f))
   }
-  c.light.line(o, s, e * 1.17, Xo, 0.66 * a * r)
+  c.light.line(o, s, e * 1.17, Xo, 0.66 * power * r)
 }
-function D5(t, o, s, e, n) {
-  let { fx: r, power: c, age: a } = t,
-    l = M(e, 0, 0.068, 1.38, 2.32) * k(a, 1.14, 0.21)
+function D5(t, o, angle, e, n) {
+  let { fx: r, power, age } = t,
+    l = M(e, 0, 0.068, 1.38, 2.32) * k(age, 1.14, 0.21)
   if (!l) return
-  let i = r.v(Math.cos(s), 0, Math.sin(s)),
-    d = r.v(-i.z, 0, i.x),
+  let position = r.v(Math.cos(angle), 0, Math.sin(angle)),
+    d = r.v(-position.z, 0, position.x),
     p = r.v().copy(o),
     h = r.v()
-  for (let u = 1; u <= 17; u++) {
-    let f = u / 17,
-      m = easeOutCubic(e / 0.37),
-      _ = 0.147 * Math.sin(u * 7.61 + s) + 0.084 * Math.cos(u * 4.93 - s)
+  for (let index = 1; index <= 17; index++) {
+    let f = index / 17,
+      fraction = easeOutCubic(e / 0.37),
+      _ = 0.147 * Math.sin(index * 7.61 + angle) + 0.084 * Math.cos(index * 4.93 - angle)
     h.copy(o)
-      .addScaledVector(i, n * f * m)
-      .addScaledVector(d, _ * m)
+      .addScaledVector(position, n * f * fraction)
+      .addScaledVector(d, _ * fraction)
     let g = 0.033 * (1 - 0.61 * f)
-    if ((r.line(p, h, g, _s, 2.26 * l * c), r.line(p, h, g * 3.19, Xo, l * c), u % 4 === 1)) {
-      let b = r.offset(h, d, _ * 1.92).addScaledVector(i, m * 0.41)
-      r.light.line(p, b, g, Xo, l * 1.94 * c)
+    if ((r.line(p, h, g, _s, 2.26 * l * power), r.line(p, h, g * 3.19, Xo, l * power), index % 4 === 1)) {
+      let b = r.offset(h, d, _ * 1.92).addScaledVector(position, fraction * 0.41)
+      r.light.line(p, b, g, Xo, l * 1.94 * power)
     }
     p.copy(h)
   }
 }
 function H5(t) {
-  let { fx: o, point: s, age: e, power: n } = t,
-    r = M(e, -0.27, 0.094, 0.34, 1.31)
+  let { fx: o, point, age, power } = t,
+    r = M(age, -0.27, 0.094, 0.34, 1.31)
   if (!r) return
-  for (let l = 0; l < 10; l++) {
-    let i = (TAU * l) / 10 + 0.14,
-      d = e - (l % 3) * 0.052,
-      p = easeOutCubic((d + 0.031) / 0.31),
+  for (let index = 0; index < 10; index++) {
+    let angle = (TAU * index) / 10 + 0.14,
+      d = age - (index % 3) * 0.052,
+      fraction = easeOutCubic((d + 0.031) / 0.31),
       h = k(d, 0.34, 1.04),
-      u = p * (l % 2 ? 2.84 : 1.82) * (1 - h),
-      f = o.v(Math.cos(i), 0, Math.sin(i)),
-      m = o.offset(s, f, 1.48 + 0.36 * p),
-      _ = o.offset(m, v, u).addScaledVector(f, u * (0.53 + h))
-    if ((u > 0.02 && Oc(t, m, _, 0.38 * p, i, r * (1 - h)), d <= 0.23)) continue
-    let g = easeOutCubic((d - 0.23) / 0.86),
-      b = o.offset(s, f, 2.26 + g * 1.31)
-    b.y += (l % 2 ? 2.28 : 1.36) + g - 4.95 * (d - 0.23) ** 2
-    let w = o.offset(b, f, 0.46 * Math.cos(l + e * 8)).addScaledVector(v, 0.52 * Math.sin(l + e * 8))
-    Oc(t, b, w, 0.155, i + e * 4, r * k(d, 0.23, 0.42) * k(b.y, 0, 0.72))
+      u = fraction * (index % 2 ? 2.84 : 1.82) * (1 - h),
+      f = o.v(Math.cos(angle), 0, Math.sin(angle)),
+      m = o.offset(point, f, 1.48 + 0.36 * fraction),
+      _ = o.offset(m, vector33, u).addScaledVector(f, u * (0.53 + h))
+    if ((u > 0.02 && Oc(t, m, _, 0.38 * fraction, angle, r * (1 - h)), d <= 0.23)) continue
+    let fraction2 = easeOutCubic((d - 0.23) / 0.86),
+      b = o.offset(point, f, 2.26 + fraction2 * 1.31)
+    b.y += (index % 2 ? 2.28 : 1.36) + fraction2 - 4.95 * (d - 0.23) ** 2
+    let w = o.offset(b, f, 0.46 * Math.cos(index + age * 8)).addScaledVector(vector33, 0.52 * Math.sin(index + age * 8))
+    Oc(t, b, w, 0.155, angle + age * 4, r * k(d, 0.23, 0.42) * k(b.y, 0, 0.72))
   }
-  let c = M(e, -0.024, 0.106, 0.22, 0.89),
-    a = 5.86 * easeOutCubic(e / 0.36)
-  for (let l = 0; l < 4; l++)
+  let c = M(age, -0.024, 0.106, 0.22, 0.89),
+    a = 5.86 * easeOutCubic(age / 0.36)
+  for (let index2 = 0; index2 < 4; index2++)
     bt(
       t,
       c * 0.87,
       47,
       (i, d, p, h) => {
-        let u = (TAU * l) / 4 + p * 4.16 - e * 4,
+        let angle2 = (TAU * index2) / 4 + p * 4.16 - age * 4,
           f = 0.28 + 0.56 * h + p * p
-        ;(i.set(f * Math.cos(u), a * p, f * Math.sin(u)).add(s),
+        ;(i.set(f * Math.cos(angle2), a * p, f * Math.sin(angle2)).add(point),
           d
             .copy(i)
-            .lerp(s, h * 0.26)
-            .addScaledVector(v, -0.64 * h))
+            .lerp(point, h * 0.26)
+            .addScaledVector(vector33, -0.64 * h))
       },
       Xo,
-      l % 2 ? null : _s,
+      index2 % 2 ? null : _s,
     )
-  ;(o.wave(s, e, 4.74, 0.94, Xo, n),
-    o.wave(s, e - 0.092, 3.37, 0.82, _s, n),
-    o.burst(s, e, _s, 173, 8.73, {
-      axis: v,
+  ;(o.wave(point, age, 4.74, 0.94, Xo, power),
+    o.wave(point, age - 0.092, 3.37, 0.82, _s, power),
+    o.burst(point, age, _s, 173, 8.73, {
+      axis: vector33,
       spread: 1.28,
       gravity: 7.23,
       life: 1.19,
     }),
-    o.mist(s, e, 3.21, Wc, 12))
+    o.mist(point, age, 3.21, Wc, 12))
 }
 var f0 = {
     spawnTargets: Tt(
@@ -21492,26 +20918,26 @@ var f0 = {
       }
     },
     cast(t, o, s) {
-      let e = t.t - s.hits.at(-1),
-        n = t.floor(t.at(s.hits.at(-1)).root, 0.052)
-      n.z += 1.27
+      let age = t.t - s.hits.at(-1),
+        point = t.floor(t.at(s.hits.at(-1)).root, 0.052)
+      point.z += 1.27
       let r = {
         fx: t,
-        point: n,
-        age: e,
+        point,
+        age,
         power: t.reduced ? 0.31 : 1,
       }
-      for (let c = 0; c < s.hits.length; c++) {
-        let a = s.hits[c]
-        if (t.t <= a) continue
-        let l = t.floor(t.at(a).tip, 0.042),
-          i = (c % 2 ? 0 : Math.PI) + (c < 2 ? 0.72 : -0.72)
-        for (let d = -1; d <= 1; d++) D5(r, l, i + d * 0.46, t.t - a, 1.77 + c * 0.38)
+      for (let index = 0; index < s.hits.length; index++) {
+        let hit = s.hits[index]
+        if (t.t <= hit) continue
+        let l = t.floor(t.at(hit).tip, 0.042),
+          i = (index % 2 ? 0 : Math.PI) + (index < 2 ? 0.72 : -0.72)
+        for (let index2 = -1; index2 <= 1; index2++) D5(r, l, i + index2 * 0.46, t.t - hit, 1.77 + index * 0.38)
       }
       H5(r)
     },
   },
-  u0 = [0.397, 0.751],
+  hits4 = [0.397, 0.751],
   _r = (t) => 0.29 + 0.043 * (t % 4),
   m0 = (t, o) => (1.84 + (t % 2) * 0.64) * (0.76 + 0.31 * o),
   _0 = (t, o, s) => (TAU * t) / 8 + (s ? 0.32 : 4.66 * Math.min(0.13, o)),
@@ -21523,7 +20949,7 @@ var f0 = {
 function G5(t, o) {
   let s = B5(t, o),
     e = o.hits.at(-1),
-    n = t.sample(e).tip,
+    tip = t.sample(e).tip,
     r = [0, 2, 5].map((c) => ({
       i: c,
       target: createActor(115 + c, 'hero', 0, 0, 0),
@@ -21531,68 +20957,68 @@ function G5(t, o) {
   return (c, a) => {
     s(c, a)
     let l = c.charge ?? 1
-    for (let { target: i, i: d } of r) {
-      let p = c.clock - e - _r(d)
-      if (((i.opacity = 0.32 * M(p, -0.52, -0.19, 0.43, 0.68)), i.opacity <= 0.001)) continue
-      let h = _0(d, _r(d), a),
-        u = clampRef(p / 0.43),
+    for (let { target, i: d } of r) {
+      let time = c.clock - e - _r(d)
+      if (((target.opacity = 0.32 * M(time, -0.52, -0.19, 0.43, 0.68)), target.opacity <= 0.001)) continue
+      let angle = _0(d, _r(d), a),
+        progress = clampRef(time / 0.43),
         f = (a ? 0.3 : 1) * (0.57 + 0.43 * l),
-        m = m0(d, l) + 0.74 * easeOutCubic(u) * f
-      ;((i.x = n.x + m * Math.sin(h)),
-        (i.z = n.z + m * Math.cos(h)),
-        (i.y = 2.42 * u * (1 - u) * f),
-        (i.yaw = h + Math.PI),
-        (i.flash = 0.46 * M(p, 0, 0.023, 0.061, 0.19)),
-        p < 0 ? setClip(i, 'idle_combat', c.clock, !0) : setClip(i, 'hit_combat_f', p),
-        c.actors.push(i))
+        m = m0(d, l) + 0.74 * easeOutCubic(progress) * f
+      ;((target.x = tip.x + m * Math.sin(angle)),
+        (target.z = tip.z + m * Math.cos(angle)),
+        (target.y = 2.42 * progress * (1 - progress) * f),
+        (target.yaw = angle + Math.PI),
+        (target.flash = 0.46 * M(time, 0, 0.023, 0.061, 0.19)),
+        time < 0 ? setClip(target, 'idle_combat', c.clock, !0) : setClip(target, 'hit_combat_f', time),
+        c.actors.push(target))
     }
   }
 }
 function U5(t, o, s, e) {
-  let { fx: n, age: r, point: c, power: a } = t,
+  let { fx: n, age, point, power } = t,
     l = _r(s),
     i = 0.76 + 0.31 * e,
-    d = M(r, -0.57, -0.17, l, l + 0.26)
+    d = M(age, -0.57, -0.17, l, l + 0.26)
   if (!d) return
-  let p = k(r, -0.057, l),
-    h = _0(s, r, n.reduced),
-    u = n.v(Math.sin(h), 0, Math.cos(h)),
-    f = n.v(-u.z, 0, u.x),
-    m = n.offset(c, u, m0(s, e)),
-    _ = n.offset(o, u, i * (1.49 - 0.51 * p))
-  ;((_.y += 0.76 * Math.sin(2 * h) + 0.75), _.lerp(m, p * p))
-  let g = n.offset(_, f, -0.49 * (1 - p)).addScaledVector(v, 0.38 + 0.47 * p)
-  ;(Oc(t, g, _, 0.19 * i, h + 2.35 * r, d),
+  let p = k(age, -0.057, l),
+    angle = _0(s, age, n.reduced),
+    position = n.v(Math.sin(angle), 0, Math.cos(angle)),
+    f = n.v(-position.z, 0, position.x),
+    from = n.offset(point, position, m0(s, e)),
+    _ = n.offset(o, position, i * (1.49 - 0.51 * p))
+  ;((_.y += 0.76 * Math.sin(2 * angle) + 0.75), _.lerp(from, p * p))
+  let g = n.offset(_, f, -0.49 * (1 - p)).addScaledVector(vector33, 0.38 + 0.47 * p)
+  ;(Oc(t, g, _, 0.19 * i, angle + 2.35 * age, d),
     bt(
       t,
       d * 0.84,
       37,
       (w, y, V, S) => {
-        let L = h - 1.83 * V * (1 - p)
+        let angle2 = angle - 1.83 * V * (1 - p)
         ;(w
-          .set(Math.sin(L) - u.x, V * 0.64, Math.cos(L) - u.z)
+          .set(Math.sin(angle2) - position.x, V * 0.64, Math.cos(angle2) - position.z)
           .multiplyScalar(1.47)
           .add(_),
           (w.y += 1.89 * V * p),
           y
             .copy(w)
             .addScaledVector(f, 0.29 * S)
-            .addScaledVector(v, -0.38 * S))
+            .addScaledVector(vector33, -0.38 * S))
       },
       Xo,
       _s,
     ))
-  let b = r - l
-  ;(n.wave(m, b, 1.27 * i, 0.59, Xo, a),
-    n.burst(m, b, _s, 21, 4.87, {
+  let b = age - l
+  ;(n.wave(from, b, 1.27 * i, 0.59, Xo, power),
+    n.burst(from, b, _s, 21, 4.87, {
       lift: 1.27,
       life: 0.69,
       gravity: 6.29,
     }))
 }
 var g0 = {
-  hits: u0,
-  landingTimes: [0, 1, 2, 3].map((t) => u0.at(-1) + _r(t)),
+  hits: hits4,
+  landingTimes: [0, 1, 2, 3].map((t) => hits4.at(-1) + _r(t)),
   spawnTargets: G5,
   finisher: !1,
   view: {
@@ -21603,149 +21029,23 @@ var g0 = {
   },
   cast(t, o, s) {
     let e = s.hits.at(-1),
-      n = t.t - e,
-      r = t.offset(t.current.root, v, 1.06),
-      c = t.floor(t.at(e).tip, 0.043),
+      age = t.t - e,
+      r = t.offset(t.current.root, vector33, 1.06),
+      point = t.floor(t.at(e).tip, 0.043),
       a = {
         fx: t,
-        point: c,
-        age: n,
+        point,
+        age,
         power: t.reduced ? 0.34 : 1,
       },
       l = 0.76 + 0.31 * o,
-      i = M(n, -0.54, -0.043, 0.39, 0.87)
-    t.veil.disc(c, 2.69 * l, Xo, a.power * i * 0.68, T.seal, n * 1.29)
-    for (let d = 0; d < 8; d++) U5(a, r, d, o)
-    ;(t.wave(c, n - 0.27, 4.74 * l, 0.73, _s, a.power), t.mist(c, n - 0.33, 2.77 * l, Wc, 12))
+      i = M(age, -0.54, -0.043, 0.39, 0.87)
+    t.veil.disc(point, 2.69 * l, Xo, a.power * i * 0.68, T.seal, age * 1.29)
+    for (let index = 0; index < 8; index++) U5(a, r, index, o)
+    ;(t.wave(point, age - 0.27, 4.74 * l, 0.73, _s, a.power), t.mist(point, age - 0.33, 2.77 * l, Wc, 12))
   },
 }
-var b0 = {
-  greatsword_dynamicgreatsword_skill_a: {
-    role: 'Charged cleave',
-    cooldown: 4.8,
-    range: 3.5,
-    description: 'Hold to gather power, then split the ground. Release as a group closes around you.',
-  },
-  greatsword_dynamicgreatsword_skill_b: {
-    role: 'Wide sweep',
-    cooldown: 3.2,
-    range: 3,
-    description: 'Send a wide arc across your front to catch enemies moving side by side.',
-  },
-  greatsword_dynamicgreatsword_skill_c: {
-    role: 'Charged slam',
-    cooldown: 5.8,
-    range: 5,
-    description:
-      'Hold the blade overhead and release to call down lightning. Start the charge while your target recovers.',
-  },
-  greatsword_dynamicgreatsword_skill_d: {
-    role: 'Burst combo',
-    cooldown: 6.2,
-    range: 5,
-    description:
-      'Drive an enemy back with three cuts. Tap again to erupt beneath the last cut and launch nearby enemies.',
-  },
-  greatsword_dynamicgreatsword_skill_e: {
-    role: 'Spinning combo',
-    cooldown: 5.1,
-    range: 3.5,
-    description:
-      'Sweep twice, then tap again to raise a whirlwind. Save the spin for enemies on your flanks.',
-  },
-  greatsword_dynamicgreatsword_skill_f: {
-    role: '终结技',
-    cooldown: 0,
-    range: 3.5,
-    description:
-      'Each slam opens three fissures. The fourth erupts into a crown of molten stone that breaks a group holding its ground.',
-  },
-  greatsword_tornado_attack_sequence: {
-    role: 'Charged spin',
-    cooldown: 5.4,
-    range: 3.5,
-    description: 'Hold to spin up, then release for a wide whirlwind when enemies surround you.',
-  },
-  greatsword_tornado_attack_air_sequence: {
-    role: 'Air ultimate',
-    cooldown: 0,
-    range: 3,
-    description:
-      'Hold the spin to draw eight molten stones into orbit. Release over a group to rain them down in staggered waves.',
-  },
-  greatsword_dynamicgreatsword_buff: {
-    role: '防御',
-    cooldown: 3.2,
-    range: 0,
-    description: 'Plant your feet and raise a ward in front of you just before a heavy hit.',
-  },
-  greatsword_buff: {
-    role: 'Damage boost',
-    cooldown: 8,
-    range: 0,
-    description: 'Power up your next heavy swing. Prepare it before a long opening.',
-  },
-  greatsword_buff_air: {
-    role: 'Aerial boost',
-    cooldown: 7,
-    range: 0,
-    description: 'Gather strength in midair to boost your next aerial cut before you land.',
-  },
-  greatsword_combo_attack_01_all: {
-    role: 'Advancing combo',
-    cooldown: 6.6,
-    range: 9,
-    description: 'Pursue a retreating target with six cuts. Keep tapping to reach the wide final swing.',
-  },
-  greatsword_combo_attack_02_all: {
-    role: 'Rising combo',
-    cooldown: 5.8,
-    range: 7,
-    description:
-      'Lift the blade through a line of enemies. The fifth hit bursts outward at the end of your advance.',
-  },
-  greatsword_combo_attack_03_all: {
-    role: '收势连招',
-    cooldown: 5.7,
-    range: 6,
-    description:
-      'Drive forward with repeated cuts and crack the ground on the sixth hit. Aim for the back of a group.',
-  },
-  greatsword_combo_attack_04_all: {
-    role: 'Area combo',
-    cooldown: 7.8,
-    range: 10,
-    description:
-      'Advance through a crowd with broad swings. Tap through the full chain to leave a whirlwind behind.',
-  },
-  greatsword_combo_attack_air_all: {
-    role: '空中连招',
-    cooldown: 7.2,
-    range: 9.5,
-    description: 'Chase a target through the air. Keep tapping to call lightning down on the final cut.',
-  },
-  greatsword_dynamicgreatsword_comboa: {
-    role: 'Close combo',
-    cooldown: 5.9,
-    range: 3,
-    description:
-      'Deliver four heavy blows with little forward movement. Use the crossing finish against a staggered target.',
-  },
-  greatsword_dynamicgreatsword_combob: {
-    role: 'Sustained combo',
-    cooldown: 8.4,
-    range: 10,
-    description:
-      'Carry six slow blows across a long stretch of ground. Commit to the final swing during a long recovery.',
-  },
-  greatsword_dynamicgreatsword_comboc: {
-    role: 'Forward finisher',
-    cooldown: 4.6,
-    range: 5,
-    description:
-      'Follow two advancing cuts with a falling strike that sends force straight ahead. Line up enemies for the finish.',
-  },
-}
+var greatswordSkillInfo = greatswordSkillInfoData
 var w0 = {
   greatsword_dynamicgreatsword_skill_a: [
     'ember',
@@ -22201,141 +21501,141 @@ function L1(t, o, s, e = 0) {
   return (n) => {
     let {
         fx: r,
-        point: c,
-        frame: a,
-        velocity: l,
-        age: i,
-        wind: d,
-        forward: p,
-        size: h,
-        last: u,
-        index: f,
-        side: m,
-        accent: _,
-        power: g,
+        point,
+        frame,
+        velocity,
+        age,
+        wind,
+        forward,
+        size,
+        last,
+        index,
+        side,
+        accent,
+        power,
       } = n,
-      b = r.v().subVectors(a.tip, a.base).normalize()
-    ;(b.dot(p) < 0.44 && b.lerp(p, 0.81).normalize(), b.addScaledVector(v, o).normalize())
-    let w = M(i, -d, -0.044, 0.017, 0.177),
-      y = r.current.base,
-      V = r.current.tip,
-      S = u ? t : 1 + (f % 2)
-    for (let L = 0; L < S; L++) {
-      let Z = i - L * 0.027,
-        Q = (L - (S - 1) / 2) / Math.max(1, S - 1),
+      vector = r.v().subVectors(frame.tip, frame.base).normalize()
+    ;(vector.dot(forward) < 0.44 && vector.lerp(forward, 0.81).normalize(), vector.addScaledVector(vector33, o).normalize())
+    let w = M(age, -wind, -0.044, 0.017, 0.177),
+      base = r.current.base,
+      tip = r.current.tip,
+      S = last ? t : 1 + (index % 2)
+    for (let index2 = 0; index2 < S; index2++) {
+      let Z = age - index2 * 0.027,
+        Q = (index2 - (S - 1) / 2) / Math.max(1, S - 1),
         j = r
           .v()
-          .copy(m)
+          .copy(side)
           .multiplyScalar(Q * 1.71)
-      Gt(n, y, V, j, 0.19 * Math.cos(L * 3.14), i + d, d + 0.064, 0.14)
-      let P = r.offset(b, m, Q * e).normalize(),
-        A = r.offset(c, P, h * s * easeOutCubic(Z / 0.49)),
-        F = r.offset(A, P, h * -0.71),
+      Gt(n, base, tip, j, 0.19 * Math.cos(index2 * 3.14), age + wind, wind + 0.064, 0.14)
+      let axis = r.offset(vector, side, Q * e).normalize(),
+        A = r.offset(point, axis, size * s * easeOutCubic(Z / 0.49)),
+        F = r.offset(A, axis, size * -0.71),
         H = M(Z, 0, 0.068, 0.14, 0.49)
-      ;(Bt(n, F, A, 0.097 * h, H, L + i),
+      ;(Bt(n, F, A, 0.097 * size, H, index2 + age),
         Zt(
           n,
           H * 0.84,
-          0.19 * h,
+          0.19 * size,
           (G, J, rt) => {
-            ;(G.lerpVectors(c, F, rt).addScaledVector(j, Math.sin(Math.PI * rt) * 0.28),
-              J.copy(v).addScaledVector(l, -0.42))
+            ;(G.lerpVectors(point, F, rt).addScaledVector(j, Math.sin(Math.PI * rt) * 0.28),
+              J.copy(vector33).addScaledVector(velocity, -0.42))
           },
           18,
         ),
-        r.burst(A, Z - 0.27, _, 12, 3.17, {
-          axis: P,
+        r.burst(A, Z - 0.27, accent, 12, 3.17, {
+          axis,
           spread: 0.47,
           life: 0.38,
-          seed: L * 7,
+          seed: index2 * 7,
         }))
     }
-    r.light.line(y, V, 0.084, _, 0.63 * w * g)
+    r.light.line(base, tip, 0.084, accent, 0.63 * w * power)
   }
 }
 function Ge(t, o, s, e = !1) {
   return (n) => {
     let {
       fx: r,
-      point: c,
-      age: a,
-      wind: l,
-      ground: i,
-      last: d,
-      tint: p,
-      power: h,
-      index: u,
-      forward: f,
-      side: m,
+      point,
+      age,
+      wind,
+      ground,
+      last,
+      tint,
+      power,
+      index,
+      forward,
+      side,
     } = n
-    if ((qe(n, 2, 0.78, 0.47, 0.28), !!d))
-      for (let _ = 0; _ < t; _++) {
-        let g = (TAU * _) / t,
+    if ((qe(n, 2, 0.78, 0.47, 0.28), !!last))
+      for (let index2 = 0; index2 < t; index2++) {
+        let g = (TAU * index2) / t,
           b = Qo(r, g),
-          w = r.offset(i, b, s),
-          y = a - _ * 0.049,
+          w = r.offset(ground, b, s),
+          y = age - index2 * 0.049,
           V = o * (1 - k(y, -0.27, 0.036)),
-          S = r.offset(w, v, V).addScaledVector(b, V * 0.17),
-          L = r.offset(S, v, 0.95).addScaledVector(b, 0.16),
-          Z = M(y, -l, -0.19, 0.134, 0.62)
-        ;(Bt(n, L, S, 0.101, Z, a + u),
-          Gt(n, c, w, b, 0.67, y, 0.48, 0.19),
-          Ko(n, w, r.offset(w, f, 1.32), m, y, 0.032, 0.21, 0.71),
-          e ? d1(n, w, y, o, 1.13, _ % 2 ? -1 : 1) : r.light.disc(w, 0.61, p, Z * h * 0.46))
+          S = r.offset(w, vector33, V).addScaledVector(b, V * 0.17),
+          L = r.offset(S, vector33, 0.95).addScaledVector(b, 0.16),
+          Z = M(y, -wind, -0.19, 0.134, 0.62)
+        ;(Bt(n, L, S, 0.101, Z, age + index),
+          Gt(n, point, w, b, 0.67, y, 0.48, 0.19),
+          Ko(n, w, r.offset(w, forward, 1.32), side, y, 0.032, 0.21, 0.71),
+          e ? d1(n, w, y, o, 1.13, index2 % 2 ? -1 : 1) : r.light.disc(w, 0.61, tint, Z * power * 0.46))
       }
   }
 }
-function dn(t, o, s, e) {
+function dn(t, angle, s, e) {
   return (n) => {
     let {
         fx: r,
-        frame: c,
-        age: a,
-        time: l,
-        side: i,
-        velocity: d,
-        tint: p,
-        accent: h,
-        hand: u,
-        size: f,
-        power: m,
-        phase: _,
-        last: g,
-        wind: b,
+        frame,
+        age,
+        time,
+        side,
+        velocity,
+        tint,
+        accent,
+        hand,
+        size,
+        power,
+        phase,
+        last,
+        wind,
       } = n,
-      w = r.v().copy(i).multiplyScalar(Math.cos(o)).addScaledVector(v, Math.sin(o)),
-      y = g ? t : 2
-    for (let V = 0; V < y; V++) {
-      let S = a - 0.036 * V,
-        L = V / y,
-        Z = M(S, -b, -0.046, 0.11, 0.59)
+      w = r.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(vector33, Math.sin(angle)),
+      y = last ? t : 2
+    for (let index = 0; index < y; index++) {
+      let S = age - 0.036 * index,
+        L = index / y,
+        Z = M(S, -wind, -0.046, 0.11, 0.59)
       if (!Z) continue
-      let Q = r.at(Math.min(r.t, l + 0.1) - 0.051 * V),
-        j = r.v().lerpVectors(Q.base, c.tip, _ * 0.67),
-        P = L * TAU + u * (_ * 2.37 + S),
-        A = r.v().copy(w).multiplyScalar(Math.cos(P)).addScaledVector(c.forward, Math.sin(P)),
-        F = r.offset(j, A, s * f * _).addScaledVector(v, e * _ * L),
+      let Q = r.at(Math.min(r.t, time + 0.1) - 0.051 * index),
+        j = r.v().lerpVectors(Q.base, frame.tip, phase * 0.67),
+        angle2 = L * TAU + hand * (phase * 2.37 + S),
+        A = r.v().copy(w).multiplyScalar(Math.cos(angle2)).addScaledVector(frame.forward, Math.sin(angle2)),
+        F = r.offset(j, A, s * size * phase).addScaledVector(vector33, e * phase * L),
         H = r.v().lerpVectors(Q.tip, F, k(S, -0.064, 0.31)),
         G = r.v().lerpVectors(j, H, 0.59)
-      ;(Bt(n, G, H, f * 0.08, Z, P),
-        r.light.line(j, H, 0.029, V % 2 ? p : h, 0.82 * m * Z),
-        g && Gt(n, H, r.offset(H, d, 0.88), A, -0.39, S - 0.13, 0.52, 0.16))
+      ;(Bt(n, G, H, size * 0.08, Z, angle2),
+        r.light.line(j, H, 0.029, index % 2 ? tint : accent, 0.82 * power * Z),
+        last && Gt(n, H, r.offset(H, velocity, 0.88), A, -0.39, S - 0.13, 0.52, 0.16))
     }
   }
 }
 function Yc(t) {
   return (o) => {
-    let { fx: s, age: e, frame: n, power: r, tint: c } = o
-    for (let a = 0; a < 5; a++) {
-      let l = 1.2 - 0.19 * a,
-        i = M(e, -0.48, -0.07, 0.37, 0.98)
+    let { fx: s, age, frame, power, tint } = o
+    for (let index = 0; index < 5; index++) {
+      let l = 1.2 - 0.19 * index,
+        i = M(age, -0.48, -0.07, 0.37, 0.98)
       Zt(o, i, 0.41 * i, (d, p, h) => {
-        ;(d.copy(s.current.tip).addScaledVector(n.forward, -h * l * 1.72),
-          (d.y += t * (Math.sin(h * 5 + e * 5) * 0.26 - h * 0.31 * a)),
-          p.copy(v).multiplyScalar(t))
+        ;(d.copy(s.current.tip).addScaledVector(frame.forward, -h * l * 1.72),
+          (d.y += t * (Math.sin(h * 5 + age * 5) * 0.26 - h * 0.31 * index)),
+          p.copy(vector33).multiplyScalar(t))
       })
     }
-    s.illuminate(s.current.tip, c, 1.71 * r * M(e, -0.37, 0, 0.34, 0.82))
+    s.illuminate(s.current.tip, tint, 1.71 * power * M(age, -0.37, 0, 0.34, 0.82))
   }
 }
 var E5 = [
@@ -22352,209 +21652,209 @@ var E5 = [
   ],
   y0 = [0.45, 0.94, 1]
 function pn(t, o, s, e, n, r) {
-  let { fx: c, tint: a, accent: l, power: i } = t,
-    d = r * i
+  let { fx: c, tint, accent, power } = t,
+    d = r * power
   if (d < 0.005) return
   let p = c.offset(o, s, -2.22 * e)
-  ;(c.light.line(p, o, 0.067 * e, a, 0.87 * d),
+  ;(c.light.line(p, o, 0.067 * e, tint, 0.87 * d),
     c.line(p, o, 0.012 * e, y0, d * 1.61),
-    xs(c, o, s, E5, 4, e, n, a, l, d),
-    c.reduced || xs(c, o, s, Y5, 4, e, n, a, l, d * 0.89),
-    c.glint(c.offset(o, s, -0.71 * e), 0.14 * e, l, d))
+    xs(c, o, s, E5, 4, e, n, tint, accent, d),
+    c.reduced || xs(c, o, s, Y5, 4, e, n, tint, accent, d * 0.89),
+    c.glint(c.offset(o, s, -0.71 * e), 0.14 * e, accent, d))
 }
-function K5(t, o, s, e) {
-  let { fx: n, tint: r, accent: c, power: a } = t,
+function K5(t, o, s, axis) {
+  let { fx: n, tint, accent, power } = t,
     l = M(s, -0.19, -0.03, 0.043, 0.39),
-    i = n.offset(o, v, 0.17 + easeOutCubic(s / 0.25) * 2.71)
-  ;(n.light.line(o, i, 0.19, r, a * l, vt.shaft, 0, 1),
-    n.wave(o, s, 1.16, 0.53, r, 0.83 * a),
-    n.burst(o, s, c, 16, 5.4, {
-      axis: e,
+    i = n.offset(o, vector33, 0.17 + easeOutCubic(s / 0.25) * 2.71)
+  ;(n.light.line(o, i, 0.19, tint, power * l, vt.shaft, 0, 1),
+    n.wave(o, s, 1.16, 0.53, tint, 0.83 * power),
+    n.burst(o, s, accent, 16, 5.4, {
+      axis,
       lift: 0.81,
       life: 0.64,
     }))
 }
 function M0(t, o, s) {
   let e = Yo(t, s),
-    { age: n, ground: r, tint: c, accent: a, power: l } = e,
-    i = M(n, -1.17, -0.48, 0.23, 0.96),
-    d = k(n, -0.46, 0),
-    p = k(n, -1.09, -0.54),
-    h = (2.49 - 1.04 * d) * p + 0.91 * easeOutCubic(n / 0.54)
-  t.veil.disc(r, h, c, i * l * 0.72, T.seal, n * 0.43)
-  let u = t.at(s.hits[0]).tip,
-    f = t.v().lerpVectors(u, r, k(n, -0.92, -0.09))
-  for (let g = 0; g < 3; g++)
-    Ft(e, f, v, M(n, -1.05, -0.68, -0.28, 0.11), (g * TAU) / 3 + n * 5, 3.78, 1.01, 0.11, h * 0.87, 0.16)
+    { age, ground, tint, accent, power } = e,
+    i = M(age, -1.17, -0.48, 0.23, 0.96),
+    d = k(age, -0.46, 0),
+    p = k(age, -1.09, -0.54),
+    h = (2.49 - 1.04 * d) * p + 0.91 * easeOutCubic(age / 0.54)
+  t.veil.disc(ground, h, tint, i * power * 0.72, T.seal, age * 0.43)
+  let tip = t.at(s.hits[0]).tip,
+    f = t.v().lerpVectors(tip, ground, k(age, -0.92, -0.09))
+  for (let index = 0; index < 3; index++)
+    Ft(e, f, vector33, M(age, -1.05, -0.68, -0.28, 0.11), (index * TAU) / 3 + age * 5, 3.78, 1.01, 0.11, h * 0.87, 0.16)
   for (let g = 0; g < 8; g += t.reduced ? 2 : 1) {
-    let b = n - 0.032 * (g % 4),
+    let b = age - 0.032 * (g % 4),
       w = M(b, -0.89, -0.61, 0.38, 0.92)
     if (!w) continue
     let y = (g * TAU) / 8 + 0.73 * k(b, -0.86, -0.34),
       V = Qo(t, y),
-      S = t.offset(V, v, 0.48 + k(b, -0.42, 0) * 0.81).normalize(),
-      L = t.offset(r, V, 1.09),
+      S = t.offset(V, vector33, 0.48 + k(b, -0.42, 0) * 0.81).normalize(),
+      L = t.offset(ground, V, 1.09),
       Z = k(b, -0.31, 0.035),
       Q = (0.42 + 0.79 * Z) * w,
       j = t.offset(L, S, 0.11 + 2.25 * Q).addScaledVector(V, 1.51 * (1 - Z))
     ;(pn(e, j, S, Q, y + b, w), t.reduced || K5(e, L, b, V))
   }
-  let m = M(n, -0.063, 0.077, 0.21, 0.71),
-    _ = t.offset(r, v, 4.31 * easeOutCubic(n / 0.31))
-  ;(pn(e, _, v, 1.77 * easeOutCubic(n / 0.32), n * 3.1, m),
-    t.light.line(r, _, 0.62, c, l * m, vt.shaft, 0, 1),
-    t.burst(r, n, a, 86, 7.3, {
-      axis: v,
+  let m = M(age, -0.063, 0.077, 0.21, 0.71),
+    _ = t.offset(ground, vector33, 4.31 * easeOutCubic(age / 0.31))
+  ;(pn(e, _, vector33, 1.77 * easeOutCubic(age / 0.32), age * 3.1, m),
+    t.light.line(ground, _, 0.62, tint, power * m, vt.shaft, 0, 1),
+    t.burst(ground, age, accent, 86, 7.3, {
+      axis: vector33,
       spread: 0.81,
       life: 0.91,
       gravity: 3.42,
     }),
-    t.wave(r, n, 3.72, 0.73, y0, l),
-    t.mist(r, n, 2.16, c, 11))
+    t.wave(ground, age, 3.72, 0.73, y0, power),
+    t.mist(ground, age, 2.16, tint, 11))
 }
 function At(t, o, s = 0, e = 0) {
   return (n) => {
     let {
         fx: r,
-        frame: c,
-        forward: a,
-        side: l,
-        point: i,
-        size: d,
-        age: p,
-        index: h,
-        accent: u,
-        power: f,
+        frame,
+        forward,
+        side,
+        point,
+        size,
+        age,
+        index,
+        accent,
+        power,
       } = n,
-      m = r.v().subVectors(c.tip, c.base).normalize()
-    ;(m.dot(a) < 0.57 && m.copy(a), m.addScaledVector(v, e).normalize())
-    let _ = r.v().crossVectors(m, l).normalize()
-    for (let g = 0; g < t; g++) {
-      let b = p - g * 0.032,
+      vector = r.v().subVectors(frame.tip, frame.base).normalize()
+    ;(vector.dot(forward) < 0.57 && vector.copy(forward), vector.addScaledVector(vector33, e).normalize())
+    let _ = r.v().crossVectors(vector, side).normalize()
+    for (let index2 = 0; index2 < t; index2++) {
+      let b = age - index2 * 0.032,
         w = M(b, -0.08, 0.022, 0.122, 0.49)
       if (!w) continue
-      let y = (TAU * g) / t + h * 1.17 + 0.53,
-        V = r.v().copy(l).multiplyScalar(Math.cos(y)).addScaledVector(_, Math.sin(y)),
-        S = t === 1 ? 0 : 0.33 * d,
-        L = r.offset(i, V, S),
-        Z = easeOutCubic((b + 0.05) / 0.52),
-        Q = r.offset(L, m, o * Z * d).addScaledVector(V, s * Z * d),
-        j = r.offset(Q, m, -d * (0.48 + 0.2 * Z)),
-        P = r.offset(L, m, d * (Z * 0.83 - 1.03))
-      ;(r.light.line(P, j, 0.028 * d, u, w * f * 1.14), Bt(n, j, Q, 0.109 * d, w, y + Z * 2))
+      let angle = (TAU * index2) / t + index * 1.17 + 0.53,
+        V = r.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(_, Math.sin(angle)),
+        S = t === 1 ? 0 : 0.33 * size,
+        L = r.offset(point, V, S),
+        fraction = easeOutCubic((b + 0.05) / 0.52),
+        Q = r.offset(L, vector, o * fraction * size).addScaledVector(V, s * fraction * size),
+        j = r.offset(Q, vector, -size * (0.48 + 0.2 * fraction)),
+        P = r.offset(L, vector, size * (fraction * 0.83 - 1.03))
+      ;(r.light.line(P, j, 0.028 * size, accent, w * power * 1.14), Bt(n, j, Q, 0.109 * size, w, angle + fraction * 2))
     }
   }
 }
 function no(t, o, s, e = 0) {
   return (n) => {
-    let { fx: r, point: c, age: a, side: l, forward: i, size: d, hand: p, phase: h } = n,
-      u = M(a, -0.225, -0.02, 0.113, 0.61)
+    let { fx: r, point, age, side, forward, size, hand, phase } = n,
+      u = M(age, -0.225, -0.02, 0.113, 0.61)
     if (!u) return
-    let f = r.offset(i, v, e).normalize(),
-      m = r.v().crossVectors(f, l),
-      _ = r.offset(c, f, d * h * s),
-      g = o * d * (0.33 + k(a, 0, -0.26) * 0.71 + h)
-    for (let b = 0; b < t; b++) {
-      let w = (b * TAU) / t + p * (1.38 * h + a),
-        y = r.v().copy(l).multiplyScalar(Math.cos(w)).addScaledVector(m, Math.sin(w)),
+    let f = r.offset(forward, vector33, e).normalize(),
+      m = r.v().crossVectors(f, side),
+      _ = r.offset(point, f, size * phase * s),
+      g = o * size * (0.33 + k(age, 0, -0.26) * 0.71 + phase)
+    for (let index = 0; index < t; index++) {
+      let angle = (index * TAU) / t + hand * (1.38 * phase + age),
+        y = r.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(m, Math.sin(angle)),
         V = r.offset(_, y, g),
-        S = r.offset(_, y, g * 0.64).addScaledVector(f, 0.32 * d)
-      ;(Bt(n, V, S, d * 0.066, u, a * 3),
-        r.reduced || r.arc(_, f, g * 0.87, w + 0.074, TAU / t - 0.148, 0.021 * d, n.tint, u * n.power, 14))
+        S = r.offset(_, y, g * 0.64).addScaledVector(f, 0.32 * size)
+      ;(Bt(n, V, S, size * 0.066, u, age * 3),
+        r.reduced || r.arc(_, f, g * 0.87, angle + 0.074, TAU / t - 0.148, 0.021 * size, n.tint, u * n.power, 14))
     }
   }
 }
-function ro(t, o, s) {
+function ro(angle, o, s) {
   return (e) => {
-    let { fx: n, side: r, age: c, forward: a, point: l, size: i, hand: d, phase: p } = e,
-      h = n.v().copy(r).multiplyScalar(Math.cos(t)).addScaledVector(v, Math.sin(t)),
-      u = n.v().crossVectors(h, a),
-      f = M(c, -0.1, 0.018, 0.113, 0.58)
+    let { fx: n, side, age, forward, point, size, hand, phase } = e,
+      h = n.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(vector33, Math.sin(angle)),
+      u = n.v().crossVectors(h, forward),
+      f = M(age, -0.1, 0.018, 0.113, 0.58)
     for (let m of [-1, 1])
-      Zt(e, f, 0.146 * i, (_, g, b) => {
-        let w = (b - 0.5) * 2.58,
-          y = i * (0.36 + p)
-        ;(_.copy(l)
-          .addScaledVector(h, s * y * d * Math.sin(w))
-          .addScaledVector(a, o * y * (Math.cos(w) - 0.59))
-          .addScaledVector(u, m * 0.18 * Math.sin(Math.PI * b) * i),
-          g.copy(a).multiplyScalar(-1).addScaledVector(u, -m))
+      Zt(e, f, 0.146 * size, (_, g, b) => {
+        let angle2 = (b - 0.5) * 2.58,
+          y = size * (0.36 + phase)
+        ;(_.copy(point)
+          .addScaledVector(h, s * y * hand * Math.sin(angle2))
+          .addScaledVector(forward, o * y * (Math.cos(angle2) - 0.59))
+          .addScaledVector(u, m * 0.18 * Math.sin(Math.PI * b) * size),
+          g.copy(forward).multiplyScalar(-1).addScaledVector(u, -m))
       })
   }
 }
 function k0(t, o, s = !1) {
   return (e) => {
-    let { fx: n, age: r, point: c, size: a, tint: l, power: i } = e
+    let { fx: n, age, point, size, tint, power } = e
     for (let d = 0; d < t; d += n.reduced ? 2 : 1) {
-      let p = r - d * 0.034,
+      let p = age - d * 0.034,
         h = M(p, -0.24, -0.074, 0.085, 0.54)
       if (!h) continue
-      let u = (d * TAU) / t,
-        f = n.v(Math.cos(u), 0, Math.sin(u)),
-        m = n.offset(n.floor(c), f, o * a),
-        _ = n.offset(m, v, (1 - k(p, -0.26, 0)) * 2.74),
-        g = n.offset(v, f, s ? 0.51 : -0.21),
-        b = n.offset(_, g, 1.78 * a)
-      ;(Bt(e, n.offset(_, g, 0.59 * a), _, 0.134 * a, h, p * 7),
-        n.light.line(b, _, 0.056 * a, l, h * i),
-        n.wave(m, p, 0.97 * a, 0.53, l, i * 0.81))
+      let angle = (d * TAU) / t,
+        f = n.v(Math.cos(angle), 0, Math.sin(angle)),
+        m = n.offset(n.floor(point), f, o * size),
+        _ = n.offset(m, vector33, (1 - k(p, -0.26, 0)) * 2.74),
+        g = n.offset(vector33, f, s ? 0.51 : -0.21),
+        b = n.offset(_, g, 1.78 * size)
+      ;(Bt(e, n.offset(_, g, 0.59 * size), _, 0.134 * size, h, p * 7),
+        n.light.line(b, _, 0.056 * size, tint, h * power),
+        n.wave(m, p, 0.97 * size, 0.53, tint, power * 0.81))
     }
   }
 }
 function lo(t, o) {
   return (s) => {
-    let { fx: e, point: n, forward: r, age: c, size: a, phase: l, hand: i } = s,
-      d = M(c, -0.18, 0.023, 0.11, 0.65),
-      p = e.offset(v, r, o).normalize()
-    for (let h = 0; h < 3; h++) {
-      let u = (h * TAU) / 3 + i * l * 5,
-        f = t * a * (0.4 + l * 0.72)
-      Ft(s, n, p, d, u, i * 3.8, 0.38, f * 0.29, f, a * 0.21)
+    let { fx: e, point, forward, age, size, phase, hand } = s,
+      d = M(age, -0.18, 0.023, 0.11, 0.65),
+      p = e.offset(vector33, forward, o).normalize()
+    for (let index = 0; index < 3; index++) {
+      let u = (index * TAU) / 3 + hand * phase * 5,
+        f = t * size * (0.4 + phase * 0.72)
+      Ft(s, point, p, d, u, hand * 3.8, 0.38, f * 0.29, f, size * 0.21)
     }
   }
 }
 function J5(t) {
-  let { fx: o, age: s, frame: e, accent: n, power: r } = t,
-    c = o.offset(e.root, v, 0.54),
+  let { fx: o, age, frame, accent, power } = t,
+    c = o.offset(frame.root, vector33, 0.54),
     a = o.v().subVectors(c, o.light.eye).normalize()
   c.addScaledVector(a, 0.62)
-  for (let l = -3; l <= 3; l++) {
-    let i = s - Math.abs(l) * 0.037,
+  for (let index = -3; index <= 3; index++) {
+    let i = age - Math.abs(index) * 0.037,
       d = M(i, -0.37, -0.027, 0.46, 0.95),
       p = k(i, -0.26, 0.093),
-      h = k(i, 0.38, 0.96),
-      u = l * (0.064 + 0.324 * p - 0.27 * h),
+      to2 = k(i, 0.38, 0.96),
+      angle = index * (0.064 + 0.324 * p - 0.27 * to2),
       f = o
         .v()
-        .copy(v)
-        .multiplyScalar(Math.cos(u))
-        .addScaledVector(o.light.right, Math.sin(u))
-        .addScaledVector(a, 0.097 * l * l)
+        .copy(vector33)
+        .multiplyScalar(Math.cos(angle))
+        .addScaledVector(o.light.right, Math.sin(angle))
+        .addScaledVector(a, 0.097 * index * index)
         .normalize(),
-      m = 1.34 + p * (1.28 - 0.083 * Math.abs(l)) - h * 1.06,
-      _ = o.offset(c, f, m).lerp(o.current.tip, h)
-    ;(pn(t, _, f, m * 0.41, s * 2 + l, d * 1.24),
-      o.glint(_, 0.26, n, d * r * M(i, -0.03, 0.063, 0.144, 0.41)))
+      m = 1.34 + p * (1.28 - 0.083 * Math.abs(index)) - to2 * 1.06,
+      _ = o.offset(c, f, m).lerp(o.current.tip, to2)
+    ;(pn(t, _, f, m * 0.41, age * 2 + index, d * 1.24),
+      o.glint(_, 0.26, accent, d * power * M(i, -0.03, 0.063, 0.144, 0.41)))
   }
 }
 function X5(t) {
-  let { fx: o, age: s, frame: e, tint: n, power: r } = t,
-    c = k(s, -0.26, 0.08),
-    a = k(s, 0.29, 1.08),
-    l = M(s, -0.42, -0.059, 0.46, 1.03),
-    i = s * (o.reduced ? 2 : 9),
-    d = o.offset(o.light.right, v, -1.44).normalize(),
-    p = o.offset(e.root, v, 1.18 - 0.92 * c - 0.71 * a).addScaledVector(o.light.right, 1.13 + 0.21 * a),
+  let { fx: o, age, frame, tint, power } = t,
+    c = k(age, -0.26, 0.08),
+    a = k(age, 0.29, 1.08),
+    l = M(age, -0.42, -0.059, 0.46, 1.03),
+    i = age * (o.reduced ? 2 : 9),
+    axis = o.offset(o.light.right, vector33, -1.44).normalize(),
+    p = o.offset(frame.root, vector33, 1.18 - 0.92 * c - 0.71 * a).addScaledVector(o.light.right, 1.13 + 0.21 * a),
     h = 0.76 + 0.54 * c
-  pn(t, p, d, h, i, l * 1.49)
+  pn(t, p, axis, h, i, l * 1.49)
   for (let u of [-1, 1]) {
     let f = i + u * 1.57
-    ;(Ft(t, p, d, l, f, 12.9, -1.87 * h, 0.021, 0.69 * c, 0.31),
-      o.reduced || Ft(t, p, d, l * 0.63, f + 0.32, 11.6, -1.76 * h, 0.073, 0.83 * c, 0.13))
+    ;(Ft(t, p, axis, l, f, 12.9, -1.87 * h, 0.021, 0.69 * c, 0.31),
+      o.reduced || Ft(t, p, axis, l * 0.63, f + 0.32, 11.6, -1.76 * h, 0.073, 0.83 * c, 0.13))
   }
-  ;(o.glint(p, 0.39, n, r * l),
-    o.burst(p, s - 0.35, n, 25, 3.76, {
-      axis: d,
+  ;(o.glint(p, 0.39, tint, power * l),
+    o.burst(p, age - 0.35, tint, 25, 3.76, {
+      axis,
       spread: 0.55,
       gravity: 2.1,
       life: 0.54,
@@ -22733,7 +22033,7 @@ var Z1 = [0.035, 0.21, 1],
   mn = [0.79, 0.96, 1],
   z1 = 0.5,
   pe = 1.617,
-  $c = {
+  view2 = {
     turn: -3.61,
     pitch: 0.151,
     distance: 1.32,
@@ -22745,48 +22045,48 @@ var Z1 = [0.035, 0.21, 1],
     style: 'lance',
     hits: [0.493, 1.014, 1.569, 1.86, 2.39],
     charge: 0.81,
-    view: $c,
+    view: view2,
     focus(t) {
       let o = M(t, 1.04, 1.695, 2.24, 2.94)
       return {
-        distance: $c.distance + o * 0.43,
-        lead: $c.lead + o * 1.96,
+        distance: view2.distance + o * 0.43,
+        lead: view2.lead + o * 1.96,
       }
     },
   }
 function $5() {
-  let t = createActor(110, 'hero', -0.29, 5.29, Math.PI)
+  let actor = createActor(110, 'hero', -0.29, 5.29, Math.PI)
   return (o) => {
-    let s = o.clock,
-      e = M(s, z1, 0.63, 0.68, 1.12),
-      n = M(s, pe, 1.8, 1.86, 2.37)
-    ;((t.z = 5.29 + 0.48 * e - 0.77 * n),
-      (t.y = 0.14 * e + 0.25 * n),
-      (t.opacity = 0.36 * M(s, 0.01, 0.31, 2.02, 2.49)),
-      setClip(t, 'hit_combat_f', Math.max(0, s - (s < pe ? z1 : pe))),
-      (o.actors[1] = t))
+    let clock = o.clock,
+      e = M(clock, z1, 0.63, 0.68, 1.12),
+      n = M(clock, pe, 1.8, 1.86, 2.37)
+    ;((actor.z = 5.29 + 0.48 * e - 0.77 * n),
+      (actor.y = 0.14 * e + 0.25 * n),
+      (actor.opacity = 0.36 * M(clock, 0.01, 0.31, 2.02, 2.49)),
+      setClip(actor, 'hit_combat_f', Math.max(0, clock - (clock < pe ? z1 : pe))),
+      (o.actors[1] = actor))
   }
 }
 function S0(t, o, s, e) {
   let n = t.floor(o),
     r = e ? Fs : Z1,
     c = e ? -1 : 1,
-    a = t.v(0, 0, c),
+    axis = t.v(0, 0, c),
     l = M(s, -0.14, 0.014, 0.087, 0.498)
   if (!l) return
   let i = 0.29 + k(s, -0.074, 0.43) * (e ? 1.41 : 1)
   if (
-    (t.veil.plane(o, t.v(1, 0, 0), v, i, i, r, l * 1.64, T.surge, s * c),
+    (t.veil.plane(o, t.v(1, 0, 0), vector33, i, i, r, l * 1.64, T.surge, s * c),
     t.flash(o, s, e ? 1.07 : 0.84, mn),
     t.wave(n, s, e ? 2.08 : 1.38, 0.49, Fs),
     t.burst(o, s, Fs, 86, 8.2, {
-      axis: a,
+      axis,
       lift: 0.04,
       life: 0.48,
       spread: 1.03,
     }),
     t.burst(o, s, mn, 37, 13, {
-      axis: a,
+      axis,
       lift: 0.13,
       life: 0.45,
       spread: 0.44,
@@ -22794,9 +22094,9 @@ function S0(t, o, s, e) {
     t.mist(n, s * 2.4, 1.55, Z1),
     !t.reduced)
   )
-    for (let d = 0; d < 3; d++) {
-      let p = (TAU * d) / 3 + c * s * 5
-      t.arc(o, a, i * 0.83, p, 1.86, 0.031, mn, l)
+    for (let index = 0; index < 3; index++) {
+      let p = (TAU * index) / 3 + c * s * 5
+      t.arc(o, axis, i * 0.83, p, 1.86, 0.031, mn, l)
     }
 }
 function L0(t, o, s, e) {
@@ -22805,21 +22105,21 @@ function L0(t, o, s, e) {
     r = t.v(-0.28, s > 0 ? 0.9 : 0.63, s > 0 ? 7.15 : 1.86),
     c = t.v().lerpVectors(n, r, o)
   if ((t.light.line(n, c, 0.15, Z1, 0.63 * e), t.light.line(n, c, 0.024, mn, 1.72 * e), !t.reduced))
-    for (let a = 0; a < 3; a++) {
+    for (let index = 0; index < 3; index++) {
       let l, i
-      for (let d = 0; d <= 52; d++) {
-        let p = d / 52,
-          h = (a * TAU) / 3 + s * (p * 9.3 - t.t * 16.2),
+      for (let index2 = 0; index2 <= 52; index2++) {
+        let p = index2 / 52,
+          angle = (index * TAU) / 3 + s * (p * 9.3 - t.t * 16.2),
           u = Math.sin(Math.PI * p) * (0.16 + p * 0.28),
-          f = t.v(Math.cos(h), Math.sin(h), 0),
+          f = t.v(Math.cos(angle), Math.sin(angle), 0),
           m = t.v().lerpVectors(n, c, p).addScaledVector(f, u),
           _ = t.offset(m, f, -0.21 * u)
-        ;(d && t.veil.quad(l, m, _, i, a ? Z1 : Fs, e, T.silk, (d - 1) / 52, p), (l = m), (i = _))
+        ;(index2 && t.veil.quad(l, m, _, i, index ? Z1 : Fs, e, T.silk, (index2 - 1) / 52, p), (l = m), (i = _))
       }
     }
 }
 function N5(t) {
-  let { t: o, current: s } = t,
+  let { t: o, current } = t,
     e = t.v(-0.29, 0.94, 5.29),
     n = t.floor(e),
     r = M(o, 0.087, z1, pe, 2.16),
@@ -22827,15 +22127,15 @@ function N5(t) {
     a = t.v(-0.29, 0.84, 7.15),
     l = M(o, 0.05, 0.339, 0.455, 0.518) + M(o, 1.59, 1.693, 1.75, 2.25)
   if (
-    (t.glint(s.tip, 0.25, Fs, l),
-    t.illuminate(s.tip, Z1, l * 1.94),
+    (t.glint(current.tip, 0.25, Fs, l),
+    t.illuminate(current.tip, Z1, l * 1.94),
     t.veil.disc(n, 1.07, Fs, r * 0.69, T.seal, o * 0.57),
     c)
   ) {
     let d = 1.27 * Math.sqrt(c),
       p = t.v(0, 0, 1),
       h = t.v(1, 0, 0)
-    t.veil.plane(a, h, v, d, d, Z1, c, T.seal, -o * 1.19)
+    t.veil.plane(a, h, vector33, d, d, Z1, c, T.seal, -o * 1.19)
     for (let u of [-1, 1]) {
       let f = t.offset(a, p, u * 0.09)
       t.arc(f, p, d * 0.86, o * 6 + u * 1.57, 2.64, 0.025, Fs, c)
@@ -22854,10 +22154,10 @@ function N5(t) {
     let p = t.v(d * 0.68, 0, 0.48)
     ;(Gt(i, e, a, p, 0.53, o - z1, 0.54, 0.17),
       Gt(i, a, e, p, 0.31, o - pe + 0.25, 0.48, 0.23),
-      Gt(i, e, s.tip, p, 0.71, o - pe, 0.51, 0.12))
+      Gt(i, e, current.tip, p, 0.71, o - pe, 0.51, 0.12))
   }
   ;(S0(t, e, o - z1, !1),
-    S0(t, t.offset(e, v, -0.37), o - pe, !0),
+    S0(t, t.offset(e, vector33, -0.37), o - pe, !0),
     t.trail(1.694, 1.87, 0.176, 0.31, Fs, 0.66))
 }
 var Z0 = {
@@ -22879,7 +22179,7 @@ var Z0 = {
 var he = [0.28, 0.451, 0.586, 0.72],
   $o = 1.177,
   Nc = [he[0], $o],
-  br = [...he, $o],
+  targetTimes3 = [...he, $o],
   xc = [1, -1],
   Ds = [1, 0.55, 0.114],
   Hs = [1, 0.93, 0.74],
@@ -22889,38 +22189,38 @@ var he = [0.28, 0.451, 0.586, 0.72],
   wr = 0.415,
   j0 = 1.06
 function x5(t) {
-  let o = br.map((r) => t.sample(r).tip),
+  let o = targetTimes3.map((r) => t.sample(r).tip),
     s = [1.5, 1.63, 1.04, 1.37, o.at(-1).y],
-    e = o.at(-1),
-    n = xc.map((r, c) => createActor(112 + c, 'hero', r * e.x, e.z, Math.PI))
+    position = o.at(-1),
+    n = xc.map((r, index) => createActor(112 + index, 'hero', r * position.x, position.z, Math.PI))
   return (r, c) => {
-    let a = r.clock,
+    let clock = r.clock,
       l = c ? 0.33 : 1,
-      i = he.findLastIndex((p) => a >= p),
-      d = clampRef((a - $o) / wr)
+      i = he.findLastIndex((p) => clock >= p),
+      progress = clampRef((clock - $o) / wr)
     r.actors.length = 1
-    for (let p = 0; p < n.length; p++) {
-      let h = n[p],
-        u = xc[p],
-        f = a - (p || a >= $o ? $o : he[Math.max(i, 0)]),
-        m = M(f, 0, 0.051, 0.068, 0.163) * l
-      if (((h.opacity = 0.38 * M(a, p ? 0.718 : 0, p ? 0.964 : 0.144, 1.736, 1.976)), !!h.opacity)) {
-        if (!p && a < $o) {
+    for (let index = 0; index < n.length; index++) {
+      let actor = n[index],
+        u = xc[index],
+        time = clock - (index || clock >= $o ? $o : he[Math.max(i, 0)]),
+        m = M(time, 0, 0.051, 0.068, 0.163) * l
+      if (((actor.opacity = 0.38 * M(clock, index ? 0.718 : 0, index ? 0.964 : 0.144, 1.736, 1.976)), !!actor.opacity)) {
+        if (!index && clock < $o) {
           let _ = Math.max(i, 0),
             g = i + 1,
-            b = i < 0 ? 0 : k(a, br[_], br[g]),
-            w = lerp(o[_].y - s[_], o[g].y - s[g], b)
-          ;((h.x = lerp(o[_].x, o[g].x, b)),
-            (h.y = w * k(a, 0, Nc[0]) + Math.sin(b * Math.PI) * l * (g === he.length ? 0.43 : 0.074)),
-            (h.z = lerp(o[_].z, o[g].z, b) + 0.079 * m * (1 - b)))
+            fraction = i < 0 ? 0 : k(clock, targetTimes3[_], targetTimes3[g]),
+            w = lerp(o[_].y - s[_], o[g].y - s[g], fraction)
+          ;((actor.x = lerp(o[_].x, o[g].x, fraction)),
+            (actor.y = w * k(clock, 0, Nc[0]) + Math.sin(fraction * Math.PI) * l * (g === he.length ? 0.43 : 0.074)),
+            (actor.z = lerp(o[_].z, o[g].z, fraction) + 0.079 * m * (1 - fraction)))
         } else {
-          let _ = l * easeOutCubic(d)
-          ;((h.x = u * (e.x + j0 * _)), (h.y = 4 * d * (1 - d) * l * 0.68), (h.z = e.z + 0.53 * _))
+          let _ = l * easeOutCubic(progress)
+          ;((actor.x = u * (position.x + j0 * _)), (actor.y = 4 * progress * (1 - progress) * l * 0.68), (actor.z = position.z + 0.53 * _))
         }
-        ;((h.yaw = Math.PI + 0.4 * u * (p ? 1 : k(a, he.at(-1), $o))),
-          (h.flash = 0.55 * m),
-          f < 0 ? setClip(h, 'idle_combat', a, !0) : setClip(h, 'hit_combat_f', f),
-          r.actors.push(h))
+        ;((actor.yaw = Math.PI + 0.4 * u * (index ? 1 : k(clock, he.at(-1), $o))),
+          (actor.flash = 0.55 * m),
+          time < 0 ? setClip(actor, 'idle_combat', clock, !0) : setClip(actor, 'hit_combat_f', time),
+          r.actors.push(actor))
       }
     }
   }
@@ -22940,39 +22240,39 @@ function tu(t) {
 }
 function oa(t, o, s, e, n, r, c, a, l) {
   if (c < 0.004) return
-  let i = t.v().subVectors(s, o),
-    d = t.v(-i.y, i.x, 0.25 * i.y).normalize(),
+  let position = t.v().subVectors(s, o),
+    d = t.v(-position.y, position.x, 0.25 * position.y).normalize(),
     p = t.v(),
     h = t.v(),
     u = t.v(),
     f = t.v()
-  for (let m = 0; m <= l; m++) {
-    let _ = m / l,
+  for (let index = 0; index <= l; index++) {
+    let _ = index / l,
       g = 4 * _ * (1 - _),
       b = n * g * (1.49 - _)
     ;(u
       .copy(o)
-      .addScaledVector(i, _)
+      .addScaledVector(position, _)
       .addScaledVector(d, g * e - b),
       (u.z += 0.58 * n * g),
       f.copy(u).addScaledVector(d, 2 * b),
-      m && t.veil.quad(p, u, f, h, r, c, T.feather, (m - 1) / l, _, a),
+      index && t.veil.quad(p, u, f, h, r, c, T.feather, (index - 1) / l, _, a),
       p.copy(u),
       h.copy(f))
   }
 }
 function ou(t, o, s, e, n) {
-  let r = t.v().subVectors(o, s).normalize(),
-    c = t.v(-r.y, r.x, 0.26 * r.y).normalize(),
-    a = t.v().crossVectors(r, c).normalize(),
-    l = t.offset(s, r, 0.47 * e),
-    i = t.offset(s, r, 0.32 * e),
+  let position = t.v().subVectors(o, s).normalize(),
+    c = t.v(-position.y, position.x, 0.26 * position.y).normalize(),
+    a = t.v().crossVectors(position, c).normalize(),
+    l = t.offset(s, position, 0.47 * e),
+    i = t.offset(s, position, 0.32 * e),
     d = t.v(),
     p = t.v()
-  for (let h = 0; h <= 4; h++) {
-    let u = h % 2 ? a : c
-    ;(p.copy(i).addScaledVector(u, (h % 2 ? 0.054 : 0.113) * (h % 4 < 2 ? e : -e)),
-      h && (t.veil.quad(s, d, l, p, Ds, n, T.gilt, 0, 1, h), t.line(s, p, 0.012 * e, Hs, n)),
+  for (let index = 0; index <= 4; index++) {
+    let u = index % 2 ? a : c
+    ;(p.copy(i).addScaledVector(u, (index % 2 ? 0.054 : 0.113) * (index % 4 < 2 ? e : -e)),
+      index && (t.veil.quad(s, d, l, p, Ds, n, T.gilt, 0, 1, index), t.line(s, p, 0.012 * e, Hs, n)),
       d.copy(p))
   }
   ;(t.line(l, o, 0.032 * e, No, n * 0.61), t.glint(l, 0.082 * e, Hs, n))
@@ -22982,25 +22282,25 @@ function su(t, o, s, e) {
   let n = t.t,
     r = 0.41 + 0.59 * k(n, 0.19, 0.612),
     c = k(n, 0.833, 1.086),
-    a = t.offset(o, v, r * (0.88 + 0.31 * c))
-  ;((a.x += s * r * (1.18 - 0.52 * c)), (a.z += 0.34 * s - 0.5 * c))
-  for (let l = 0; l < 7; l++) {
-    let i = l / 6,
-      d = t.v().lerpVectors(o, a, 0.08 + 0.78 * i),
-      p = t.offset(d, v, r * (i * 0.76 - 0.58 + c))
-    ;((p.x += s * r * (0.77 + i * 0.42 - 0.46 * c)),
-      (p.z += 0.25 * s - 0.19),
-      oa(t, d, p, s * 0.11 * r, 0.145 * r, l % 3 ? No : Hs, e * 0.94, n * 2 - i, 12))
+    position = t.offset(o, vector33, r * (0.88 + 0.31 * c))
+  ;((position.x += s * r * (1.18 - 0.52 * c)), (position.z += 0.34 * s - 0.5 * c))
+  for (let index = 0; index < 7; index++) {
+    let i = index / 6,
+      d = t.v().lerpVectors(o, position, 0.08 + 0.78 * i),
+      position2 = t.offset(d, vector33, r * (i * 0.76 - 0.58 + c))
+    ;((position2.x += s * r * (0.77 + i * 0.42 - 0.46 * c)),
+      (position2.z += 0.25 * s - 0.19),
+      oa(t, d, position2, s * 0.11 * r, 0.145 * r, index % 3 ? No : Hs, e * 0.94, n * 2 - i, 12))
   }
   ;(ct(t, Ds, e, 0.085, (l, i) => {
-    ;(l.lerpVectors(o, a, i), (l.y += 0.22 * Math.sin(i * Math.PI)))
+    ;(l.lerpVectors(o, position, i), (l.y += 0.22 * Math.sin(i * Math.PI)))
   }),
-    t.glint(a, 0.153, Hs, e))
+    t.glint(position, 0.153, Hs, e))
 }
 function Q0(t, o, s, e, n, r) {
   ;(t.lerpVectors(o, s, r * r * (3 - 2 * r)), (t.y = (1 - r) ** 3 * o.y + 3 * r * (1 - r) * e + r ** 3 * n))
 }
-function eu(t, o, s, e, n) {
+function eu(t, position, s, e, n) {
   let r = e / 5,
     c = 0.902 + 0.021 * e,
     a = $o + e * 0.032,
@@ -23013,27 +22313,27 @@ function eu(t, o, s, e, n) {
     u = k(p, 0.57, 0.91),
     f = 0.32 + 0.68 * i,
     m = 0.25 * s * Math.sin(8 * p - r) * (1 - u),
-    _ = t.offset(h, v, f * (0.91 * r - 0.14 + 0.19 * u + r * m))
-  ;((_.x += s * (0.24 + 0.78 * r) * f), (_.z += 0.23 * s * r - 0.24))
+    position2 = t.offset(h, vector33, f * (0.91 * r - 0.14 + 0.19 * u + r * m))
+  ;((position2.x += s * (0.24 + 0.78 * r) * f), (position2.z += 0.23 * s * r - 0.24))
   let g = (1.54 + 2.53 * r - 0.81 * r * r) * f,
-    b = t.offset(h, v, f * (-1.08 + 2.71 * r * r + 0.38 * u + m))
-  ;((b.x += s * g), (b.z += g * s * 0.316 - 0.94 + 0.51 * r - 0.46 * (1 - i)))
-  let w = t.v().copy(b),
-    y = t.v(s * (o.x + 1.65 * r), 0.043, o.z + 0.55 * s * r - 0.48 * r * r),
-    V = k(t.t, c - 0.048, c + 0.194),
+    position3 = t.offset(h, vector33, f * (-1.08 + 2.71 * r * r + 0.38 * u + m))
+  ;((position3.x += s * g), (position3.z += g * s * 0.316 - 0.94 + 0.51 * r - 0.46 * (1 - i)))
+  let w = t.v().copy(position3),
+    y = t.v(s * (position.x + 1.65 * r), 0.043, position.z + 0.55 * s * r - 0.48 * r * r),
+    to2 = k(t.t, c - 0.048, c + 0.194),
     S = clampRef((t.t - c) / (a - c)),
     L = 4.32 + 0.76 * r,
-    Z = clampRef(l / ta)
-  Q0(b, w, y, L, lerp(o.y, y.y, Z), S)
+    fraction = clampRef(l / ta)
+  Q0(position3, w, y, L, lerp(position.y, y.y, fraction), S)
   let Q = (1.79 + 0.38 * r) * (0.63 + 0.37 * k(l, -0.097, 0.04) - 0.76 * k(l, 0.137, 0.463)),
-    j = t.offset(b, v, Q)
-  ;((j.x += s * (0.19 + 0.23 * r)), (j.z -= 0.27), _.lerp(j, V))
+    from = t.offset(position3, vector33, Q)
+  ;((from.x += s * (0.19 + 0.23 * r)), (from.z -= 0.27), position2.lerp(from, to2))
   let P = e % 2 ? No : q0,
     A = k(p, 0.36, 0.91) * 1.74 - 0.46 * r - 0.08,
-    F = s * (0.28 - 0.48 * r) * f * (1 - V)
+    F = s * (0.28 - 0.48 * r) * f * (1 - to2)
   if (
-    (oa(t, _, b, F, f * (0.274 - 0.171 * V), P, d * 1.11, A, t.reduced ? 10 : 20),
-    ou(t, _, b, f * (1 - 0.47 * k(l, 0.12, 0.43)), d),
+    (oa(t, position2, position3, F, f * (0.274 - 0.171 * to2), P, d * 1.11, A, t.reduced ? 10 : 20),
+    ou(t, position2, position3, f * (1 - 0.47 * k(l, 0.12, 0.43)), d),
     t.reduced)
   )
     return
@@ -23047,18 +22347,18 @@ function eu(t, o, s, e, n) {
       0.117,
       (Pt, It) => {
         let qt = S * (rt + (1 - rt) * It)
-        Q0(Pt, w, y, L, o.y, qt)
+        Q0(Pt, w, y, L, position.y, qt)
       },
       18,
     )
   }
   let G = l - ta
   if (G < 0) return
-  let J = t.v(s, 0.41, -r)
+  let axis = t.v(s, 0.41, -r)
   ;(t.glint(y, 0.32, Hs, d * k(G, 0.21, 0)),
     t.wave(y, G, 0.82 + 0.39 * r, 0.35, P, 0.92),
     t.burst(y, G, Ds, 17, 5.5, {
-      axis: J,
+      axis,
       lift: 0.61,
       life: 0.47,
       seed: e * 111 + s,
@@ -23067,15 +22367,15 @@ function eu(t, o, s, e, n) {
 function nu(t, o, s, e) {
   let n = t.t - o
   if (n < -0.11 || n > 0.295) return
-  let { tip: r, base: c } = t.at(o),
-    a = t.v().subVectors(r, c).normalize(),
+  let { tip, base } = t.at(o),
+    axis = t.v().subVectors(tip, base).normalize(),
     l = s % 2 ? Ds : No,
     i = M(n, -0.094, -0.018, 0.026, 0.167)
   if (
     (t.glint(t.current.tip, 0.19, l, e * i),
-    t.flash(r, n * 1.34, 0.56, l),
-    t.burst(r, n, l, 27, 7.2, {
-      axis: a,
+    t.flash(tip, n * 1.34, 0.56, l),
+    t.burst(tip, n, l, 27, 7.2, {
+      axis,
       spread: 0.62,
       life: 0.29,
       seed: s * 71,
@@ -23083,20 +22383,20 @@ function nu(t, o, s, e) {
     !i || t.reduced)
   )
     return
-  let d = t.offset(r, a, -1.71),
-    p = t.offset(r, a, 0.75 * easeOutCubic((n + 0.022) / 0.18))
+  let d = t.offset(tip, axis, -1.71),
+    p = t.offset(tip, axis, 0.75 * easeOutCubic((n + 0.022) / 0.18))
   ;(t.line(d, p, 0.047, Hs, 0.81 * i),
-    t.arc(r, a, 0.13 + 0.38 * easeOutCubic((n + 0.074) / 0.226), s + 4 * n, 5.63, 0.024, l, i))
+    t.arc(tip, axis, 0.13 + 0.38 * easeOutCubic((n + 0.074) / 0.226), s + 4 * n, 5.63, 0.024, l, i))
 }
-function ru(t, o, s, e, n) {
-  let r = t.v(o.x * s, o.y, o.z)
+function ru(t, position, s, e, n) {
+  let r = t.v(position.x * s, position.y, position.z)
   t.flash(r, e, 0.97, Hs)
   let c = t.floor(r, 0.041),
     a = e - ta,
-    l = t.v(s, 0.51, 0.28)
+    axis = t.v(s, 0.51, 0.28)
   if (
     (t.burst(r, e, No, 31, 6.2, {
-      axis: l,
+      axis,
       lift: 0.61,
       life: 0.49,
       seed: s * 70,
@@ -23105,7 +22405,7 @@ function ru(t, o, s, e, n) {
   )
     return
   ;(t.wave(c, a, 2.46, 0.48, Ds, n), t.mist(c, a * 1.85, 1.63, q0, 7))
-  let i = t.v(s * (o.x + j0 * n), 0.039, o.z + 0.53 * n)
+  let i = t.v(s * (position.x + j0 * n), 0.039, position.z + 0.53 * n)
   if (
     (t.wave(i, e - wr, 1.26, 0.34, No, n),
     t.burst(i, e - wr, Hs, 25, 3.69, {
@@ -23116,26 +22416,26 @@ function ru(t, o, s, e, n) {
     }),
     !t.reduced)
   )
-    for (let d = 0; d < 13; d++) {
-      let p = 293 + s * d * 13,
+    for (let index = 0; index < 13; index++) {
+      let p = 293 + s * index * 13,
         h = a - 0.14 * I(p),
         u = M(h, 0, 0.06, 0.161, 0.49 + 0.17 * I(p + 1))
       if (!u) continue
-      let f = easeOutCubic(h / 0.711),
-        m = (I(p + 2) - 0.5) * 2.86,
+      let fraction = easeOutCubic(h / 0.711),
+        angle = (I(p + 2) - 0.5) * 2.86,
         _ = 0.98 + 1.23 * I(p + 3),
-        g = t.v(Math.cos(m) * s, 0, Math.sin(m)),
-        b = t.offset(c, g, _ * f)
-      b.y += (0.59 + 1.64 * I(p + 4)) * 4 * f * (1 - f)
+        g = t.v(Math.cos(angle) * s, 0, Math.sin(angle)),
+        b = t.offset(c, g, _ * fraction)
+      b.y += (0.59 + 1.64 * I(p + 4)) * 4 * fraction * (1 - fraction)
       let w = t.offset(b, g, -0.61 * u)
-      ;((w.y += 0.39 * (2 * f - 1)), oa(t, w, b, 0.091 * s, 0.078, d % 3 ? Ds : No, u, f, 9))
+      ;((w.y += 0.39 * (2 * fraction - 1)), oa(t, w, b, 0.091 * s, 0.078, index % 3 ? Ds : No, u, fraction, 9))
     }
 }
 function cu(t) {
   let o = t.t - $o,
     s = t.reduced ? 0.33 : 1,
     e = t.point($o, 'tip')
-  for (let r = 0; r < he.length; r++) nu(t, he[r], r, s)
+  for (let index = 0; index < he.length; index++) nu(t, he[index], index, s)
   let n = M(t.t, 0.698, 0.857, 0.929, 1.097)
   ;(t.glint(t.current.tip, 0.34, Hs, n * s),
     t.illuminate(t.current.tip, No, n * s * 1.47),
@@ -23143,7 +22443,7 @@ function cu(t) {
     t.trail(1.087, 1.254, 0.146, 0.23, Ds, 0.86 * s))
   for (let r of xc) {
     for (let a = 0; a < 6; a += t.reduced ? 2 : 1) eu(t, e, r, a, s)
-    let c = t.offset(t.current.chest, v, 0.041)
+    let c = t.offset(t.current.chest, vector33, 0.041)
     ;((c.z -= 0.16), su(t, c, r, M(t.t, 0.155, 0.451, 0.91, 1.094)), o >= 0 && ru(t, e, r, o, s))
   }
 }
@@ -23154,7 +22454,7 @@ var P0 = {
   style: 'nova',
   hits: Nc,
   contacts: Nc,
-  targetTimes: br,
+  targetTimes: targetTimes3,
   pauses: [0.863],
   tint: No,
   accent: Ds,
@@ -23454,23 +22754,23 @@ var au = {
     lead: 0.62,
   }
 function iu(t, o) {
-  let { distance: s, lead: e } = C0
+  let { distance, lead } = C0
   if (!o)
     return {
-      distance: s,
-      lead: e,
+      distance,
+      lead,
     }
   let { x: n, y: r, z: c } = o.hero,
     a = M(t, 0.04, 0.51, 1.08, 1.72),
-    l = {
+    center = {
       x: n,
       y: o.focusHeight(r) + 0.63 * a,
-      z: c + e,
+      z: c + lead,
     }
   return {
-    distance: s + 0.13 * a,
-    lead: e,
-    center: l,
+    distance: distance + 0.13 * a,
+    lead,
+    center,
   }
 }
 var lu = Ut(

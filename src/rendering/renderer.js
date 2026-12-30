@@ -1,67 +1,69 @@
+// 按设备能力与战斗入口选择后端。初始化失败时先释放资源，再用新的画布尝试回退。
 import { makeRematchUrl } from '../core/progress.ts'
 import { warmRenderer } from './adaptive-resolution.js'
 import { disposeGraphics } from './dispose.js'
-function g(r, e, a = globalThis) {
-  return ['warden', 'lion'].includes(r.boss.id) && supportsWebGPU(e, a)
+function preferWebGPU(choice, params, browser = globalThis) {
+  return ['warden', 'lion'].includes(choice.boss.id) && supportsWebGPU(params, browser)
 }
-function supportsWebGPU(r, e = globalThis) {
-  if (!e.navigator?.gpu?.requestAdapter) return !1
-  let a = r.get('renderer')
-  return a ? a === 'webgpu-ultra' : !e.matchMedia?.('(pointer: coarse)').matches
+function supportsWebGPU(params, browser = globalThis) {
+  if (!browser.navigator?.gpu?.requestAdapter) return !1
+  let renderer = params.get('renderer')
+  return renderer ? renderer === 'webgpu-ultra' : !browser.matchMedia?.('(pointer: coarse)').matches
 }
-function G(r, e) {
-  let a = makeRematchUrl(r, e, e.loadout)
-  return (a.searchParams.set('renderer', 'fallback'), a)
+function fallbackURL(href, choice) {
+  let url = makeRematchUrl(href, choice, choice.loadout)
+  return (url.searchParams.set('renderer', 'fallback'), url)
 }
-function h(r) {
-  return r === 'lion' ? import('./lion-gpu.js') : import('./warden-gpu.js')
+function loadGPUView(bossId) {
+  return bossId === 'lion' ? import('./lion-gpu.js') : import('./warden-gpu.js')
 }
-function preloadRenderer(r, e, a = globalThis, l = h) {
-  if (g(r, e, a)) return l(r.boss.id).catch(() => {})
+function preloadRenderer(choice, params, browser = globalThis, load = loadGPUView) {
+  if (preferWebGPU(choice, params, browser)) return load(choice.boss.id).catch(() => {})
 }
+// 准备阶段失去 GPU 时换画布重试。战斗中失去设备时保留对局参数转到 WebGL。
 async function createRenderer(
-  { canvas: r, choice: e, params: a, create: l, available: w, advance: x, load: y = h },
-  o = globalThis,
+  { canvas, choice, params, create, available, advance, load = loadGPUView },
+  browser = globalThis,
 ) {
-  let s = !0,
-    i = !1,
-    c
-  function C(t) {
-    i ||
-      ((i = !0),
-      (c = t),
-      !s &&
-        (console.warn('Combat renderer lost, reopening in WebGL', t),
-        o.location.replace(G(o.location.href, e))))
+  let preparing = !0,
+    lost = !1,
+    reason
+  function onLoss(error) {
+    lost ||
+      ((lost = !0),
+      (reason = error),
+      !preparing &&
+        (console.warn('Combat renderer lost, reopening in WebGL', error),
+        browser.location.replace(fallbackURL(browser.location.href, choice))))
   }
-  let f = 0
-  function p(t) {
-    t <= f || ((f = t), x())
+  let progress = 0
+  function report(step) {
+    step <= progress || ((progress = step), advance())
   }
-  async function u(t) {
-    let n = await l(r, t)
+  async function setup(factory) {
+    let encounter = await create(canvas, factory)
     try {
-      if ((p(1), n.reset(), n.draw(0, !1), await n.prepare(), p(2), await warmRenderer(n, w, o), t && i))
-        throw c ?? new Error('WebGPU device lost during loading')
+      if ((report(1), encounter.reset(), encounter.draw(0, !1), await encounter.prepare(), report(2), await warmRenderer(encounter, available, browser), factory && lost))
+        throw reason ?? new Error('WebGPU device lost during loading')
       return (
-        (s = !1),
+        (preparing = !1),
         {
-          canvas: r,
-          encounter: n,
+          canvas,
+          encounter,
         }
       )
-    } catch (U) {
-      throw (disposeGraphics(n.graphics), U)
+    } catch (error) {
+      throw (disposeGraphics(encounter.graphics), error)
     }
   }
-  if (!g(e, a, o)) return u()
+  if (!preferWebGPU(choice, params, browser)) return setup()
   try {
-    let { createCombatView: t } = await y(e.boss.id)
-    return await u((...n) => t(...n, C))
+    let { createCombatView } = await load(choice.boss.id)
+    return await setup((...n) => createCombatView(...n, onLoss))
   } catch (t) {
-    ;((i = !0), console.warn('WebGPU unavailable, loading WebGL', t))
-    let n = r.cloneNode(!1)
-    return (r.replaceWith(n), (r = n), u())
+    ;((lost = !0), console.warn('WebGPU unavailable, loading WebGL', t))
+    let n = canvas.cloneNode(!1)
+    return (canvas.replaceWith(n), (canvas = n), setup())
   }
 }
 export { supportsWebGPU, preloadRenderer, createRenderer }

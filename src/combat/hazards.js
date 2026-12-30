@@ -1,14 +1,15 @@
+// 按时间推进危险区域的位置、范围与生效阶段。预警和伤害判定需使用同一份运动参数。
 import {
   circleArea,
   outsideArea,
   frontalArea,
   stripArea,
   inArea,
-} from './actions.js'
+} from './actions.ts'
 import { sinAngle, cosAngle, ha as resolveIncomingHit, distanceXZ } from './unit.js'
-function z(e, n) {
-  let a = Math.min(1, distanceXZ(e, n) / e.radius)
-  return e.impact + (e.end - e.impact) * a
+function z(origin, target) {
+  let a = Math.min(1, distanceXZ(origin, target) / origin.radius)
+  return origin.impact + (origin.end - origin.impact) * a
 }
 var threatInfo = Object.freeze({
   strike: {
@@ -52,96 +53,96 @@ var threatInfo = Object.freeze({
     name: '逆火',
   },
 })
-function createHazard(e, n, a, r, i, t, c, p, o) {
+function createHazard(battle, enemy, a, r, position, radius, c, impact, o) {
   let s = {
-    id: n.mind.serial++,
-    owner: n.id,
+    id: enemy.mind.serial++,
+    owner: enemy.id,
     key: a.key,
     volcanic: !0,
-    clock: n.clock,
+    clock: enemy.clock,
     type: r,
-    x: i.x,
-    z: i.z,
-    radius: t,
-    power: Math.round(c * n.mind.force),
-    start: n.clock,
-    impact: p,
-    end: p + 0.38,
+    x: position.x,
+    z: position.z,
+    radius,
+    power: Math.round(c * enemy.mind.force),
+    start: enemy.clock,
+    impact,
+    end: impact + 0.38,
     fired: !1,
     spent: !1,
     ...o,
   }
-  return (e.state.hazards.push(s), s)
+  return (battle.state.hazards.push(s), s)
 }
-function S(e, n) {
-  if (e.type === 'lane') {
+function S(position, n) {
+  if (position.type === 'lane') {
     let a = {
-      x: e.x + sinAngle(e.yaw) * e.length,
-      z: e.z + cosAngle(e.yaw) * e.length,
+      x: position.x + sinAngle(position.yaw) * position.length,
+      z: position.z + cosAngle(position.yaw) * position.length,
     }
-    return stripArea(e, a, 2 * e.radius)
+    return stripArea(position, a, 2 * position.radius)
   }
-  return e.type === 'nova'
-    ? outsideArea(e, e.inner)
-    : e.type === 'wave'
-      ? frontalArea(e, (e.radius * (n - e.impact)) / (e.end - e.impact))
-      : circleArea(e, e.radius)
+  return position.type === 'nova'
+    ? outsideArea(position, position.inner)
+    : position.type === 'wave'
+      ? frontalArea(position, (position.radius * (n - position.impact)) / (position.end - position.impact))
+      : circleArea(position, position.radius)
 }
-function C(e, n, a) {
-  let r = Math.round(e.capacity(n) * 0.065)
-  ;(e.harm(n, r),
-    !e.result &&
-      ((n.poise = 0),
-      e.flashes.set(n, 1),
-      e.emit('heavy', n, n.x, 1.15, n.z),
-      e.emit('overload', n, a.x, 0, a.z, {
+function C(battle, fighter, position) {
+  let r = Math.round(battle.capacity(fighter) * 0.065)
+  ;(battle.harm(fighter, r),
+    !battle.result &&
+      ((fighter.poise = 0),
+      battle.flashes.set(fighter, 1),
+      battle.emit('heavy', fighter, fighter.x, 1.15, fighter.z),
+      battle.emit('overload', fighter, position.x, 0, position.z, {
         amount: r,
       }),
-      e.interrupt(n, 1.85)))
+      battle.interrupt(fighter, 1.85)))
 }
-function j(e, n, a) {
-  let { id: r, key: i, type: t, radius: c, inner: p = 0, impact: o, end: s, strike: v = 0 } = n,
-    l = []
-  if (t === 'lane')
-    for (let u of e)
-      u.type !== t ||
-        u.owner !== n.owner ||
-        u.impact !== o ||
-        l.push({
-          x: u.x,
-          z: u.z,
-          length: u.length,
-          yaw: u.yaw,
+function j(e, n, yaw) {
+  let { id: r, key, type, radius, inner = 0, impact, end, strike = 0 } = n,
+    lanes = []
+  if (type === 'lane')
+    for (let position of e)
+      position.type !== type ||
+        position.owner !== n.owner ||
+        position.impact !== impact ||
+        lanes.push({
+          x: position.x,
+          z: position.z,
+          length: position.length,
+          yaw: position.yaw,
         })
   return {
     id: r,
-    key: i,
-    type: t,
-    radius: c,
-    inner: p,
-    yaw: a,
-    strike: v,
+    key,
+    type,
+    radius,
+    inner,
+    yaw,
+    strike,
     swing: !!n.swing,
-    duration: s - o,
-    lanes: l,
+    duration: end - impact,
+    lanes,
   }
 }
-function F(e, n, a, r) {
+function F(battle, source, a, r) {
   let i = r.type === 'wave'
   if (!r.fired && ((r.fired = !0), !r.silent)) {
     let p = r.type === 'brand' || r.type === 'lane' || r.type === 'vent' ? 'eruption' : 'slam',
-      o = r.origin ?? r
-    e.emit(p, n, o.x, 0, o.z, {
-      cinder: j(e.state.hazards, r, n.yaw),
+      position = r.origin ?? r
+    battle.emit(p, source, position.x, 0, position.z, {
+      cinder: j(battle.state.hazards, r, source.yaw),
     })
   }
-  let t = inArea(S(r, n.clock), a)
+  let t = inArea(S(r, source.clock), a)
   if (i && !t) return
-  if (((r.spent = !0), r.baited && !t)) return C(e, n, r)
+  if (((r.spent = !0), r.baited && !t)) return C(battle, source, r)
   if (!t) return
   let c = threatInfo[r.type]
-  resolveIncomingHit(e, a, {
-    source: n,
+  resolveIncomingHit(battle, a, {
+    source,
     power: r.power,
     parry: !!c.parry,
     perfect: r.type === 'counter',
@@ -149,31 +150,31 @@ function F(e, n, a, r) {
     clearance: c.clearance ?? null,
   })
 }
-function updateHazards(e, n, a) {
-  let r = e.state.hazards
-  for (let i = r.length - 1; i >= 0; i--) {
-    let t = r[i]
-    if (t.owner === n.id) {
-      if (n.clock >= t.end) {
-        r.splice(i, 1)
+function updateHazards(battle, target, position) {
+  let hazards = battle.state.hazards
+  for (let index = hazards.length - 1; index >= 0; index--) {
+    let hazard = hazards[index]
+    if (hazard.owner === target.id) {
+      if (target.clock >= hazard.end) {
+        hazards.splice(index, 1)
         continue
       }
       if (
-        ((t.clock = n.clock),
-        !t.spent &&
-          (t.key === 'refuge' && ((t.heroX = a.x), (t.heroZ = a.z)),
-          t.type === 'brand' &&
-            (n.clock < t.lock && ((t.x = a.x), (t.z = a.z)), (t.baited = distanceXZ(t, n) < t.radius)),
-          n.clock >= t.impact && F(e, n, a, t),
-          n.stun > 0 || e.result))
+        ((hazard.clock = target.clock),
+        !hazard.spent &&
+          (hazard.key === 'refuge' && ((hazard.heroX = position.x), (hazard.heroZ = position.z)),
+          hazard.type === 'brand' &&
+            (target.clock < hazard.lock && ((hazard.x = position.x), (hazard.z = position.z)), (hazard.baited = distanceXZ(hazard, target) < hazard.radius)),
+          target.clock >= hazard.impact && F(battle, target, position, hazard),
+          target.stun > 0 || battle.result))
       )
         return
     }
   }
 }
-function removeHazards(e, n) {
-  let a = e.state.hazards
-  for (let r = a.length - 1; r >= 0; r--) a[r].owner === n.id && a.splice(r, 1)
+function removeHazards(battle, n) {
+  let hazards = battle.state.hazards
+  for (let index = hazards.length - 1; index >= 0; index--) hazards[index].owner === n.id && hazards.splice(index, 1)
 }
 var whirlwindMotion = Object.freeze({
     move: 'whirlwind',

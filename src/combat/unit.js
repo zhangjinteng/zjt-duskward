@@ -1,17 +1,18 @@
+// 场地移动按水平面坐标和朝向计算。来袭攻击先分类，再结合无敌与格挡窗口结算。
 import { reduceMobilityCooldown } from './mobility.ts'
 var PI = 3.141592653589793,
   TAU = 6.283185307179586,
   HALF_PI = 1.5707963267948966,
-  an = 6123233995736766e-32,
-  cn = 0.7853981633974483,
-  N = 0.39269908169872414,
-  S = 0.41421356237309503,
-  R = 0.198912367379658,
-  un = 0.6931471805599453,
-  K = 0.6931471803691238,
-  Q = 19082149292705877e-26,
-  pn = 1.4142135623730951,
-  dn = 0.7071067811865476,
+  HALF_PI_TAIL = 6123233995736766e-32,
+  QUARTER_PI = 0.7853981633974483,
+  EIGHTH_PI = 0.39269908169872414,
+  TAN_EIGHTH_PI = 0.41421356237309503,
+  TAN_SIXTEENTH_PI = 0.198912367379658,
+  LN2 = 0.6931471805599453,
+  LN2_HI = 0.6931471803691238,
+  LN2_LO = 19082149292705877e-26,
+  SQRT_2 = 1.4142135623730951,
+  INV_SQRT_2 = 0.7071067811865476,
   sinCoefficients = [1 / 6227020800, -1 / 39916800, 1 / 362880, -1 / 5040, 1 / 120, -1 / 6],
   cosCoefficients = [-1 / 87178291200, 1 / 479001600, -1 / 3628800, 1 / 40320, -1 / 720, 1 / 24, -1 / 2],
   atanCoefficients = [1 / 17, -1 / 15, 1 / 13, -1 / 11, 1 / 9, -1 / 7, 1 / 5, -1 / 3],
@@ -30,192 +31,193 @@ var PI = 3.141592653589793,
     1 / 2,
   ],
   logCoefficients = [1 / 21, 1 / 19, 1 / 17, 1 / 15, 1 / 13, 1 / 11, 1 / 9, 1 / 7, 1 / 5, 1 / 3]
-function evaluatePolynomial(e, n) {
-  let t = 0
-  for (let o of e) t = (t + o) * n
-  return t
+function evaluatePolynomial(coefficients, input) {
+  let sum = 0
+  for (let coefficient of coefficients) sum = (sum + coefficient) * input
+  return sum
 }
-var A = (e) => e + e * evaluatePolynomial(sinCoefficients, e * e),
-  C = (e) => 1 + evaluatePolynomial(cosCoefficients, e * e),
-  wn = (e) => e + e * evaluatePolynomial(atanCoefficients, e * e)
-function V(e, n) {
-  let t = Math.round(e / HALF_PI),
-    o = e - t * HALF_PI - t * an,
-    r = (t + n) & 3
-  return r === 0 ? A(o) : r === 1 ? C(o) : r === 2 ? -A(o) : -C(o)
+var sinSeries = (angle) => angle + angle * evaluatePolynomial(sinCoefficients, angle * angle),
+  cosSeries = (angle) => 1 + evaluatePolynomial(cosCoefficients, angle * angle),
+  atanSeries = (slope) => slope + slope * evaluatePolynomial(atanCoefficients, slope * slope)
+// 先将输入约化到半圆周的象限，再计算多项式。低位补偿和运算顺序都影响回放结果。
+function quadrantSin(angle, quarterTurns) {
+  let turns = Math.round(angle / HALF_PI),
+    residual = angle - turns * HALF_PI - turns * HALF_PI_TAIL,
+    quadrant = (turns + quarterTurns) & 3
+  return quadrant === 0 ? sinSeries(residual) : quadrant === 1 ? cosSeries(residual) : quadrant === 2 ? -sinSeries(residual) : -cosSeries(residual)
 }
-function Y(e) {
-  let n = 0,
-    t = e
+function atanPositive(slope) {
+  let offset = 0,
+    reduced = slope
   return (
-    t > S && ((n = cn), (t = (t - 1) / (t + 1))),
-    t > R ? ((n += N), (t = (t - S) / (1 + t * S))) : t < -R && ((n -= N), (t = (t + S) / (1 - t * S))),
-    n + wn(t)
+    reduced > TAN_EIGHTH_PI && ((offset = QUARTER_PI), (reduced = (reduced - 1) / (reduced + 1))),
+    reduced > TAN_SIXTEENTH_PI ? ((offset += EIGHTH_PI), (reduced = (reduced - TAN_EIGHTH_PI) / (1 + reduced * TAN_EIGHTH_PI))) : reduced < -TAN_SIXTEENTH_PI && ((offset -= EIGHTH_PI), (reduced = (reduced + TAN_EIGHTH_PI) / (1 - reduced * TAN_EIGHTH_PI))),
+    offset + atanSeries(reduced)
   )
 }
-var sinAngle = (e) => V(e, 0),
-  cosAngle = (e) => V(e, 1)
-function atan2Angle(e, n) {
-  let t = Math.abs(n),
-    o = Math.abs(e)
-  if (t === 0 && o === 0) return 0
-  let r = t >= o ? Y(o / t) : HALF_PI - Y(t / o),
-    s = n < 0 ? PI - r : r
-  return e < 0 ? -s : s
+var sinAngle = (radians) => quadrantSin(radians, 0),
+  cosAngle = (radians) => quadrantSin(radians, 1)
+function atan2Angle(vertical, horizontal) {
+  let absX = Math.abs(horizontal),
+    absY = Math.abs(vertical)
+  if (absX === 0 && absY === 0) return 0
+  let acute = absX >= absY ? atanPositive(absY / absX) : HALF_PI - atanPositive(absX / absY),
+    unsigned = horizontal < 0 ? PI - acute : acute
+  return vertical < 0 ? -unsigned : unsigned
 }
-var asinAngle = (e) => atan2Angle(e, Math.sqrt((1 - e) * (1 + e))),
-  acosAngle = (e) => atan2Angle(Math.sqrt((1 - e) * (1 + e)), e)
-function vn(e, n) {
-  let t = e
-  for (let o = n; o > 0; o--) t *= 2
-  for (let o = n; o < 0; o++) t *= 0.5
-  return t
+var asinAngle = (value) => atan2Angle(value, Math.sqrt((1 - value) * (1 + value))),
+  acosAngle = (value) => atan2Angle(Math.sqrt((1 - value) * (1 + value)), value)
+function scalePowerOfTwo(value, exponent) {
+  let scaled = value
+  for (let count = exponent; count > 0; count--) scaled *= 2
+  for (let index = exponent; index < 0; index++) scaled *= 0.5
+  return scaled
 }
-function expScalar(e) {
-  if (e !== e) return e
-  if (e > 710) return 1 / 0
-  if (e < -746) return 0
-  let n = Math.round(e / un),
-    t = e - n * K - n * Q
-  return vn(1 + t + t * evaluatePolynomial(expCoefficients, t), n)
+function expScalar(value) {
+  if (value !== value) return value
+  if (value > 710) return 1 / 0
+  if (value < -746) return 0
+  let exponent = Math.round(value / LN2),
+    residual = value - exponent * LN2_HI - exponent * LN2_LO
+  return scalePowerOfTwo(1 + residual + residual * evaluatePolynomial(expCoefficients, residual), exponent)
 }
-function Mn(e) {
-  if (!(e > 0)) return e === 0 ? -1 / 0 : NaN
-  if (e === 1 / 0) return e
-  let n = e,
-    t = 0
-  for (; n >= pn;) ((n *= 0.5), t++)
-  for (; n < dn;) ((n *= 2), t--)
-  let o = (n - 1) / (n + 1)
-  return t * K + (t * Q + 2 * (o + o * evaluatePolynomial(logCoefficients, o * o)))
+function naturalLog(value) {
+  if (!(value > 0)) return value === 0 ? -1 / 0 : NaN
+  if (value === 1 / 0) return value
+  let mantissa = value,
+    exponent = 0
+  for (; mantissa >= SQRT_2;) ((mantissa *= 0.5), exponent++)
+  for (; mantissa < INV_SQRT_2;) ((mantissa *= 2), exponent--)
+  let reduced = (mantissa - 1) / (mantissa + 1)
+  return exponent * LN2_HI + (exponent * LN2_LO + 2 * (reduced + reduced * evaluatePolynomial(logCoefficients, reduced * reduced)))
 }
-function G(e, n) {
-  let t = 1,
-    o = e
-  for (let r = n; r > 0; r = Math.floor(r / 2)) (r % 2 && (t *= o), (o *= o))
-  return t
+function integerPower(base, exponent) {
+  let result = 1,
+    factor = base
+  for (let remaining = exponent; remaining > 0; remaining = Math.floor(remaining / 2)) (remaining % 2 && (result *= factor), (factor *= factor))
+  return result
 }
-function powScalar(e, n) {
-  return n === Math.round(n) && Math.abs(n) <= 1024
-    ? n < 0
-      ? 1 / G(e, -n)
-      : G(e, n)
-    : e === 0
-      ? n > 0
+function powScalar(base, exponent) {
+  return exponent === Math.round(exponent) && Math.abs(exponent) <= 1024
+    ? exponent < 0
+      ? 1 / integerPower(base, -exponent)
+      : integerPower(base, exponent)
+    : base === 0
+      ? exponent > 0
         ? 0
         : 1 / 0
-      : expScalar(n * Mn(e))
+      : expScalar(exponent * naturalLog(base))
 }
-var square = (e) => e * e,
-  clamp = (e, n = 0, t = 1) => Math.min(t, Math.max(n, e)),
-  lerp = (e, n, t) => e + (n - e) * t,
-  lengthXZ = (e, n) => Math.sqrt(e * e + n * n)
-function shortestAngleDelta(e, n) {
-  let t = n - e,
-    o = t - TAU * Math.round(t / TAU)
-  return o === -PI && t > 0 ? PI : o
+var square = (value) => value * value,
+  clamp = (value, minimum = 0, maximum = 1) => Math.min(maximum, Math.max(minimum, value)),
+  lerp = (start, end, ratio) => start + (end - start) * ratio,
+  lengthXZ = (deltaX, deltaZ) => Math.sqrt(deltaX * deltaX + deltaZ * deltaZ)
+function shortestAngleDelta(from, to) {
+  let delta = to - from,
+    wrapped = delta - TAU * Math.round(delta / TAU)
+  return wrapped === -PI && delta > 0 ? PI : wrapped
 }
-function smoothStep01(e) {
-  let n = clamp(e)
-  return n * n * (3 - 2 * n)
+function smoothStep01(progress) {
+  let fraction = clamp(progress)
+  return fraction * fraction * (3 - 2 * fraction)
 }
-function easeOutCubic(e) {
-  let n = 1 - clamp(e)
-  return 1 - n * n * n
+function easeOutCubic(progress) {
+  let inverse = 1 - clamp(progress)
+  return 1 - inverse * inverse * inverse
 }
-var distanceXZ = (e, n) => lengthXZ(e.x - n.x, e.z - n.z),
-  yawTo = (e, n) => atan2Angle(n.x - e.x, n.z - e.z),
-  relativeHeight = (e, n) => n.ground + n.y - e.ground
-function translateAlongYaw(e, n, t) {
-  ;((e.x += sinAngle(n) * t), (e.z += cosAngle(n) * t))
+var distanceXZ = (from, to) => lengthXZ(from.x - to.x, from.z - to.z),
+  yawTo = (origin, target) => atan2Angle(target.x - origin.x, target.z - origin.z),
+  relativeHeight = (origin, target) => target.ground + target.y - origin.ground
+function translateAlongYaw(unit, yaw, distance) {
+  ;((unit.x += sinAngle(yaw) * distance), (unit.z += cosAngle(yaw) * distance))
 }
-function moveWithinRadius(e, n, t, o) {
-  ;(translateAlongYaw(e, n, t), clampToRing(e, o))
+function moveWithinRadius(unit, yaw, distance, radius) {
+  ;(translateAlongYaw(unit, yaw, distance), clampToRing(unit, radius))
 }
-function moveWithinArena(e, n, t, o) {
-  ;(translateAlongYaw(n, t, o), e.arena?.(e, n))
+function moveWithinArena(battle, unit, yaw, distance) {
+  ;(translateAlongYaw(unit, yaw, distance), battle.arena?.(battle, unit))
 }
-function turnTowards(e, n, t = 1) {
-  e.yaw += shortestAngleDelta(e.yaw, yawTo(e, n)) * clamp(t)
+function turnTowards(unit, target, amount = 1) {
+  unit.yaw += shortestAngleDelta(unit.yaw, yawTo(unit, target)) * clamp(amount)
 }
-function clampToRing(e, n, t = 0) {
-  let o = lengthXZ(e.x, e.z)
-  if (o === 0) {
-    t && (e.z = t)
+function clampToRing(unit, outer, inner = 0) {
+  let distance = lengthXZ(unit.x, unit.z)
+  if (distance === 0) {
+    inner && (unit.z = inner)
     return
   }
-  if (o <= n && o >= t) return
-  let r = clamp(o, t, n) / o
-  ;((e.x *= r), (e.z *= r))
+  if (distance <= outer && distance >= inner) return
+  let ratio = clamp(distance, inner, outer) / distance
+  ;((unit.x *= ratio), (unit.z *= ratio))
 }
-function createRingConstraint({ fighter: e, solid: n = e, inner: t = 0 }) {
-  return (o, r) => clampToRing(r, r.solid ? n : e, t)
+function createRingConstraint({ fighter, solid = fighter, inner = 0 }) {
+  return (o, unit) => clampToRing(unit, unit.solid ? solid : fighter, inner)
 }
-var Z = 0.6
-function separateFromSolids(e, n) {
-  if (!(n.solid || !n.alive || !n.present || n.staged || n.dashing || n.y >= Z))
-    for (let t of e.state.units) {
-      if (!t.solid || !t.present || t.y >= Z || n.team === t.team || !e.sees(n, t)) continue
-      let o = n.radius + t.radius,
-        r = distanceXZ(n, t)
-      if (r >= o) continue
-      let s = yawTo(t, n)
-      ;(translateAlongYaw(n, s, o - r), e.arena?.(e, n))
-      let l = o - distanceXZ(n, t)
-      l <= 0.01 || (translateAlongYaw(t, s, -l), e.arena?.(e, t))
+var SOLID_CLEARANCE = 0.6
+function separateFromSolids(battle, unit) {
+  if (!(unit.solid || !unit.alive || !unit.present || unit.staged || unit.dashing || unit.y >= SOLID_CLEARANCE))
+    for (let obstacle of battle.state.units) {
+      if (!obstacle.solid || !obstacle.present || obstacle.y >= SOLID_CLEARANCE || unit.team === obstacle.team || !battle.sees(unit, obstacle)) continue
+      let minimum = unit.radius + obstacle.radius,
+        distance = distanceXZ(unit, obstacle)
+      if (distance >= minimum) continue
+      let yaw = yawTo(obstacle, unit)
+      ;(translateAlongYaw(unit, yaw, minimum - distance), battle.arena?.(battle, unit))
+      let residual = minimum - distanceXZ(unit, obstacle)
+      residual <= 0.01 || (translateAlongYaw(obstacle, yaw, -residual), battle.arena?.(battle, obstacle))
     }
 }
-function resolveSolidContacts(e) {
-  if (!e.result) for (let n of e.state.units) separateFromSolids(e, n)
+function resolveSolidContacts(battle) {
+  if (!battle.result) for (let unit of battle.state.units) separateFromSolids(battle, unit)
 }
 var PARTY_TEAM = 'party'
-function createUnit(e, n = {}) {
+function createUnit(id, options = {}) {
   let {
-    team: t = PARTY_TEAM,
-    kind: o = 'fighter',
-    driver: r = null,
-    seat: s = null,
-    zone: l = null,
-    pool: a = null,
-    solid: c = !1,
-    vital: i = !0,
+    team = PARTY_TEAM,
+    kind = 'fighter',
+    driver = null,
+    seat = null,
+    zone = null,
+    pool = null,
+    solid = !1,
+    vital = !0,
     x: m = 0,
     z: k = 0,
-    yaw: p = 0,
-    radius: y = 0.635,
-    reach: x = 0,
-    health: M = 100,
-    capacity: w = M,
-    poiseLimit: W = 0,
-    glare: sn = 1,
-    endless: ln = !1,
-  } = n
-  if (M > w) throw new RangeError('Health above capacity: ' + e)
+    yaw = 0,
+    radius = 0.635,
+    reach = 0,
+    health = 100,
+    capacity = health,
+    poiseLimit = 0,
+    glare = 1,
+    endless = !1,
+  } = options
+  if (health > capacity) throw new RangeError('Health above capacity: ' + id)
   return {
-    id: e,
-    team: t,
-    kind: o,
-    driver: r,
-    seat: s,
-    zone: l,
-    pool: a,
-    solid: c,
-    vital: i,
+    id,
+    team,
+    kind,
+    driver,
+    seat,
+    zone,
+    pool,
+    solid,
+    vital,
     x: m,
     y: 0,
     z: k,
-    yaw: p,
+    yaw,
     ground: 0,
-    radius: y,
-    reach: x,
-    health: M,
-    maxHealth: w,
+    radius,
+    reach,
+    health,
+    maxHealth: capacity,
     floor: 0,
-    endless: ln,
+    endless,
     alive: !0,
     present: !0,
     poise: 0,
-    poiseLimit: W,
+    poiseLimit,
     armor: 1,
     immune: 0,
     stun: 0,
@@ -230,7 +232,7 @@ function createUnit(e, n = {}) {
     loop: !1,
     pitch: 0,
     shown: null,
-    glare: sn,
+    glare,
     trail: 0,
     dashing: !1,
     staged: !1,
@@ -238,316 +240,320 @@ function createUnit(e, n = {}) {
     recoil: null,
   }
 }
-var isImmune = (e) => e.clock < e.immune
-function setStun(e, n) {
-  e.stun = e.stunLength = n
+var isImmune = (unit) => unit.clock < unit.immune
+function setStun(unit, duration) {
+  unit.stun = unit.stunLength = duration
 }
-function setAnimationClip(e, n, t, o = !1, r = 0) {
-  ;((e.shown = null), (e.clip = n), (e.time = Math.max(0, t)), (e.loop = o), (e.pitch = r))
+function setAnimationClip(unit, clip, time, loop = !1, pitch = 0) {
+  ;((unit.shown = null), (unit.clip = clip), (unit.time = Math.max(0, time)), (unit.loop = loop), (unit.pitch = pitch))
 }
-function advanceLoopingClip(e, n, t, o = 1) {
-  setAnimationClip(e, n, e.clip === n ? e.time + t * o : 0, !0)
+function advanceLoopingClip(unit, clip, delta, speed = 1) {
+  setAnimationClip(unit, clip, unit.clip === clip ? unit.time + delta * speed : 0, !0)
 }
 var zeroDirection = Object.freeze({
     x: 0,
     z: 0,
   }),
-  hasMovement = (e) => e.x * e.x + e.z * e.z > 0.001,
-  directionYaw = (e) => atan2Angle(e.x, e.z),
-  equippedWeapon = (e, n) => e.content.weapons.get(n.weapon)
-function emitAfterimage(e, n) {
-  equippedWeapon(e, n).afterImages &&
-    e.emit('afterimage', n, n.x, n.y, n.z, {
-      clip: n.clip,
-      time: n.time,
-      yaw: n.yaw,
-      weapon: n.weapon,
-      secondary: n.secondary,
+  hasMovement = (direction) => direction.x * direction.x + direction.z * direction.z > 0.001,
+  directionYaw = (direction) => atan2Angle(direction.x, direction.z),
+  equippedWeapon = (battle, unit) => battle.content.weapons.get(unit.weapon)
+function emitAfterimage(battle, unit) {
+  equippedWeapon(battle, unit).afterImages &&
+    battle.emit('afterimage', unit, unit.x, unit.y, unit.z, {
+      clip: unit.clip,
+      time: unit.time,
+      yaw: unit.yaw,
+      weapon: unit.weapon,
+      secondary: unit.secondary,
     })
 }
-var h = 2
-function In(e, n, t) {
-  return !!t && t.alive && t.present && e.hostile(n, t) && e.sees(n, t)
+var AIM_DISTANCE = 2
+function validTarget(battle, unit, candidate) {
+  return !!candidate && candidate.alive && candidate.present && battle.hostile(unit, candidate) && battle.sees(unit, candidate)
 }
-function currentTarget(e, n) {
-  if (n.target === null) return null
-  let t = e.unit(n.target)
-  return In(e, n, t) ? t : null
+function currentTarget(battle, unit) {
+  if (unit.target === null) return null
+  let target = battle.unit(unit.target)
+  return validTarget(battle, unit, target) ? target : null
 }
-function acquireTarget(e, n) {
-  let t = currentTarget(e, n)
-  if (t && n.locked) return t
-  n.locked = !1
-  let o = e.nearest(n)
-  return ((n.target = o?.id ?? null), o)
+function acquireTarget(battle, unit) {
+  let target = currentTarget(battle, unit)
+  if (target && unit.locked) return target
+  unit.locked = !1
+  let nearest = battle.nearest(unit)
+  return ((unit.target = nearest?.id ?? null), nearest)
 }
-function aimPoint(e, n) {
+function aimPoint(battle, unit) {
   return (
-    currentTarget(e, n) ?? {
-      x: n.x + sinAngle(n.yaw) * h,
-      y: n.y,
-      z: n.z + cosAngle(n.yaw) * h,
-      ground: n.ground,
+    currentTarget(battle, unit) ?? {
+      x: unit.x + sinAngle(unit.yaw) * AIM_DISTANCE,
+      y: unit.y,
+      z: unit.z + cosAngle(unit.yaw) * AIM_DISTANCE,
+      ground: unit.ground,
       reach: 0,
     }
   )
 }
-function Ln(e, n) {
-  return atan2Angle(n.x - e.x, n.z - e.z)
+function targetAngle(origin, target) {
+  return atan2Angle(target.x - origin.x, target.z - origin.z)
 }
-function Tn(e, n) {
-  return e
-    .foes(n)
-    .map((t) => ({
-      other: t,
-      angle: Ln(n, t),
+function sortedFoes(battle, unit) {
+  return battle
+    .foes(unit)
+    .map((other) => ({
+      other,
+      angle: targetAngle(unit, other),
     }))
     .sort((t, o) => o.angle - t.angle || (t.other.id < o.other.id ? -1 : 1))
     .map((t) => t.other)
 }
-function lockTarget(e, n) {
-  return ((e.target = n?.id ?? null), (e.locked = !!n), n ?? null)
+function lockTarget(unit, target) {
+  return ((unit.target = target?.id ?? null), (unit.locked = !!target), target ?? null)
 }
-function Hn(e, n) {
-  return lockTarget(n, currentTarget(e, n) ?? e.nearest(n))
+function lockNearest(battle, unit) {
+  return lockTarget(unit, currentTarget(battle, unit) ?? battle.nearest(unit))
 }
-function g(e) {
-  e.locked = !1
+function releaseTarget(unit) {
+  unit.locked = !1
 }
-function b(e, n, t) {
-  let o = Tn(e, n)
-  if (!o.length) return lockTarget(n, null)
-  let r = o.indexOf(currentTarget(e, n))
-  return r < 0 ? lockTarget(n, e.nearest(n, o)) : lockTarget(n, o[(r + t + o.length) % o.length])
+function cycleTarget(battle, unit, step) {
+  let foes = sortedFoes(battle, unit)
+  if (!foes.length) return lockTarget(unit, null)
+  let index = foes.indexOf(currentTarget(battle, unit))
+  return index < 0 ? lockTarget(unit, battle.nearest(unit, foes)) : lockTarget(unit, foes[(index + step + foes.length) % foes.length])
 }
-var On = {
-  lock: (e, n) => (n.locked ? g(n) : Hn(e, n)),
-  next: (e, n) => b(e, n, 1),
-  previous: (e, n) => b(e, n, -1),
-  clear: (e, n) => g(n),
+var targetCommands = {
+  lock: (e, n) => (n.locked ? releaseTarget(n) : lockNearest(e, n)),
+  next: (e, n) => cycleTarget(e, n, 1),
+  previous: (e, n) => cycleTarget(e, n, -1),
+  clear: (e, n) => releaseTarget(n),
 }
-function applyTargetCommand(e, n, t) {
-  On[t]?.(e, n)
+function applyTargetCommand(battle, unit, command) {
+  targetCommands[command]?.(battle, unit)
 }
-function we(e, n, t) {
-  let o = (t.count ?? 1) - 1
-  return !e.rules.solo || !n.secondary || o < 2 ? 1 + 0.12 * o : 1.12 + 0.03 * (o - 1)
+function hitMultiplier(battle, unit, hit) {
+  let extraHits = (hit.count ?? 1) - 1
+  return !battle.rules.solo || !unit.secondary || extraHits < 2 ? 1 + 0.12 * extraHits : 1.12 + 0.03 * (extraHits - 1)
 }
-function nn(e, n) {
-  let t = e.action
-  if (!t?.hits || t.hits.length < 2 || (t.id !== 'arc' && t.id !== 'sky')) return n
-  let o = t.heldEnergy ?? 0
-  if (t.next + 1 === t.hits.length) return ((t.heldEnergy = 0), n + o)
-  let r = n * 0.4
-  return ((t.heldEnergy = o + r), n - r)
+// 分段攻击先暂存部分能量，最后一段再结清。
+function deferSkillEnergy(unit, gain) {
+  let action = unit.action
+  if (!action?.hits || action.hits.length < 2 || (action.id !== 'arc' && action.id !== 'sky')) return gain
+  let held = action.heldEnergy ?? 0
+  if (action.next + 1 === action.hits.length) return ((action.heldEnergy = 0), gain + held)
+  let withheld = gain * 0.4
+  return ((action.heldEnergy = held + withheld), gain - withheld)
 }
-function applyHitstop(e, n, t, o = currentTarget(e, n)) {
-  ;((n.hitstop = t), o && e.rules.victimHitstop && (o.hitstop = t))
+function applyHitstop(battle, attacker, duration, victim = currentTarget(battle, attacker)) {
+  ;((attacker.hitstop = duration), victim && battle.rules.victimHitstop && (victim.hitstop = duration))
 }
-var canStagger = (e, n) => !e.result && n.stun <= 0 && n.armor >= 1
-function applyRecoil(e, n, t, o) {
-  canStagger(e, n) &&
-    (n.recoil = {
+var canStagger = (battle, victim) => !battle.result && victim.stun <= 0 && victim.armor >= 1
+function applyRecoil(battle, victim, duration, strength) {
+  canStagger(battle, victim) &&
+    (victim.recoil = {
       age: 0,
-      duration: t,
-      strength: o,
+      duration,
+      strength,
     })
 }
-function addPoiseDamage(e, n, t, o) {
-  canStagger(e, n) && ((n.poise += t), !(n.poise < 1) && ((n.poise = 0), e.interrupt(n, o)))
+function addPoiseDamage(battle, victim, amount, stun) {
+  canStagger(battle, victim) && ((victim.poise += amount), !(victim.poise < 1) && ((victim.poise = 0), battle.interrupt(victim, stun)))
 }
-function damageAndFlash(e, n, t, o = !1) {
-  let r = e.harm(n, t, o ? 0.001 * e.capacity(n) : 0)
-  return (e.flashes.set(n, n.glare), r)
+function damageAndFlash(battle, victim, damage, spareLastHealth = !1) {
+  let applied = battle.harm(victim, damage, spareLastHealth ? 0.001 * battle.capacity(victim) : 0)
+  return (battle.flashes.set(victim, victim.glare), applied)
 }
-function Wn(e, n, t, o, r) {
-  return ((t.finishing = r), damageAndFlash(e, n, o, !r))
+function damageFinisher(battle, victim, action, damage, finishing) {
+  return ((action.finishing = finishing), damageAndFlash(battle, victim, damage, !finishing))
 }
-function P(e, n, t, o, r = 0, s) {
-  return !s?.weapon && !equippedWeapon(e, n)?.impact
-    ? s
+function impactPayload(battle, attacker, damage, armor, index = 0, options) {
+  return !options?.weapon && !equippedWeapon(battle, attacker)?.impact
+    ? options
     : {
-        weapon: n.shown ?? n.weapon,
-        index: r,
-        ...s,
-        damage: t,
-        armor: o,
+        weapon: attacker.shown ?? attacker.weapon,
+        index,
+        ...options,
+        damage,
+        armor,
       }
 }
-function He(e, n, t, o, r, s, l) {
-  let { armor: a } = t,
-    c = Wn(e, t, o, r, s),
-    i = P(e, n, c, a, l)
-  return s
+function finisherPayload(battle, attacker, victim, action, damage, finishing, index) {
+  let { armor } = victim,
+    applied = damageFinisher(battle, victim, action, damage, finishing),
+    payload = impactPayload(battle, attacker, applied, armor, index)
+  return finishing
     ? {
-        ...i,
-        impactPower: c,
+        ...payload,
+        impactPower: applied,
       }
-    : i
+    : payload
 }
-function Dn(e, n, t) {
-  let o = n.action,
-    r = e.content.pairing?.marks
-  !r ||
-    !o?.cross ||
-    o.marked ||
-    ((o.marked = !0),
-    (n.marks = Math.min(r.max, n.marks + 1)),
-    (n.markUntil = n.clock + r.duration),
-    e.emit('mark', n, t.x, relativeHeight(n, t) + 1.55, t.z, {
-      marks: n.marks,
-      airborne: o.airborne,
+function markCrossAttack(battle, attacker, victim) {
+  let action = attacker.action,
+    marks = battle.content.pairing?.marks
+  !marks ||
+    !action?.cross ||
+    action.marked ||
+    ((action.marked = !0),
+    (attacker.marks = Math.min(marks.max, attacker.marks + 1)),
+    (attacker.markUntil = attacker.clock + marks.duration),
+    battle.emit('mark', attacker, victim.x, relativeHeight(attacker, victim) + 1.55, victim.z, {
+      marks: attacker.marks,
+      airborne: action.airborne,
     }))
 }
 var INTERCEPTED = Symbol('intercepted')
-function Oe(e, n, t, o = currentTarget(e, n), r = n) {
-  return B(e, n, t, o, r) ?? 0
+function strikePower(battle, attacker, power, victim = currentTarget(battle, attacker), source = attacker) {
+  return applyStrikeDamage(battle, attacker, power, victim, source) ?? 0
 }
-function B(e, n, t, o, r) {
-  if (!o) return 0
-  let s = e.absorb(o, r, t)
-  if (s === INTERCEPTED) return null
-  if (s === null) return 0
-  let l = s * o.armor
-  ;((n.struck = o.id), n.strikes++, r === n && Dn(e, n, o))
-  let a = r !== n && n.ultimate?.target === o.id,
-    c = damageAndFlash(e, o, l, a),
-    i = e.rules.solo,
-    m = i && r === n && n.ranged && n.action?.id === 'attack',
-    k = m ? l * i.rangedBasicEnergy : l,
-    p = r === n && i && n.secondary ? nn(n, k) : k
-  if (((n.energy = clamp(n.energy + p / e.rules.energyPerFill)), o.poiseLimit <= 0 || a)) return c
-  if (e.rules.strainWhileStunned || o.stun <= 0) {
-    let y = m ? l * i.rangedBasicPoise : l
-    o.poise += y / o.poiseLimit
+// 拦截用 null 传递，零伤害仍可进入命中特效逻辑。攻击归属和实际出手的残影可能不同。
+function applyStrikeDamage(battle, attacker, power, victim, source) {
+  if (!victim) return 0
+  let absorbed = battle.absorb(victim, source, power)
+  if (absorbed === INTERCEPTED) return null
+  if (absorbed === null) return 0
+  let damage = absorbed * victim.armor
+  ;((attacker.struck = victim.id), attacker.strikes++, source === attacker && markCrossAttack(battle, attacker, victim))
+  let spareLastHealth = source !== attacker && attacker.ultimate?.target === victim.id,
+    applied = damageAndFlash(battle, victim, damage, spareLastHealth),
+    solo = battle.rules.solo,
+    rangedBasic = solo && source === attacker && attacker.ranged && attacker.action?.id === 'attack',
+    energyBase = rangedBasic ? damage * solo.rangedBasicEnergy : damage,
+    gain = source === attacker && solo && attacker.secondary ? deferSkillEnergy(attacker, energyBase) : energyBase
+  if (((attacker.energy = clamp(attacker.energy + gain / battle.rules.energyPerFill)), victim.poiseLimit <= 0 || spareLastHealth)) return applied
+  if (battle.rules.strainWhileStunned || victim.stun <= 0) {
+    let poiseDamage = rangedBasic ? damage * solo.rangedBasicPoise : damage
+    victim.poise += poiseDamage / victim.poiseLimit
   }
-  return (o.poise < 1 || e.result || (e.stagger(o), (o.poise = 0)), c)
+  return (victim.poise < 1 || battle.result || (battle.stagger(victim), (victim.poise = 0)), applied)
 }
-function Pe(e, n, t, o = null) {
-  e.attackMarker(n, o, 'bolt')
-  let r = currentTarget(e, n),
-    s = r?.armor ?? 1,
-    l = B(e, n, t, r, n)
-  return l === null
+function resolveBolt(battle, attacker, power, marker = null) {
+  battle.attackMarker(attacker, marker, 'bolt')
+  let victim = currentTarget(battle, attacker),
+    armor = victim?.armor ?? 1,
+    damage = applyStrikeDamage(battle, attacker, power, victim, attacker)
+  return damage === null
     ? {
-        ...P(e, n, 0, s),
+        ...impactPayload(battle, attacker, 0, armor),
         intercepted: !0,
       }
-    : P(e, n, l, s)
+    : impactPayload(battle, attacker, damage, armor)
 }
-function landedStrike(e, n, t, o, r, s, l, a) {
-  return resolveStrike(e, n, t, o, r, s, l, a) === !0
+function landedStrike(battle, attacker, power, reach, kind, height, options, source) {
+  return resolveStrike(battle, attacker, power, reach, kind, height, options, source) === !0
 }
-function resolveStrike(e, n, t, o, r = 'hit', s = 1.46, l, a = n) {
-  e.attackMarker(n, o, r, a)
-  let c = currentTarget(e, a)
-  if (e.result || !c) return !1
-  let i = relativeHeight(a, c) - a.y
-  if (distanceXZ(a, c) > e.reach(c, a, o)) return !1
-  let m = a.airJump || (l?.antiAir && i > 0) || (l?.aerialShot && i < 0)
-  if (Math.abs(i) > (m ? 4.65 : 2.65)) return !1
-  let k = c.armor,
-    p = B(e, n, t, c, a)
-  if (p === null) return INTERCEPTED
-  let y = yawTo(c, a),
-    x = r === 'heavy',
-    M = n.action?.beat ?? n.action?.next,
-    w = P(e, n, p, k, M, l),
-    W =
-      x && w?.technique && p > 0
+// 先检查平面距离，再按腾空状态检查高度。命中后才结算闪光、后坐与停顿。
+function resolveStrike(battle, attacker, power, reach, kind = 'hit', height = 1.46, options, source = attacker) {
+  battle.attackMarker(attacker, reach, kind, source)
+  let victim = currentTarget(battle, source)
+  if (battle.result || !victim) return !1
+  let elevation = relativeHeight(source, victim) - source.y
+  if (distanceXZ(source, victim) > battle.reach(victim, source, reach)) return !1
+  let extendedHeight = source.airJump || (options?.antiAir && elevation > 0) || (options?.aerialShot && elevation < 0)
+  if (Math.abs(elevation) > (extendedHeight ? 4.65 : 2.65)) return !1
+  let armor = victim.armor,
+    damage = applyStrikeDamage(battle, attacker, power, victim, source)
+  if (damage === null) return INTERCEPTED
+  let yaw = yawTo(victim, source),
+    heavy = kind === 'heavy',
+    beat = attacker.action?.beat ?? attacker.action?.next,
+    payload = impactPayload(battle, attacker, damage, armor, beat, options),
+    impact =
+      heavy && payload?.technique && damage > 0
         ? {
-            ...w,
-            impactPower: p,
+            ...payload,
+            impactPower: damage,
           }
-        : w
+        : payload
   return (
-    e.emit(r, n, c.x + 0.36 * sinAngle(y), relativeHeight(n, c) + s, c.z + 0.36 * cosAngle(y), W),
-    e.flashes.set(c, x ? 0.54 : 0.32),
-    applyRecoil(e, c, x ? 0.31 : 0.18, x ? 0.8 : 0.32),
-    a === n && (p > 0 || !l?.hitStop) && applyHitstop(e, n, l?.hitStop ?? (x ? 0.046 : 0.022), c),
+    battle.emit(kind, attacker, victim.x + 0.36 * sinAngle(yaw), relativeHeight(attacker, victim) + height, victim.z + 0.36 * cosAngle(yaw), impact),
+    battle.flashes.set(victim, heavy ? 0.54 : 0.32),
+    applyRecoil(battle, victim, heavy ? 0.31 : 0.18, heavy ? 0.8 : 0.32),
+    source === attacker && (damage > 0 || !options?.hitStop) && applyHitstop(battle, attacker, options?.hitStop ?? (heavy ? 0.046 : 0.022), victim),
     !0
   )
 }
-function executeParry(e, n, t = null, o = !1) {
-  let r = equippedWeapon(e, n),
-    s = n.clock - n.action.start,
-    l = e.rules.perfectWindows?.[n.weapon] ?? r.moves.get('guard').perfect,
-    a = o || (!!l && s <= l)
-  ;(t && e.interrupt(t, a ? 1.65 : 1.23),
-    (n.immune = n.clock + 0.73),
-    r.moves.get('counter').begin(e, n, {
-      perfect: a,
+function executeParry(battle, unit, source = null, forcePerfect = !1) {
+  let weapon = equippedWeapon(battle, unit),
+    elapsed = unit.clock - unit.action.start,
+    windowSeconds = battle.rules.perfectWindows?.[unit.weapon] ?? weapon.moves.get('guard').perfect,
+    perfect = forcePerfect || (!!windowSeconds && elapsed <= windowSeconds)
+  ;(source && battle.interrupt(source, perfect ? 1.65 : 1.23),
+    (unit.immune = unit.clock + 0.73),
+    weapon.moves.get('counter').begin(battle, unit, {
+      perfect,
     }),
-    e.emit('parry', n, n.x, 1.23, n.z, {
-      perfect: a,
-      weapon: n.weapon,
+    battle.emit('parry', unit, unit.x, 1.23, unit.z, {
+      perfect,
+      weapon: unit.weapon,
     }),
-    (n.energy = clamp(n.energy + (a ? 0.28 : 0.17))),
-    applyHitstop(e, n, 0.064, t))
+    (unit.energy = clamp(unit.energy + (perfect ? 0.28 : 0.17))),
+    applyHitstop(battle, unit, 0.064, source))
 }
-var Bn = 0.36
-function Fn(e, n, t, o) {
-  let r = t ?? currentTarget(e, n)
-  ;(r && (n.yaw = yawTo(n, r)),
-    (n.action = {
+var HURT_SECONDS = 0.36
+function beginHurt(battle, unit, source, knockback) {
+  let target = source ?? currentTarget(battle, unit)
+  ;(target && (unit.yaw = yawTo(unit, target)),
+    (unit.action = {
       id: 'hurt',
-      start: n.clock,
-      length: Bn,
-      y: n.y,
-      knockback: o,
+      start: unit.clock,
+      length: HURT_SECONDS,
+      y: unit.y,
+      knockback,
     }),
-    (n.combo = 0),
-    (n.air = 0),
-    (n.airJump = null))
+    (unit.combo = 0),
+    (unit.air = 0),
+    (unit.airJump = null))
 }
-function hurtFighter(e, n, t, o = null, r = 5.1, s = 0) {
-  ;(e.flashes.set(n, 1),
-    (n.immune = n.clock + e.rules.hurtImmunity),
-    e.rules.stagger && Fn(e, n, o, r),
-    e.emit('hurt', n, n.x, 1, n.z),
-    e.harm(n, t),
-    !(e.result || !n.alive) &&
-      (s && (n.air = n.clock + s),
-      e.rules.stagger &&
-        equippedWeapon(e, n).moves.get('hurt').begin?.(e, n, {
-          power: t,
+function hurtFighter(battle, unit, power, source = null, knockback = 5.1, launch = 0) {
+  ;(battle.flashes.set(unit, 1),
+    (unit.immune = unit.clock + battle.rules.hurtImmunity),
+    battle.rules.stagger && beginHurt(battle, unit, source, knockback),
+    battle.emit('hurt', unit, unit.x, 1, unit.z),
+    battle.harm(unit, power),
+    !(battle.result || !unit.alive) &&
+      (launch && (unit.air = unit.clock + launch),
+      battle.rules.stagger &&
+        equippedWeapon(battle, unit).moves.get('hurt').begin?.(battle, unit, {
+          power,
         })))
 }
-function Nn(e, n, t) {
-  let o = e.rules.evade,
-    r = n.action
-  if (!o || !r || r.evaded || t < o.power) return !1
-  let s = n.clock - r.start
-  return o.moves.includes(r.id) && s < o.within - 1e-9
+// 边界保留原有时间容差，防止相邻两步重复结算翻滚奖励。
+function perfectEvade(battle, unit, power) {
+  let evade = battle.rules.evade,
+    action = unit.action
+  if (!evade || !action || action.evaded || power < evade.power) return !1
+  let elapsed = unit.clock - action.start
+  return evade.moves.includes(action.id) && elapsed < evade.within - 1e-9
 }
-function rewardEvade(e, n) {
-  let { heal: t, refund: o, energy: r } = e.rules.evade,
-    { id: s } = n.action
-  if (((n.action.evaded = !0), r && (n.energy = clamp(n.energy + r)), t && e.heal(n, t), n.mobility))
-    return reduceMobilityCooldown(n, o)
-  for (let { cooldown: l } of Object.values(n.decks)) l[s] > n.clock && (l[s] = Math.max(n.clock, l[s] - o))
+function rewardEvade(battle, unit) {
+  let { heal, refund, energy } = battle.rules.evade,
+    { id } = unit.action
+  if (((unit.action.evaded = !0), energy && (unit.energy = clamp(unit.energy + energy)), heal && battle.heal(unit, heal), unit.mobility))
+    return reduceMobilityCooldown(unit, refund)
+  for (let { cooldown } of Object.values(unit.decks)) cooldown[id] > unit.clock && (cooldown[id] = Math.max(unit.clock, cooldown[id] - refund))
 }
-var inParryWindow = (e, n) =>
-  n.alive && n.action?.id === 'guard' && n.clock - n.action.start <= e.rules.parryWindow
-function classifyIncomingHit(e, n, t) {
-  let { power: o = 0, parry: r = !1, unavoidable: s = !1, clearance: l = null } = t
-  if (!n.alive) return 'down'
-  let a = r && inParryWindow(e, n)
-  if (s) {
-    if (n.action?.id === 'hurt') return 'immune'
-  } else if (!a && isImmune(n)) return Nn(e, n, o) ? 'evaded' : 'immune'
-  return l !== null && n.y >= l ? 'cleared' : a ? 'parried' : 'hurt'
+var inParryWindow = (battle, unit) =>
+  unit.alive && unit.action?.id === 'guard' && unit.clock - unit.action.start <= battle.rules.parryWindow
+function classifyIncomingHit(battle, unit, hit) {
+  let { power = 0, parry = !1, unavoidable = !1, clearance = null } = hit
+  if (!unit.alive) return 'down'
+  let parrying = parry && inParryWindow(battle, unit)
+  if (unavoidable) {
+    if (unit.action?.id === 'hurt') return 'immune'
+  } else if (!parrying && isImmune(unit)) return perfectEvade(battle, unit, power) ? 'evaded' : 'immune'
+  return clearance !== null && unit.y >= clearance ? 'cleared' : parrying ? 'parried' : 'hurt'
 }
-function resolveIncomingHit(e, n, t) {
-  let { power: o, source: r = null, perfect: s = !1 } = t,
-    l = classifyIncomingHit(e, n, t)
+function resolveIncomingHit(battle, unit, hit) {
+  let { power, source = null, perfect = !1 } = hit,
+    outcome = classifyIncomingHit(battle, unit, hit)
   return (
-    l === 'evaded'
-      ? rewardEvade(e, n)
-      : l === 'parried'
-        ? executeParry(e, n, r, s)
-        : l === 'hurt' && hurtFighter(e, n, o, r, t.knockback, t.launch),
-    l
+    outcome === 'evaded'
+      ? rewardEvade(battle, unit)
+      : outcome === 'parried'
+        ? executeParry(battle, unit, source, perfect)
+        : outcome === 'hurt' && hurtFighter(battle, unit, power, source, hit.knockback, hit.launch),
+    outcome
   )
 }
 export {
@@ -594,17 +600,17 @@ export {
   setStun,
   setAnimationClip,
   advanceLoopingClip,
-  we as R,
+  hitMultiplier as R,
   applyHitstop,
   canStagger,
   applyRecoil,
   addPoiseDamage,
   damageAndFlash,
-  Wn as X,
-  He as Y,
+  damageFinisher as X,
+  finisherPayload as Y,
   INTERCEPTED,
-  Oe as _,
-  Pe as $,
+  strikePower as _,
+  resolveBolt as $,
   landedStrike as aa,
   resolveStrike as ba,
   executeParry as ca,

@@ -1,3 +1,4 @@
+// 将首领、场景和粒子接入同一渲染管线。准备阶段确定可用效果和渲染目标，绘制沿用这些配置。
 import {
   a as Ye,
   b as Qe,
@@ -74,20 +75,20 @@ import '../animation/clips.js'
 import '../effects/weapon-trails.js'
 import '../skills/projectiles.js'
 import '../skills/techniques.js'
-import '../combat/actions.js'
+import '../combat/actions.ts'
 import './viewport.js'
 import '../config/outfits.js'
 import '../skills/get-skills.js'
 import '../effects/hammer.js'
 import '../skills/attack-preview.js'
 import '../effects/brush-strokes.js'
-import { Ic as Pe, Mc as X, Tc as Le, ae as le, oa as Ie, qd as je } from '../vendor/three-webgl.js'
+import { Ic as Vector3, Mc as Vector4, Tc as Group, ae as MeshStandardMaterial, oa as Ie, qd as DataTexture } from '../vendor/three-webgl.js'
 import '../combat/unit.js'
-import '../animation/idle.js'
+import '../animation/idle.ts'
 import '../core/assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
-import '../core/exports.js'
+import '../core/exports.ts'
 var es = n(`
 fn surfaceReflection(image: texture_2d<f32>, s: sampler, st: vec2f, p: vec3f, eye: vec3f, dist: f32) -> vec4f {
   let rim = ${17.5};
@@ -128,7 +129,7 @@ fn airScatter(p: vec3f, eye: vec3f, pixel: vec2f, t: f32) -> vec3f {
   return vec3f(.0048,.0026,.0012) * shafts * direction * travel * smoothstep(1.,6.,travel);
 }
 `),
-  ss = n(
+  shader = n(
     `
 fn surfaceLight(p: vec3f, dist: f32, luma: f32, light: vec4f,
   lh: vec4f, lt: vec4f, rh: vec4f, rt: vec4f, a: vec4f, b: vec4f) -> vec2f {
@@ -142,23 +143,23 @@ fn surfaceLight(p: vec3f, dist: f32, luma: f32, light: vec4f,
     [Je],
   )
 function dt(a, t) {
-  let e = new X(1, 0, 0, 0),
+  let vector4 = new Vector4(1, 0, 0, 0),
     s = Array.from(
       {
         length: 6,
       },
-      () => new X(0, 0, 0, 0),
+      () => new Vector4(0, 0, 0, 0),
     ),
-    o = [e, ...s].map((p) => z(p)),
-    r = Ye(es, ts, {
-      shader: ss,
-      fields: o,
+    fields = [vector4, ...s].map((p) => z(p)),
+    finish = Ye(es, ts, {
+      shader,
+      fields,
     }),
     l = Ke(a),
     i,
     d
   function c(p, w, g) {
-    if ((e.set(1 - 0.97 * p.dark + 0.24 * p.dawn, 0, 0, 0), !g || !p.player)) return
+    if ((vector4.set(1 - 0.97 * p.dark + 0.24 * p.dawn, 0, 0, 0), !g || !p.player)) return
     let v = xe(p.player.x, p.player.z)
     if (
       v !== null &&
@@ -166,12 +167,12 @@ function dt(a, t) {
     ) {
       ;(d(s, v),
         w.primary === 'hammer' || w.alternate === 'hammer' ? l(s, v) : (s[4].setScalar(0), s[5].setScalar(0)),
-        (e.z = v))
-      for (let q of s) q.w <= 0 || (xe(q.x, q.z) !== v ? (q.w = 0) : (e.y = 1))
+        (vector4.z = v))
+      for (let position of s) position.w <= 0 || (xe(position.x, position.z) !== v ? (position.w = 0) : (vector4.y = 1))
     }
   }
   return {
-    finish: r,
+    finish,
     update: c,
     dispose() {
       i = d = null
@@ -247,47 +248,47 @@ var mt = n(`
 `,
     [mt, ut],
   )
-function ft(a, t, e) {
-  let s = new pe().copy(a.material)
-  ;((s.name = a.name),
-    (s.fog = !1),
-    (s.vertexNode = t),
-    (s.fragmentNode = e),
+function ft(a, vertexNode, fragmentNode) {
+  let material = new pe().copy(a.material)
+  ;((material.name = a.name),
+    (material.fog = !1),
+    (material.vertexNode = vertexNode),
+    (material.fragmentNode = fragmentNode),
     a.material.dispose(),
-    (a.material = s))
+    (a.material = material))
 }
 function pt(a) {
   return (
     a.value?.image ||
       (a.value?.dispose(),
-      (a.value = new je(Uint8Array.of(0, 0, 0, 255), 1, 1)),
+      (a.value = new DataTexture(Uint8Array.of(0, 0, 0, 255), 1, 1)),
       (a.value.minFilter = a.value.magFilter = Ie),
       (a.value.needsUpdate = !0)),
     Q(a.value)
   )
 }
 function vt(a, t) {
-  let e = a.getObjectByName('Sunset'),
-    s = e.material.uniforms,
-    o = pt(s.ridges),
-    r = pt(s.ocean),
-    l = x,
-    i = N.mul(m(l, 0))
-  ft(e, M.mul(m(i.xyz, 1)).xyww, as(o, fe(o), f(l), t))
+  let objectByName = a.getObjectByName('Sunset'),
+    uniforms = objectByName.material.uniforms,
+    o = pt(uniforms.ridges),
+    r = pt(uniforms.ocean),
+    position = x,
+    i = N.mul(m(position, 0))
+  ft(objectByName, M.mul(m(i.xyz, 1)).xyww, as(o, fe(o), f(position), t))
   function d(c, p) {
-    let w = K.xz.add(k(l.x, l.y.negate())),
+    let position2 = K.xz.add(k(position.x, position.y.negate())),
       g = k(0.33, 0.061).mul(t.x),
-      v = w.sub(g).mul(k(1, -1)).div(186)
+      v = position2.sub(g).mul(k(1, -1)).div(186)
     p && (v = v.add(k(t.x.mul(52e-5).add(0.286), 0.516)))
-    let q = Q(s.ocean.value, v).level(3).r.sub(0.35),
-      V = h(w.x, q.mul(4.8).add(p ? -14 : -21), w.y),
+    let q = Q(uniforms.ocean.value, v).level(3).r.sub(0.35),
+      V = h(position2.x, q.mul(4.8).add(p ? -14 : -21), position2.y),
       S = M.mul(N.mul(m(V, 1)))
     ft(a.getObjectByName(c), S, rs(o, fe(o), r, fe(r), f(V.sub(K)), f(h(v, q)), t, Number(p)))
   }
   return (
     d('Cloud sea', !1),
     d('Drifting mist', !0),
-    () => t.value.set(s.seconds.value, s.overview.value, s.night.value, s.loaded.value)
+    () => t.value.set(uniforms.seconds.value, uniforms.overview.value, uniforms.night.value, uniforms.loaded.value)
   )
 }
 function os() {
@@ -300,12 +301,12 @@ function os() {
 }
 function ls(a, t, e) {
   let s = Z('instanceMatrix', 'mat4'),
-    o = s.element(3).xyz,
+    xyz = s.element(3).xyz,
     r = x,
-    l = o.xz.dot(k(0.9, 0.4)).sub(e.mul(2)).sin(),
+    l = xyz.xz.dot(k(0.9, 0.4)).sub(e.mul(2)).sin(),
     i = e
       .mul(3.7)
-      .add(o.dot(h(4.2, 6.1, 1.7)))
+      .add(xyz.dot(h(4.2, 6.1, 1.7)))
       .add(r.x.mul(1.42))
       .sin(),
     d = l.mul(0.024).add(i.mul(r.xz.dot(r.xz).mul(0.061).add(0.017))),
@@ -331,114 +332,114 @@ function ht(a, t) {
   }
 }
 function xt(a) {
-  let t = z(new X()),
+  let t = z(new Vector4()),
     e = vt(a, t),
-    s = a.getObjectByName('Scarlet maple canopy'),
+    objectByName = a.getObjectByName('Scarlet maple canopy'),
     o = a.children.find((d) => d.isDirectionalLight && d.castShadow),
-    r = os(),
-    l = new Map()
+    maskNode = os(),
+    map = new Map()
   function i(d) {
     if (!d.isMesh) return
-    let c = d.material
-    if (!l.has(c)) {
-      let p = d === s ? ls(d, o, t.x) : new te().copy(c)
+    let material = d.material
+    if (!map.has(material)) {
+      let p = d === objectByName ? ls(d, o, t.x) : new te().copy(material)
       ;(p.metalness > 0.4 && (p.roughness = Math.max(0.45, p.roughness)),
-        (p.maskNode = r),
+        (p.maskNode = maskNode),
         (p.maskShadowNode = Ee(!0)),
-        l.set(c, p),
-        c.dispose())
+        map.set(material, p),
+        material.dispose())
     }
-    d.material = l.get(c)
+    d.material = map.get(material)
   }
   return (
     a.getObjectByName('Sun gates').traverse(i),
     i(a.getObjectByName('Maples and root stones')),
-    i(s),
+    i(objectByName),
     e(),
     e
   )
 }
 function is(a) {
-  let t = x,
-    e = j(),
-    s = e.x
+  let position = x,
+    position2 = j(),
+    s = position2.x
       .lessThan(0.0725)
-      .and(e.y.greaterThan(0.673))
-      .and(e.y.lessThan(0.856))
-      .and(t.x.greaterThan(89.7))
-      .and(t.x.lessThan(96.7))
-      .and(t.z.lessThan(96)),
+      .and(position2.y.greaterThan(0.673))
+      .and(position2.y.lessThan(0.856))
+      .and(position.x.greaterThan(89.7))
+      .and(position.x.lessThan(96.7))
+      .and(position.z.lessThan(96)),
     o = f(s.select(1, 0)),
-    r = ne.rgb,
-    l = r.dot(h(0.54, 0.36, 0.1)),
+    rgb = ne.rgb,
+    l = rgb.dot(h(0.54, 0.36, 0.1)),
     i = l.max(0).pow(0.86),
-    d = o.max(I(0.46, 0.83, l).mul(I(0.04, 0.19, r.r.sub(r.b)).oneMinus())),
+    d = o.max(I(0.46, 0.83, l).mul(I(0.04, 0.19, rgb.r.sub(rgb.b)).oneMinus())),
     c = h(0.006, 0.006, 0.009).add(h(0.115, 0.118, 0.146).mul(i)),
-    p = h(0.14, 0.022, 0.032).mul(r.r.add(0.22)),
-    w = I(0.37, 0.6, r.r.sub(r.g).div(r.r.add(0.06))).mul(I(0.49, 0.81, r.b.add(0.01).div(r.g.add(0.025))))
-  return ((a.colorNode = m(Y(Y(c, p, w), r.mul(o.mul(1.55).add(1)), d), ne.a)), i)
+    p = h(0.14, 0.022, 0.032).mul(rgb.r.add(0.22)),
+    w = I(0.37, 0.6, rgb.r.sub(rgb.g).div(rgb.r.add(0.06))).mul(I(0.49, 0.81, rgb.b.add(0.01).div(rgb.g.add(0.025))))
+  return ((a.colorNode = m(Y(Y(c, p, w), rgb.mul(o.mul(1.55).add(1)), d), ne.a)), i)
 }
 function gt(a) {
   a.traverse((t) => {
     if (!t.isSkinnedMesh) return
-    let e = t.material
+    let material = t.material
     if (
-      ((e.name === 'Gold' || e.name === 'Silk') && (e.roughness = Math.max(e.roughness, 0.43)),
-      !['Coat', 'Sable', 'Lids'].includes(e.name))
+      ((material.name === 'Gold' || material.name === 'Silk') && (material.roughness = Math.max(material.roughness, 0.43)),
+      !['Coat', 'Sable', 'Lids'].includes(material.name))
     )
       return
-    let s = new te()
-    le.prototype.copy.call(s, e)
+    let material2 = new te()
+    MeshStandardMaterial.prototype.copy.call(material2, material)
     let o = H.dot(_).saturate().oneMinus().pow(3)
-    if (e.name === 'Coat') {
-      let r = is(s),
+    if (material.name === 'Coat') {
+      let r = is(material2),
         l = I(-0.56, 0.84, H.y.sub(H.x.mul(0.63))),
         i = Y(h(0.047, 0.066, 0.121), h(0.28, 0.149, 0.058), l),
         d = h(0.009, 0.014, 0.025).mul(Be.y.negate().saturate()).mul(r.oneMinus().max(0))
-      s.emissiveNode = ye.add(i.mul(o).mul(r.add(0.55))).add(d)
+      material2.emissiveNode = ye.add(i.mul(o).mul(r.add(0.55))).add(d)
     } else {
       let r = I(-0.6, 0.83, H.y.sub(H.x.mul(0.64))),
         l = Y(h(0.029, 0.045, 0.086), h(0.238, 0.112, 0.043), r)
-      s.emissiveNode = ye.add(l.mul(o)).add(h(0.004, 0.003, 0.004))
+      material2.emissiveNode = ye.add(l.mul(o)).add(h(0.004, 0.003, 0.004))
     }
-    ;((t.material = s), e.dispose())
+    ;((t.material = material2), material.dispose())
   })
 }
 function wt(a) {
-  let t = a.material,
-    e = new He({
-      color: t.color,
-      side: t.side,
+  let material = a.material,
+    material2 = new He({
+      color: material.color,
+      side: material.side,
     })
-  ;((e.positionNode = J.sub(h(J.y.mul(0.61), 0, 0))), (a.material = e), t.dispose())
+  ;((material2.positionNode = J.sub(h(J.y.mul(0.61), 0, 0))), (a.material = material2), material.dispose())
 }
 function u(a) {
   return We('value', 'float', a)
 }
-function y(a, t, e = null) {
+function y(a, fragmentNode, vertexNode = null) {
   let {
-    uniforms: s,
-    blending: o,
-    side: r,
-    fog: l,
-    transparent: i,
-    depthTest: d,
-    depthWrite: c,
-    forceSinglePass: p,
-    toneMapped: w,
+    uniforms,
+    blending,
+    side,
+    fog,
+    transparent,
+    depthTest,
+    depthWrite,
+    forceSinglePass,
+    toneMapped,
   } = a
   return Object.assign(new pe(), {
-    uniforms: s,
-    blending: o,
-    side: r,
-    fog: l,
-    transparent: i,
-    depthTest: d,
-    depthWrite: c,
-    forceSinglePass: p,
-    toneMapped: w,
-    fragmentNode: t,
-    vertexNode: e,
+    uniforms,
+    blending,
+    side,
+    fog,
+    transparent,
+    depthTest,
+    depthWrite,
+    forceSinglePass,
+    toneMapped,
+    fragmentNode,
+    vertexNode,
   })
 }
 var b = ce(`
@@ -516,13 +517,13 @@ var ns = n(`
   }`,
     [b],
   )
-function yt(a) {
-  let t = a.uniforms,
+function yt(material) {
+  let uniforms = material.uniforms,
     e = C.toFloat(),
-    s = u(t.spin),
-    o = u(t.seconds),
-    r = u(t.span),
-    l = u(t.outflow),
+    s = u(uniforms.spin),
+    o = u(uniforms.seconds),
+    r = u(uniforms.span),
+    l = u(uniforms.outflow),
     i = e.mod(2).mul(2).sub(1),
     d = e.mul(0.5).floor().div(8),
     c = e.mul(17.213).add(s.mul(3.1)),
@@ -536,11 +537,11 @@ function yt(a) {
       s,
       r,
       l,
-      u(t.scatter),
-      u(t.gesture),
-      z(t.shoulder.value),
-      z(t.crest.value),
-      z(t.forward.value),
+      u(uniforms.scatter),
+      u(uniforms.gesture),
+      z(uniforms.shoulder.value),
+      z(uniforms.crest.value),
+      z(uniforms.forward.value),
     ],
     g = (se) => N.mul(m(ns(se, ...w), 1)),
     v = j().x,
@@ -554,7 +555,7 @@ function yt(a) {
     B = S.add(m(O.mul(q).mul($), 0, 0)),
     L = S.z.negate(),
     T = I(0.58, 2.63, L).mul(I(2.84, 5.65, L).mul(0.44).add(0.56))
-  return y(a, cs(f(h(v, q, c)), z(t.hue.value), o, u(t.force), f(T)), M.mul(B))
+  return y(material, cs(f(h(v, q, c)), z(uniforms.hue.value), o, u(uniforms.force), f(T)), M.mul(B))
 }
 var ds = n(
   `
@@ -578,9 +579,9 @@ var ds = n(
   }`,
   [b],
 )
-function bt(a) {
-  let t = a.uniforms
-  return y(a, ds(f(x.xy), z(t.hue.value), u(t.seconds), u(t.force)))
+function bt(material) {
+  let uniforms = material.uniforms
+  return y(material, ds(f(x.xy), z(uniforms.hue.value), u(uniforms.seconds), u(uniforms.force)))
 }
 var fs = n(`
   fn ejectaSeed(k: f32) -> vec4f {
@@ -695,14 +696,14 @@ var fs = n(`
   }`,
     [b],
   )
-function zt(a, t) {
-  let { blast: e, tint: s, fan: o } = t.attributes,
-    r = ie(e.meshPerAttribute),
+function zt(a, geometry) {
+  let { blast, tint, fan } = geometry.attributes,
+    r = ie(blast.meshPerAttribute),
     l = C.div(r),
     i = (w) => ae(w.array, 'vec4', w.count).element(l),
-    d = i(s),
+    d = i(tint),
     c = x.xy,
-    p = ps(C.mod(r).toFloat(), c, i(e), d.a, i(o), N).toVar()
+    p = ps(C.mod(r).toFloat(), c, i(blast), d.a, i(fan), N).toVar()
   return y(a, ms(f(c), f(d.rgb), f(p.element(1))), M.mul(p.element(0)))
 }
 var us = n(`
@@ -768,12 +769,12 @@ var us = n(`
   }`,
     [b],
   )
-function be(a) {
+function be(material) {
   let t = U('rootPoint', 'vec4'),
     e = U('tipPoint', 'vec4'),
     s = U('helix', 'vec4'),
     o = U('energy', 'vec4'),
-    r = u(a.uniforms.seconds),
+    r = u(material.uniforms.seconds),
     l = e.xyz.sub(t.xyz),
     i = l.length(),
     d = l.div(i.max(0.001)),
@@ -786,10 +787,10 @@ function be(a) {
     g = (ve) => F.mul(m(vs(ve, t, e, s, r, p, w), 1)),
     v = j().x,
     q = x.y,
-    V = a.defines.SEGMENT_STEP,
+    SEGMENT_STEP = material.defines.SEGMENT_STEP,
     S = g(v),
-    A = g(v.sub(V).max(0)),
-    D = g(v.add(V).min(1)),
+    A = g(v.sub(SEGMENT_STEP).max(0)),
+    D = g(v.add(SEGMENT_STEP).min(1)),
     O = A.xy.mul(D.z).sub(D.xy.mul(A.z)),
     $ = O.yx.mul(k(1, -1)).div(O.length().max(1e-6)),
     B = v.mul(4).mul(v.oneMinus()).max(0).sqrt().mul(0.78).add(0.22),
@@ -797,8 +798,8 @@ function be(a) {
     T = S.add(m($.mul(q).mul(L), 0, 0)),
     se = f(m(o.rgb, o.a.mul(I(0.75, 3.6, S.z.negate())).mul(B))),
     R = f(m(q, v, v.mul(i), s.w)),
-    E = a.defines.WAKE ? hs : xs
-  return y(a, E(R, se, r), M.mul(T))
+    E = material.defines.WAKE ? hs : xs
+  return y(material, E(R, se, r), M.mul(T))
 }
 var gs = n(
   `
@@ -821,12 +822,12 @@ var gs = n(
   }`,
   [b],
 )
-function kt(a) {
-  let { seconds: t, sunAge: e } = a.uniforms,
+function kt(material) {
+  let { seconds, sunAge } = material.uniforms,
     s = F.mul(m(J, 1)),
     o = F.mul(m(Oe, 0)).xyz.normalize(),
     r = f(s.xyz.normalize().negate().dot(o))
-  return y(a, gs(f(x), r, u(t), u(e)), M.mul(s))
+  return y(material, gs(f(x), r, u(seconds), u(sunAge)), M.mul(s))
 }
 var ws = n(
   `
@@ -845,11 +846,11 @@ var ws = n(
 )
 function Mt(a) {
   let t = new te()
-  le.prototype.copy.call(t, a)
-  let e = ws(f(x), f(C.toFloat().mul(3.482))).toVar(),
-    s = e.x,
-    o = e.y,
-    r = e.z,
+  MeshStandardMaterial.prototype.copy.call(t, a)
+  let position = ws(f(x), f(C.toFloat().mul(3.482))).toVar(),
+    s = position.x,
+    o = position.y,
+    r = position.z,
     l = H.dot(_).saturate().oneMinus().pow(3),
     i = h(0.58, 0.039, 1.44)
       .mul(r.mul(0.81).add(o.mul(2.4)))
@@ -882,11 +883,11 @@ var ys = n(`
   }
 function me(a) {
   let t = new ze()
-  le.prototype.copy.call(t, a)
-  let e = ys(f(x)).toVar()
-  return ((t.colorNode = ne.rgb.mul(Re().rgb).mul(e.x)), (t.emissiveNode = ee.rgb.mul(e.y)), t)
+  MeshStandardMaterial.prototype.copy.call(t, a)
+  let position = ys(f(x)).toVar()
+  return ((t.colorNode = ne.rgb.mul(Re().rgb).mul(position.x)), (t.emissiveNode = ee.rgb.mul(position.y)), t)
 }
-var bs = new Map([
+var map2 = new Map([
   ['Solar prominences', yt],
   ['Crown eclipse', bt],
   ['Lion \xB7 eclipse wakes', be],
@@ -900,14 +901,14 @@ var bs = new Map([
 ])
 function qt(a, t) {
   gt(t.root)
-  let e = new Map()
-  a.traverse((s) => {
-    if (!s.isMesh) return
-    if (s.isSkinnedMesh && s.parent.name === 'Lion \xB7 returning shadow') return wt(s)
-    let o = bs.get(s.name)
+  let map = new Map()
+  a.traverse((mesh) => {
+    if (!mesh.isMesh) return
+    if (mesh.isSkinnedMesh && mesh.parent.name === 'Lion \xB7 returning shadow') return wt(mesh)
+    let o = map2.get(mesh.name)
     if (!o) return
-    let r = s.material
-    ;(e.has(r) || (e.set(r, o(r, s.geometry)), r.dispose()), (s.material = e.get(r)))
+    let material = mesh.material
+    ;(map.has(material) || (map.set(material, o(material, mesh.geometry)), material.dispose()), (mesh.material = map.get(material)))
   })
 }
 var ue = ce(`
@@ -1251,20 +1252,20 @@ fn spark(coord: vec2f, emission: vec4f, opacity: f32) -> vec4f {
   return vec4f(c,opacity*(.19*glow+.72*coal+.54*slash));
 }
 `)
-function Pt({ geometry: a, material: t }) {
-  let e = a.attributes,
-    s = e.origin.meshPerAttribute,
-    o = C.div(ie(s)),
-    r = C.mod(ie(s)).toFloat(),
+function Pt({ geometry, material }) {
+  let attributes = geometry.attributes,
+    meshPerAttribute = attributes.origin.meshPerAttribute,
+    o = C.div(ie(meshPerAttribute)),
+    r = C.mod(ie(meshPerAttribute)).toFloat(),
     l = (q) => ae(q.array, 'vec4', q.count).element(o),
-    i = l(e.origin),
-    d = l(e.bounds),
-    c = l(e.state),
-    p = (t.uniforms.arenaRadius.value + 0.6) ** 2,
+    i = l(attributes.origin),
+    d = l(attributes.bounds),
+    c = l(attributes.state),
+    p = (material.uniforms.arenaRadius.value + 0.6) ** 2,
     w = zs(r, c, d),
     g = x.xy,
-    v = Ms(r, s, i, d, c, w, g, N, p)
-  return y(t, qs(f(g), f(ks(c, w)), f(v.w)), M.mul(m(v.xyz, 1)))
+    v = Ms(r, meshPerAttribute, i, d, c, w, g, N, p)
+  return y(material, qs(f(g), f(ks(c, w)), f(v.w)), M.mul(m(v.xyz, 1)))
 }
 var Lt = n(
     `
@@ -1570,22 +1571,22 @@ function Ot(a, t, e) {
   let s = a.marble.value
   return s ? Q(s, t.mul(e)).level(0).r : Te(0.5)
 }
-function Dt(a, t) {
-  let e = a.uniforms,
-    s = u(e.progress),
-    o = u(e.seconds),
+function Dt(material, t) {
+  let uniforms = material.uniforms,
+    s = u(uniforms.progress),
+    o = u(uniforms.seconds),
     r = U('origin', 'vec4'),
     l = U('bounds', 'vec4'),
     i = U('state', 'vec4'),
-    d = t ? Ss(x.xy, j(), l, i.z, o, s) : Is(x.xy, l),
-    c = r.xy.add(k(r.w, r.z.negate()).mul(d.x)).add(r.zw.mul(d.y)),
-    p = M.mul(N.mul(m(c.x, d.z, c.y, 1))),
-    w = t ? k(d.w, j().y) : d.xy,
-    g = f(c),
-    v = [g, f(w), f(l), f(i), (e.arenaRadius.value + 0.024) ** 2, s, o, u(e.release), u(e.moveId)]
-  return y(a, t ? It(...v, K) : St(...v, Ot(e, g, 0.25)), p)
+    position = t ? Ss(x.xy, j(), l, i.z, o, s) : Is(x.xy, l),
+    position2 = r.xy.add(k(r.w, r.z.negate()).mul(position.x)).add(r.zw.mul(position.y)),
+    p = M.mul(N.mul(m(position2.x, position.z, position2.y, 1))),
+    w = t ? k(position.w, j().y) : position.xy,
+    g = f(position2),
+    v = [g, f(w), f(l), f(i), (uniforms.arenaRadius.value + 0.024) ** 2, s, o, u(uniforms.release), u(uniforms.moveId)]
+  return y(material, t ? It(...v, K) : St(...v, Ot(uniforms, g, 0.25)), p)
 }
-function Ps(a, t) {
+function Ps(material, t) {
   let e = Z('instanceMatrix', 'mat4'),
     s = F.mul(m(e.element(1).xyz, 0)).xy,
     o = s.yx.mul(k(1, -1)).div(s.length().max(1e-5)),
@@ -1593,82 +1594,82 @@ function Ps(a, t) {
     i = F.mul(e.mul(m(0, x.y, 0, 1))).add(m(o.mul(x.x).mul(r), 0, 0)),
     d = f(e.element(1).xyz.length()),
     c = f(x.xy.add(k(0, 0.5)))
-  return y(a, Ft(c, t, d, u(a.uniforms.seconds)), M.mul(i))
+  return y(material, Ft(c, t, d, u(material.uniforms.seconds)), M.mul(i))
 }
-function Ls(a, t) {
-  let e = t.uniforms,
+function Ls(a, material) {
+  let uniforms = material.uniforms,
     s = f(x.xy)
   switch (a.name) {
     case 'Lion \xB7 threat outlines':
-      return Dt(t, !1)
+      return Dt(material, !1)
     case 'Lion \xB7 moving edges':
-      return Dt(t, !0)
+      return Dt(material, !0)
     case 'Lion \xB7 fire showers':
       return Pt(a)
     case 'Lion \xB7 bridge shade':
-      return y(t, Vt(re.xz, z(e.lane.value)))
+      return y(material, Vt(re.xz, z(uniforms.lane.value)))
     case 'Lion \xB7 gate light':
-      return y(t, jt(j().mul(2).sub(1), u(e.progress), u(e.seconds)))
+      return y(material, jt(j().mul(2).sub(1), u(uniforms.progress), u(uniforms.seconds)))
     case 'Lion \xB7 solar shelter':
       return y(
-        t,
+        material,
         Lt(
           re.xz,
           K,
-          e.arenaRadius.value,
-          e.gateHeight.value,
-          Ot(e, re.xz, 0.235),
-          u(e.progress),
-          u(e.seconds),
-          u(e.impact),
-          u(e.release),
-          z(e.shadow.value),
-          z(e.cover.value),
-          z(e.gate.value),
-          z(e.other.value),
-          z(e.shape.value),
-          z(e.spare.value),
+          uniforms.arenaRadius.value,
+          uniforms.gateHeight.value,
+          Ot(uniforms, re.xz, 0.235),
+          u(uniforms.progress),
+          u(uniforms.seconds),
+          u(uniforms.impact),
+          u(uniforms.release),
+          z(uniforms.shadow.value),
+          z(uniforms.cover.value),
+          z(uniforms.gate.value),
+          z(uniforms.other.value),
+          z(uniforms.shape.value),
+          z(uniforms.spare.value),
         ),
       )
     case 'Brass rim \xB7 heat':
-      return y(t, Ct(re, K, z(e.hero.value), u(e.seconds), u(e.charge)))
+      return y(material, Ct(re, K, z(uniforms.hero.value), u(uniforms.seconds), u(uniforms.charge)))
     case 'Lion \xB7 closing jaws': {
       let o = F.mul(m(0, 0, 0, 1)),
-        r = o.z.negate().div(M.element(1).y).mul(0.094).clamp(0.38, 1.6),
-        l = M.mul(o.add(m(x.xy.mul(r), 0, 0)))
-      return y(t, Nt(s, u(e.close), u(e.gold)), l)
+        fraction = o.z.negate().div(M.element(1).y).mul(0.094).clamp(0.38, 1.6),
+        l = M.mul(o.add(m(x.xy.mul(fraction), 0, 0)))
+      return y(material, Nt(s, u(uniforms.close), u(uniforms.gold)), l)
     }
     case 'Lion \xB7 sun star':
-      return y(t, Gt(s, u(e.intensity)))
+      return y(material, Gt(s, u(uniforms.intensity)))
     case 'Lion \xB7 rays':
-      return Ps(t, ee)
+      return Ps(material, ee)
     case 'Lion \xB7 solar':
-      return y(t, At(s, ee, u(e.seconds), u(e.sunAge)))
+      return y(material, At(s, ee, u(uniforms.seconds), u(uniforms.sunAge)))
     case 'Lion \xB7 ceiling':
-      return y(t, Ut(s, ee, u(e.seconds)))
+      return y(material, Ut(s, ee, u(uniforms.seconds)))
     case 'Lion \xB7 pool':
-      return y(t, Tt(s, ee))
+      return y(material, Tt(s, ee))
     case 'Lion \xB7 apparition': {
       let o = we.dot(h(-0.5, 0.9, 0.4).normalize()).max(0),
         r = we.dot(_).abs().oneMinus().max(0).pow(2)
-      return y(t, Et(re.y, f(o), f(r)))
+      return y(material, Et(re.y, f(o), f(r)))
     }
   }
 }
 function Bt(a) {
-  let t = new Map()
+  let map = new Map()
   a.traverse((e) => {
-    let s = e.material
-    if (!s?.isShaderMaterial) return
-    let o = t.get(s) ?? Ls(e, s)
-    o && ((o.fog = !1), t.set(s, o), (e.material = o))
+    let material = e.material
+    if (!material?.isShaderMaterial) return
+    let material2 = map.get(material) ?? Ls(e, material)
+    material2 && ((material2.fog = !1), map.set(material, material2), (e.material = material2))
   })
-  for (let e of t.keys()) e.dispose()
+  for (let e of map.keys()) e.dispose()
 }
-var Wt = ({ clipToFloor: a }) =>
+var Wt = ({ clipToFloor }) =>
     n(`
 fn pawPrint(shape: vec3f, patchUV: vec2f, world: vec3f) -> vec4f {
-  ${a('world')}
+  ${clipToFloor('world')}
   var density: f32 = 1.-smoothstep(.0, 1., length(patchUV));
   var hue = vec3f(.063, .032, .052);
   if (shape.y>1.5) {
@@ -1691,11 +1692,11 @@ fn pawPrint(shape: vec3f, patchUV: vec2f, world: vec3f) -> vec4f {
   }
   return vec4f(hue, shape.x*density);
 }`),
-  Rt = ({ radius: a }) =>
+  Rt = ({ radius }) =>
     n(
       `
 fn scar(pulse: vec3f, patchPoint: vec2f, world: vec2f) -> vec4f {
-  if (length(world) > ${a.toFixed(3)}) { discard; }
+  if (length(world) > ${radius.toFixed(3)}) { discard; }
   let age = pulse.x;
   let slash = pulse.y;
   let palette = pulse.z;
@@ -1964,38 +1965,38 @@ fn projectSpray(corner: vec2f, id: f32, center: vec4f, birth: vec4f, strike: vec
   let state = vec4f(layer, progress, seed.w*127., smoothstep(.59, 2.9, -eye.z));
   return mat4x4f(projection*eye, state, ink, vec4f(corner, smoothstep(.82, 1.32, mass), 0.));
 }`)
-function Vs(a) {
-  let t = a.geometry.attributes,
-    e = t.center.meshPerAttribute,
-    s = C.div(e).toUint()
-  function o({ array: i, count: d }) {
-    return ae(i, 'vec4', d).element(s)
+function Vs(mesh) {
+  let attributes = mesh.geometry.attributes,
+    meshPerAttribute = attributes.center.meshPerAttribute,
+    s = C.div(meshPerAttribute).toUint()
+  function o({ array, count }) {
+    return ae(array, 'vec4', count).element(s)
   }
-  let r = js(x.xy, C.mod(e).toFloat(), o(t.center), o(t.birth), o(t.strike), o(t.pigment), N, M).toVar(),
+  let r = js(x.xy, C.mod(meshPerAttribute).toFloat(), o(attributes.center), o(attributes.birth), o(attributes.strike), o(attributes.pigment), N, M).toVar(),
     l = f(r.element(3))
-  return y(a.material, Ht(l.xy, f(r.element(1)), f(r.element(2)), l.z), r.element(0))
+  return y(mesh.material, Ht(l.xy, f(r.element(1)), f(r.element(2)), l.z), r.element(0))
 }
 function Cs(a) {
-  let t = U('edge', 'vec4'),
+  let position = U('edge', 'vec4'),
     e = F.mul(m(x, 1)),
     s = F.mul(m(U('line', 'vec3'), 0)),
-    o = s.xy.sub(e.xy.mul(s.z.div(e.z.min(-0.1)))),
-    r = k(o.y.negate(), o.x).div(o.dot(o).add(1e-6).sqrt()),
-    l = M.mul(e.add(m(r.mul(t.x), 0, 0))),
-    i = f(m(t.x.sign(), t.y, t.z.mul(I(0.55, 1.8, e.z.negate())), t.w.floor()))
-  return y(a.material, _t(i, f(t.w.fract().mul(137)), u(a.material.uniforms.seconds)), l)
+    position2 = s.xy.sub(e.xy.mul(s.z.div(e.z.min(-0.1)))),
+    r = k(position2.y.negate(), position2.x).div(position2.dot(position2).add(1e-6).sqrt()),
+    l = M.mul(e.add(m(r.mul(position.x), 0, 0))),
+    i = f(m(position.x.sign(), position.y, position.z.mul(I(0.55, 1.8, e.z.negate())), position.w.floor()))
+  return y(a.material, _t(i, f(position.w.fract().mul(137)), u(a.material.uniforms.seconds)), l)
 }
-function Ns(a, t, e) {
+function Ns(a, t, position) {
   let s = F.mul(t.element(3)),
     o = t.mul(m(x.xy, 0, 0)).xy,
     r = M.mul(s.add(m(o, 0, 0))),
     l = Q(a.material.uniforms.noiseField.value).r,
-    i = e.x
+    i = position.x
       .mul(l)
       .mul(I(0.01, 0.42, l))
       .mul(f(I(0.34, 2.15, s.z.negate()))),
     d = Y(h(0.39, 0.226, 0.161), h(1, 0.784, 0.56), I(0.1, 0.84, j().y.add(l.mul(0.17))))
-  return y(a.material, m(d.mul(e.y), i), r)
+  return y(a.material, m(d.mul(position.y), i), r)
 }
 function $t(a, t) {
   let e = Wt(t),
@@ -2012,9 +2013,9 @@ function $t(a, t) {
       'Contact shadows and scrapes': (c) => y(c.material, e(r, j().mul(2).sub(1), f(l.xyz)), i),
     }
   for (let [c, p] of Object.entries(d)) {
-    let w = a.getObjectByName(c),
-      g = w.material
-    ;((w.material = p(w)), (w.material.name = c), g.dispose())
+    let objectByName = a.getObjectByName(c),
+      material = objectByName.material
+    ;((objectByName.material = p(objectByName)), (objectByName.material.name = c), material.dispose())
   }
 }
 function Fs(a, t, e) {
@@ -2023,21 +2024,21 @@ function Fs(a, t, e) {
     t.add(s, s.target, ...e.children.filter((o) => o.isLight && o !== s)),
     (t.userData.groundOffset = 0),
     (o) => {
-      let r = s.shadow.autoUpdate
+      let autoUpdate = s.shadow.autoUpdate
       ;((s.shadow.autoUpdate = !1), (e.visible = !1))
       try {
         a.render(t, o)
       } finally {
-        ;((e.visible = !0), (s.shadow.autoUpdate = r))
+        ;((e.visible = !0), (s.shadow.autoUpdate = autoUpdate))
       }
     }
   )
 }
 function As(a) {
-  let t = z(new X(0, 0, 0, 0)),
+  let t = z(new Vector4(0, 0, 0, 0)),
     e = z(1),
-    s = new Pe(),
-    o = a.refract
+    vector3 = new Vector3(),
+    refract = a.refract
   return (
     (a.refract = (r) => {
       let l = k(e, 1),
@@ -2045,16 +2046,16 @@ function As(a) {
         d = i.length(),
         c = d.sub(t.z).mul(14).pow2().negate().exp().mul(t.w),
         p = i.div(l).div(d.max(0.01)).mul(c.mul(0.009))
-      return o(r, j().add(p))
+      return refract(r, j().add(p))
     }),
     (r, l) => {
-      if (((t.value.w = 0), !l || l.age >= 0.36 || (s.copy(l.center).project(r), s.z <= 0 || s.z >= 1)))
+      if (((t.value.w = 0), !l || l.age >= 0.36 || (vector3.copy(l.center).project(r), vector3.z <= 0 || vector3.z >= 1)))
         return
       let i = l.age / 0.36
       ;((e.value = r.aspect),
         t.value.set(
-          0.5 + s.x * 0.5,
-          0.5 - s.y * 0.5,
+          0.5 + vector3.x * 0.5,
+          0.5 - vector3.y * 0.5,
           0.028 + i * (1.12 - 0.36 * i),
           l.strength * (1 - i) ** 2,
         ))
@@ -2062,14 +2063,14 @@ function As(a) {
   )
 }
 async function createCombatView(a, t, e) {
-  let { params: s, library: o, body: r, weaponFX: l, graphics: i, primary: d } = t,
-    { renderer: c, device: p, detach: w } = await Xe(a, e),
-    g = et(s),
-    v = matchMedia('(prefers-reduced-motion: reduce)').matches,
+  let { params, library, body, weaponFX, graphics, primary } = t,
+    { renderer, device, detach } = await Xe(a, e),
+    flags = et(params),
+    matches = matchMedia('(prefers-reduced-motion: reduce)').matches,
     q = z(0),
-    V = new Le(),
-    S,
-    A,
+    group = new Group(),
+    impact,
+    pipeline,
     D,
     O,
     $,
@@ -2077,57 +2078,57 @@ async function createCombatView(a, t, e) {
     L,
     T
   function se() {
-    ;(w(), D?.dispose(), A?.dispose(), B?.dispose(), S?.dispose(), $?.dispose(), O?.dispose())
+    ;(detach(), D?.dispose(), pipeline?.dispose(), B?.dispose(), impact?.dispose(), $?.dispose(), O?.dispose())
   }
   try {
-    let Se = function (P = 0) {
-        ;(S.update(c, T, L, !v, oe, g.particles), Kt(oe, v ? null : he.fx.impulse), qe.render(T, P))
+    let render = function (P = 0) {
+        ;(impact.update(renderer, T, L, !matches, camera, flags.particles), Kt(camera, matches ? null : view.fx.impulse), qe.render(T, P))
       },
       Jt = function (P, G, W) {
-        ;(T !== P.battle && ((T = P.battle), A.reset()),
-          ($ ??= st(E.getObjectByName('fighter-body'), d)),
+        ;(T !== P.battle && ((T = P.battle), pipeline.reset()),
+          ($ ??= st(scene.getObjectByName('fighter-body'), primary)),
           $.update(T.hero),
           (q.value = T.visualTime),
           Yt(),
-          B.update(W, T, g.contacts),
-          Se(G))
+          B.update(W, T, flags.contacts),
+          render(G))
       },
       R = {
         setLight() {},
       }
-    O = await Ue(c, !0, r, o, (P, G, W) => ((S = lt(P, R, t)), it(P, t, G, l, v, S, W)), {
-      backdrop: V,
-      propModel: rt(o.model, q),
-      nodeMaterial(P, G, { mannequin: W, atlas: Qt, skinMap: Zt }) {
+    O = await Ue(renderer, !0, body, library, (P, G, W) => ((impact = lt(P, R, t)), it(P, t, G, weaponFX, matches, impact, W)), {
+      backdrop: group,
+      propModel: rt(library.model, q),
+      nodeMaterial(P, G, { mannequin, atlas, skinMap }) {
         return (
           P === 'wraith' && (G.needsUpdate = !0),
-          W ? tt(P === 'wraith' ? 'echo' : P, G, Qt, Zt) : at(G, q, t)
+          mannequin ? tt(P === 'wraith' ? 'echo' : P, G, atlas, skinMap) : at(G, q, t)
         )
       },
     })
-    let { scene: E, scenery: ve, camera: oe, view: he, lion: Me, skills: Xt } = O,
-      Yt = xt(V)
-    ;(qt(E, Me),
-      Bt(E),
-      $t(E, Ce),
-      (R.drawReflectedCast = Fs(c, E, V)),
-      (B = dt(E, Qe)),
+    let { scene, scenery, camera, view, lion, skills } = O,
+      Yt = xt(group)
+    ;(qt(scene, lion),
+      Bt(scene),
+      $t(scene, Ce),
+      (R.drawReflectedCast = Fs(renderer, scene, group)),
+      (B = dt(scene, Qe)),
       (R.finish = B.finish))
-    let Kt = As(S)
-    ;((A = Ze(c, E, oe, R, S, g)),
+    let Kt = As(impact)
+    ;((pipeline = Ze(renderer, scene, camera, R, impact, flags)),
       (D = Ae(
         a,
-        oe,
-        c,
+        camera,
+        renderer,
         {
           setSize() {
-            A.reset()
+            pipeline.reset()
           },
           applyTier(P) {
             return L === P
               ? !1
               : ((L = P),
-                A.configure({
+                pipeline.configure({
                   ...L,
                   fxaa: L.samples > 0 || L.bloom,
                 }),
@@ -2140,54 +2141,54 @@ async function createCombatView(a, t, e) {
               height: a.height,
               hdr: !0,
               samples: 0,
-              taa: g.aa && L.bloom,
-              fxaa: !g.aa && L.bloom,
-              bloom: g.bloom && L.bloom,
-              reflections: g.reflections && L.shadow >= 1024,
-              ao: g.ao && L.shadow >= 1024,
-              fog: g.fog && L.bloom,
-              particles: g.particles && !v && !!S.fields,
+              taa: flags.aa && L.bloom,
+              fxaa: !flags.aa && L.bloom,
+              bloom: flags.bloom && L.bloom,
+              reflections: flags.reflections && L.shadow >= 1024,
+              ao: flags.ao && L.shadow >= 1024,
+              fog: flags.fog && L.bloom,
+              particles: flags.particles && !matches && !!impact.fields,
             }
           },
           dispose() {},
         },
-        ve,
-        i.tier,
+        scenery,
+        graphics.tier,
       )))
     let qe = ct(
       {
-        renderer: c,
-        device: p,
-        pipeline: A,
-        impact: S,
-        reduced: v,
-        flags: g,
+        renderer,
+        device,
+        pipeline,
+        impact,
+        reduced: matches,
+        flags,
       },
       (P, G) => {
-        let W = E.getObjectByName('wraith-batch-hero')
-        ht(V, () => {
-          he.prepare(() => Xt.prepare(() => ot(W, P), G))
+        let objectByName = scene.getObjectByName('wraith-batch-hero')
+        ht(group, () => {
+          view.prepare(() => skills.prepare(() => ot(objectByName, P), G))
         })
       },
     )
     return {
       ...D,
-      scene: E,
-      fx: he.fx,
-      renderer: c,
-      camera: oe,
-      render: Se,
-      lion: Me,
+      scene,
+      fx: view.fx,
+      renderer,
+      camera,
+      render,
+      lion,
       prepare: qe.prepare,
       dispose: se,
       draw: (P, G, W) => O.draw(P, G, W, Jt),
       backend: {
-        name: 'WebGPU Ultra/' + p.adapterInfo?.architecture,
-        timer: nt(p, s.get('profile') === '1' ? 12 : 1),
+        name: 'WebGPU Ultra/' + device.adapterInfo?.architecture,
+        timer: nt(device, params.get('profile') === '1' ? 12 : 1),
       },
     }
   } catch (R) {
-    throw (se(), await c.dispose(), R)
+    throw (se(), await renderer.dispose(), R)
   }
 }
 export { createCombatView }

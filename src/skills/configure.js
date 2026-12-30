@@ -1,28 +1,29 @@
+// 先按武器和槽位解析可用技能，再生成输入绑定与终结技方案。交换技能时同步更新关联槽位。
 import { a as j } from '../combat/combos.js'
 import { a as S, d as h } from '../animation/locomotion.js'
 import { a as x } from './projectiles.js'
 import { W as O } from './techniques.js'
-import { validateMove } from '../combat/actions.js'
+import { validateMove } from '../combat/actions.ts'
 import { keyName } from '../input/keyboard.js'
 import { c as M } from '../effects/skills.js'
 import { skillLabel } from './labels.js'
 import { weaponRegistry } from '../config/rules.js'
 var slots = Object.freeze(['arc', 'sky', 'lastLight', 'undertow']),
-  b = new Map(),
+  map = new Map(),
   v = {
     'gun-sword': 'Eclipse Dive',
     gunner: 'Phantom Orbit',
   },
-  A = new Map([
+  map2 = new Map([
     ['gunner', O],
     ['gun-sword', S],
   ])
-function E(t, e) {
-  let { id: n, name: i, cooldown: s, skill: r, hits: o } = e,
-    a = r.ranged || r.shots?.length === o.length,
+function E(weapon, e) {
+  let { id: n, name, cooldown, skill, hits } = e,
+    a = skill.ranged || skill.shots?.length === hits.length,
     l = {
-      id: t,
-      ranged: r.ranged,
+      id: weapon,
+      ranged: skill.ranged,
       range: a ? 23 : 3.9,
       moves: {
         [n]: e,
@@ -30,59 +31,59 @@ function E(t, e) {
     }
   return j(l, {
     id: n,
-    weapon: t,
-    name: i,
-    cooldown: s,
-    technique: r.clip,
-    labClip: r.clip,
+    weapon,
+    name,
+    cooldown,
+    technique: skill.clip,
+    labClip: skill.clip,
     reserve: !0,
     protection: e.protection,
     airSkill: skillLabel(e.air),
-    role: e.role ?? (e.support ? 'Support' : o.length > 1 ? o.length + ' hits' : 'Heavy attack'),
+    role: e.role ?? (e.support ? 'Support' : hits.length > 1 ? hits.length + ' hits' : 'Heavy attack'),
     description: e.description,
   })
 }
 function u(t) {
-  if (b.has(t)) return b.get(t)
-  let e = h.weapons.get(t),
+  if (map.has(t)) return map.get(t)
+  let weapon = h.weapons.get(t),
     n = weaponRegistry.get(t),
-    i = new Map()
-  e.skills.forEach((o, a) => {
-    let l = keyName(o.id)
-    slots.includes(l) &&
-      i.set(
-        o.id,
+    map3 = new Map()
+  weapon.skills.forEach((skill, index) => {
+    let artSlot = keyName(skill.id)
+    slots.includes(artSlot) &&
+      map3.set(
+        skill.id,
         validateMove({
-          ...o,
-          artIndex: a,
-          artSlot: l,
+          ...skill,
+          artIndex: index,
+          artSlot,
         }),
       )
   })
-  let s = Object.freeze([...i.keys()])
-  for (let o of M[t] ?? []) i.set(o.id, E(t, o))
+  let s = Object.freeze([...map3.keys()])
+  for (let o of M[t] ?? []) map3.set(o.id, E(t, o))
   let r = {
-    base: e,
+    base: weapon,
     display: n,
     order: s,
-    library: i,
+    library: map3,
   }
-  return (b.set(t, r), r)
+  return (map.set(t, r), r)
 }
 var defaultOrder = (t) => u(t).order,
   choicesFor = (t) => [...u(t).library.values()],
-  hasClassic = (t) => A.has(t),
+  hasClassic = (t) => map2.has(t),
   finisherNames = (t) => [u(t).base.moves.get('ult').name, v[t]]
 function resolveBuild(t, e) {
-  let { library: n, order: i } = u(t),
+  let { library, order } = u(t),
     s = e?.order,
     r =
       Array.isArray(s) &&
       s.length === slots.length &&
       new Set(s).size === slots.length &&
-      Array.from(s).every((o) => n.has(o))
+      Array.from(s).every((o) => library.has(o))
   return {
-    order: r ? [...s] : [...i],
+    order: r ? [...s] : [...order],
     classic: r && hasClassic(t) && e.classic === !0,
   }
 }
@@ -91,10 +92,10 @@ function swapSkill(t, e, n) {
     s = t.indexOf(n)
   return (s !== -1 && (i[s] = t[e]), (i[e] = n), i)
 }
-function P(t, e, n) {
+function P(t, e, inputSlot) {
   return validateMove({
     ...t,
-    inputSlot: n,
+    inputSlot,
     link(i, s, r, o, a, l) {
       return a === s.weapon && o === e && r.connected && l >= r.length - 0.22 && l < r.length
         ? (r.count ?? 1) + 1
@@ -103,48 +104,48 @@ function P(t, e, n) {
   })
 }
 function skillPlan(t, e) {
-  let { base: n, library: i, order: s } = u(t),
-    r = resolveBuild(t, e),
-    { order: o } = r,
-    a = o.some((c, f) => c !== s[f])
-  if (!a && !r.classic) return n
-  let l = r.classic && A.get(t),
-    y = n.skills.map((c) => {
-      let f = slots.indexOf(keyName(c.id))
+  let { base, library, order } = u(t),
+    build = resolveBuild(t, e),
+    { order: order2 } = build,
+    a = order2.some((c, index) => c !== order[index])
+  if (!a && !build.classic) return base
+  let l = build.classic && map2.get(t),
+    y = base.skills.map((skill) => {
+      let f = slots.indexOf(keyName(skill.id))
       return a && f !== -1
-        ? P(i.get(o[f]), o[f + 1] ?? 'ult', slots[f])
-        : l && c.id === 'ult'
+        ? P(library.get(order2[f]), order2[f + 1] ?? 'ult', slots[f])
+        : l && skill.id === 'ult'
           ? validateMove({
               ...l.moves.get('ult'),
               classic: !0,
               name: v[t],
             })
-          : c
+          : skill
     }),
-    m = new Map(n.moves)
-  for (let c of s) m.delete(c)
-  for (let c of y) m.set(c.id, c)
+    map3 = new Map(base.moves)
+  for (let c of order) map3.delete(c)
+  for (let c of y) map3.set(c.id, c)
   return Object.freeze({
-    ...n,
+    ...base,
     skills: Object.freeze(y),
-    moves: m,
-    ultimate: l ? l.ultimate : n.ultimate,
+    moves: map3,
+    ultimate: l ? l.ultimate : base.ultimate,
   })
 }
-function configureSkills(t, e, n = !1) {
-  let { base: i, display: s } = u(t),
+function configureSkills(t, e, classic = !1) {
+  let { base, display } = u(t),
     r = skillPlan(t, {
       order: e,
-      classic: n,
+      classic,
     })
   return (
     h.weapons.set(t, r),
     weaponRegistry.set(
       t,
-      r === i
-        ? s
+      r === base
+        ? display
         : Object.freeze({
-            ...s,
+            ...display,
             skills: r.skills,
             effects: x,
           }),

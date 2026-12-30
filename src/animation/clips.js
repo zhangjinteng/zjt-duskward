@@ -1,3 +1,4 @@
+// 先核对骨骼数量和每帧步长，再按片段顺序切分姿态与握把数据。交换片段时也要同步二进制偏移。
 import {
   G as k,
   S as I,
@@ -8,108 +9,109 @@ import {
   e as E,
   j as x,
   p as C,
-  t as b,
+  t as idle2,
   v as S,
 } from '../skills/techniques.js'
 import { M as y } from '../effects/brush-strokes.js'
-var f = Object.freeze([...new Set([...S, ...E, ...x, ...C, ...k, ...g, w('hit_combat_death')])])
-var q = {
+var duelClipIds = Object.freeze([...new Set([...S, ...E, ...x, ...C, ...k, ...g, w('hit_combat_death')])])
+var duelPack = {
   file: 'gun-sword-duel',
-  clips: f,
-  idle: b,
+  clips: duelClipIds,
+  idle: idle2,
 }
-var clipOverrides = new Map([['gun-sword', q]]),
-  N = null
-function setClipSource(s) {
-  N = s ?? null
+var clipOverrides = new Map([['gun-sword', duelPack]]),
+  clipSource = null
+function setClipSource(source) {
+  clipSource = source ?? null
 }
-var P = Object.freeze([..._, ...I]),
-  L = Object.freeze([...P, M])
-function validateClips(s, i, n = !1) {
-  let { stride: o, count: t, clips: e } = s
+var requiredMotions = Object.freeze([..._, ...I]),
+  requiredTechniques = Object.freeze([...requiredMotions, M])
+function validateClips(catalog, rig, strict = !1) {
+  let { stride, count, clips } = catalog
   if (
-    !Number.isSafeInteger(t) ||
-    t <= 0 ||
-    !Number.isSafeInteger(o) ||
-    o < t * 8 ||
-    t !== i.count ||
-    o !== i.stride
+    !Number.isSafeInteger(count) ||
+    count <= 0 ||
+    !Number.isSafeInteger(stride) ||
+    stride < count * 8 ||
+    count !== rig.count ||
+    stride !== rig.stride
   )
     throw new Error('Motion rig mismatch')
-  let c = new Map(e.map((r) => [r.id, r]))
-  if (c.size !== e.length) throw new Error('Duplicate motion ID')
-  let p = L.map((r) => {
-    let a = c.get(r)
-    if (!a) throw new Error('Missing technique ' + r)
-    let { weapon: u, frames: m, seconds: l, gripStride: d = 0 } = a,
-      h = r.startsWith('gun_')
+  let byId = new Map(clips.map((clip) => [clip.id, clip]))
+  if (byId.size !== clips.length) throw new Error('Duplicate motion ID')
+  let selected = requiredTechniques.map((requiredTechnique) => {
+    let a = byId.get(requiredTechnique)
+    if (!a) throw new Error('Missing technique ' + requiredTechnique)
+    let { weapon, frames, seconds, gripStride = 0 } = a,
+      h = requiredTechnique.startsWith('gun_')
     if (
-      u !== (h ? 'gunner' : 'nodachi') ||
-      d !== (h ? 14 : 0) ||
-      !Number.isSafeInteger(m) ||
-      m < 1 ||
-      !Number.isFinite(l) ||
-      l <= 0
+      weapon !== (h ? 'gunner' : 'nodachi') ||
+      gripStride !== (h ? 14 : 0) ||
+      !Number.isSafeInteger(frames) ||
+      frames < 1 ||
+      !Number.isFinite(seconds) ||
+      seconds <= 0
     )
-      throw new Error('Invalid technique ' + r)
+      throw new Error('Invalid technique ' + requiredTechnique)
     return {
-      id: r,
-      weapon: u,
-      frames: m,
-      seconds: l,
-      gripStride: d,
+      id: requiredTechnique,
+      weapon,
+      frames,
+      seconds,
+      gripStride,
     }
   })
-  if (n && (e.length !== p.length || p.some(({ id: r }, a) => r !== e[a].id)))
+  if (strict && (clips.length !== selected.length || selected.some(({ id: r }, index) => r !== clips[index].id)))
     throw new Error('Unexpected technique catalog')
   return {
-    stride: o,
-    count: t,
-    clips: p,
+    stride,
+    count,
+    clips: selected,
   }
 }
-async function loadClipSamples(s, i) {
-  let n = s.clips.flatMap(({ id: o, frames: t, gripStride: e }) => {
-    let c = (r, a) => [o + r, (t + 1) * a * Float32Array.BYTES_PER_ELEMENT],
-      p = [c('.poses', s.stride)]
-    return (e && p.push(c('.grips', e)), p)
+async function loadClipSamples(catalog, read) {
+  let tracks = catalog.clips.flatMap(({ id: o, frames, gripStride }) => {
+    let c = (r, a) => [o + r, (frames + 1) * a * Float32Array.BYTES_PER_ELEMENT],
+      p = [c('.poses', catalog.stride)]
+    return (gripStride && p.push(c('.grips', gripStride)), p)
   })
   return Promise.all(
-    n.map(async ([o, t]) => {
-      let e = await i(o)
+    tracks.map(async ([o, t]) => {
+      let e = await read(o)
       if (e.byteLength !== t) throw new Error('Invalid motion track ' + o)
       return e
     }),
   )
 }
-function mapClips({ stride: s, clips: i }, n) {
-  let o = {}
-  for (let t of i) {
-    let e = t.frames + 1,
-      c = n(e * s),
-      p = t.gripStride ? n(e * t.gripStride) : null
-    o[y(t.id)] = {
-      ...t,
-      samples: c,
-      grips: p,
+// 每段在末尾额外保留一帧用于插值，握把样本紧随骨骼样本。
+function mapClips({ stride, clips }, take) {
+  let mapped = {}
+  for (let clip of clips) {
+    let sampleCount = clip.frames + 1,
+      samples = take(sampleCount * stride),
+      grips = clip.gripStride ? take(sampleCount * clip.gripStride) : null
+    mapped[y(clip.id)] = {
+      ...clip,
+      samples,
+      grips,
       offset: 0,
     }
   }
-  return o
+  return mapped
 }
-function decodeClips(s, i) {
-  let n = 0,
-    o = mapClips(s, (t) => {
-      if (n + t * Float32Array.BYTES_PER_ELEMENT > i.byteLength) throw new Error('Incomplete motion data')
-      let e = new Float32Array(i, n, t)
-      return ((n += e.byteLength), e)
+function decodeClips(catalog, buffer) {
+  let byteOffset = 0,
+    decoded = mapClips(catalog, (t) => {
+      if (byteOffset + t * Float32Array.BYTES_PER_ELEMENT > buffer.byteLength) throw new Error('Incomplete motion data')
+      let float32Array = new Float32Array(buffer, byteOffset, t)
+      return ((byteOffset += float32Array.byteLength), float32Array)
     })
-  if (n !== i.byteLength) throw new Error('Unexpected motion data')
-  return o
+  if (byteOffset !== buffer.byteLength) throw new Error('Unexpected motion data')
+  return decoded
 }
 export {
   clipOverrides,
-  N as b,
+  clipSource as b,
   setClipSource,
   validateClips,
   loadClipSamples,

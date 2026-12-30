@@ -1,10 +1,11 @@
+// 动作标识同时用于技能名称、空中变体和音效文件查找。新增提示音时保持样本数量与文件序号一致。
 function skillLabel(r) {
   if (!r) return
-  let { skill: e, name: s, description: t } = r
+  let { skill, name, description } = r
   return {
-    labClip: e.clip,
-    name: s ?? e.label.replace(/\b(?!and\b)\w/g, (i) => i.toUpperCase()),
-    description: t,
+    labClip: skill.clip,
+    name: name ?? skill.label.replace(/\b(?!and\b)\w/g, (i) => i.toUpperCase()),
+    description,
   }
 }
 var a = {
@@ -90,10 +91,10 @@ function voiceFiles(r, e) {
   return e && voiceClips.has(r) ? s.map((t) => 'voices/' + e + '/' + t) : s
 }
 function cueFiles(r) {
-  let e = cueCounts[r]
+  let cueCount = cueCounts[r]
   return Array.from(
     {
-      length: e,
+      length: cueCount,
     },
     (s, t) => r + (/^(music_|ambience_|boss_death|boss_roar)/.test(r) ? '' : '_' + (t + 1)) + '.mp3',
   )

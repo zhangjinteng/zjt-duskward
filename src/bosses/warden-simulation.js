@@ -1,3 +1,4 @@
+// 按难度组合闪避、跳跃取消和场地规则，再由模拟推进首领与玩家状态。远程普攻的韧性倍率在此单独覆盖。
 import {
   createWardenAttack,
   travelFitsArena,
@@ -40,7 +41,7 @@ import {
   o as Er,
   p as Cr,
 } from '../combat/moves.js'
-import { b as Gr } from '../config/evasion.js'
+import { b as Gr } from '../config/evasion.ts'
 import {
   moveWithinArena,
   turnTowards,
@@ -64,38 +65,38 @@ import {
   yawTo,
   translateAlongYaw,
 } from '../combat/unit.js'
-import { createActor } from '../animation/idle.js'
+import { createActor } from '../animation/idle.ts'
 import { isMobilityAction } from '../combat/mobility.ts'
 import { difficultyRules, defaultWeapon } from '../config/rules.js'
-function Kr({ tier: e = 'easy', loadout: r = ['nodachi', null], seed: t = 1 } = {}) {
-  let a = Cr[e]
+function Kr({ tier = 'easy', loadout = ['nodachi', null], seed = 1 } = {}) {
+  let setup = Cr[tier]
   return nr({
-    setup: a,
-    seed: t,
-    loadout: r,
+    setup,
+    seed,
+    loadout,
   })
 }
-function nr({ setup: e, seed: r, loadout: t, library: a = X }) {
-  if (!e) throw new RangeError('Unknown difficulty')
-  let n = new CombatSimulation({
-    seed: r,
-    rules: e.rules,
-    content: a,
+function nr({ setup, seed, loadout, library = X }) {
+  if (!setup) throw new RangeError('Unknown difficulty')
+  let combatSimulation = new CombatSimulation({
+    seed,
+    rules: setup.rules,
+    content: library,
     arena: createRingConstraint(z),
-    engaged: e.engaged,
+    engaged: setup.engaged,
   })
   return (
-    n.drive('fighter', fighterDriver).drive('boss', Rr),
-    n.add('p1', {
+    combatSimulation.drive('fighter', fighterDriver).drive('boss', Rr),
+    combatSimulation.add('p1', {
       driver: 'fighter',
       seat: 0,
       x: 0,
       z: 5.4,
       yaw: PI,
       health: 246,
-      loadout: t,
+      loadout,
     }),
-    n.add('warden', {
+    combatSimulation.add('warden', {
       driver: 'boss',
       boss: 'warden',
       team: 'foe',
@@ -103,23 +104,23 @@ function nr({ setup: e, seed: r, loadout: t, library: a = X }) {
       solid: !0,
       x: 0,
       z: -4.2,
-      health: e.health,
-      poiseLimit: e.poise,
+      health: setup.health,
+      poiseLimit: setup.poise,
     }),
-    n
+    combatSimulation
   )
 }
-function Nr({ pursuit: e, landing: r }) {
-  let t = jr(e),
+function Nr({ pursuit, landing }) {
+  let t = jr(pursuit),
     a = 0
   return (n, i, o) => {
     let c = n.y
-    if ((copyActorPose(n, i), r))
+    if ((copyActorPose(n, i), landing))
       if (o == null) a = 0
       else if (!i.cast && !i.y && c > 0) {
-        let l = Math.min(r.maxSpeed, a + r.gravity * o)
+        let l = Math.min(landing.maxSpeed, a + landing.gravity * o)
         ;((n.y = Math.max(0, c - (a + l) * 0.5 * o)), (a = l))
-      } else o > 0 && (a = Math.min(r.maxSpeed, Math.max(0, (c - i.y) / o)))
+      } else o > 0 && (a = Math.min(landing.maxSpeed, Math.max(0, (c - i.y) / o)))
     t?.(n, o, i)
   }
 }
@@ -132,15 +133,15 @@ var Mt = 1e-9,
     constructor(r = 'easy', t = defaultWeapon, a = null, n = Kr) {
       ;(super(), (this.#a = n), this.reset(r, t, a))
     }
-    reset(r = this.difficulty, t = this.primary, a = arguments.length > 1 ? null : this.alternate) {
-      let n = this.#a({
-        tier: r,
-        loadout: [t, a],
+    reset(difficulty = this.difficulty, primary = this.primary, a = arguments.length > 1 ? null : this.alternate) {
+      let battle = this.#a({
+        tier: difficulty,
+        loadout: [primary, a],
       })
-      ;(this.attach(n, n.unit('p1')),
-        (this.#r = n.foes(this.unit)[0]),
-        (this.#n = Nr(n.content.bosses.get(this.#r.boss))),
-        (this.difficulty = r),
+      ;(this.attach(battle, battle.unit('p1')),
+        (this.#r = battle.foes(this.unit)[0]),
+        (this.#n = Nr(battle.content.bosses.get(this.#r.boss))),
+        (this.difficulty = difficulty),
         (this.boss = createActor(1, 'boss', 0, 0, 0)),
         (this.visualTime = 0),
         (this.#t = 0),
@@ -173,38 +174,38 @@ var Mt = 1e-9,
     }
     get hard() {
       if (this.difficulty === 'easy') return null
-      let r = this.#r
+      let enemy = this.#r
       return {
-        phase: r.mind.phase,
-        armored: r.armor < 1,
-        current: r.cast,
+        phase: enemy.mind.phase,
+        armored: enemy.armor < 1,
+        current: enemy.cast,
         fields: this.dangers,
       }
     }
     get readout() {
-      let r = this.#r,
-        t = readBossStatus(this.combat, r, r.clock, this.unit)
-      return ((t.staggered &&= !this.charging), (t.phase = r.mind.phase ?? null), t)
+      let enemy = this.#r,
+        bossStatus = readBossStatus(this.combat, enemy, enemy.clock, this.unit)
+      return ((bossStatus.staggered &&= !this.charging), (bossStatus.phase = enemy.mind.phase ?? null), bossStatus)
     }
     get nextBoss() {
       return this.#r.wake
     }
-    set nextBoss(r) {
-      this.#r.wake = r
+    set nextBoss(wake) {
+      this.#r.wake = wake
     }
     stand(r, t) {
       ;((this.unit.z = r), (this.#r.z = t), this.#e())
     }
-    step(r = this.combat.tick, t = zeroDirection) {
-      let { tick: a } = this.combat
-      ;((this.visualTime += r), (this.#t += r))
+    step(tick = this.combat.tick, t = zeroDirection) {
+      let { tick: tick2 } = this.combat
+      ;((this.visualTime += tick), (this.#t += tick))
       let n = this.owing(t)
-      for (; this.#t + Mt >= a;) {
-        this.#t = Math.max(0, this.#t - a)
-        let { x: i, z: o, yaw: c } = this.hero,
-          l = this.unit,
-          u = l.hitstop > 0,
-          p = this.#r.hitstop > 0 ? 0 : a
+      for (; this.#t + Mt >= tick2;) {
+        this.#t = Math.max(0, this.#t - tick2)
+        let { x: i, z: o, yaw } = this.hero,
+          unit = this.unit,
+          u = unit.hitstop > 0,
+          p = this.#r.hitstop > 0 ? 0 : tick2
         ;(this.combat.step([n]),
           (n = this.spent(n)),
           this.#e(p),
@@ -213,87 +214,87 @@ var Mt = 1e-9,
               {
                 x: i,
                 z: o,
-                yaw: c,
+                yaw,
               },
-              !!this.result || this.charging || l.action?.id === 'hurt',
+              !!this.result || this.charging || unit.action?.id === 'hurt',
             ))
       }
     }
     #e(r) {
-      let t = this.#r,
+      let unit = this.#r,
         a = this.reflect({
-          unit: t,
+          unit,
           actor: this.boss,
         })
-      ;(this.#n(this.boss, t, r),
-        (this.boss.hp = this.combat.vitality(t)),
-        (this.boss.phase = t.mind.phase ?? 1),
-        (this.boss.flash = this.combat.flashes.of(t)),
-        (this.boss.recoil = t.recoil),
+      ;(this.#n(this.boss, unit, r),
+        (this.boss.hp = this.combat.vitality(unit)),
+        (this.boss.phase = unit.mind.phase ?? 1),
+        (this.boss.flash = this.combat.flashes.of(unit)),
+        (this.boss.recoil = unit.recoil),
         (this.actors.length = 0),
         this.actors.push(this.hero, this.boss, ...a))
     }
   }
-function G(e, r, t) {
-  let a = e.orbit
-  if (!a || a.id !== r.id) {
+function G(e, position, t) {
+  let orbit = e.orbit
+  if (!orbit || orbit.id !== position.id) {
     e.orbit = {
-      id: r.id,
-      x: r.x,
-      z: r.z,
+      id: position.id,
+      x: position.x,
+      z: position.z,
       speed: 0,
       duration: 0,
     }
     return
   }
-  let n = r.x - a.x,
-    i = r.z - a.z
-  ;((a.x = r.x), (a.z = r.z))
-  let o = lengthXZ(r.x, r.z),
-    c = o && t ? (r.z * n - r.x * i) / (o * t) : 0,
-    l = o && t ? (r.x * n + r.z * i) / (o * t) : 0
-  if (o < 4 || Math.abs(c) < 2 || Math.abs(c) > 8 || Math.abs(l) > 1.6) {
-    a.duration = a.speed = 0
+  let n = position.x - orbit.x,
+    i = position.z - orbit.z
+  ;((orbit.x = position.x), (orbit.z = position.z))
+  let distance = lengthXZ(position.x, position.z),
+    c = distance && t ? (position.z * n - position.x * i) / (distance * t) : 0,
+    l = distance && t ? (position.x * n + position.z * i) / (distance * t) : 0
+  if (distance < 4 || Math.abs(c) < 2 || Math.abs(c) > 8 || Math.abs(l) > 1.6) {
+    orbit.duration = orbit.speed = 0
     return
   }
-  ;(a.speed * c <= 0 && (a.duration = 0),
-    (a.speed = a.duration ? a.speed + (c - a.speed) * clamp(7 * t) : c),
-    (a.duration = Math.min(1, a.duration + t)))
+  ;(orbit.speed * c <= 0 && (orbit.duration = 0),
+    (orbit.speed = orbit.duration ? orbit.speed + (c - orbit.speed) * clamp(7 * t) : c),
+    (orbit.duration = Math.min(1, orbit.duration + t)))
 }
 function ar(e, r) {
-  let t = e.orbit
-  return t?.id === r.id && t?.duration >= 0.65
+  let orbit = e.orbit
+  return orbit?.id === r.id && orbit?.duration >= 0.65
 }
-function K(e, r, t) {
-  if (!ar(e, r)) return r
-  let a = e.orbit,
+function K(e, position, t) {
+  if (!ar(e, position)) return position
+  let orbit = e.orbit,
     n = e.nightmare ? 0.94 : 0.68,
-    i = clamp((a.speed * t * n) / lengthXZ(r.x, r.z), -1.1, 1.1),
-    o = cosAngle(i),
-    c = sinAngle(i)
+    fraction = clamp((orbit.speed * t * n) / lengthXZ(position.x, position.z), -1.1, 1.1),
+    o = cosAngle(fraction),
+    c = sinAngle(fraction)
   return {
-    x: r.x * o + r.z * c,
-    z: r.z * o - r.x * c,
+    x: position.x * o + position.z * c,
+    z: position.z * o - position.x * c,
   }
 }
-function Yr({ unit: e, foe: r }, t) {
-  let a = e.x - r.x,
-    n = e.z - r.z,
-    i = Math.hypot(a, n)
+function Yr({ unit, foe: foe2 }, t) {
+  let a = unit.x - foe2.x,
+    n = unit.z - foe2.z,
+    magnitude = Math.hypot(a, n)
   switch (t) {
     case 'plunge':
-      return i >= 8.6
+      return magnitude >= 8.6
         ? 'charge'
-        : Math.abs(a * Math.cos(r.yaw) - n * Math.sin(r.yaw)) > 2.5
+        : Math.abs(a * Math.cos(foe2.yaw) - n * Math.sin(foe2.yaw)) > 2.5
           ? 'spin'
-          : i < 3.6
+          : magnitude < 3.6
             ? 'sweep'
             : 'sweep-advance'
     case 'sweep':
     case 'sweep-advance':
-      return i > 4 ? 'rising' : 'kick'
+      return magnitude > 4 ? 'rising' : 'kick'
     case 'spin':
-      return i < 4.5 ? 'kick' : 'rush'
+      return magnitude < 4.5 ? 'kick' : 'rush'
     case 'charge':
       return 'wave'
   }
@@ -332,32 +333,32 @@ function br(e, r) {
   let [t, a] = e.recent
   return r !== t && r !== a && !($r(r) && $r(t)) && !(vr(r) && vr(t))
 }
-var rt = Tr(({ id: e, travel: r }, { mind: t, orbit: a }) => {
-  if (!br(t, e)) return 0
-  let n = t.recent.indexOf(e),
+var rt = Tr(({ id: e, travel }, { mind, orbit }) => {
+  if (!br(mind, e)) return 0
+  let n = mind.recent.indexOf(e),
     i = n < 0 ? 1 : (n - 1) * 0.16,
-    o = r || e === 'plunge' ? (t.nightmare ? 2.5 : 1.6) : 1,
+    o = travel || e === 'plunge' ? (mind.nightmare ? 2.5 : 1.6) : 1,
     c = e === 'plunge' || e === 'crossing' || e === 'eruption' || e === 'wave'
-  return i * o * (a && c ? 2.5 : 1)
+  return i * o * (orbit && c ? 2.5 : 1)
 })
-function Wt(e, r, t, a, n, i) {
-  if (e.pattern === 0 && e.phase > 1) return e.phase === 2 ? 'refuge' : 'caldera'
-  if ((e.untilSpin === void 0 && (e.untilSpin = 1 + er(n, 0, 'ors-spin', 3)), e.untilSpin <= 0 && a <= 12.5))
-    return ((e.untilSpin = (e.nightmare ? 4 : 5) + er(n, e.draws, 'ors-spin', 3)), 'whirlwind')
-  let o = yawTo(r, t),
+function Wt(mind, origin, target, a, n, i) {
+  if (mind.pattern === 0 && mind.phase > 1) return mind.phase === 2 ? 'refuge' : 'caldera'
+  if ((mind.untilSpin === void 0 && (mind.untilSpin = 1 + er(n, 0, 'ors-spin', 3)), mind.untilSpin <= 0 && a <= 12.5))
+    return ((mind.untilSpin = (mind.nightmare ? 4 : 5) + er(n, mind.draws, 'ors-spin', 3)), 'whirlwind')
+  let yaw = yawTo(origin, target),
     c = St.filter(
       (l) =>
-        (!l.nightmare || e.nightmare) &&
+        (!l.nightmare || mind.nightmare) &&
         a >= (l.min ?? 0) &&
         a <= (l.max ?? 1 / 0) &&
-        (!l.travel || travelFitsArena(l.travel, r, o, z.solid)),
+        (!l.travel || travelFitsArena(l.travel, origin, yaw, z.solid)),
     )
-  if (e.pattern > 0 && i) {
-    for (let l of ['counter', 'wave']) if (br(e, l) && c.some((u) => u.id === l)) return l
+  if (mind.pattern > 0 && i) {
+    for (let l of ['counter', 'wave']) if (br(mind, l) && c.some((u) => u.id === l)) return l
   }
-  return rt.next(e, c, Fr(n, 'ors'), {
-    mind: e,
-    orbit: ar(e, t),
+  return rt.next(mind, c, Fr(n, 'ors'), {
+    mind,
+    orbit: ar(mind, target),
   }).id
 }
 var S = {
@@ -367,13 +368,13 @@ var S = {
     ...rt.create(),
     recent: [],
   }),
-  next(e, r, t, a, n = !1) {
-    let i = distanceXZ(r, t)
+  next(e, origin, target, a, n = !1) {
+    let distance = distanceXZ(origin, target)
     if (!e.hard) {
       let c = ir.next(e)
-      return (c === 'sweep' || c === 'counter') && i > 4.3 ? 'plunge' : c
+      return (c === 'sweep' || c === 'counter') && distance > 4.3 ? 'plunge' : c
     }
-    let o = Wt(e, r, t, i, a, n)
+    let o = Wt(e, origin, target, distance, a, n)
     return S.record(e, o)
   },
   record(e, r) {
@@ -472,95 +473,95 @@ var cr = {
   },
   et = Math.max(..._.path.map((e) => e[3]))
 function Bt(e, r, t) {
-  let { takeoff: a, landing: n, path: i } = e,
-    o = i.at(-1)[3],
-    c = Math.min(1, r / (o - n + a)),
-    l = (t - a) / (n - a)
+  let { takeoff, landing, path } = e,
+    o = path.at(-1)[3],
+    c = Math.min(1, r / (o - landing + takeoff)),
+    l = (t - takeoff) / (landing - takeoff)
   return t * c + (r - o * c) * clamp(l)
 }
-function N(e, r, t, a, n) {
-  let { path: i } = a,
+function N(e, position, t, a, n) {
+  let { path } = a,
     o = 1
-  for (; o < i.length - 1 && i[o][0] < n;) o++
-  let c = i[o - 1],
-    l = i[o],
-    u = clamp((n - c[0]) / (l[0] - c[0])),
-    p = lerp(c[1], l[1], u),
-    M = lerp(c[3], l[3], u),
+  for (; o < path.length - 1 && path[o][0] < n;) o++
+  let c = path[o - 1],
+    l = path[o],
+    fraction = clamp((n - c[0]) / (l[0] - c[0])),
+    p = lerp(c[1], l[1], fraction),
+    M = lerp(c[3], l[3], fraction),
     T = a === _ ? M * t.scale : Bt(a, t.reach, M),
     fr = cosAngle(t.yaw),
     dr = sinAngle(t.yaw)
-  ;((r.x = t.from.x + fr * p + dr * T),
-    (r.z = t.from.z + fr * T - dr * p),
-    (r.y = lerp(c[2], l[2], u)),
-    e.arena?.(e, r))
+  ;((position.x = t.from.x + fr * p + dr * T),
+    (position.z = t.from.z + fr * T - dr * p),
+    (position.y = lerp(c[2], l[2], fraction)),
+    e.arena?.(e, position))
 }
-function nt(e, r, t, a) {
+function nt(battle, origin, t, a) {
   if (t.reach === void 0) {
-    let c = e.state.hazards.find((u) => u.owner === r.id && u.id === t.mark)
-    if (((r.yaw = yawTo(r, c)), r.clock < t.lock))
-      return setAnimationClip(r, 'hammer_guard_all', r.clock - t.start)
-    let l = distanceXZ(r, c)
-    ;((t.reach = Math.max(0, l - (l < c.radius ? 1.65 : 3.05 * 1.25))),
+    let target = battle.state.hazards.find((hazard) => hazard.owner === origin.id && hazard.id === t.mark)
+    if (((origin.yaw = yawTo(origin, target)), origin.clock < t.lock))
+      return setAnimationClip(origin, 'hammer_guard_all', origin.clock - t.start)
+    let distance = distanceXZ(origin, target)
+    ;((t.reach = Math.max(0, distance - (distance < target.radius ? 1.65 : 3.05 * 1.25))),
       (t.long = t.reach > tt.path.at(-1)[3]),
-      (t.yaw = r.yaw))
+      (t.yaw = origin.yaw))
   }
   let n = t.long ? cr : tt,
     i = Math.max(t.lock, t.impact - n.contact)
-  if (r.clock < i) return setAnimationClip(r, 'hammer_guard_all', r.clock - t.start)
+  if (origin.clock < i) return setAnimationClip(origin, 'hammer_guard_all', origin.clock - t.start)
   let o = 1 + Math.min(0, a) / (t.impact - i)
-  ;(setAnimationClip(r, n.clip, n.contact * o + Math.max(0, a)),
-    !t.landed && (N(e, r, t, n, o * n.path.at(-1)[0]), (t.landed = a >= 0)))
+  ;(setAnimationClip(origin, n.clip, n.contact * o + Math.max(0, a)),
+    !t.landed && (N(battle, origin, t, n, o * n.path.at(-1)[0]), (t.landed = a >= 0)))
 }
-function lr(e, r, t, a) {
-  let n = clamp((e.clock - r.start) / (t - r.start)),
-    i = clamp((n - 0.08) / 0.92),
-    o = smoothStep01(i)
-  ;((e.x = lerp(r.from.x, r.to.x, o)), (e.z = lerp(r.from.z, r.to.z, o)), (e.y = a * 4 * i * (1 - i)))
+function lr(position, r, t, a) {
+  let fraction = clamp((position.clock - r.start) / (t - r.start)),
+    fraction2 = clamp((fraction - 0.08) / 0.92),
+    fraction3 = smoothStep01(fraction2)
+  ;((position.x = lerp(r.from.x, r.to.x, fraction3)), (position.z = lerp(r.from.z, r.to.z, fraction3)), (position.y = a * 4 * fraction2 * (1 - fraction2)))
 }
-var at = {
+var origin2 = {
   x: 0,
   z: 0,
 }
-function jt(e, r) {
+function jt(target, r) {
   let t = 6.2 + D(r, 0, 'ors-radius') * 1.6,
-    a = distanceXZ(at, e),
-    n = (l) => acosAngle(clamp((a * a + t * t - l * l) / (2 * Math.max(0.01, a) * t), 0, 1)),
+    distance = distanceXZ(origin2, target),
+    n = (l) => acosAngle(clamp((distance * distance + t * t - l * l) / (2 * Math.max(0.01, distance) * t), 0, 1)),
     i = D(r, 0, 'ors-side') < 0.5 ? -1 : 1,
     o = lerp(n(6), n(9), D(r, 0, 'ors-refuge')),
-    c = a < 0.1 ? i * 2 * o : yawTo(at, e) + i * o
+    angle = distance < 0.1 ? i * 2 * o : yawTo(origin2, target) + i * o
   return {
-    x: sinAngle(c) * t,
-    z: cosAngle(c) * t,
+    x: sinAngle(angle) * t,
+    z: cosAngle(angle) * t,
   }
 }
-function it(e, r, t, a) {
-  let n = jt(a, e.state.seed),
-    { nightmare: i } = r.mind,
-    o = i ? 1.55 : 2.35,
-    c = (distanceXZ(a, n) - o) / 4.1,
-    l = a.action,
-    u = l?.length ? Math.max(0, l.length - (a.clock - l.start)) : 0,
-    p = c + (i ? 0.74 : 1.18) + Math.max(0, u - 0.34)
-  ;((t.impact = t.start + Math.max(i ? 1.95 : 2.35, p)),
-    (r.armor = 0.35),
-    createHazard(e, r, t, 'nova', n, e.rules.ring, 96, t.impact, {
-      inner: o,
-      heroX: a.x,
-      heroZ: a.z,
-      ...(i && {
-        power: e.capacity(a),
+function it(battle, enemy, t, origin) {
+  let target = jt(origin, battle.state.seed),
+    { nightmare } = enemy.mind,
+    inner = nightmare ? 1.55 : 2.35,
+    c = (distanceXZ(origin, target) - inner) / 4.1,
+    action = origin.action,
+    u = action?.length ? Math.max(0, action.length - (origin.clock - action.start)) : 0,
+    p = c + (nightmare ? 0.74 : 1.18) + Math.max(0, u - 0.34)
+  ;((t.impact = t.start + Math.max(nightmare ? 1.95 : 2.35, p)),
+    (enemy.armor = 0.35),
+    createHazard(battle, enemy, t, 'nova', target, battle.rules.ring, 96, t.impact, {
+      inner,
+      heroX: origin.x,
+      heroZ: origin.z,
+      ...(nightmare && {
+        power: battle.capacity(origin),
       }),
     }))
 }
-var { clip: Q, contact: mr, seconds: hr } = whirlwindMotion,
+var { clip, contact, seconds } = whirlwindMotion,
   Pt = 0.3,
-  ct = 1.9,
+  from = 1.9,
   sr = 2.33,
   Y = 0.83,
   lt = 1.63
-function ot(e, r) {
-  ;((e.x = lerp(r.from.x, e.x, r.entryScale)), (e.z = lerp(r.from.z, e.z, r.entryScale)))
+function ot(position, r) {
+  ;((position.x = lerp(r.from.x, position.x, r.entryScale)), (position.z = lerp(r.from.z, position.z, r.entryScale)))
 }
 function mt(e, r, t, a) {
   createHazard(e, r, t, 'strike', a, 3.25, 16, t.follow, {
@@ -568,183 +569,183 @@ function mt(e, r, t, a) {
     swing: !0,
   })
 }
-function Dt(e, r, t) {
-  let a = e.unit(r.target),
-    n = shortestAngleDelta(r.yaw, yawTo(r, a)),
+function Dt(e, origin, t) {
+  let target = e.unit(origin.target),
+    n = shortestAngleDelta(origin.yaw, yawTo(origin, target)),
     i = Math.abs(n) > 1.82,
-    o = r.mind.nightmare ? 0.88 : 0.72
-  ;((t.yaw = r.yaw), (t.turn = i ? 0 : clamp(n, -o, o)))
-  let c = t.yaw + t.turn,
-    l = i ? 3.8 : clamp(distanceXZ(r, a) - 1.5, 1.6, whirlwindMotion.maxStride),
-    u = Math.max(z.solid - 1.8, lengthXZ(r.x, r.z)),
-    p = r.x * sinAngle(c) + r.z * cosAngle(c),
-    M = r.x * cosAngle(c) - r.z * sinAngle(c),
+    o = origin.mind.nightmare ? 0.88 : 0.72
+  ;((t.yaw = origin.yaw), (t.turn = i ? 0 : clamp(n, -o, o)))
+  let angle = t.yaw + t.turn,
+    l = i ? 3.8 : clamp(distanceXZ(origin, target) - 1.5, 1.6, whirlwindMotion.maxStride),
+    u = Math.max(z.solid - 1.8, lengthXZ(origin.x, origin.z)),
+    p = origin.x * sinAngle(angle) + origin.z * cosAngle(angle),
+    M = origin.x * cosAngle(angle) - origin.z * sinAngle(angle),
     T = Math.sqrt(Math.max(0, u * u - M * M)) - p
   ;((t.stride = clamp(T, 0, l)),
     (t.from = {
-      x: r.x,
-      z: r.z,
+      x: origin.x,
+      z: origin.z,
     }),
     (t.to = {
       ...t.from,
     }),
-    translateAlongYaw(t.to, c, t.stride),
-    (t.follow += hr),
-    mt(e, r, t, t.to))
+    translateAlongYaw(t.to, angle, t.stride),
+    (t.follow += seconds),
+    mt(e, origin, t, t.to))
 }
-function Ot(e, r, t) {
-  let a = {
+function Ot(battle, position, t) {
+  let path = {
       from: {
         x: 0,
         z: 0,
       },
-      yaw: r.yaw,
+      yaw: position.yaw,
     },
-    n = {
+    unit = {
       solid: !0,
     }
-  ;(sampleWardenTravel(e, n, a, hammerTravel, ct),
-    (a.from.x = r.x - n.x),
-    (a.from.z = r.z - n.z),
-    (t.path = a),
-    sampleWardenTravel(e, n, a, hammerTravel, sr))
-  let i = cosAngle(r.yaw),
-    o = sinAngle(r.yaw)
-  ;((n.x += i * 0.9 + o * 3.23),
-    (n.z += i * 3.23 - o * 0.9),
-    clampToRing(n, e.rules.ring),
+  ;(sampleWardenTravel(battle, unit, path, hammerTravel, from),
+    (path.from.x = position.x - unit.x),
+    (path.from.z = position.z - unit.z),
+    (t.path = path),
+    sampleWardenTravel(battle, unit, path, hammerTravel, sr))
+  let i = cosAngle(position.yaw),
+    o = sinAngle(position.yaw)
+  ;((unit.x += i * 0.9 + o * 3.23),
+    (unit.z += i * 3.23 - o * 0.9),
+    clampToRing(unit, battle.rules.ring),
     (t.follow += Y),
     (t.end = t.follow + lt),
-    createHazard(e, r, t, 'strike', n, 3.05, 38, t.follow, {
+    createHazard(battle, position, t, 'strike', unit, 3.05, 38, t.follow, {
       strike: t.index,
     }))
 }
-function Rt(e, r) {
-  let t = clamp(1 - (r.follow - e.clock) / hr),
-    a = smoothStep01(t)
-  ;((e.yaw = r.yaw + r.turn * a),
-    (e.x = lerp(r.from.x, r.to.x, a)),
-    (e.z = lerp(r.from.z, r.to.z, a)),
-    (e.y = Math.min(0.28, r.stride * 0.12) * 4 * t * (1 - t)))
+function Rt(actor, r) {
+  let fraction = clamp(1 - (r.follow - actor.clock) / seconds),
+    fraction2 = smoothStep01(fraction)
+  ;((actor.yaw = r.yaw + r.turn * fraction2),
+    (actor.x = lerp(r.from.x, r.to.x, fraction2)),
+    (actor.z = lerp(r.from.z, r.to.z, fraction2)),
+    (actor.y = Math.min(0.28, r.stride * 0.12) * 4 * fraction * (1 - fraction)))
   let n = r.index === 1 ? 0 : 5 - r.sweeps,
-    i = mr + (r.index - 1 + n + t) * Pt
-  setAnimationClip(e, Q, i)
+    time = contact + (r.index - 1 + n + fraction) * Pt
+  setAnimationClip(actor, clip, time)
 }
-function At(e, r, t) {
-  r.clock >= t.follow && (t.landed ??= r.clock)
-  let a = r.clock - (t.landed ?? t.follow),
+function At(e, actor, t) {
+  actor.clock >= t.follow && (t.landed ??= actor.clock)
+  let a = actor.clock - (t.landed ?? t.follow),
     n = 0.16,
-    i = a < -n ? lerp(ct, sr - n, (a + Y) / (Y - n)) : sr + a
-  ;(sampleWardenTravel(e, r, t.path, hammerTravel, i),
-    setAnimationClip(r, Q, i),
-    (r.trail = clamp(1 - Math.abs(a) * 3.5)))
+    time = a < -n ? lerp(from, sr - n, (a + Y) / (Y - n)) : sr + a
+  ;(sampleWardenTravel(e, actor, t.path, hammerTravel, time),
+    setAnimationClip(actor, clip, time),
+    (actor.trail = clamp(1 - Math.abs(a) * 3.5)))
 }
-var st = createWardenAttack({
+var wardenAttack = createWardenAttack({
   id: whirlwindMotion.move,
-  clip: Q,
+  clip,
   wind: 1.21,
-  recovery: 4 * hr + Y + lt,
-  prepare(e, r, t, a) {
-    ;((t.sweeps = r.mind.nightmare ? 5 : 3), (t.index = 0), (t.follow = t.impact))
-    let n = {
+  recovery: 4 * seconds + Y + lt,
+  prepare(e, origin, t, target) {
+    ;((t.sweeps = origin.mind.nightmare ? 5 : 3), (t.index = 0), (t.follow = t.impact))
+    let target2 = {
       solid: !0,
     }
-    ;(sampleWardenTravel(e, n, t, hammerTravel, mr),
-      (t.entryScale = clamp((distanceXZ(r, a) - 1.35) / Math.max(0.01, distanceXZ(r, n)))),
-      ot(n, t),
-      (t.to = n),
-      mt(e, r, t, n))
+    ;(sampleWardenTravel(e, target2, t, hammerTravel, contact),
+      (t.entryScale = clamp((distanceXZ(origin, target) - 1.35) / Math.max(0.01, distanceXZ(origin, target2)))),
+      ot(target2, t),
+      (t.to = target2),
+      mt(e, origin, t, target2))
   },
-  animate(e, r, t, a, n) {
-    if (t.index === t.sweeps) return At(e, r, t)
-    if (t.index) Rt(r, t)
+  animate(e, actor, t, a, n) {
+    if (t.index === t.sweeps) return At(e, actor, t)
+    if (t.index) Rt(actor, t)
     else {
-      let i = mr + Math.min(0, n)
-      if (i < 0) return setAnimationClip(r, 'hammer_guard_all', r.clock - t.start)
-      ;(sampleWardenTravel(e, r, t, hammerTravel, i), ot(r, t), setAnimationClip(r, Q, i))
+      let time = contact + Math.min(0, n)
+      if (time < 0) return setAnimationClip(actor, 'hammer_guard_all', actor.clock - t.start)
+      ;(sampleWardenTravel(e, actor, t, hammerTravel, time), ot(actor, t), setAnimationClip(actor, clip, time))
     }
-    ;((r.trail = clamp(1 + (n + 0.23) * 4)),
-      !(r.clock < t.follow) && (t.index++, t.index === t.sweeps ? Ot(e, r, t) : Dt(e, r, t)))
+    ;((actor.trail = clamp(1 + (n + 0.23) * 4)),
+      !(actor.clock < t.follow) && (t.index++, t.index === t.sweeps ? Ot(e, actor, t) : Dt(e, actor, t)))
   },
 })
-var W = {
+var target3 = {
     x: 0,
     z: 0,
   },
-  A = 0.746,
+  contact2 = 0.746,
   ut = 1.334,
   $ = 0.633,
-  F = (e, r, t) => ({
-    x: e.x + sinAngle(r) * t,
-    z: e.z + cosAngle(r) * t,
+  F = (position, angle, t) => ({
+    x: position.x + sinAngle(angle) * t,
+    z: position.z + cosAngle(angle) * t,
   })
-function v(e, r, t, a, n, i, o = !1) {
-  let l = a.x * sinAngle(n) + a.z * cosAngle(n),
-    u = Math.max(0, Math.abs(a.x * cosAngle(n) - a.z * sinAngle(n)) - 1.17),
-    p = Math.sqrt(Math.max(0, square(e.rules.ring) - square(u))),
-    M = F(a, n, -l - p)
-  createHazard(e, r, t, 'lane', M, 1.17, 35, i, {
-    yaw: n,
-    length: p * 2,
-    silent: o,
+function v(battle, r, t, position, yaw, i, silent = !1) {
+  let l = position.x * sinAngle(yaw) + position.z * cosAngle(yaw),
+    u = Math.max(0, Math.abs(position.x * cosAngle(yaw) - position.z * sinAngle(yaw)) - 1.17),
+    root = Math.sqrt(Math.max(0, square(battle.rules.ring) - square(u))),
+    M = F(position, yaw, -l - root)
+  createHazard(battle, r, t, 'lane', M, 1.17, 35, i, {
+    yaw,
+    length: root * 2,
+    silent,
     origin: {
-      x: a.x,
-      z: a.z,
+      x: position.x,
+      z: position.z,
     },
   })
 }
 function qt(e, r, t, a, n, i) {
   let o = Math.floor(n / 2)
-  for (let c = 0; c < n; c++) {
-    let l = t.yaw + PI / 4 + ((c - o) * PI) / n
-    v(e, r, t, a, l, i, c !== o)
+  for (let index = 0; index < n; index++) {
+    let l = t.yaw + PI / 4 + ((index - o) * PI) / n
+    v(e, r, t, a, l, i, index !== o)
   }
 }
-var Ft = createWardenAttack({
+var wardenAttack2 = createWardenAttack({
     id: 'plunge',
     clip: 'hammer_jump_attack',
     wind: 1.05,
     recovery: 0.49,
     sound: 'leap',
-    prepare(e, r, t, a) {
+    prepare(battle, origin, t, a) {
       let n = 3.28 * 1.25,
-        i = K(r.mind, a, t.impact - t.start)
-      t.yaw = r.yaw = yawTo(r, i)
-      let o = Math.max(1.55 * 1.25, distanceXZ(r, i) - 0.17),
-        c = F(r, t.yaw, Math.max(0, o - n))
-      ;(clampToRing(c, e.rules.ring - 0.75), (t.to = c))
-      let l = F(r, t.yaw, o)
-      createHazard(e, r, t, 'strike', l, 3.08, 37, t.impact)
+        target = K(origin.mind, a, t.impact - t.start)
+      t.yaw = origin.yaw = yawTo(origin, target)
+      let o = Math.max(1.55 * 1.25, distanceXZ(origin, target) - 0.17),
+        unit = F(origin, t.yaw, Math.max(0, o - n))
+      ;(clampToRing(unit, battle.rules.ring - 0.75), (t.to = unit))
+      let l = F(origin, t.yaw, o)
+      createHazard(battle, origin, t, 'strike', l, 3.08, 37, t.impact)
     },
-    animate(e, r, t, a, n) {
+    animate(e, actor, t, a, n) {
       if (
-        (t.landed || lr(r, t, t.impact, 3.25),
+        (t.landed || lr(actor, t, t.impact, 3.25),
         n < -0.32
-          ? setAnimationClip(r, 'hammer_jump_all', (0.42 * (r.clock - t.start)) / (t.impact - 0.32 - t.start))
+          ? setAnimationClip(actor, 'hammer_jump_all', (0.42 * (actor.clock - t.start)) / (t.impact - 0.32 - t.start))
           : n < -0.18
-            ? setAnimationClip(r, 'hammer_jump_attack', 0.32 + n)
+            ? setAnimationClip(actor, 'hammer_jump_attack', 0.32 + n)
             : n < 0.72
-              ? setAnimationClip(r, 'hammer_attack_hammerdown_all', A + n)
-              : setAnimationClip(r, 'hammer_idle', n - 0.72, !0),
-        !(n < 0 || t.landed) && ((t.landed = !0), r.mind.phase > 1 || r.mind.nightmare))
+              ? setAnimationClip(actor, 'hammer_attack_hammerdown_all', contact2 + n)
+              : setAnimationClip(actor, 'hammer_idle', n - 0.72, !0),
+        !(n < 0 || t.landed) && ((t.landed = !0), actor.mind.phase > 1 || actor.mind.nightmare))
       ) {
         let i = t.impact + 0.89
-        ;(v(e, r, t, t.to, t.yaw, i),
-          r.mind.nightmare && v(e, r, t, t.to, t.yaw + PI / 2, i + 0.52),
-          (t.end = i + (r.mind.nightmare ? 0.62 : 0.1)))
+        ;(v(e, actor, t, t.to, t.yaw, i),
+          actor.mind.nightmare && v(e, actor, t, t.to, t.yaw + PI / 2, i + 0.52),
+          (t.end = i + (actor.mind.nightmare ? 0.62 : 0.1)))
       }
     },
   }),
-  Tt = createWardenAttack({
+  wardenAttack3 = createWardenAttack({
     id: 'eruption',
     clip: cr.clip,
     wind: 1.65,
     recovery: 0.59,
-    prepare(e, r, t, a) {
-      r.armor = 0.65
-      let n = K(r.mind, a, t.impact - t.start)
-      ;((t.lock = n === a ? t.start + 0.56 * r.mind.wind : t.start),
-        (t.mark = createHazard(e, r, t, 'brand', n, 2.86, 41, t.impact, {
+    prepare(e, enemy, t, a) {
+      enemy.armor = 0.65
+      let n = K(enemy.mind, a, t.impact - t.start)
+      ;((t.lock = n === a ? t.start + 0.56 * enemy.mind.wind : t.start),
+        (t.mark = createHazard(e, enemy, t, 'brand', n, 2.86, 41, t.impact, {
           lock: t.lock,
           baited: !1,
         }).id))
@@ -753,26 +754,26 @@ var Ft = createWardenAttack({
       ;(nt(e, r, t, n), n >= 0 && (r.armor = 1))
     },
   }),
-  Et = createWardenAttack({
+  wardenAttack4 = createWardenAttack({
     id: 'crossing',
     clip: 'hammer_attack_hammerdown_all',
     wind: 0.99,
-    contact: A,
+    contact: contact2,
     recovery: 1.7,
-    prepare(e, r, t, a) {
-      let n = K(r.mind, a, t.impact - t.start)
-      ;((t.yaw = r.yaw = yawTo(r, n)),
-        v(e, r, t, t.from, t.yaw, t.impact),
+    prepare(e, origin, t, a) {
+      let target = K(origin.mind, a, t.impact - t.start)
+      ;((t.yaw = origin.yaw = yawTo(origin, target)),
+        v(e, origin, t, t.from, t.yaw, t.impact),
         (t.pivot = {
-          x: n.x,
-          z: n.z,
+          x: target.x,
+          z: target.z,
         }))
     },
-    animate(e, r, t, a, n) {
+    animate(e, enemy, t, a, n) {
       if (n < 0 || t.follow) return
       t.follow = t.impact + ut
-      let i = r.mind.nightmare || r.mind.phase === 3 ? 3 : 2
-      qt(e, r, t, t.pivot, i, t.follow)
+      let i = enemy.mind.nightmare || enemy.mind.phase === 3 ? 3 : 2
+      qt(e, enemy, t, t.pivot, i, t.follow)
     },
   }),
   Ct = createWardenAttack({
@@ -780,31 +781,31 @@ var Ft = createWardenAttack({
     clip: _.clip,
     wind: 0.75,
     recovery: 1.1,
-    prepare(e, r, t, a) {
-      let i = distanceXZ(r, a) - 1.6
+    prepare(e, origin, t, target) {
+      let i = distanceXZ(origin, target) - 1.6
       t.scale = i < 1.8 * 1.25 ? 0 : Math.min(1, i / et)
       let o = {
         ...t.from,
         solid: !0,
       }
       ;(t.scale && N(e, o, t, _, _.contact),
-        createHazard(e, r, t, 'strike', F(o, t.yaw, 1.64 * 1.25), 2.9, 28, t.impact))
+        createHazard(e, origin, t, 'strike', F(o, t.yaw, 1.64 * 1.25), 2.9, 28, t.impact))
     },
-    animate(e, r, t, a, n) {
+    animate(e, actor, t, a, n) {
       if (t.scale) {
-        let o = n < 0 ? _.contact * a : lerp(_.contact, _.follow, clamp(n / $)) + Math.max(0, n - $)
-        ;(setAnimationClip(r, _.clip, o), N(e, r, t, _, o))
+        let time = n < 0 ? _.contact * a : lerp(_.contact, _.follow, clamp(n / $)) + Math.max(0, n - $)
+        ;(setAnimationClip(actor, _.clip, time), N(e, actor, t, _, time))
       } else
         n < -0.31
-          ? setAnimationClip(r, 'hammer_guard_all', r.clock - t.start)
+          ? setAnimationClip(actor, 'hammer_guard_all', actor.clock - t.start)
           : n < 0.14
-            ? setAnimationClip(r, 'hammer_attack_basic_a', 0.31 + n)
-            : setAnimationClip(r, 'hammer_attack_basic_b', 0.617 + n - $)
+            ? setAnimationClip(actor, 'hammer_attack_basic_a', 0.31 + n)
+            : setAnimationClip(actor, 'hammer_attack_basic_b', 0.617 + n - $)
       if (n < 0 || t.follow) return
       t.follow = t.impact + $
-      let i = e.unit(r.target)
-      ;((r.yaw = yawTo(r, i)),
-        createHazard(e, r, t, 'strike', F(r, r.yaw, 1.62 * 1.25), 3.28, 31, t.follow, {
+      let target = e.unit(actor.target)
+      ;((actor.yaw = yawTo(actor, target)),
+        createHazard(e, actor, t, 'strike', F(actor, actor.yaw, 1.62 * 1.25), 3.28, 31, t.follow, {
           strike: 1,
         }))
     },
@@ -816,22 +817,22 @@ var Ft = createWardenAttack({
     contact: 0.617,
     recovery: 0.68,
     sound: 'riposte',
-    prepare(e, r, t) {
+    prepare(battle, r, t) {
       ;((r.armor = 0.23),
-        createHazard(e, r, t, 'counter', r, 4.65, 58, t.impact, {
-          parry: e.rules.parryWindow,
+        createHazard(battle, r, t, 'counter', r, 4.65, 58, t.impact, {
+          parry: battle.rules.parryWindow,
         }))
     },
-    animate(e, r, t, a, n) {
+    animate(e, actor, t, a, n) {
       ;(n < -0.617
-        ? setAnimationClip(r, 'hammer_guard_all', r.clock - t.start)
-        : setAnimationClip(r, 'hammer_attack_basic_b', 0.617 + n),
-        n >= 0 && (r.armor = 1))
+        ? setAnimationClip(actor, 'hammer_guard_all', actor.clock - t.start)
+        : setAnimationClip(actor, 'hammer_attack_basic_b', 0.617 + n),
+        n >= 0 && (actor.armor = 1))
     },
   })
-function ht(e, r, t, a, n) {
-  let o = e.rules.ring + distanceXZ(r, W) + 11.4 * e.tick
-  createHazard(e, r, t, 'wave', r, o, a, n, {
+function ht(battle, origin, t, a, n) {
+  let o = battle.rules.ring + distanceXZ(origin, target3) + 11.4 * battle.tick
+  createHazard(battle, origin, t, 'wave', origin, o, a, n, {
     end: n + o / 11.4,
   })
 }
@@ -839,39 +840,39 @@ var Vt = createWardenAttack({
   id: 'wave',
   clip: 'hammer_attack_hammerdown_all',
   wind: 1.07,
-  contact: A,
+  contact: contact2,
   recovery: 1.8,
   sound: 'quake',
-  prepare(e, r, t) {
-    ;(ht(e, r, t, 39, t.impact), (t.second = r.mind.nightmare || (r.mind.hard && r.mind.phase === 3)))
+  prepare(e, enemy, t) {
+    ;(ht(e, enemy, t, 39, t.impact), (t.second = enemy.mind.nightmare || (enemy.mind.hard && enemy.mind.phase === 3)))
   },
-  animate(e, r, t, a, n) {
+  animate(e, actor, t, a, n) {
     if (!(n < 0)) {
       if (!t.second) {
         n > 1.33
-          ? setAnimationClip(r, 'hammer_idle', n - 1.33, !0)
-          : n > 0.33 && setAnimationClip(r, 'hammer_attack_hammerdown_end', n - 0.33)
+          ? setAnimationClip(actor, 'hammer_idle', n - 1.33, !0)
+          : n > 0.33 && setAnimationClip(actor, 'hammer_attack_hammerdown_end', n - 0.33)
         return
       }
-      t.follow || ((t.follow = t.impact + ut), ht(e, r, t, 41, t.follow))
+      t.follow || ((t.follow = t.impact + ut), ht(e, actor, t, 41, t.follow))
     }
   },
 })
-function pt(e, r) {
-  ;((e.shelter = !0), (r.to = W), distanceXZ(e, W) > 0.01 && (e.yaw = yawTo(e, W)))
+function pt(origin, r) {
+  ;((origin.shelter = !0), (r.to = target3), distanceXZ(origin, target3) > 0.01 && (origin.yaw = yawTo(origin, target3)))
 }
-function ft(e, r, t) {
-  let a = Math.min(r.impact - r.start - A, r.key === 'refuge' ? 1.6 : 1 / 0),
-    n = e.clock - r.start
+function ft(actor, r, t) {
+  let a = Math.min(r.impact - r.start - contact2, r.key === 'refuge' ? 1.6 : 1 / 0),
+    n = actor.clock - r.start
   if (!r.centered) {
     let i = r.start + a * 0.65
-    ;(lr(e, r, i, 2.75), (r.centered = e.clock >= i))
+    ;(lr(actor, r, i, 2.75), (r.centered = actor.clock >= i))
   }
-  t >= -A
-    ? setAnimationClip(e, 'hammer_attack_hammerdown_all', A + t)
+  t >= -contact2
+    ? setAnimationClip(actor, 'hammer_attack_hammerdown_all', contact2 + t)
     : n < a
-      ? setAnimationClip(e, 'hammer_jump_all', (0.9667 * n) / a)
-      : setAnimationClip(e, 'hammer_guard_all', n - a, !0)
+      ? setAnimationClip(actor, 'hammer_jump_all', (0.9667 * n) / a)
+      : setAnimationClip(actor, 'hammer_guard_all', n - a, !0)
 }
 var It = createWardenAttack({
     id: 'refuge',
@@ -882,16 +883,16 @@ var It = createWardenAttack({
     prepare(e, r, t, a) {
       ;(pt(r, t), it(e, r, t, a))
     },
-    animate(e, r, t, a, n) {
-      ;(ft(r, t, n),
+    animate(e, actor, t, a, n) {
+      ;(ft(actor, t, n),
         !(n < 0) &&
-          ((r.mind.refugeResolved = !0),
-          (r.armor = 1),
-          (r.shelter = !1),
-          r.floor === 1 && (r.floor = 0),
+          ((actor.mind.refugeResolved = !0),
+          (actor.armor = 1),
+          (actor.shelter = !1),
+          actor.floor === 1 && (actor.floor = 0),
           n > 1.33
-            ? setAnimationClip(r, 'hammer_idle', n - 1.33, !0)
-            : n > 0.33 && setAnimationClip(r, 'hammer_attack_hammerdown_end', n - 0.33)))
+            ? setAnimationClip(actor, 'hammer_idle', n - 1.33, !0)
+            : n > 0.33 && setAnimationClip(actor, 'hammer_attack_hammerdown_end', n - 0.33)))
     },
   }),
   Ht = createWardenAttack({
@@ -900,29 +901,29 @@ var It = createWardenAttack({
     wind: 2.03,
     recovery: 0.57,
     sound: 'eclipse',
-    prepare(e, r, t, a) {
-      pt(r, t)
-      let n = r.mind.phase === 3 ? 4.5 : 5.25,
-        i = (distanceXZ(a, W) - n) / 4.1
+    prepare(battle, enemy, t, origin) {
+      pt(enemy, t)
+      let inner = enemy.mind.phase === 3 ? 4.5 : 5.25,
+        i = (distanceXZ(origin, target3) - inner) / 4.1
       ;((t.impact = Math.max(t.impact, t.start + i + 0.6)),
-        createHazard(e, r, t, 'nova', W, e.rules.ring, 67, t.impact, {
-          inner: n,
+        createHazard(battle, enemy, t, 'nova', target3, battle.rules.ring, 67, t.impact, {
+          inner,
         }))
     },
-    animate(e, r, t, a, n) {
-      ;(ft(r, t, n),
-        !(n < 0 || r.mind.phase < 3) &&
+    animate(e, actor, t, a, n) {
+      ;(ft(actor, t, n),
+        !(n < 0 || actor.mind.phase < 3) &&
           (t.follow ||
             ((t.follow = t.impact + 1.58),
-            (r.shelter = !1),
-            createHazard(e, r, t, 'vent', W, 5.6, 48, t.follow),
+            (actor.shelter = !1),
+            createHazard(e, actor, t, 'vent', target3, 5.6, 48, t.follow),
             (t.end = t.follow + 0.4)),
           n > 0.963
-            ? setAnimationClip(r, 'hammer_attack_basic_b', n - 0.963)
-            : n > 0.42 && setAnimationClip(r, 'hammer_guard_all', n - 0.42)))
+            ? setAnimationClip(actor, 'hammer_attack_basic_b', n - 0.963)
+            : n > 0.42 && setAnimationClip(actor, 'hammer_guard_all', n - 0.42)))
     },
   }),
-  dt = [Ft, Ct, Ut, Tt, Et, Vt, Ht, It, st, ...wardenAttacks]
+  moves = [wardenAttack2, Ct, Ut, wardenAttack3, wardenAttack4, Vt, Ht, It, wardenAttack, ...wardenAttacks]
 var Jt = {
   easy: {
     wind: 1.15,
@@ -940,60 +941,60 @@ var Jt = {
     rest: 0.29,
   },
 }
-function Lt(e, r, t) {
-  let { mind: a } = r,
-    n = e.vitality(r),
-    i = 1 + a.healthMarks.filter((p) => n <= p).length,
-    o = a.hard && i >= 2 && !a.refugeResolved,
+function Lt(battle, position, prey) {
+  let { mind } = position,
+    n = battle.vitality(position),
+    i = 1 + mind.healthMarks.filter((healthMark) => n <= healthMark).length,
+    o = mind.hard && i >= 2 && !mind.refugeResolved,
     c = o ? 2 : i
   if (
-    (a.nightmare && !a.refugeResolved && !r.floor && (r.floor = 1),
+    (mind.nightmare && !mind.refugeResolved && !position.floor && (position.floor = 1),
     o &&
-      (isMobilityAction(t.action?.id) ||
-        t.dashing ||
-        e.state.hazards.some((p) => p.owner === r.id && !p.spent)))
+      (isMobilityAction(prey.action?.id) ||
+        prey.dashing ||
+        battle.state.hazards.some((hazard) => hazard.owner === position.id && !hazard.spent)))
   )
     return
-  S.enter(a, c) && ((a.rage = !0), e.emit('rage', r, r.x, 1.4, r.z))
-  let l = !!e.rules.solo && t.marks > 0 && t.marks === e.content.pairing?.marks.max,
-    u = S.next(a, r, t, e.state.seed, l)
-  L(e, r, u, {
-    prey: t,
+  S.enter(mind, c) && ((mind.rage = !0), battle.emit('rage', position, position.x, 1.4, position.z))
+  let l = !!battle.rules.solo && prey.marks > 0 && prey.marks === battle.content.pairing?.marks.max,
+    u = S.next(mind, position, prey, battle.state.seed, l)
+  L(battle, position, u, {
+    prey,
   })
 }
-function Xt(e, r, t, a) {
-  turnTowards(r, t, a * 12)
-  let n = distanceXZ(r, t)
-  if (n <= 2.12 || !r.mind.pattern) return advanceLoopingClip(r, 'hammer_idle', a)
-  ;(moveWithinArena(e, r, r.yaw, Math.min(n - 2.1, a * (4.3 + r.mind.phase * 0.5))),
-    advanceLoopingClip(r, hammerMotion.clip, a))
+function Xt(battle, origin, target, delta) {
+  turnTowards(origin, target, delta * 12)
+  let distance = distanceXZ(origin, target)
+  if (distance <= 2.12 || !origin.mind.pattern) return advanceLoopingClip(origin, 'hammer_idle', delta)
+  ;(moveWithinArena(battle, origin, origin.yaw, Math.min(distance - 2.1, delta * (4.3 + origin.mind.phase * 0.5))),
+    advanceLoopingClip(origin, hammerMotion.clip, delta))
 }
 var gt = {
     healthMarks: Object.freeze([2 / 3, 1 / 3]),
-    create({ rules: { tier: e }, state: { seed: r } }) {
+    create({ rules: { tier }, state: { seed } }) {
       return {
         ...S.create(),
-        ...Jt[e],
-        healthMarks: e === 'easy' ? gt.healthMarks : [0.61 + 0.14 * D(r, 0, 'ors-phase'), 1 / 3],
-        nightmare: e === 'nightmare',
-        hard: e !== 'easy',
+        ...Jt[tier],
+        healthMarks: tier === 'easy' ? gt.healthMarks : [0.61 + 0.14 * D(seed, 0, 'ors-phase'), 1 / 3],
+        nightmare: tier === 'nightmare',
+        hard: tier !== 'easy',
         rage: !1,
         serial: 0,
       }
     },
-    cancel(e, r) {
-      ;(r.cast?.key === 'refuge' && !r.mind.refugeResolved && (r.mind.pattern = 0),
-        removeHazards(e, r),
-        (r.armor = 1),
-        (r.shelter = !1))
+    cancel(e, enemy) {
+      ;(enemy.cast?.key === 'refuge' && !enemy.mind.refugeResolved && (enemy.mind.pattern = 0),
+        removeHazards(e, enemy),
+        (enemy.armor = 1),
+        (enemy.shelter = !1))
     },
-    step(e, r, t) {
-      let a = acquireTarget(e, r)
-      if (!a) return advanceLoopingClip(r, 'hammer_idle', t)
-      ;(e.rules.solo && G(r.mind, a, t),
-        !r.cast && r.clock >= r.wake && Lt(e, r, a),
-        r.cast ? Or(e, r, t) : Xt(e, r, a, t),
-        updateHazards(e, r, a))
+    step(battle, unit, delta) {
+      let target = acquireTarget(battle, unit)
+      if (!target) return advanceLoopingClip(unit, 'hammer_idle', delta)
+      ;(battle.rules.solo && G(unit.mind, target, delta),
+        !unit.cast && unit.clock >= unit.wake && Lt(battle, unit, target),
+        unit.cast ? Or(battle, unit, delta) : Xt(battle, unit, target, delta),
+        updateHazards(battle, unit, target))
     },
   },
   B = Pr({
@@ -1008,26 +1009,26 @@ var gt = {
       default: gt,
     },
     hazards: threatInfo,
-    moves: dt,
+    moves,
   })
 var b = B.brains.default,
   wt = ['plunge', 'rush', 'breaker'],
-  xt = new Set([...wt, 'charge', 'sweep']),
-  Zt = new Set([...xt, 'spin', 'kick'])
-function Gt(e, r, t, a) {
+  set = new Set([...wt, 'charge', 'sweep']),
+  set2 = new Set([...set, 'spin', 'kick'])
+function Gt(e, origin, target, a) {
   if (e === 'sweep' || e === 'sweep-advance') return a <= 7.5 ? 'sweep' : null
   if (e === 'counter' || e === 'wave' || e === 'crossing' || e === 'plunge') return e
-  let n = wardenPatterns.find((i) => i.id === e)
+  let n = wardenPatterns.find((wardenPattern) => wardenPattern.id === e)
   return !n || a < (n.min ?? 0) || a > (e === 'spin' ? 9.9 : n.max)
     ? null
-    : travelFitsArena(n.travel, r, yawTo(r, t), z.solid)
+    : travelFitsArena(n.travel, origin, yawTo(origin, target), z.solid)
       ? e
       : null
 }
-function Kt(e, r, t, a) {
+function Kt(foe2, unit, t, a) {
   switch (t) {
     case 'rush': {
-      let n = (r.x - e.x) * Math.cos(e.yaw) - (r.z - e.z) * Math.sin(e.yaw)
+      let n = (unit.x - foe2.x) * Math.cos(foe2.yaw) - (unit.z - foe2.z) * Math.sin(foe2.yaw)
       return Math.abs(n) > 2.5 ? 'crossing' : a < 4 ? 'kick' : a <= 10.5 ? 'breaker' : 'wave'
     }
     case 'breaker':
@@ -1037,47 +1038,47 @@ function Kt(e, r, t, a) {
     default:
       return Yr(
         {
-          unit: r,
-          foe: e,
+          unit,
+          foe: foe2,
         },
         t,
       )
   }
 }
-function kt(e) {
-  ;((e.mind.single = !0), (e.wake += 0.45), e.mind.untilSpin === 0 && (e.mind.untilSpin = 1))
+function kt(enemy) {
+  ;((enemy.mind.single = !0), (enemy.wake += 0.45), enemy.mind.untilSpin === 0 && (enemy.mind.untilSpin = 1))
 }
-function Nt(e, r, t) {
-  let { mind: a } = r,
-    n = a.pending
+function Nt(battle, unit, delta) {
+  let { mind } = unit,
+    pending = mind.pending
   if (
-    (!n && (a.phase !== 1 || a.pattern || r.clock < r.wake)) ||
-    ((a.pending = null), e.vitality(r) <= a.healthMarks[a.phase - 1])
+    (!pending && (mind.phase !== 1 || mind.pattern || unit.clock < unit.wake)) ||
+    ((mind.pending = null), battle.vitality(unit) <= mind.healthMarks[mind.phase - 1])
   )
     return
-  let i = acquireTarget(e, r)
-  if (!i || (n && i.marks > 0 && i.marks === e.content.pairing?.marks.max)) return
-  if (n && r.ticks < n.ready)
-    return ((a.pending = n), G(a, i, t), advanceLoopingClip(r, B.idle, t), updateHazards(e, r, i), !0)
-  let o = distanceXZ(r, i),
-    c = n ? Kt(r, i, n.key, o) : Ar(e.state.seed, 0, 'ors-opener', wt),
-    l = Gt(c, r, i, o)
-  if ((!n && !l && (l = o < 4.8 ? 'sweep' : 'plunge'), !l)) {
-    n.chain > 1 && kt(r)
+  let target = acquireTarget(battle, unit)
+  if (!target || (pending && target.marks > 0 && target.marks === battle.content.pairing?.marks.max)) return
+  if (pending && unit.ticks < pending.ready)
+    return ((mind.pending = pending), G(mind, target, delta), advanceLoopingClip(unit, B.idle, delta), updateHazards(battle, unit, target), !0)
+  let distance = distanceXZ(unit, target),
+    c = pending ? Kt(unit, target, pending.key, distance) : Ar(battle.state.seed, 0, 'ors-opener', wt),
+    l = Gt(c, unit, target, distance)
+  if ((!pending && !l && (l = distance < 4.8 ? 'sweep' : 'plunge'), !l)) {
+    pending.chain > 1 && kt(unit)
     return
   }
-  ;(S.record(a, l),
-    l === 'spin' && (a.untilSpin = a.nightmare ? 4 : 5),
-    L(e, r, l, {
-      prey: i,
+  ;(S.record(mind, l),
+    l === 'spin' && (mind.untilSpin = mind.nightmare ? 4 : 5),
+    L(battle, unit, l, {
+      prey: target,
     }),
-    (r.cast.chain = n ? n.chain + 1 : 1),
-    n?.early && (r.cast.previousEarly = !0))
+    (unit.cast.chain = pending ? pending.chain + 1 : 1),
+    pending?.early && (unit.cast.previousEarly = !0))
 }
 function Qt(e, r, t) {
   if (t.early || t.impact - r.clock <= 0.36) return
-  let n = e.unit(r.target)?.action
-  isMobilityAction(n?.id) && n.start > t.warningAt && (t.early = !0)
+  let action = e.unit(r.target)?.action
+  isMobilityAction(action?.id) && action.start > t.warningAt && (t.early = !0)
 }
 var Yt = {
     ...b,
@@ -1085,48 +1086,48 @@ var Yt = {
       let t = b.create(e, r)
       return (t.nightmare && (r.floor = 1), t)
     },
-    cancel(e, r) {
-      ;((r.cast?.chain || r.mind.pending) && (r.mind.single = !0), (r.mind.pending = null), b.cancel(e, r))
+    cancel(e, enemy) {
+      ;((enemy.cast?.chain || enemy.mind.pending) && (enemy.mind.single = !0), (enemy.mind.pending = null), b.cancel(e, enemy))
     },
-    step(e, r, t) {
-      if (!r.cast && Nt(e, r, t)) return
-      let { mind: a, cast: n } = r
+    step(e, fighter, t) {
+      if (!fighter.cast && Nt(e, fighter, t)) return
+      let { mind, cast } = fighter
       if (
-        (n?.chain && n.chain < 3 && Qt(e, r, n),
-        b.step(e, r, t),
-        !n && r.cast && (!a.single && xt.has(r.cast.key) && (r.cast.chain = 1), (a.single = !1)),
-        r.cast?.chain && (r.cast.warningAt ??= e.unit(r.target).clock),
-        !n?.chain || r.cast || r.stun || e.result)
+        (cast?.chain && cast.chain < 3 && Qt(e, fighter, cast),
+        b.step(e, fighter, t),
+        !cast && fighter.cast && (!mind.single && set.has(fighter.cast.key) && (fighter.cast.chain = 1), (mind.single = !1)),
+        fighter.cast?.chain && (fighter.cast.warningAt ??= e.unit(fighter.target).clock),
+        !cast?.chain || fighter.cast || fighter.stun || e.result)
       )
         return
-      if (n.chain === 3 || !Zt.has(n.key)) return kt(r)
-      let o = n.early && n.previousEarly ? (a.nightmare ? 12 : 15) : 0
-      a.pending = {
-        chain: n.chain,
-        key: n.key,
-        early: !!n.early,
-        ready: r.ticks + 1 + o,
+      if (cast.chain === 3 || !set2.has(cast.key)) return kt(fighter)
+      let o = cast.early && cast.previousEarly ? (mind.nightmare ? 12 : 15) : 0
+      mind.pending = {
+        chain: cast.chain,
+        key: cast.key,
+        early: !!cast.early,
+        ready: fighter.ticks + 1 + o,
       }
     },
   },
-  { hazards: ur } = B,
+  { hazards: hazards2 } = B,
   yt = Object.freeze({
     ...B,
     brains: {
       default: Yt,
     },
     hazards: {
-      ...ur,
+      ...hazards2,
       strike: {
-        ...ur.strike,
+        ...hazards2.strike,
         labels: {
-          ...ur.strike.labels,
+          ...hazards2.strike.labels,
           sweep: 'Sweep',
         },
       },
     },
   })
-function createSetup(e, r, t) {
+function createSetup(e, health, poise) {
   return Object.freeze({
     rules: {
       ...Gr(e, {
@@ -1135,8 +1136,8 @@ function createSetup(e, r, t) {
       jumpCancel: !0,
       ring: z.fighter,
     },
-    health: r,
-    poise: t,
+    health,
+    poise,
     engaged: !0,
   })
 }
@@ -1153,16 +1154,16 @@ var normalRules = {
     ['nightmare', createSetup(difficultyRules.nightmare, 3050, 515)],
   ])
 function simulationFor(e) {
-  let r = Object.freeze({
+  let library = Object.freeze({
     ...X,
     bosses: Dr([e]),
   })
-  return ({ tier: t = 'easy', loadout: a = ['nodachi', null], seed: n = 1 } = {}) =>
+  return ({ tier = 'easy', loadout = ['nodachi', null], seed = 1 } = {}) =>
     nr({
-      setup: difficultySetups.get(t),
-      seed: n,
-      loadout: a,
-      library: r,
+      setup: difficultySetups.get(tier),
+      seed,
+      loadout,
+      library,
     })
 }
 var normalSimulation = simulationFor(B),

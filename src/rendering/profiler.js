@@ -1,5 +1,6 @@
+// 把渲染统计、设备信息和资源时序整理为性能记录。资源自身大小与网络实际传输字节分别统计。
 import './gpu-timer.js'
-import '../core/exports.js'
+import '../core/exports.ts'
 var k = [33.4, 50, 100]
 var v = (e) => Math.round(e * 100) / 100
 function b(e, t) {
@@ -49,9 +50,9 @@ function M(e) {
     frames: e.length,
     duration: v(t.reduce((r, o) => r + o, 0)),
     interval: y(t),
-    hitches: k.map((r) => ({
-      over: r,
-      frames: t.filter((o) => o > r).length,
+    hitches: k.map((over) => ({
+      over,
+      frames: t.filter((o) => o > over).length,
     })),
     cpu: y(n('cpu')),
     gpu: y(n('gpu')),
@@ -83,31 +84,31 @@ function P(e, t, n) {
 function U(e, t, n, r) {
   if (!t?.readTargets) return
   let o = e.at(-1),
-    { width: a, height: l, level: i } = n,
-    s = t.preset
-  if (o && !r && o.level === i && o.preset === s && o.canvas[0] === a && o.canvas[1] === l) {
+    { width, height, level } = n,
+    preset = t.preset
+  if (o && !r && o.level === level && o.preset === preset && o.canvas[0] === width && o.canvas[1] === height) {
     o.frames++
     return
   }
   e.push({
     frame: o ? o.frame + o.frames : 0,
     frames: 1,
-    level: i,
-    preset: s,
-    canvas: [a, l],
+    level,
+    preset,
+    canvas: [width, height],
     requested: {
       ...t.tier,
     },
     ...t.readTargets(),
   })
 }
-function renderStats(e, t = !0) {
+function renderStats(graphics, t = !0) {
   let n = null,
     r
   function o() {
     if (!t) return
-    let l = e?.renderer?.info
-    ;(l?.autoReset && ((n = l), (l.autoReset = !1)), n?.reset())
+    let info = graphics?.renderer?.info
+    ;(info?.autoReset && ((n = info), (info.autoReset = !1)), n?.reset())
   }
   function a(l, i) {
     if (
@@ -120,58 +121,58 @@ function renderStats(e, t = !0) {
       !l)
     )
       return
-    let s = e?.renderer?.info
-    ;((l.geometries = s?.memory?.geometries ?? null),
-      (l.textures = s?.memory?.textures ?? null),
-      (l.programs = s?.programs?.length ?? s?.memory?.programs ?? null),
-      s?.memory?.total != null && (l.rendererBytes = s.memory.total),
-      U(i, e, l, s !== r),
-      (r = s))
+    let info = graphics?.renderer?.info
+    ;((l.geometries = info?.memory?.geometries ?? null),
+      (l.textures = info?.memory?.textures ?? null),
+      (l.programs = info?.programs?.length ?? info?.memory?.programs ?? null),
+      info?.memory?.total != null && (l.rendererBytes = info.memory.total),
+      U(i, graphics, l, info !== r),
+      (r = info))
   }
   return {
     begin: o,
     end: a,
   }
 }
-function localRenderer(e) {
-  if (!e || !['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)) return null
-  if (e.isWebGPURenderer) return 'WebGPU \xB7 ' + (e.backend.device.adapterInfo?.architecture || 'unknown')
-  let t = e.getContext?.()
-  if (!t) return null
-  let n = t.getExtension('WEBGL_debug_renderer_info')
-  return t.getParameter(n?.UNMASKED_RENDERER_WEBGL ?? t.RENDERER)
+function localRenderer(canvas) {
+  if (!canvas || !['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)) return null
+  if (canvas.isWebGPURenderer) return 'WebGPU \xB7 ' + (canvas.backend.device.adapterInfo?.architecture || 'unknown')
+  let context = canvas.getContext?.()
+  if (!context) return null
+  let extension = context.getExtension('WEBGL_debug_renderer_info')
+  return context.getParameter(extension?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER)
 }
 function L(e) {
   let t = []
-  for (let { preset: n, level: r, pixels: o, visible: a, focused: l } of e) {
+  for (let { preset, level, pixels, visible, focused } of e) {
     let i = t.at(-1)
-    i && i.preset === n && i.level === r && i.pixels === o && i.visible === a && i.focused === l
+    i && i.preset === preset && i.level === level && i.pixels === pixels && i.visible === visible && i.focused === focused
       ? i.frames++
       : t.push({
-          preset: n,
-          level: r,
-          pixels: o,
-          visible: a,
-          focused: l,
+          preset,
+          level,
+          pixels,
+          visible,
+          focused,
           frames: 1,
         })
   }
   return t
 }
-function W(e, t, n, r) {
+function W(e, t, window, renderTargets) {
   let {
-    frames: o,
-    duration: a,
-    interval: l,
-    cpu: i,
-    gpu: s,
-    calls: m,
-    triangles: f,
-    hitches: p,
-    resolutions: d,
-    growth: h,
+    frames,
+    duration,
+    interval,
+    cpu,
+    gpu,
+    calls,
+    triangles,
+    hitches,
+    resolutions,
+    growth,
   } = M(e)
-  if (!l || !a) return
+  if (!interval || !duration) return
   let g = e.map((u) => u.interval).filter(Number.isFinite),
     E = g.sort((u, x) => x - u).slice(0, Math.ceil(g.length / 100)),
     S = E.reduce((u, x) => u + x, 0),
@@ -183,53 +184,53 @@ function W(e, t, n, r) {
       ...t,
       qualityRequest: e.at(-1).preset,
       states: L(e),
-      renderTargets: r,
-      window: n,
-      frames: o,
-      durationMs: a,
-      fps: R((1e3 * l.count) / a),
+      renderTargets,
+      window,
+      frames,
+      durationMs: duration,
+      fps: R((1e3 * interval.count) / duration),
       onePercentLow: R((1e3 * E.length) / S),
-      intervalMs: l,
-      cpuMs: i,
+      intervalMs: interval,
+      cpuMs: cpu,
       betweenFramesMs: {
         median: R(b(w, 0.5)),
         p95: R(b(w, 0.95)),
         worst: R(w.at(-1)),
       },
-      gpuMs: s,
-      calls: m,
-      triangles: f,
+      gpuMs: gpu,
+      calls,
+      triangles,
       over16_7ms: g.filter((u) => u > 16.7).length,
-      overDoubleMedian: g.filter((u) => u > l.median * 2).length,
-      hitches: p,
-      resolutions: d,
+      overDoubleMedian: g.filter((u) => u > interval.median * 2).length,
+      hitches,
+      resolutions,
       devicePixelRatio: globalThis.devicePixelRatio ?? null,
       heapBytes: performance.memory?.usedJSHeapSize ?? null,
-      growth: h,
+      growth,
     }
   console.info('Solo profile ' + JSON.stringify(c))
 }
-function createProfile(e, t, n = 'combat', r) {
+function createProfile(e, t, screen = 'combat', graphics) {
   let o = {
-      screen: n,
-      scene: r?.scene ?? (n === 'combat' ? t.boss.id : n),
+      screen,
+      scene: graphics?.scene ?? (screen === 'combat' ? t.boss.id : screen),
       boss: t.boss.id,
       difficulty: t.tier,
       weapon: t.weapon,
       qualityRequest:
-        r?.preset ?? (new URLSearchParams(globalThis.location?.search).get('quality') || 'auto'),
+        graphics?.preset ?? (new URLSearchParams(globalThis.location?.search).get('quality') || 'auto'),
       userAgent: globalThis.navigator?.userAgent ?? null,
-      renderer: localRenderer(r?.renderer),
+      renderer: localRenderer(graphics?.renderer),
     },
-    a = performance.getEntriesByType('resource')
+    entriesByType = performance.getEntriesByType('resource')
   console.info(
     'Solo load ' +
       JSON.stringify({
         ...o,
-        ...P({}, r, o.qualityRequest),
-        resources: a.length,
-        bytes: a.reduce((c, u) => c + u.encodedBodySize, 0),
-        transferBytes: a.reduce((c, u) => c + u.transferSize, 0),
+        ...P({}, graphics, o.qualityRequest),
+        resources: entriesByType.length,
+        bytes: entriesByType.reduce((c, u) => c + u.encodedBodySize, 0),
+        transferBytes: entriesByType.reduce((c, u) => c + u.transferSize, 0),
       }),
   )
   let l = Array.from(
@@ -262,12 +263,12 @@ function createProfile(e, t, n = 'combat', r) {
     p = null,
     d = null,
     h = [],
-    g = renderStats(r)
+    g = renderStats(graphics)
   function E() {
     ;(g.end(), (i = s = 0), (h.length = 0), (m = f = p = d = null))
   }
   function S(c = performance.now()) {
-    ;((d = c), P(l[i], r, o.qualityRequest), g.begin())
+    ;((d = c), P(l[i], graphics, o.qualityRequest), g.begin())
   }
   function w() {
     if (d === null) return
@@ -276,8 +277,8 @@ function createProfile(e, t, n = 'combat', r) {
       (c.gap = p === null ? null : Math.max(0, d - p)),
       (p = performance.now()),
       (c.cpu = p - d))
-    let u = r?.gpuMs
-    ;((c.gpu = Number.isFinite(u) && u >= 0 ? u : null),
+    let gpuMs = graphics?.gpuMs
+    ;((c.gpu = Number.isFinite(gpuMs) && gpuMs >= 0 ? gpuMs : null),
       (c.width = e.width),
       (c.height = e.height),
       g.end(c, h),

@@ -1,6 +1,7 @@
+// 招式先检查移动轨迹能否容纳于场地，再按时间采样位移和打击点。攻击预警与实际判定共用这些数据。
 import { createHazard } from '../combat/hazards.js'
 import { n as E } from '../combat/moves.js'
-import { validateMove } from '../combat/actions.js'
+import { validateMove } from '../combat/actions.ts'
 import {
   setAnimationClip,
   sinAngle,
@@ -13,142 +14,142 @@ import {
 } from '../combat/unit.js'
 function createWardenAttack({
   id: e,
-  clip: m,
-  wind: a,
-  contact: o,
-  recovery: l,
-  prepare: p,
-  animate: u,
-  sound: s = 'windup',
+  clip,
+  wind,
+  contact,
+  recovery,
+  prepare,
+  animate,
+  sound = 'windup',
 }) {
   return validateMove({
     id: e,
-    clip: m,
-    begin(n, r, { prey: t }) {
-      r.yaw = yawTo(r, t)
-      let i = r.clock,
-        c = {
+    clip,
+    begin(battle, origin, { prey }) {
+      origin.yaw = yawTo(origin, prey)
+      let clock = origin.clock,
+        cast = {
           key: e,
-          start: i,
-          impact: i + a * r.mind.wind,
+          start: clock,
+          impact: clock + wind * origin.mind.wind,
           from: {
-            x: r.x,
-            z: r.z,
+            x: origin.x,
+            z: origin.z,
           },
-          yaw: r.yaw,
+          yaw: origin.yaw,
         }
-      ;((r.cast = c), p(n, r, c, t), (c.end = c.impact + l), n.emit(s, r, r.x, 1, r.z))
+      ;((origin.cast = cast), prepare(battle, origin, cast, prey), (cast.end = cast.impact + recovery), battle.emit(sound, origin, origin.x, 1, origin.z))
     },
-    step(n, r, t) {
-      let i = r.clock - t.impact,
-        c = clamp((r.clock - t.start) / (t.impact - t.start)),
-        d = t.follow ? Math.min(Math.abs(i), Math.abs(r.clock - t.follow)) : Math.abs(i)
-      ;((r.trail = clamp(1 - d * 3.5)),
-        o && setAnimationClip(r, m, o * c + Math.max(0, i)),
-        u?.(n, r, t, c, i),
-        !(r.clock < t.end) &&
-          ((r.cast = null), (r.armor = 1), (r.shelter = !1), (r.wake = r.clock + r.mind.rest)))
+    step(n, actor, t) {
+      let i = actor.clock - t.impact,
+        fraction = clamp((actor.clock - t.start) / (t.impact - t.start)),
+        d = t.follow ? Math.min(Math.abs(i), Math.abs(actor.clock - t.follow)) : Math.abs(i)
+      ;((actor.trail = clamp(1 - d * 3.5)),
+        contact && setAnimationClip(actor, clip, contact * fraction + Math.max(0, i)),
+        animate?.(n, actor, t, fraction, i),
+        !(actor.clock < t.end) &&
+          ((actor.cast = null), (actor.armor = 1), (actor.shelter = !1), (actor.wake = actor.clock + actor.mind.rest)))
     },
   })
 }
 var j = 30,
   _ = (1.65 * 1.25) / 100
-function travelFitsArena(e, m, a, o, l = 0) {
-  let p = cosAngle(a) * _,
-    u = sinAngle(a) * _
+function travelFitsArena(e, position, angle, o, l = 0) {
+  let p = cosAngle(angle) * _,
+    u = sinAngle(angle) * _
   for (let s = l * 3; s < e.length; s += 3) {
-    let n = m.x + p * e[s] + u * e[s + 2],
-      r = m.z + p * e[s + 2] - u * e[s]
+    let n = position.x + p * e[s] + u * e[s + 2],
+      r = position.z + p * e[s + 2] - u * e[s]
     if (n * n + r * r > o * o) return !1
   }
   return !0
 }
-function sampleWardenTravel(e, m, a, o, l) {
+function sampleWardenTravel(e, position, a, o, l) {
   let p = o.length / 3 - 1,
-    u = clamp(l * j, 0, p),
-    s = Math.min(p - 1, Math.floor(u)),
-    n = u - s,
+    fraction = clamp(l * j, 0, p),
+    s = Math.min(p - 1, Math.floor(fraction)),
+    fraction2 = fraction - s,
     r = s * 3,
-    t = lerp(o[r], o[r + 3], n) * _,
-    i = lerp(o[r + 2], o[r + 5], n) * _,
+    t = lerp(o[r], o[r + 3], fraction2) * _,
+    i = lerp(o[r + 2], o[r + 5], fraction2) * _,
     c = cosAngle(a.yaw),
     d = sinAngle(a.yaw)
-  ;((m.x = a.from.x + c * t + d * i),
-    (m.z = a.from.z + c * i - d * t),
-    (m.y = lerp(o[r + 1], o[r + 4], n) * _),
-    e.arena?.(e, m))
+  ;((position.x = a.from.x + c * t + d * i),
+    (position.z = a.from.z + c * i - d * t),
+    (position.y = lerp(o[r + 1], o[r + 4], fraction2) * _),
+    e.arena?.(e, position))
 }
-function G(e, m, a) {
-  let o = e.x - m.x,
-    l = e.z - m.z
+function G(position, position2, angle) {
+  let o = position.x - position2.x,
+    l = position.z - position2.z
   return {
-    x: m.x + cosAngle(a) * o + sinAngle(a) * l,
-    z: m.z + cosAngle(a) * l - sinAngle(a) * o,
+    x: position2.x + cosAngle(angle) * o + sinAngle(angle) * l,
+    z: position2.z + cosAngle(angle) * l - sinAngle(angle) * o,
   }
 }
-function b(e, m, a, o, l, p, u) {
-  let s = e.unit(m.target),
-    n = {
+function b(e, m, a, o, time, target, u) {
+  let target2 = e.unit(m.target),
+    origin = {
       solid: !0,
     }
-  sampleWardenTravel(e, n, a, o, l)
-  let r = (s.x - n.x) * cosAngle(a.yaw) - (s.z - n.z) * sinAngle(a.yaw)
-  if (Math.abs(r) < 0.5) return p
-  let t = clamp(shortestAngleDelta(yawTo(n, p), yawTo(n, s)), -u, u),
-    i = a.yaw + t,
-    c = G(a.from, n, t)
-  return travelFitsArena(o, c, i, E.solid, Math.ceil(l * j))
+  sampleWardenTravel(e, origin, a, o, time)
+  let r = (target2.x - origin.x) * cosAngle(a.yaw) - (target2.z - origin.z) * sinAngle(a.yaw)
+  if (Math.abs(r) < 0.5) return target
+  let fraction = clamp(shortestAngleDelta(yawTo(origin, target), yawTo(origin, target2)), -u, u),
+    yaw = a.yaw + fraction,
+    c = G(a.from, origin, fraction)
+  return travelFitsArena(o, c, yaw, E.solid, Math.ceil(time * j))
     ? ((a.redirect = {
         from: c,
-        yaw: i,
-        angle: t,
-        time: l,
+        yaw,
+        angle: fraction,
+        time,
       }),
-      G(p, n, t))
-    : p
+      G(target, origin, fraction))
+    : target
 }
-function I({ id: e, clip: m, travel: a, strikes: o, wind: l = o[0].at }) {
-  let p = o[0].at,
-    u = (a.length / 3 - 1) / j
-  function s(n, r, t, i) {
-    let { at: c, x: d, z: g, radius: X, power: Y, pivot: A } = o[i],
-      w = {
+function I({ id: e, clip, travel, strikes, wind = strikes[0].at }) {
+  let p = strikes[0].at,
+    u = (travel.length / 3 - 1) / j
+  function s(n, r, t, strike) {
+    let { at: c, x: d, z: g, radius, power, pivot } = strikes[strike],
+      position = {
         solid: !0,
       }
-    sampleWardenTravel(n, w, t, a, c)
+    sampleWardenTravel(n, position, t, travel, c)
     let B = cosAngle(t.yaw),
       H = sinAngle(t.yaw)
-    ;((w.x += (B * d + H * g) * 1.25), (w.z += (B * g - H * d) * 1.25))
-    let Z = A ? b(n, r, t, a, o[i - 1].at, w, A) : w,
-      M = t.impact + (c - p)
-    ;(createHazard(n, r, t, 'strike', Z, X, Y, M, {
-      strike: i,
+    ;((position.x += (B * d + H * g) * 1.25), (position.z += (B * g - H * d) * 1.25))
+    let Z = pivot ? b(n, r, t, travel, strikes[strike - 1].at, position, pivot) : position,
+      follow = t.impact + (c - p)
+    ;(createHazard(n, r, t, 'strike', Z, radius, power, follow, {
+      strike,
     }),
-      (t.index = i),
-      (t.last = t.follow ?? M),
-      (t.follow = M))
+      (t.index = strike),
+      (t.last = t.follow ?? follow),
+      (t.follow = follow))
   }
   return createWardenAttack({
     id: e,
-    clip: m,
-    wind: l,
+    clip,
+    wind,
     recovery: u - p,
     prepare(n, r, t) {
       s(n, r, t, 0)
     },
-    animate(n, r, t, i, c) {
-      let d = c < 0 && t.impact - t.start < p ? i * p : p + c
-      if (d < 0) return setAnimationClip(r, 'hammer_guard_all', r.clock - t.start)
-      ;(setAnimationClip(r, m, d),
-        r.clock >= t.follow && t.index + 1 < o.length && s(n, r, t, t.index + 1),
-        sampleWardenTravel(n, r, t.redirect ?? t, a, d),
-        t.redirect && (r.yaw = t.yaw + t.redirect.angle * smoothStep01((d - t.redirect.time) / 0.31)))
-      let g = Math.min(Math.abs(t.follow - r.clock), Math.abs(r.clock - t.last))
-      r.trail = e === 'kick' ? 0 : clamp(1 - g * 3.5)
+    animate(n, actor, t, i, c) {
+      let time = c < 0 && t.impact - t.start < p ? i * p : p + c
+      if (time < 0) return setAnimationClip(actor, 'hammer_guard_all', actor.clock - t.start)
+      ;(setAnimationClip(actor, clip, time),
+        actor.clock >= t.follow && t.index + 1 < strikes.length && s(n, actor, t, t.index + 1),
+        sampleWardenTravel(n, actor, t.redirect ?? t, travel, time),
+        t.redirect && (actor.yaw = t.yaw + t.redirect.angle * smoothStep01((time - t.redirect.time) / 0.31)))
+      let g = Math.min(Math.abs(t.follow - actor.clock), Math.abs(actor.clock - t.last))
+      actor.trail = e === 'kick' ? 0 : clamp(1 - g * 3.5)
     },
   })
 }
-var J = [
+var travel2 = [
     0, 0, 0, -2, 0, -3, -3, 0, -6, -4, 0, -8, -5, 0, -10, -6, 0, -12, -6, 0, -13, -6, 0, -14, -6, 0, -14, -5,
     0, -14, -4, 0, -13, -3, 0, -10, -1, 0, -8, 0, 0, -7, 1, 0, -7, 3, 0, -8, 4, 0, -10, 5, 0, -12, 6, 0, -13,
     7, 0, -15, 8, 0, -16, 8, 0, -17, 8, 0, -17, 8, 0, -16, 8, 0, -14, 8, 0, -11, 8, 0, -6, 8, 0, 0, 8, 0, 7,
@@ -163,7 +164,7 @@ var J = [
     368, 1, 0, 375, -1, 0, 383, -3, 0, 391, -5, 0, 398, -6, 0, 403, -6, 0, 406, -5, 0, 407, -4, 0, 408, -3, 0,
     408, -2, 0, 407, -1, 0, 407, 0, 0, 408, 0, 0, 408,
   ],
-  K = [
+  travel3 = [
     0, 0, 0, 1, 0, -11, 2, 0, -22, 3, 0, -35, 3, 0, -49, 4, 0, -66, 5, 0, -82, 5, 0, -95, 6, 0, -104, 6, 0,
     -108, 6, 0, -111, 7, 0, -111, 7, 0, -110, 7, 0, -108, 7, 0, -107, 6, 0, -105, 4, 0, -104, 2, 0, -103, 0,
     0, -102, -3, 0, -100, -5, 0, -99, -8, 0, -97, -10, 0, -95, -12, 0, -92, -14, 0, -89, -15, 0, -86, -15, 0,
@@ -199,7 +200,7 @@ var J = [
     0, 0, 281, 0, 0, 282, 0, 0, 282, 0, 0, 282, 0, 0, 282, 0, 0, 282, 0, 0, 282, 0, 0, 282, 0, 0, 282, 0, 0,
     282,
   ],
-  N = [
+  travel4 = [
     0, 0, 0, 0, 0, 14, 0, 0, 29, 0, 0, 43, -1, 0, 55, -1, 0, 66, -1, 0, 76, -2, 0, 86, -2, 0, 96, -2, 0, 105,
     -2, 0, 114, -2, 0, 123, -2, 0, 138, -2, 0, 154, -2, 0, 169, -2, 0, 185, -3, 0, 201, -2, 0, 217, -2, 0,
     228, -1, 0, 238, -1, 0, 249, 0, 0, 264, 0, 0, 281, 0, 0, 296, 0, 0, 296,
@@ -329,7 +330,7 @@ var v = {
     id: 'backstep',
     max: 4.5,
     clip: 'hammer_attack_3combo_backstep_all',
-    travel: K,
+    travel: travel3,
     strikes: [
       {
         at: 1.16,
@@ -366,7 +367,7 @@ var v = {
     min: 4.8,
     max: 8.1,
     clip: 'hammer_run_attack_a',
-    travel: N,
+    travel: travel4,
     wind: 0.92,
     strikes: [
       {
@@ -414,7 +415,7 @@ var v = {
     max: 12.5,
     nightmare: !0,
     clip: 'hammer_skill_l',
-    travel: J,
+    travel: travel2,
     strikes: [
       {
         at: 1.1,
@@ -433,9 +434,9 @@ var v = {
     ],
   },
   wardenPatterns = [v, r0, t0, n0, a0, o0, V, e0],
-  wardenPatternsWithoutSpin = wardenPatterns.filter((e) => e !== V),
+  wardenPatternsWithoutSpin = wardenPatterns.filter((wardenPattern) => wardenPattern !== V),
   wardenAttacks = wardenPatterns.map(I),
-  y0 = wardenAttacks.map(({ clip: e }) => e)
+  y0 = wardenAttacks.map(({ clip }) => clip)
 export {
   createWardenAttack,
   travelFitsArena,

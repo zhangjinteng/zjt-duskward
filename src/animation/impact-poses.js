@@ -1,3 +1,4 @@
+// 受击姿态必须与当前骨架的关节数及步长匹配。切换预览时可取消不再需要的动作加载。
 import { b as K } from '../skills/guard.js'
 import { a as I, c as B, e as G } from '../characters/wardrobe.js'
 import { d as W, e as D, f as H } from './motion-rig.js'
@@ -7,41 +8,41 @@ import { clipOverrides, decodeClips } from './clips.js'
 import { d as V } from './locomotion.js'
 import { nextFrame } from '../core/next-frame.ts'
 import { M as L } from '../effects/brush-strokes.js'
-import { createActor } from './idle.js'
+import { createActor } from './idle.ts'
 import { readJson, readBinary } from '../core/assets.ts'
-async function X(t, i) {
-  let [s, e] = await W('solo-impacts', i)
-  if (s.count !== t.count || s.stride !== t.stride) throw new Error('Impact rig mismatch')
-  let n = decodeClips(s, e)
+async function loadImpactClips(rig, loader) {
+  let [catalog, buffer] = await W('solo-impacts', loader)
+  if (catalog.count !== rig.count || catalog.stride !== rig.stride) throw new Error('Impact rig mismatch')
+  let impacts = decodeClips(catalog, buffer)
   return K({
     load(o) {
-      let d = n[L(o)]
-      if (!d) throw new Error('Missing impact pose ' + o)
-      return d
+      let impact = impacts[L(o)]
+      if (!impact) throw new Error('Missing impact pose ' + o)
+      return impact
     },
   })
 }
 async function Y(t, i) {
-  let [{ hero: s }, e] = await Promise.all([readJson('cast/index', i), readBinary('cast/hero.poses', i)])
-  if (s.count !== t.count || s.stride !== t.stride) throw new Error('Motion rig mismatch')
-  let n = new Float32Array(e)
-  for (let o of Object.values(s.clips)) {
-    if (o.offset + (o.frames + 1) * s.stride > n.length) throw new Error('Incomplete hero poses')
-    o.samples = n
+  let [{ hero }, e] = await Promise.all([readJson('cast/index', i), readBinary('cast/hero.poses', i)])
+  if (hero.count !== t.count || hero.stride !== t.stride) throw new Error('Motion rig mismatch')
+  let float32Array = new Float32Array(e)
+  for (let o of Object.values(hero.clips)) {
+    if (o.offset + (o.frames + 1) * hero.stride > float32Array.length) throw new Error('Incomplete hero poses')
+    o.samples = float32Array
   }
-  return s.clips
+  return hero.clips
 }
 function N(t, i) {
-  let s = new Set(Object.keys(t.clips)),
-    e = new Map(),
+  let set = new Set(Object.keys(t.clips)),
+    map = new Map(),
     n = 0,
     o
   function d(f) {
-    for (let [l, u] of e) f(u, l) && (e.delete(l), u.controller.abort())
+    for (let [l, u] of map) f(u, l) && (map.delete(l), u.controller.abort())
   }
   function g(f) {
-    for (let l of Object.keys(t.clips)) s.has(l) || delete t.clips[l]
-    for (let l of f) for (let [u, k] of Object.entries(l)) s.has(u) || (t.clips[u] = k)
+    for (let l of Object.keys(t.clips)) set.has(l) || delete t.clips[l]
+    for (let l of f) for (let [u, k] of Object.entries(l)) set.has(u) || (t.clips[u] = k)
   }
   function b() {
     let f = ++n
@@ -55,36 +56,36 @@ function N(t, i) {
   async function P(f, l, u, k) {
     if (!u()) return !1
     let x = ++n,
-      r = new Map()
-    o || r.set('solo-impacts', (a) => X(t, a))
+      map2 = new Map()
+    o || map2.set('solo-impacts', (a) => loadImpactClips(t, a))
     function c(a, p) {
-      r.set(p.file, async (m) => (await H(t, a, p, m, i?.get(p.file))).poses)
+      map2.set(p.file, async (m) => (await H(t, a, p, m, i?.get(p.file))).poses)
     }
-    let w = new Map([[f, l]])
-    k && w.set(k.id, k)
-    for (let a of w.keys()) {
-      let p = clipOverrides.get(a)
-      p ? c(a, p) : (r.set('hero', (m) => Y(t, m)), r.set('techniques', (m) => D(t, m)))
+    let map3 = new Map([[f, l]])
+    k && map3.set(k.id, k)
+    for (let a of map3.keys()) {
+      let clipOverride = clipOverrides.get(a)
+      clipOverride ? c(a, clipOverride) : (map2.set('hero', (m) => Y(t, m)), map2.set('techniques', (m) => D(t, m)))
     }
-    for (let [a, p] of z(w, {
+    for (let [a, p] of z(map3, {
       paired: !!k,
     }))
       c(a, p)
-    d((a, p) => !r.has(p))
+    d((a, p) => !map2.has(p))
     let y = []
-    for (let [a, p] of r) {
-      if (!e.has(a)) {
-        let m = new AbortController(),
-          M = p(m.signal).catch((O) => {
-            throw (e.get(a)?.controller === m && e.delete(a), O)
+    for (let [a, p] of map2) {
+      if (!map.has(a)) {
+        let abortController = new AbortController(),
+          promise = p(abortController.signal).catch((O) => {
+            throw (map.get(a)?.controller === abortController && map.delete(a), O)
           })
-        e.set(a, {
-          promise: M,
-          controller: m,
+        map.set(a, {
+          promise,
+          controller: abortController,
           installed: !1,
         })
       }
-      y.push(e.get(a).promise)
+      y.push(map.get(a).promise)
     }
     let S
     try {
@@ -95,8 +96,8 @@ function N(t, i) {
     }
     if (n !== x || !u()) return !1
     ;(o || (o = S.shift()), g(S))
-    for (let a of e.values()) a.installed = !0
-    return (w.has(o.combo.weapon) && (t.clips.feedback_combo = o.combo), !0)
+    for (let a of map.values()) a.installed = !0
+    return (map3.has(o.combo.weapon) && (t.clips.feedback_combo = o.combo), !0)
   }
   return {
     load: P,
@@ -123,39 +124,39 @@ var Q = {
 }
 async function Z() {
   let [t, i] = await Promise.all([readJson('cast/idles'), readBinary('cast/idles.poses')]),
-    s = new Float32Array(i)
-  for (let e of Object.values(t.hero.clips)) {
-    if (e.gripOffset == null) continue
-    let n = e.gripOffset + (e.frames + 1) * e.gripStride
-    e.grips = s.subarray(e.gripOffset, n)
+    float32Array = new Float32Array(i)
+  for (let clip of Object.values(t.hero.clips)) {
+    if (clip.gripOffset == null) continue
+    let n = clip.gripOffset + (clip.frames + 1) * clip.gripStride
+    clip.grips = float32Array.subarray(clip.gripOffset, n)
   }
   return [t, i]
 }
 function $(t, i, s) {
-  let e = clipOverrides.get(t)
-  if (!(!e?.standalone || i?.clips[e.idle].samples)) return readBinary('cast/stances/' + t + '.poses', s)
+  let clipOverride = clipOverrides.get(t)
+  if (!(!clipOverride?.standalone || i?.clips[clipOverride.idle].samples)) return readBinary('cast/stances/' + t + '.poses', s)
 }
 function ee(t, i, s) {
-  let e = t.clips[i],
-    n = (e.frames + 1) * t.stride,
-    o = (e.frames + 1) * (e.gripStride ?? 0)
+  let clip = t.clips[i],
+    n = (clip.frames + 1) * t.stride,
+    o = (clip.frames + 1) * (clip.gripStride ?? 0)
   if (s.byteLength !== (n + o) * 4) throw new Error('Incomplete stance ' + i)
-  ;((e.samples = new Float32Array(s, 0, n)), o && (e.grips = new Float32Array(s, n * 4, o)))
+  ;((clip.samples = new Float32Array(s, 0, n)), o && (clip.grips = new Float32Array(s, n * 4, o)))
 }
 async function te(t, i, s, e) {
-  let n = new Set()
-  t.traverseVisible(({ material: o }) => {
-    if (!(!o || o.userData?.kind)) for (let d of [o.map, o.normalMap]) d && !s.has(d) && n.add(d)
+  let set = new Set()
+  t.traverseVisible(({ material }) => {
+    if (!(!material || material.userData?.kind)) for (let d of [material.map, material.normalMap]) d && !s.has(d) && set.add(d)
   })
-  for (let o of n) {
+  for (let o of set) {
     if ((await nextFrame(e), e?.aborted)) return
     ;(i.initTexture(o), s.add(o))
   }
 }
 function ke(t, i, s, e) {
   let n = e?.createStageCast ?? J,
-    o = new WeakSet(),
-    d = new Map(),
+    weakSet = new WeakSet(),
+    map = new Map(),
     g,
     b,
     h,
@@ -164,20 +165,20 @@ function ke(t, i, s, e) {
     l,
     u
   function k() {
-    ;(b?.clear(), d.clear(), h?.dispose(), P?.dispose(), (g = b = h = P = f = l = u = void 0))
+    ;(b?.clear(), map.clear(), h?.dispose(), P?.dispose(), (g = b = h = P = f = l = u = void 0))
   }
-  async function x(r, c) {
+  async function x(weapon2, c) {
     if (c?.aborted) return
     ;(b?.clear(), (u ??= I()), u.outfit.clear(), (g ??= new B(void 0, u.cast)))
-    let w = V.weapons.get(r).idle,
-      y = r === 'hammer' && clipOverrides.get(r).file,
+    let idle = V.weapons.get(weapon2).idle,
+      y = weapon2 === 'hammer' && clipOverrides.get(weapon2).file,
       [S, a, p, m] = await Promise.allSettled([
         h ?? n(t, g, Z()),
-        G(r, u, c)(i),
-        $(r, g.hero, c),
-        y && !d.has(y) ? readJson('motions/' + y, c) : null,
+        G(weapon2, u, c)(i),
+        $(weapon2, g.hero, c),
+        y && !map.has(y) ? readJson('motions/' + y, c) : null,
       ])
-    ;((h = S.value), h && (b ??= N(g.hero, d)))
+    ;((h = S.value), h && (b ??= N(g.hero, map)))
     let M = a.value
     if (c?.aborted || !h || !M || p.status === 'rejected' || m.status === 'rejected') {
       if ((M?.dispose(), !c?.aborted)) throw S.reason ?? a.reason ?? p.reason ?? m.reason
@@ -186,18 +187,18 @@ function ke(t, i, s, e) {
     let O = P
     ;((P = M), (f = l = void 0))
     try {
-      let v = createActor(0, 'hero', 0, 0, Q[r])
-      ;((v.weapon = r),
-        (v.clip = w),
-        p.value && ee(g.hero, v.clip, p.value),
-        m.value && ((g.hero.clips[w].previewProp = _(m.value.hammerModel)), d.set(y, m.value)),
-        h.wear(P, r),
-        h.update(v, 0))
-      let R = await Promise.allSettled([i.compileAsync(t, s), te(t, i, o, c)])
+      let actor2 = createActor(0, 'hero', 0, 0, Q[weapon2])
+      ;((actor2.weapon = weapon2),
+        (actor2.clip = idle),
+        p.value && ee(g.hero, actor2.clip, p.value),
+        m.value && ((g.hero.clips[idle].previewProp = _(m.value.hammerModel)), map.set(y, m.value)),
+        h.wear(P, weapon2),
+        h.update(actor2, 0))
+      let R = await Promise.allSettled([i.compileAsync(t, s), te(t, i, weakSet, c)])
       if (c?.aborted) return
       let q = R.find((U) => U.status === 'rejected')
       if (q) throw q.reason
-      ;((f = v), (l = r))
+      ;((f = actor2), (l = weapon2))
     } catch (v) {
       throw (k(), v)
     } finally {
@@ -233,9 +234,9 @@ function ke(t, i, s, e) {
     perform(r, c) {
       h.update(f, c, r)
     },
-    pose(r, c, w, y = 0) {
+    pose(yaw, c, w, y = 0) {
       if (w) return h.update(w, c)
-      ;((f.x = y), (f.yaw = r), (f.time += c), h.update(f, c))
+      ;((f.x = y), (f.yaw = yaw), (f.time += c), h.update(f, c))
     },
     dispose: k,
   }

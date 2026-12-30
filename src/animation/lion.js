@@ -1,4 +1,5 @@
-import { circleArea, stripArea, sectorArea, inArea } from '../combat/actions.js'
+// 奔跑和转向沿步态相位推进，攻击范围还取决于起手朝向与当前阶段。调整动作时要同步检查命中区。
+import { circleArea, stripArea, sectorArea, inArea } from '../combat/actions.ts'
 import {
   clampToRing,
   a as PI,
@@ -30,51 +31,51 @@ function it(n, t) {
   return n ? (t ? 0.608 : 0.49) : t ? 0 : 0.118
 }
 function st(n, t, r) {
-  let { seat: o, front: e, side: s, origin: c } = n,
-    i = s === (t.lead ?? 1),
+  let { seat, front, side, origin } = n,
+    i = side === (t.lead ?? 1),
     l = t.lead < 0 ? 0.5 : 0,
-    h = e ? (i ? 0.24 : 0.74) : i ? 0 : 0.5,
-    g = e ? (i ? 0.5 : 1) : h,
-    u = it(e, i),
-    z = lengthXZ(t.forward, t.side),
-    x = smoothStep01((z - 1.44) / 1.7),
-    d = (t.phase + l + 1 - lerp(lerp(h, g, x), u, t.gallop)) % 1,
-    w = smoothStep01((Math.abs(t.turning) - 0.6) / 1.8),
-    M = lerp(lerp(0.66, 0.48, x), 0.43, w),
-    v = lerp(M, e ? 0.19 : 0.23, t.gallop),
-    P = clamp((d - v) / (1 - v)),
-    y = (v * 0.5 - d + smoothStep01(P)) / t.step,
-    b = powScalar(sinAngle(Math.PI * P), 1.38),
-    T = t.gallop * b * sinAngle((P - 0.5) * Math.PI),
-    A = clamp(y * t.forward + T * (e ? 0.49 : 0.55), -1.18, 1.18),
+    from = front ? (i ? 0.24 : 0.74) : i ? 0 : 0.5,
+    to = front ? (i ? 0.5 : 1) : from,
+    to2 = it(front, i),
+    distance = lengthXZ(t.forward, t.side),
+    fraction = smoothStep01((distance - 1.44) / 1.7),
+    d = (t.phase + l + 1 - lerp(lerp(from, to, fraction), to2, t.gallop)) % 1,
+    fraction2 = smoothStep01((Math.abs(t.turning) - 0.6) / 1.8),
+    from2 = lerp(lerp(0.66, 0.48, fraction), 0.43, fraction2),
+    v = lerp(from2, front ? 0.19 : 0.23, t.gallop),
+    fraction3 = clamp((d - v) / (1 - v)),
+    y = (v * 0.5 - d + smoothStep01(fraction3)) / t.step,
+    b = powScalar(sinAngle(Math.PI * fraction3), 1.38),
+    T = t.gallop * b * sinAngle((fraction3 - 0.5) * Math.PI),
+    fraction4 = clamp(y * t.forward + T * (front ? 0.49 : 0.55), -1.18, 1.18),
     k = clamp(t.turning * y, -0.29, 0.29),
-    j = s * ((e ? 0.42 : 0.405) + 0.107 * w),
-    C = j + t.side * y,
-    J = C * cosAngle(k) + c * sinAngle(k) + b * s * 0.09,
-    ot = c * cosAngle(k) - C * sinAngle(k) + A,
-    rt = b * ((e ? 0.18 : 0.152) + 0.08 * x + (e ? 0.38 : 0.32) * t.gallop)
+    from3 = side * ((front ? 0.42 : 0.405) + 0.107 * fraction2),
+    C = from3 + t.side * y,
+    J = C * cosAngle(k) + origin * sinAngle(k) + b * side * 0.09,
+    to3 = origin * cosAngle(k) - C * sinAngle(k) + fraction4,
+    rt = b * ((front ? 0.18 : 0.152) + 0.08 * fraction + (front ? 0.38 : 0.32) * t.gallop)
   return (
-    r.set(lerp(j, s * Math.max(0.13, s * J), t.weight), o + rt * t.weight, lerp(c, ot, t.weight)),
+    r.set(lerp(from3, side * Math.max(0.13, side * J), t.weight), seat + rt * t.weight, lerp(origin, to3, t.weight)),
     {
-      angle: b * (0.44 + t.gallop * 0.55) * (0.57 + cosAngle(P * Math.PI)) * t.weight,
+      angle: b * (0.44 + t.gallop * 0.55) * (0.57 + cosAngle(fraction3 * Math.PI)) * t.weight,
       yaw: k * t.weight,
       contact: d < v || t.weight < 0.06,
     }
   )
 }
 function ct(n, t) {
-  let r = smoothStep01((t + 0.028) / (n.active + 0.056)),
-    o = sinAngle(Math.PI * r),
+  let fraction = smoothStep01((t + 0.028) / (n.active + 0.056)),
+    flex = sinAngle(Math.PI * fraction),
     e = n.damaged ? smoothStep01(t / 0.18) : 0,
-    s = (1.25 - (2.27 - e * 0.51) * r) * n.side,
-    c = 1.23 - 0.82 * r + 0.17 * e,
-    i = 1.8 + 0.24 * smoothStep01((t + 0.2) / 0.21) + 0.41 * o
+    across = (1.25 - (2.27 - e * 0.51) * fraction) * n.side,
+    height = 1.23 - 0.82 * fraction + 0.17 * e,
+    reach = 1.8 + 0.24 * smoothStep01((t + 0.2) / 0.21) + 0.41 * flex
   return {
-    across: s,
-    height: c,
-    reach: i,
-    sweep: r,
-    flex: o,
+    across,
+    height,
+    reach,
+    sweep: fraction,
+    flex,
   }
 }
 function X(n) {
@@ -83,90 +84,90 @@ function X(n) {
 function at(n, t) {
   return clamp(1 + (t - X(n)) / 0.13)
 }
-function pt(n, t, r, o, e, s, c) {
-  let i = at(e, s),
-    l = sinAngle(Math.PI * i),
-    h = smoothStep01(i) * (1 - c),
-    g = i === 1,
-    u = n.side * 0.47 + clamp(o.gait.turning * 0.11, -0.24, 0.24),
-    z = n.origin + 0.145 + clamp(o.speed * 0.12, 0, 0.32)
-  if (g && n.grounded) {
-    let x = n.anchor.x - o.x,
-      d = n.anchor.z - o.z,
-      w = cosAngle(o.yaw),
-      M = sinAngle(o.yaw)
-    ;((u = clamp(x * w - d * M, n.side * 0.47 - 0.43, n.side * 0.47 + 0.43)),
-      (z = clamp(x * M + d * w, n.origin - 0.57, n.origin + 0.62)))
+function pt(n, position, r, position2, e, s, c) {
+  let progress = at(e, s),
+    l = sinAngle(Math.PI * progress),
+    fraction = smoothStep01(progress) * (1 - c),
+    contact = progress === 1,
+    to = n.side * 0.47 + clamp(position2.gait.turning * 0.11, -0.24, 0.24),
+    to2 = n.origin + 0.145 + clamp(position2.speed * 0.12, 0, 0.32)
+  if (contact && n.grounded) {
+    let x = n.anchor.x - position2.x,
+      d = n.anchor.z - position2.z,
+      w = cosAngle(position2.yaw),
+      M = sinAngle(position2.yaw)
+    ;((to = clamp(x * w - d * M, n.side * 0.47 - 0.43, n.side * 0.47 + 0.43)),
+      (to2 = clamp(x * M + d * w, n.origin - 0.57, n.origin + 0.62)))
   }
-  ;((t.x = lerp(t.x, u, h)),
-    (t.y = lerp(t.y, n.seat + 0.142 * l, smoothStep01(s / 0.083) * (1 - c))),
-    (t.z = lerp(t.z, z, h)),
-    (r.angle = lerp(r.angle, 0.34 * l, h)),
-    c || (r.contact = g))
+  ;((position.x = lerp(position.x, to, fraction)),
+    (position.y = lerp(position.y, n.seat + 0.142 * l, smoothStep01(s / 0.083) * (1 - c))),
+    (position.z = lerp(position.z, to2, fraction)),
+    (r.angle = lerp(r.angle, 0.34 * l, fraction)),
+    c || (r.contact = contact))
 }
-function ht(n, t, r, o, e, s) {
-  let { seat: c, side: i } = n
+function ht(n, position, r, o, e, s) {
+  let { seat, side } = n
   if (!n.front) return
-  let l = smoothStep01((e - o.active) / 0.29)
-  if (o.side !== i) {
-    o.retaliation && pt(n, t, r, s, o, e + o.wind, l)
+  let fraction = smoothStep01((e - o.active) / 0.29)
+  if (o.side !== side) {
+    o.retaliation && pt(n, position, r, s, o, e + o.wind, fraction)
     return
   }
   let h = X(o) - 0.018,
-    u =
+    fraction2 =
       (o.retaliation
         ? smoothStep01((e + o.wind - h) / (o.wind - h - 0.056))
         : smoothStep01((e + o.wind * 0.66) / (o.wind * 0.49))) *
-      (1 - l),
-    { across: z, height: x, reach: d, sweep: w, flex: M } = ct(o, e)
-  ;((t.x = lerp(t.x, z, u)),
-    (t.y = lerp(t.y, c + x, u)),
-    (t.z = lerp(t.z, d, u)),
-    (r.yaw = lerp(r.yaw, i * (0.23 - 0.94 * w), u)),
-    (r.angle = lerp(r.angle, 0.46 - 0.69 * M, u)),
-    (r.contact &&= u < 0.02))
+      (1 - fraction),
+    { across, height, reach, sweep, flex } = ct(o, e)
+  ;((position.x = lerp(position.x, across, fraction2)),
+    (position.y = lerp(position.y, seat + height, fraction2)),
+    (position.z = lerp(position.z, reach, fraction2)),
+    (r.yaw = lerp(r.yaw, side * (0.23 - 0.94 * sweep), fraction2)),
+    (r.angle = lerp(r.angle, 0.46 - 0.69 * flex, fraction2)),
+    (r.contact &&= fraction2 < 0.02))
 }
-function ut(n, t, r, o, e, s) {
-  let { front: c, side: i, seat: l } = n,
+function ut(n, position, r, o, e, s) {
+  let { front, side, seat } = n,
     h = e + o.airTime,
-    g = clamp(h / o.airTime),
-    u = i === o.side ? 0 : 0.038,
-    z = smoothStep01((h + (c ? 0.164 : 0.11)) / (c ? 0.14 : 0.093)),
-    x = c ? u : u + 0.171,
-    d = z * (1 - smoothStep01((e - x - 0.022) / 0.125))
-  if (d <= 0) return
-  let w = clamp(g - u * 1.45),
-    M = smoothStep01((w - (c ? 0.045 : 0)) / (c ? 0.41 : 0.28)),
-    v = smoothStep01((w - (c ? 0.53 : 0.38)) / (c ? 0.46 : 0.49)),
+    fraction = clamp(h / o.airTime),
+    u = side === o.side ? 0 : 0.038,
+    fraction2 = smoothStep01((h + (front ? 0.164 : 0.11)) / (front ? 0.14 : 0.093)),
+    x = front ? u : u + 0.171,
+    fraction3 = fraction2 * (1 - smoothStep01((e - x - 0.022) / 0.125))
+  if (fraction3 <= 0) return
+  let fraction4 = clamp(fraction - u * 1.45),
+    M = smoothStep01((fraction4 - (front ? 0.045 : 0)) / (front ? 0.41 : 0.28)),
+    v = smoothStep01((fraction4 - (front ? 0.53 : 0.38)) / (front ? 0.46 : 0.49)),
     P = sinAngle(Math.PI * v),
     y = smoothStep01((h + 0.14) / 0.12) * (1 - M),
-    b = smoothStep01((e - x + (c ? 0.22 : 0.18)) / (c ? 0.22 : 0.18)),
+    b = smoothStep01((e - x + (front ? 0.22 : 0.18)) / (front ? 0.22 : 0.18)),
     T = s * Math.max(0, e - x),
-    A = c ? 1.17 - 0.34 * y + 1.56 * M - 0.82 * v : -1.94 - 0.91 * M + 1.99 * v + 0.41 * P,
-    k = c ? 0.57 + 0.34 * M + 0.18 * y : 0.67 * M + 0.27 * P
-  ;((t.x = lerp(t.x, (c ? 0.49 + 0.135 * y : 0.438 + 0.15 * P) * i, d)),
-    (t.y = lerp(t.y, l + k * (1 - b), d)),
-    (t.z = lerp(t.z, A - T + u * (c ? 2.2 : -3.3), d)))
-  let j = c ? 1.18 - 1.53 * M + 0.34 * P : 1.67 * M - 0.71 * v
-  ;((r.angle = lerp(r.angle, j * (1 - b), d)),
-    (r.yaw *= 1 - d),
-    d > 0.5 && (r.contact = e >= x || (!c && h <= 0)))
+    A = front ? 1.17 - 0.34 * y + 1.56 * M - 0.82 * v : -1.94 - 0.91 * M + 1.99 * v + 0.41 * P,
+    k = front ? 0.57 + 0.34 * M + 0.18 * y : 0.67 * M + 0.27 * P
+  ;((position.x = lerp(position.x, (front ? 0.49 + 0.135 * y : 0.438 + 0.15 * P) * side, fraction3)),
+    (position.y = lerp(position.y, seat + k * (1 - b), fraction3)),
+    (position.z = lerp(position.z, A - T + u * (front ? 2.2 : -3.3), fraction3)))
+  let j = front ? 1.18 - 1.53 * M + 0.34 * P : 1.67 * M - 0.71 * v
+  ;((r.angle = lerp(r.angle, j * (1 - b), fraction3)),
+    (r.yaw *= 1 - fraction3),
+    fraction3 > 0.5 && (r.contact = e >= x || (!front && h <= 0)))
 }
 function bt(n, t, r) {
-  let { boss: o, attack: e, hunt: s } = r,
-    c = st(n, o.gait, t),
-    i = e ?? s.last
+  let { boss, attack, hunt } = r,
+    c = st(n, boss.gait, t),
+    i = attack ?? hunt.last
   if (i) {
-    let l = e ? e.elapsed - e.wind : s.sinceStrike + i.active
+    let l = attack ? attack.elapsed - attack.wind : hunt.sinceStrike + i.active
     if (
-      (i.kind === 'swipe' && ht(n, t, c, i, l, o),
-      i.kind === 'pounce' && ut(n, t, c, i, l, o.speed),
-      e?.retaliation && e.elapsed < 0.129)
+      (i.kind === 'swipe' && ht(n, t, c, i, l, boss),
+      i.kind === 'pounce' && ut(n, t, c, i, l, boss.speed),
+      attack?.retaliation && attack.elapsed < 0.129)
     ) {
-      let h = e.elapsed / 0.129,
-        g = clamp((n.paw.raw.distanceTo(t) - 0.16) / 0.37)
-      ;(t.lerp(n.paw.raw, 1 - smoothStep01(h)),
-        (t.y += 0.11 * g * square(sinAngle(Math.PI * h))),
+      let progress = attack.elapsed / 0.129,
+        fraction = clamp((n.paw.raw.distanceTo(t) - 0.16) / 0.37)
+      ;(t.lerp(n.paw.raw, 1 - smoothStep01(progress)),
+        (t.y += 0.11 * fraction * square(sinAngle(Math.PI * progress))),
         (c.contact = !1))
     }
   }
@@ -175,18 +176,18 @@ function bt(n, t, r) {
 function St(n) {
   let t = shortestAngleDelta(n.initial, n.facing),
     r = Math.min(n.wind * 0.92, 0.23 + Math.abs(t) * 0.231),
-    o = clamp(n.elapsed / r),
+    fraction = clamp(n.elapsed / r),
     e = 0.19,
-    s = o < e ? (0.5 * o * o) / e : o > 1 - e ? 1 - e - (0.5 * square(1 - o)) / e : o - 0.5 * e
+    s = fraction < e ? (0.5 * fraction * fraction) / e : fraction > 1 - e ? 1 - e - (0.5 * square(1 - fraction)) / e : fraction - 0.5 * e
   return n.initial + (t * s) / (1 - e)
 }
-function At(n, t, r, o) {
-  if (o <= 0 || distanceXZ(n, t) < 0.42) {
-    n.yaw = r
+function At(origin, target, yaw, o) {
+  if (o <= 0 || distanceXZ(origin, target) < 0.42) {
+    origin.yaw = yaw
     return
   }
-  let e = shortestAngleDelta(r, yawTo(n, t))
-  n.yaw = r + clamp(e * (1 - expScalar(-o * 9)), -3.95 * o, 3.95 * o)
+  let e = shortestAngleDelta(yaw, yawTo(origin, target))
+  origin.yaw = yaw + clamp(e * (1 - expScalar(-o * 9)), -3.95 * o, 3.95 * o)
 }
 function ft(n) {
   return Math.min(2.65, 0.93 + 0.109 * n)
@@ -203,142 +204,142 @@ function jt() {
     lean: 0,
   }
 }
-function qt(n, t, r, o, e) {
-  let { boss: s, attack: c } = n,
-    i = s.gait,
-    l = s.x - t,
-    h = s.z - r,
+function qt(battle, t, r, o, e) {
+  let { boss, attack } = battle,
+    gait = boss.gait,
+    l = boss.x - t,
+    h = boss.z - r,
     g = lengthXZ(l, h) / e,
-    u = shortestAngleDelta(o, s.yaw) / e,
-    z = (h * cosAngle(s.yaw) + l * sinAngle(s.yaw)) / e,
-    x = (l * cosAngle(s.yaw) - h * sinAngle(s.yaw)) / e,
+    u = shortestAngleDelta(o, boss.yaw) / e,
+    forward = (h * cosAngle(boss.yaw) + l * sinAngle(boss.yaw)) / e,
+    x = (l * cosAngle(boss.yaw) - h * sinAngle(boss.yaw)) / e,
     d = Math.abs(u),
-    w = n.hunt && n.phase === 'fight' && !s.recovery?.interrupted
-  if (w && n.battle.freeze > 0) return
-  let M = w || s.motion === 'run' || s.motion === 'walk' || c?.running || c?.afoot,
-    v = n.phase !== 'victory' && n.phase !== 'exposed' && !c?.flight && (M || (s.y < 0.02 && s.y > -0.02)),
-    P = 1 - expScalar(-e * 19),
+    w = battle.hunt && battle.phase === 'fight' && !boss.recovery?.interrupted
+  if (w && battle.battle.freeze > 0) return
+  let M = w || boss.motion === 'run' || boss.motion === 'walk' || attack?.running || attack?.afoot,
+    v = battle.phase !== 'victory' && battle.phase !== 'exposed' && !attack?.flight && (M || (boss.y < 0.02 && boss.y > -0.02)),
+    fraction = 1 - expScalar(-e * 19),
     y = v && M ? Math.min(g, 19) : 0,
-    b = v ? clamp(u, -5, 5) : 0,
+    to = v ? clamp(u, -5, 5) : 0,
     T = w ? smoothStep01((y - 0.025) / 0.58) : smoothStep01((y - 0.1) / 1.3),
-    A = v ? Math.max(T, smoothStep01((d - 0.28) / 1.5)) : 0
-  ;((i.forward = lerp(i.forward, y ? clamp(z, -5, 19) : 0, P)),
-    (i.side = lerp(i.side, y ? clamp(x, -7, 7) : 0, P)),
-    (i.turning = lerp(i.turning, b, P)),
-    (i.weight = lerp(i.weight, A, 1 - expScalar(-e * (A > i.weight ? 21 : 12)))),
-    (i.lean = lerp(i.lean, clamp(b * (0.15 + 0.043 * y), -1, 1), 1 - expScalar(-e * 9))),
-    (i.gallop = lerp(
-      i.gallop,
-      smoothStep01((lengthXZ(i.forward, i.side) - 2.1) / 3.3),
+    to2 = v ? Math.max(T, smoothStep01((d - 0.28) / 1.5)) : 0
+  ;((gait.forward = lerp(gait.forward, y ? clamp(forward, -5, 19) : 0, fraction)),
+    (gait.side = lerp(gait.side, y ? clamp(x, -7, 7) : 0, fraction)),
+    (gait.turning = lerp(gait.turning, to, fraction)),
+    (gait.weight = lerp(gait.weight, to2, 1 - expScalar(-e * (to2 > gait.weight ? 21 : 12)))),
+    (gait.lean = lerp(gait.lean, clamp(to * (0.15 + 0.043 * y), -1, 1), 1 - expScalar(-e * 9))),
+    (gait.gallop = lerp(
+      gait.gallop,
+      smoothStep01((lengthXZ(gait.forward, gait.side) - 2.1) / 3.3),
       1 - expScalar(-e * 10),
     )))
   let k = w ? Math.min(0.57 + y * 0.235, 0.924 + y * 0.111) : ft(y),
-    j = w ? 0.62 + Math.abs(b) * 0.59 : 0.85 + Math.abs(b) * 0.31,
+    j = w ? 0.62 + Math.abs(to) * 0.59 : 0.85 + Math.abs(to) * 0.31,
     C = Math.max(k, Math.min(2.28, j))
   w &&
-    ((i.breath = (i.breath ?? 0) + e * (2.51 + 3.63 * n.hunt.effort)),
-    i.gallop < 0.08 && !c?.flight && (i.lead = Math.abs(b) > 0.24 ? Math.sign(b) : (n.hunt.side ?? 1)),
-    i.airborne &&
-      !c?.flight &&
-      ((i.step = C),
-      (i.gallop = smoothStep01((y - 2.1) / 3.3)),
-      (i.forward = z),
-      (i.phase = Math.ceil(i.phase) + (i.lead < 0 ? 0.99 : 0.49))),
-    (i.airborne = !!c?.flight))
-  let J = i.phase
-  ;((i.step = lerp(i.step, C, P)),
-    (i.phase += i.step * e * clamp(2.3 * i.weight)),
-    i.weight > 0.45 && Math.floor(i.phase * 2) !== Math.floor(J * 2) && n.emit('paw', s))
+    ((gait.breath = (gait.breath ?? 0) + e * (2.51 + 3.63 * battle.hunt.effort)),
+    gait.gallop < 0.08 && !attack?.flight && (gait.lead = Math.abs(to) > 0.24 ? Math.sign(to) : (battle.hunt.side ?? 1)),
+    gait.airborne &&
+      !attack?.flight &&
+      ((gait.step = C),
+      (gait.gallop = smoothStep01((y - 2.1) / 3.3)),
+      (gait.forward = forward),
+      (gait.phase = Math.ceil(gait.phase) + (gait.lead < 0 ? 0.99 : 0.49))),
+    (gait.airborne = !!attack?.flight))
+  let phase = gait.phase
+  ;((gait.step = lerp(gait.step, C, fraction)),
+    (gait.phase += gait.step * e * clamp(2.3 * gait.weight)),
+    gait.weight > 0.45 && Math.floor(gait.phase * 2) !== Math.floor(phase * 2) && battle.emit('paw', boss))
 }
-function lt(n, t, r, o, e, s, c) {
-  let i = clamp(o)
-  ;((n.x = lerp(t.x, r.x, i)), (n.z = lerp(t.z, r.z, i)), (n.y = lerp(e, s, i) + 4 * c * i * (1 - i)))
+function lt(position, position2, position3, o, from, to, c) {
+  let fraction = clamp(o)
+  ;((position.x = lerp(position2.x, position3.x, fraction)), (position.z = lerp(position2.z, position3.z, fraction)), (position.y = lerp(from, to, fraction) + 4 * c * fraction * (1 - fraction)))
 }
-function Y(n, t, r) {
+function Y(position, position2, fraction) {
   return {
-    x: lerp(n.x, t.x, r),
-    z: lerp(n.z, t.z, r),
+    x: lerp(position.x, position2.x, fraction),
+    z: lerp(position.z, position2.z, fraction),
   }
 }
 function dt(n) {
-  let t = clamp(n)
-  return t < 0.26 ? (0.5 * t * t) / (0.26 * 0.87) : (t - 0.13) / 0.87
+  let fraction = clamp(n)
+  return fraction < 0.26 ? (0.5 * fraction * fraction) / (0.26 * 0.87) : (fraction - 0.13) / 0.87
 }
 function Tt(n) {
   return Math.min(0.42, Math.sqrt(Math.max(0, n) / 11))
 }
 var xt = 10
-function Ct(n, t, r) {
-  let o = distanceXZ(n.origin, t),
-    e = Math.max(0, o - xt),
+function Ct(n, gate, climb) {
+  let distance = distanceXZ(n.origin, gate),
+    e = Math.max(0, distance - xt),
     s = 0.21 + Math.abs(shortestAngleDelta(n.initial, n.facing)) * 0.15,
-    c = e ? s + 0.4 + e / 14.5 : Math.max(0.65, s + 0.17)
+    takeoff = e ? s + 0.4 + e / 14.5 : Math.max(0.65, s + 0.17)
   return {
     start: s,
-    takeoff: c,
-    climb: r,
-    peak: c + r,
-    gate: t,
-    launch: Y(n.origin, t, e / Math.max(o, 0.001)),
+    takeoff,
+    climb,
+    peak: takeoff + climb,
+    gate,
+    launch: Y(n.origin, gate, e / Math.max(distance, 0.001)),
     sprint: e,
   }
 }
-function Dt(n, t, r, o, e) {
-  let { start: s, takeoff: c, climb: i, gate: l, launch: h, sprint: g } = t.ascent,
-    u = t.elapsed - c,
-    z = clamp(u / i)
-  if (((t.running = g > 0 && t.elapsed >= s && u < -0.125), (t.flight = u > 0), u < 0)) {
-    let d = dt((t.elapsed - s) / (c - s))
-    ;(Object.assign(n, Y(t.origin, h, d)), (n.y = 0))
-  } else lt(n, h, l, z, 0, r, r * 0.277)
-  let x = g > 0 ? clamp(1 + u / 0.32) : clamp(t.elapsed / c)
-  n.motionTime = u < 0 ? o * x : lerp(o, e, z) + Math.max(0, u - i)
+function Dt(n, t, r, from, to) {
+  let { start, takeoff, climb, gate, launch, sprint } = t.ascent,
+    u = t.elapsed - takeoff,
+    fraction = clamp(u / climb)
+  if (((t.running = sprint > 0 && t.elapsed >= start && u < -0.125), (t.flight = u > 0), u < 0)) {
+    let d = dt((t.elapsed - start) / (takeoff - start))
+    ;(Object.assign(n, Y(t.origin, launch, d)), (n.y = 0))
+  } else lt(n, launch, gate, fraction, 0, r, r * 0.277)
+  let x = sprint > 0 ? clamp(1 + u / 0.32) : clamp(t.elapsed / takeoff)
+  n.motionTime = u < 0 ? from * x : lerp(from, to, fraction) + Math.max(0, u - climb)
 }
 var F = {
     x: 0,
     z: 0,
   },
   _ = Math.PI / 2
-function E(n, t, r, o = 0) {
-  let e = sinAngle(t),
-    s = cosAngle(t)
+function E(position, angle, r, o = 0) {
+  let e = sinAngle(angle),
+    s = cosAngle(angle)
   return {
-    x: n.x + e * r + s * o,
-    z: n.z + s * r - e * o,
+    x: position.x + e * r + s * o,
+    z: position.z + s * r - e * o,
   }
 }
-function $(n, t, r = 1) {
-  return (clampToRing(t, n.radius - r), t)
+function $(n, unit, r = 1) {
+  return (clampToRing(unit, n.radius - r), unit)
 }
-function G(n, t, r) {
-  return (r.x - n.x) * sinAngle(t) + (r.z - n.z) * cosAngle(t)
+function G(position, angle, position2) {
+  return (position2.x - position.x) * sinAngle(angle) + (position2.z - position.z) * cosAngle(angle)
 }
-function Gt({ radius: n }, t, r) {
-  let o = G(F, r, t),
-    e = square(t.x) + square(t.z)
-  return Math.max(0, Math.sqrt(Math.max(0, square(n) - e + square(o))) - o)
+function Gt({ radius }, position, r) {
+  let o = G(F, r, position),
+    e = square(position.x) + square(position.z)
+  return Math.max(0, Math.sqrt(Math.max(0, square(radius) - e + square(o))) - o)
 }
-function Jt(n, t, r, o, e = 0) {
-  let s = clamp(o)
-  ;((n.x = lerp(t.x, r.x, s)), (n.z = lerp(t.z, r.z, s)), (n.y = 4 * e * s * (1 - s)))
+function Jt(position, position2, position3, o, e = 0) {
+  let fraction = clamp(o)
+  ;((position.x = lerp(position2.x, position3.x, fraction)), (position.z = lerp(position2.z, position3.z, fraction)), (position.y = 4 * e * fraction * (1 - fraction)))
 }
 var B = 1e-6
-function H({ kind: n }) {
-  return n === 'guide' || n === 'safe'
+function H({ kind }) {
+  return kind === 'guide' || kind === 'safe'
 }
-function tt(n, t, r, o, e) {
-  return ((t.kind = r), (t.active = o && !H(t)), (t.area = e), n.zones.push(t), t)
+function tt(n, t, kind, o, area) {
+  return ((t.kind = kind), (t.active = o && !H(t)), (t.area = area), n.zones.push(t), t)
 }
-function wt(n, { x: t, z: r }, o, e, s = 0, c = Math.PI, i = 'high', l = n.live) {
+function wt(n, { x: t, z: r }, inner, outer, yaw = 0, arc = Math.PI, i = 'high', live = n.live) {
   let h = sectorArea(
     {
       x: t,
       z: r,
     },
-    s,
-    o,
-    e,
-    c,
+    yaw,
+    inner,
+    outer,
+    arc,
   )
   return tt(
     n,
@@ -346,26 +347,26 @@ function wt(n, { x: t, z: r }, o, e, s = 0, c = Math.PI, i = 'high', l = n.live)
       shape: 'arc',
       x: t,
       z: r,
-      yaw: s,
-      inner: o,
-      outer: e,
-      arc: c,
+      yaw,
+      inner,
+      outer,
+      arc,
     },
     i,
-    l,
+    live,
     h,
   )
 }
-function Ot(n, t, r, o = 'high', e = n.live) {
-  return wt(n, t, 0, r, 0, Math.PI, o, e)
+function Ot(n, t, r, o = 'high', live = n.live) {
+  return wt(n, t, 0, r, 0, Math.PI, o, live)
 }
-function nt(n, { x: t, z: r }, o, e, s, c = 'high', i = n.live) {
+function nt(n, { x: t, z: r }, yaw, e, width, c = 'high', live = n.live) {
   let l = E(
       {
         x: t,
         z: r,
       },
-      o,
+      yaw,
       -B,
     ),
     h = E(
@@ -373,38 +374,38 @@ function nt(n, { x: t, z: r }, o, e, s, c = 'high', i = n.live) {
         x: t,
         z: r,
       },
-      o,
+      yaw,
       e + B,
     ),
-    g = stripArea(l, h, 2 * (s + B))
+    g = stripArea(l, h, 2 * (width + B))
   return tt(
     n,
     {
       shape: 'strip',
       x: t,
       z: r,
-      yaw: o,
+      yaw,
       length: e,
-      width: s,
+      width,
     },
     c,
-    i,
+    live,
     g,
   )
 }
-function Bt(n, t, r, o, e = 'high', s = n.live) {
-  return nt(n, t, yawTo(t, r), distanceXZ(t, r), o, e, s)
+function Bt(n, origin, target, o, e = 'high', live = n.live) {
+  return nt(n, origin, yawTo(origin, target), distanceXZ(origin, target), o, e, live)
 }
-function Ft(n, { radius: t }, r, o, e, s = 'high', c = n.live) {
-  let i = E(F, o, G(F, o, r), -t)
-  return nt(n, i, o + _, t * 2, e, s, c)
+function Ft(n, { radius }, r, o, e, s = 'high', live = n.live) {
+  let i = E(F, o, G(F, o, r), -radius)
+  return nt(n, i, o + _, radius * 2, e, s, live)
 }
-function Ht(n, t, { x: r, z: o }, e, s, c = n.direction) {
+function Ht(n, t, { x: r, z: o }, e, s, direction = n.direction) {
   n.objects.push({
     x: r,
     y: e,
     z: o,
-    yaw: c,
+    yaw: direction,
     size: s,
     type: t,
   })
@@ -414,39 +415,39 @@ function Kt(n, t) {
   let r = G(n, n.yaw, t)
   return r >= 0 && Math.abs(G(n, n.yaw + _, t)) <= n.width + r * n.flare
 }
-function Lt({ x: n, z: t }, r, o) {
+function Lt({ x: n, z: t }, origin, o) {
   return {
     x: n,
     z: t,
-    yaw: yawTo(r, {
+    yaw: yawTo(origin, {
       x: n,
       z: t,
     }),
     ...o,
   }
 }
-function et(n, t, r, o, e = 0.21) {
-  let s = circleArea(n, t)
+function et(n, outer, impact, kind, e = 0.21) {
+  let area = circleArea(n, outer)
   return {
-    x: s.x,
-    z: s.z,
-    area: s,
-    outer: t,
-    impact: r,
-    end: r + e,
-    kind: o,
+    x: area.x,
+    z: area.z,
+    area,
+    outer,
+    impact,
+    end: impact + e,
+    kind,
   }
 }
 function Xt(n, t) {
   if (t.floodsArena || t.focus || t.response === 'guard' || t.wind < 0.8 || t.zones?.some(H)) return
-  let r = [et(n.player, 2.05, t.wind, 'high', Math.min(0.21, t.active))]
+  let sunMarks = [et(n.player, 2.05, t.wind, 'high', Math.min(0.21, t.active))]
   if (n.boss.hp <= 0.66 && t.active >= 0.74) {
     let o = Math.sign(n.read?.orbit || t.side || 1),
       e = E(n.player, t.direction + (o * PI) / 2, 3.55),
-      s = clamp(t.active - 0.23, 0.46, 0.86)
-    r.push(et($(n.arena, e, 0.75), 2.7, t.wind + s, 'low'))
+      fraction = clamp(t.active - 0.23, 0.46, 0.86)
+    sunMarks.push(et($(n.arena, e, 0.75), 2.7, t.wind + fraction, 'low'))
   }
-  ;(t.roll === 'always' && (t.roll = 'tested'), (t.sunMarks = r))
+  ;(t.roll === 'always' && (t.roll = 'tested'), (t.sunMarks = sunMarks))
 }
 function Yt(n, t) {
   return t > n.end
@@ -461,13 +462,13 @@ function Yt(n, t) {
       }
 }
 function _t(n, t, r, o) {
-  for (let e of n.sunMarks)
+  for (let sunMark of n.sunMarks)
     if (
-      !(n.elapsed < e.impact || n.elapsed > e.end) &&
-      !(e.kind === 'low' && t.y >= o) &&
-      inArea(e.area, t, r)
+      !(n.elapsed < sunMark.impact || n.elapsed > sunMark.end) &&
+      !(sunMark.kind === 'low' && t.y >= o) &&
+      inArea(sunMark.area, t, r)
     )
-      return e.kind
+      return sunMark.kind
 }
 export {
   it as a,

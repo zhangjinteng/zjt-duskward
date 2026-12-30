@@ -1,3 +1,4 @@
+// 笔触几何通过顶点属性和索引缓冲提交。每帧只绘制实际写入的范围，避免复用上帧残留数据。
 import {
   B as tn,
   Cb as rn,
@@ -5,34 +6,34 @@ import {
   Eb as ze,
   Fb as an,
   Fc as C,
-  Gc as ae,
-  Hc as H,
-  Ic as d,
+  Gc as Vector2,
+  Hc as Quaternion,
+  Ic as Vector3,
   Jd as fn,
   Ma as on,
   Od as pn,
   Pd as hn,
-  Qc as ot,
+  Qc as Matrix4,
   Rd as un,
-  Tc as Ut,
+  Tc as Group,
   Wd as mn,
-  Zc as It,
-  _d as dn,
-  ae as Yt,
-  fd as le,
-  gd as Et,
-  ge as gn,
-  hd as wt,
+  Zc as BufferAttribute,
+  _d as ShaderMaterial,
+  ae as MeshStandardMaterial,
+  fd as BufferGeometry,
+  gd as InterleavedBuffer,
+  ge as MeshDepthMaterial,
+  hd as InterleavedBufferAttribute,
   j as Ne,
   l as Ze,
   m as se,
   nc as ln,
-  nd as Dt,
+  nd as Mesh,
   oa as en,
   p as Ke,
   qa as nn,
-  qd as cn,
-  ue as yn,
+  qd as DataTexture,
+  ue as PointLight,
   x as Je,
 } from '../vendor/three-webgl.js'
 import {
@@ -46,9 +47,9 @@ import {
   smoothStep,
   easeOutCubic,
   q as TAU,
-} from '../animation/idle.js'
+} from '../animation/idle.ts'
 import { weaponRegistry, isDeferredWeapon, weaponLook } from '../config/rules.js'
-var yo = `
+var vertexShader = `
 attribute vec3 radiance;
 attribute vec2 brush;
 varying vec2 vUV;
@@ -62,7 +63,7 @@ void main() {
   gl_Position = screen ? vec4(position.xy, -.999, 1.) : projectionMatrix * view;
   vLight = radiance * (screen ? 1. : smoothstep(.34, 1.35, -view.z));
 }`,
-  xo = `
+  fragmentShader = `
 uniform float clock;
 varying vec2 vUV;
 varying vec3 vLight;
@@ -175,7 +176,7 @@ void main() {
     gl_FragColor.a=clamp(max(rgb.r,max(rgb.g,rgb.b))*.75,0.,1.);
   #endif
 }`,
-  Pt = () => new d(),
+  Pt = () => new Vector3(),
   ce = 10,
   kt = {
     flare: 0,
@@ -193,22 +194,22 @@ void main() {
   },
   Ct = class {
     constructor(n, e = 8192) {
-      let o = new Uint16Array(e * 6)
-      for (let a = 0; a < e; a++) {
-        let c = a * 4
-        o.set([c, c + 1, c + 2, c, c + 2, c + 3], a * 6)
+      let uint16Array = new Uint16Array(e * 6)
+      for (let index = 0; index < e; index++) {
+        let c = index * 4
+        uint16Array.set([c, c + 1, c + 2, c, c + 2, c + 3], index * 6)
       }
-      ;((this.data = new Float32Array(e * 4 * ce)), (this.buffer = new Et(this.data, ce).setUsage(ln)))
-      let r = new le()
-      ;(r.setIndex(new It(o, 1)),
-        r.setAttribute('position', new wt(this.buffer, 3, 0)),
-        r.setAttribute('radiance', new wt(this.buffer, 3, 3)),
-        r.setAttribute('uv', new wt(this.buffer, 2, 6)),
-        r.setAttribute('brush', new wt(this.buffer, 2, 8)),
-        r.setDrawRange(0, 0))
-      let i = new dn({
-        vertexShader: yo,
-        fragmentShader: xo,
+      ;((this.data = new Float32Array(e * 4 * ce)), (this.buffer = new InterleavedBuffer(this.data, ce).setUsage(ln)))
+      let bufferGeometry = new BufferGeometry()
+      ;(bufferGeometry.setIndex(new BufferAttribute(uint16Array, 1)),
+        bufferGeometry.setAttribute('position', new InterleavedBufferAttribute(this.buffer, 3, 0)),
+        bufferGeometry.setAttribute('radiance', new InterleavedBufferAttribute(this.buffer, 3, 3)),
+        bufferGeometry.setAttribute('uv', new InterleavedBufferAttribute(this.buffer, 2, 6)),
+        bufferGeometry.setAttribute('brush', new InterleavedBufferAttribute(this.buffer, 2, 8)),
+        bufferGeometry.setDrawRange(0, 0))
+      let shaderMaterial = new ShaderMaterial({
+        vertexShader,
+        fragmentShader,
         uniforms: {
           clock: {
             value: 0,
@@ -219,8 +220,8 @@ void main() {
         transparent: !0,
         blending: se,
       })
-      ;((i.forceSinglePass = !0),
-        (this.mesh = new Dt(r, i)),
+      ;((shaderMaterial.forceSinglePass = !0),
+        (this.mesh = new Mesh(bufferGeometry, shaderMaterial)),
         (this.mesh.name = 'Duskward \u2022 Combat light'),
         (this.mesh.frustumCulled = !1),
         (this.mesh.renderOrder = 21),
@@ -244,19 +245,19 @@ void main() {
         this.right.set(1, 0, 0).applyQuaternion(n.quaternion),
         (this.count = 0))
     }
-    vertex(n, e, o, r, i, a, c) {
-      let s = this.data,
+    vertex(position, e, o, r, i, a, c) {
+      let data = this.data,
         l = this.count++ * ce
-      ;((s[l++] = n.x),
-        (s[l++] = n.y),
-        (s[l++] = n.z),
-        (s[l++] = e[0] * o),
-        (s[l++] = e[1] * o),
-        (s[l++] = e[2] * o),
-        (s[l++] = r),
-        (s[l++] = i),
-        (s[l++] = a),
-        (s[l] = c))
+      ;((data[l++] = position.x),
+        (data[l++] = position.y),
+        (data[l++] = position.z),
+        (data[l++] = e[0] * o),
+        (data[l++] = e[1] * o),
+        (data[l++] = e[2] * o),
+        (data[l++] = r),
+        (data[l++] = i),
+        (data[l++] = a),
+        (data[l] = c))
     }
     quad(n, e, o, r, i, a, c, s = -1, l = 1, p = 0) {
       if (this.count >= this.buffer.count || a < 0.001) return
@@ -266,30 +267,30 @@ void main() {
         this.vertex(o, i, a, l, 1, c, p),
         this.vertex(r, i, a, s, 1, c, p))
     }
-    flare(n, e, o, r, i, a = kt.flare, c = 0) {
-      let { a: s, b: l, c: p, d: f, up: u, right: m } = this
-      ;(s.copy(n).addScaledVector(m, -e).addScaledVector(u, -o),
-        l.copy(n).addScaledVector(m, e).addScaledVector(u, -o),
-        p.copy(n).addScaledVector(m, e).addScaledVector(u, o),
-        f.copy(n).addScaledVector(m, -e).addScaledVector(u, o),
-        this.quad(s, l, p, f, r, i, a, -1, 1, c))
+    flare(n, e, o, r, i, flare = kt.flare, c = 0) {
+      let { a: s, b: l, c: p, d: f, up: u, right } = this
+      ;(s.copy(n).addScaledVector(right, -e).addScaledVector(u, -o),
+        l.copy(n).addScaledVector(right, e).addScaledVector(u, -o),
+        p.copy(n).addScaledVector(right, e).addScaledVector(u, o),
+        f.copy(n).addScaledVector(right, -e).addScaledVector(u, o),
+        this.quad(s, l, p, f, r, i, flare, -1, 1, c))
     }
-    line(n, e, o, r, i, a = kt.flare, c = -1, s = 1) {
-      let { a: l, b: p, c: f, d: u, normal: m, from: h } = this
-      ;(m.subVectors(e, n).cross(h.subVectors(this.eye, n)).setLength(o),
-        l.subVectors(n, m),
-        p.subVectors(e, m),
-        f.addVectors(e, m),
-        u.addVectors(n, m),
-        this.quad(l, p, f, u, r, i, a, c, s))
+    line(n, e, o, r, i, flare = kt.flare, c = -1, s = 1) {
+      let { a: l, b: p, c: f, d: u, normal, from } = this
+      ;(normal.subVectors(e, n).cross(from.subVectors(this.eye, n)).setLength(o),
+        l.subVectors(n, normal),
+        p.subVectors(e, normal),
+        f.addVectors(e, normal),
+        u.addVectors(n, normal),
+        this.quad(l, p, f, u, r, i, flare, c, s))
     }
-    disc(n, e, o, r, i = kt.wave, a = 0) {
+    disc(n, e, o, r, wave = kt.wave, a = 0) {
       let { x: c, y: s, z: l } = n
       ;(this.a.set(c - e, s, l - e),
         this.b.set(c + e, s, l - e),
         this.c.set(c + e, s, l + e),
         this.d.set(c - e, s, l + e),
-        this.quad(this.a, this.b, this.c, this.d, o, r, i, -1, 1, a))
+        this.quad(this.a, this.b, this.c, this.d, o, r, wave, -1, 1, a))
     }
     end() {
       ;((this.mesh.visible = this.count > 0),
@@ -312,7 +313,7 @@ var dt = {
     scales: 10,
     gilt: 11,
   },
-  wo = `
+  fragmentShader2 = `
 uniform float clock;
 varying vec2 vUV;
 varying vec3 vLight;
@@ -531,7 +532,7 @@ void main() {
         (this.mesh.name = 'Skill surfaces'),
         (this.mesh.renderOrder = 19),
         Object.assign(this.mesh.material, {
-          fragmentShader: wo,
+          fragmentShader: fragmentShader2,
           blending: Ke,
           blendSrc: Je,
           blendDst: tn,
@@ -560,45 +561,45 @@ void main() {
   }
 var Tt = (t, n, e) => smoothStep((t - n) / (e - n)),
   vo = (t, n, e, o, r) => Tt(t, n, e) * Tt(t, r, o),
-  bo = new d(0, 1, 0),
-  _o = new d(1, 0, 0)
+  vector3 = new Vector3(0, 1, 0),
+  vector32 = new Vector3(1, 0, 0)
 function vt(t) {
   let n = Math.imul((t + 1) | 0, 73244475)
   return ((n = Math.imul(n ^ (n >>> 16), 73244475)), ((n ^ (n >>> 16)) >>> 0) / 4294967296)
 }
 var Zt = 34,
   ko = 0.0015,
-  bn = new Array(2048)
-function Mo(t) {
-  let n = t & (bn.length - 1),
-    e = (bn[n] ??= {})
-  if (e.seed === t) return e
-  e.seed = t
-  let o = TAU * vt(t)
-  e.y = vt(t + 1) * 2 - 1
-  let r = Math.sqrt(1 - e.y * e.y)
+  array = new Array(2048)
+function Mo(seed) {
+  let n = seed & (array.length - 1),
+    position = (array[n] ??= {})
+  if (position.seed === seed) return position
+  position.seed = seed
+  let angle = TAU * vt(seed)
+  position.y = vt(seed + 1) * 2 - 1
+  let root = Math.sqrt(1 - position.y * position.y)
   return (
-    (e.x = Math.sin(o) * r),
-    (e.z = Math.cos(o) * r),
-    (e.speed = 0.22 + 0.78 * vt(t + 2)),
-    (e.life = 0.35 + 0.65 * vt(t + 3)),
-    (e.tail = 0.011 + 0.066 * vt(t + 4) ** 3),
-    (e.width = 0.004 + 0.017 * vt(t + 5) ** 3),
-    (e.delay = vt(t + 6) * 0.065),
-    (e.power = 0.63 + vt(t + 7) * 2.6),
-    e
+    (position.x = Math.sin(angle) * root),
+    (position.z = Math.cos(angle) * root),
+    (position.speed = 0.22 + 0.78 * vt(seed + 2)),
+    (position.life = 0.35 + 0.65 * vt(seed + 3)),
+    (position.tail = 0.011 + 0.066 * vt(seed + 4) ** 3),
+    (position.width = 0.004 + 0.017 * vt(seed + 5) ** 3),
+    (position.delay = vt(seed + 6) * 0.065),
+    (position.power = 0.63 + vt(seed + 7) * 2.6),
+    position
   )
 }
 var _n = class {
   constructor(n) {
-    ;((this.group = new Ut()),
+    ;((this.group = new Group()),
       (this.group.name = 'Skill preview'),
       (this.light = new Ct(this.group, 2400)),
       (this.veil = new fe(this.group)),
-      (this.lamp = new yn(16777215, 0, 5, 2)),
+      (this.lamp = new PointLight(16777215, 0, 5, 2)),
       this.group.add(this.lamp),
       n.add(this.group),
-      (this.rotation = new H()),
+      (this.rotation = new Quaternion()),
       (this.floorY = 0),
       (this.vectors = []),
       (this.frames = []),
@@ -606,40 +607,40 @@ var _n = class {
       (this.trailCache = new Map()),
       (this.trailFrames = []))
   }
-  begin(n, e, o, r, i, a) {
-    return e === this.track &&
+  begin(n, track, o, reduced, strength, held) {
+    return track === this.track &&
       this.t === o &&
-      this.reduced === r &&
-      this.strength === i &&
-      this.held === a &&
+      this.reduced === reduced &&
+      this.strength === strength &&
+      this.held === held &&
       this.light.eye.equals(n.position) &&
       this.rotation.equals(n.quaternion)
       ? !1
       : (this.rotation.copy(n.quaternion),
-        (this.strength = i),
-        (this.held = a),
+        (this.strength = strength),
+        (this.held = held),
         (this.vectorIndex = this.frameIndex = 0),
-        e !== this.track && this.trailCache.clear(),
-        (this.track = e),
+        track !== this.track && this.trailCache.clear(),
+        (this.track = track),
         (this.t = o),
-        (this.reduced = r),
+        (this.reduced = reduced),
         (this.kick = 0),
         (this.lamp.intensity = 0),
         (this.group.visible = !0),
         this.light.begin(n, o),
         this.veil.begin(n, o),
-        (this.current = e ? this.at(o) : null),
+        (this.current = track ? this.at(o) : null),
         !0)
   }
   end(n = 1) {
     if (n < 1) {
       for (let e of [this.light, this.veil]) {
         let {
-          data: o,
-          count: r,
-          buffer: { stride: i },
+          data,
+          count,
+          buffer: { stride },
         } = e
-        for (let a = 3; a < r * i; a += i) ((o[a] *= n), (o[a + 1] *= n), (o[a + 2] *= n))
+        for (let a = 3; a < count * stride; a += stride) ((data[a] *= n), (data[a + 1] *= n), (data[a + 2] *= n))
         n || (e.count = 0)
       }
       ;((this.lamp.intensity *= n), (this.kick *= n))
@@ -651,17 +652,17 @@ var _n = class {
   }
   dispose() {
     this.group.removeFromParent()
-    for (let { mesh: n } of [this.light, this.veil]) (n.geometry.dispose(), n.material.dispose())
+    for (let { mesh } of [this.light, this.veil]) (mesh.geometry.dispose(), mesh.material.dispose())
     this.lamp.dispose()
   }
   v(n = 0, e = 0, o = 0) {
-    return (this.vectors[this.vectorIndex++] ??= new d()).set(n, e, o)
+    return (this.vectors[this.vectorIndex++] ??= new Vector3()).set(n, e, o)
   }
   offset(n, e, o) {
     return this.v().copy(n).addScaledVector(e, o)
   }
-  floor(n, e = 0.016) {
-    return this.v(n.x, this.floorY + e, n.z)
+  floor(position, e = 0.016) {
+    return this.v(position.x, this.floorY + e, position.z)
   }
   point(n, e, o = this.v()) {
     return this.track.point(n, e, o)
@@ -670,9 +671,9 @@ var _n = class {
     let e = this.frameIndex++
     return (this.frames[e] = this.track.sample(n, this.frames[e]))
   }
-  illuminate(n, e, o) {
-    o < this.lamp.intensity ||
-      (this.lamp.position.copy(n), this.lamp.color.fromArray(e), (this.lamp.intensity = o))
+  illuminate(n, e, intensity) {
+    intensity < this.lamp.intensity ||
+      (this.lamp.position.copy(n), this.lamp.color.fromArray(e), (this.lamp.intensity = intensity))
   }
   line(n, e, o, r, i) {
     i >= 0.001 && o && this.light.line(n, e, o, r, i, kt.beam)
@@ -697,15 +698,15 @@ var _n = class {
   }
   mist(n, e, o, r, i = 12) {
     if (!(e <= 0 || e >= 1.2 || !o || this.reduced))
-      for (let a = 0; a < i; a++) {
-        let c = a * 2.4,
-          s = e / (0.63 + vt(a + 300) * 0.57),
-          l = vo(s, 0, 0.13, 0.27, 1)
+      for (let index = 0; index < i; index++) {
+        let angle = index * 2.4,
+          progress = e / (0.63 + vt(index + 300) * 0.57),
+          l = vo(progress, 0, 0.13, 0.27, 1)
         if (!l) continue
-        let p = o * (0.3 + vt(a + 60) * 0.77) * easeOutCubic(s),
-          f = o * (0.08 + 0.25 * s) * (0.75 + vt(a)),
-          u = this.v(Math.sin(c) * p, f * 0.45, Math.cos(c) * p).add(n)
-        ;((u.y = Math.max(u.y, f * 0.97)), this.veil.flare(u, f * 1.65, f, r, 0.83 * l, dt.mist, a * 3))
+        let p = o * (0.3 + vt(index + 60) * 0.77) * easeOutCubic(progress),
+          f = o * (0.08 + 0.25 * progress) * (0.75 + vt(index)),
+          u = this.v(Math.sin(angle) * p, f * 0.45, Math.cos(angle) * p).add(n)
+        ;((u.y = Math.max(u.y, f * 0.97)), this.veil.flare(u, f * 1.65, f, r, 0.83 * l, dt.mist, index * 3))
       }
   }
   burst(
@@ -714,37 +715,37 @@ var _n = class {
     o,
     r,
     i,
-    { axis: a, spread: c = 1, lift: s = 0.35, gravity: l = 6, life: p = 0.86, size: f = 1, seed: u = 0 } = {},
+    { axis, spread = 1, lift = 0.35, gravity = 6, life = 0.86, size = 1, seed = 0 } = {},
   ) {
-    if (e <= 0 || e >= p || !f) return
+    if (e <= 0 || e >= life || !size) return
     let m = this.v(),
       h = this.v(),
       g = this.v()
     for (let x = 0; x < r; x += this.reduced ? 4 : 1) {
-      let k = Mo(u + x * 11),
-        w = e - k.delay,
-        b = w / (p * k.life)
+      let position = Mo(seed + x * 11),
+        w = e - position.delay,
+        b = w / (life * position.life)
       if (b < 0 || b > 1) continue
-      ;(g.set(k.x, k.y + s, k.z).multiplyScalar(c), a && g.add(a), g.multiplyScalar(i * k.speed))
+      ;(g.set(position.x, position.y + lift, position.z).multiplyScalar(spread), axis && g.add(axis), g.multiplyScalar(i * position.speed))
       let v = w / (1 + w * 1.65)
-      if ((h.copy(n).addScaledVector(g, v), (h.y -= l * w * w), h.y < 0)) continue
-      let y = k.width * f,
-        M = Math.min(w * 0.65, k.tail * (1 - b * 0.94))
-      ;(m.copy(h).addScaledVector(g, -M / (1 + w * 1.65) ** 2), (m.y += 2 * l * w * M))
-      let z = Tt(w, 0, 0.056) * (1 - b * b) * k.power
+      if ((h.copy(n).addScaledVector(g, v), (h.y -= gravity * w * w), h.y < 0)) continue
+      let y = position.width * size,
+        M = Math.min(w * 0.65, position.tail * (1 - b * 0.94))
+      ;(m.copy(h).addScaledVector(g, -M / (1 + w * 1.65) ** 2), (m.y += 2 * gravity * w * M))
+      let z = Tt(w, 0, 0.056) * (1 - b * b) * position.power
       ;(this.light.line(m, h, y, o, z * 1.22),
         x % 7 === 0 && this.light.flare(h, y * 5, y * 5, o, z * 0.56, kt.star))
     }
   }
   wave(n, e, o, r, i, a = 1) {
     if (e < 0 || e >= r) return
-    let c = e / r
-    this.veil.disc(n, o * (0.08 + 0.92 * easeOutCubic(c)), i, a * (1 - c) ** 1.55, dt.surge, c)
+    let progress = e / r
+    this.veil.disc(n, o * (0.08 + 0.92 * easeOutCubic(progress)), i, a * (1 - progress) ** 1.55, dt.surge, progress)
   }
   arc(n, e, o, r, i, a, c, s, l = 48) {
     if (s < 0.001 || !o || !i || !a) return
     let p = this.v()
-        .crossVectors(e, Math.abs(e.y) > 0.98 ? _o : bo)
+        .crossVectors(e, Math.abs(e.y) > 0.98 ? vector32 : vector3)
         .normalize(),
       f = this.v().crossVectors(e, p).normalize(),
       u = this.v(),
@@ -756,20 +757,20 @@ var _n = class {
       w = this.v(),
       b = this.v(),
       v = Math.min(l, Math.max(10, Math.ceil(Math.abs(i) * Math.sqrt(Math.abs(o) / (8 * ko)))))
-    for (let y = 0; y <= v; y++) {
-      let M = y / v,
-        z = r + i * M,
-        U = Math.cos(z),
-        T = Math.sin(z)
+    for (let index = 0; index <= v; index++) {
+      let M = index / v,
+        angle = r + i * M,
+        cosine = Math.cos(angle),
+        sine = Math.sin(angle)
       ;(u
         .copy(n)
-        .addScaledVector(p, o * U)
-        .addScaledVector(f, o * T),
-        m.copy(f).multiplyScalar(U).addScaledVector(p, -T),
+        .addScaledVector(p, o * cosine)
+        .addScaledVector(f, o * sine),
+        m.copy(f).multiplyScalar(cosine).addScaledVector(p, -sine),
         h.crossVectors(m, g.subVectors(this.light.eye, u)).setLength(a * Math.sin(Math.PI * M)),
         w.subVectors(u, h),
         b.addVectors(u, h),
-        y && this.light.quad(x, w, b, k, c, s, kt.beam),
+        index && this.light.quad(x, w, b, k, c, s, kt.beam),
         x.copy(w),
         k.copy(b))
     }
@@ -779,56 +780,56 @@ var _n = class {
     let s = Math.min(e, this.t),
       l = Math.max(n, this.t - o),
       p = Math.max(16, Math.ceil((s - l) * 340)),
-      f = clamp((this.t - e) / o),
-      u = a * (1 - f) ** 1.42 * Tt(this.t, n, n + 0.042)
+      fraction = clamp((this.t - e) / o),
+      u = a * (1 - fraction) ** 1.42 * Tt(this.t, n, n + 0.042)
     if (u < 0.001) return
     let m = this.v(),
       h = this.v(),
       g = this.v(),
-      x = this.v(),
+      from = this.v(),
       k = Math.floor(l * Zt) - 1,
       w = Math.floor(s * Zt) + 2
-    for (let y = k; y <= w; y++) {
-      let M = this.trailCache.get(y)
+    for (let index = k; index <= w; index++) {
+      let M = this.trailCache.get(index)
       if (!M) {
         let z = this.trailCache.size
-        ;((M = this.track.sample(y / Zt, this.trailFrames[z])),
-          (M.offhandBase ??= new d()),
+        ;((M = this.track.sample(index / Zt, this.trailFrames[z])),
+          (M.offhandBase ??= new Vector3()),
           M.offhandBase.copy(M.shield).addScaledVector(M.normal, -M.base.distanceTo(M.tip)),
           (this.trailFrames[z] = M),
-          this.trailCache.set(y, M))
+          this.trailCache.set(index, M))
       }
-      this.trailKeys[y - k] = M
+      this.trailKeys[index - k] = M
     }
     let b = this.v(),
       v = this.v()
-    for (let y = 0; y <= p; y++) {
-      let M = y / p,
-        z = y === p ? s : l + (s - l) * M,
+    for (let index2 = 0; index2 <= p; index2++) {
+      let M = index2 / p,
+        z = index2 === p ? s : l + (s - l) * M,
         U = Math.floor(z * Zt),
         T = z * Zt - U,
         R = 1 - T
       ;(m.setScalar(0), h.setScalar(0))
       let V = T * T * T,
         S = R * R * R
-      for (let K = 0; K < 4; K++) {
-        let Y = this.trailKeys[U - k + K - 1],
-          F = (K === 0 ? S : K === 3 ? V : K === 1 ? 4 - 6 * T * T + 3 * V : 4 - 6 * R * R + 3 * S) / 6
+      for (let index3 = 0; index3 < 4; index3++) {
+        let trailKey = this.trailKeys[U - k + index3 - 1],
+          F = (index3 === 0 ? S : index3 === 3 ? V : index3 === 1 ? 4 - 6 * T * T + 3 * V : 4 - 6 * R * R + 3 * S) / 6
         c
-          ? (h.addScaledVector(Y.shield, F), m.addScaledVector(Y.offhandBase, F))
-          : (m.addScaledVector(Y.base, F), h.addScaledVector(Y.tip, F))
+          ? (h.addScaledVector(trailKey.shield, F), m.addScaledVector(trailKey.offhandBase, F))
+          : (m.addScaledVector(trailKey.base, F), h.addScaledVector(trailKey.tip, F))
       }
-      let I = Tt(M, 0.85, 1) * Tt(f, 0.27, 0)
-      I && h.lerp(c ? this.current.shield : this.current.tip, I)
-      let E = Tt(M, 0, 0.46) * Tt(M, 1, 0.83 - f * 0.34),
+      let to2 = Tt(M, 0.85, 1) * Tt(fraction, 0.27, 0)
+      to2 && h.lerp(c ? this.current.shield : this.current.tip, to2)
+      let E = Tt(M, 0, 0.46) * Tt(M, 1, 0.83 - fraction * 0.34),
         G = Math.sin(Math.PI * M) * (0.89 + 0.19 * M)
       ;(g.lerpVectors(m, h, 0.08),
-        x.lerpVectors(m, h, 1 + r * G),
-        g.lerp(x, 1 - E),
-        y && this.veil.ribbon(b, g, x, v, i, u, (y - 1) / p, M))
+        from.lerpVectors(m, h, 1 + r * G),
+        g.lerp(from, 1 - E),
+        index2 && this.veil.ribbon(b, g, from, v, i, u, (index2 - 1) / p, M))
       let W = b,
         D = v
-      ;((b = g), (v = x), (g = W), (x = D))
+      ;((b = g), (v = from), (g = W), (from = D))
     }
   }
 }
@@ -975,48 +976,48 @@ function Er(t) {
     t.motionPose?.recovering
   )
     return 0
-  let n = t.footwork
-  if (n) return n.full ? 1 - C.smoothstep(n.weight, 0.015, 0.6) : 0
-  let { clip: e, previewClip: o } = t
-  return t.stride || e.includes('_to_') || e.includes('_cnt')
+  let footwork = t.footwork
+  if (footwork) return footwork.full ? 1 - C.smoothstep(footwork.weight, 0.015, 0.6) : 0
+  let { clip, previewClip } = t
+  return t.stride || clip.includes('_to_') || clip.includes('_cnt')
     ? 0
-    : o?.group === 'Idle' ||
-        (o?.group === 'Handling' && /(?:^|_)idle(?:_|$)/.test(e)) ||
-        /(?:^|_)idle(?:_combat|_[a-d]|_?\d+)?$/.test(e)
+    : previewClip?.group === 'Idle' ||
+        (previewClip?.group === 'Handling' && /(?:^|_)idle(?:_|$)/.test(clip)) ||
+        /(?:^|_)idle(?:_combat|_[a-d]|_?\d+)?$/.test(clip)
       ? 1
       : 0
 }
-function Gr(t, n, e) {
+function Gr(position, n, e) {
   let o = e.length(),
-    r = new d(),
-    i = new d(),
-    a = new d(),
-    c = new d(),
-    s = new d(),
-    l = new H()
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    a = new Vector3(),
+    c = new Vector3(),
+    s = new Vector3(),
+    quaternion = new Quaternion()
   function p(w, b, v, y) {
-    ;(c.copy(e).applyQuaternion(b), a.subVectors(w, c), r.subVectors(v, a))
-    let M = r.length()
+    ;(c.copy(e).applyQuaternion(b), a.subVectors(w, c), vector33.subVectors(v, a))
+    let M = vector33.length()
     if (
       M < 1e-5 ||
       M <= Math.abs(o - y) ||
-      (r.divideScalar(M), i.copy(c).projectOnPlane(r), i.lengthSq() < 1e-9)
+      (vector33.divideScalar(M), vector34.copy(c).projectOnPlane(vector33), vector34.lengthSq() < 1e-9)
     )
       return
     let z = Math.min(o, (o * o - y * y + M * M) / (2 * M))
     ;(s
-      .copy(r)
+      .copy(vector33)
       .multiplyScalar(z)
-      .addScaledVector(i.normalize(), Math.sqrt(Math.max(0, o * o - z * z))),
+      .addScaledVector(vector34.normalize(), Math.sqrt(Math.max(0, o * o - z * z))),
       w.addVectors(a, s),
-      b.premultiply(l.setFromUnitVectors(c.normalize(), s.normalize())))
+      b.premultiply(quaternion.setFromUnitVectors(c.normalize(), s.normalize())))
   }
-  let f = new d(),
-    u = new H(),
-    m = new d(0, 1, 0),
-    h = n.clone().sub(t),
-    g = new d(),
-    x = Math.sign(t.z),
+  let f = new Vector3(),
+    quaternion2 = new Quaternion(),
+    m = new Vector3(0, 1, 0),
+    h = n.clone().sub(position),
+    g = new Vector3(),
+    x = Math.sign(position.z),
     k = [
       [0.139, 0, 0.158],
       [0.18, 0.002, 0.16],
@@ -1025,25 +1026,25 @@ function Gr(t, n, e) {
       [0.213, 0.014, 0.165],
       [0.213, 0.014, 0.15],
       [0.20847, 0.01549, 0.14137],
-    ].map(([w, b, v]) => new d(w, b, v * x).sub(n))
-  return (w, b, v, y, M, z) => {
+    ].map(([w, b, v]) => new Vector3(w, b, v * x).sub(n))
+  return (w, position2, rotation, y, M, z) => {
     if (y == null || w.y - y > 0.25) return
     let U = w.y,
       T = M.distanceTo(w),
-      R = t.y + y - w.y
-    f.set(1, 0, 0).applyQuaternion(b)
-    let V = 2 * (b.x * b.x + b.z * b.z),
+      R = position.y + y - w.y
+    f.set(1, 0, 0).applyQuaternion(position2)
+    let V = 2 * (position2.x * position2.x + position2.z * position2.z),
       S =
         (1 - C.smoothstep(Math.abs(R), 0.028, 0.055)) *
         (1 - C.smoothstep(V, 0.034, 0.095)) *
         C.smoothstep(f.y, -0.26, -0.08)
     if (
-      (S && (u.setFromAxisAngle(m, Math.atan2(-f.z, f.x)), (w.y += S * R), b.slerp(u, S), v.slerp(u, S)),
+      (S && (quaternion2.setFromAxisAngle(m, Math.atan2(-f.z, f.x)), (w.y += S * R), position2.slerp(quaternion2, S), rotation.slerp(quaternion2, S)),
       S < 1)
     ) {
-      let I = w.y + g.copy(h).applyQuaternion(b).y,
-        E = w.y - t.y * (1 - V)
-      for (let G of k) E = Math.min(E, I + g.copy(G).applyQuaternion(v).y)
+      let I = w.y + g.copy(h).applyQuaternion(position2).y,
+        E = w.y - position.y * (1 - V)
+      for (let G of k) E = Math.min(E, I + g.copy(G).applyQuaternion(rotation).y)
       w.y += C.clamp(y - E, 0, 0.085)
     }
     w.y !== U && p(M, z, w, T)
@@ -1054,18 +1055,18 @@ var kn = ([t, n, e, o]) => `vec4(${n},${e},${o},${t}.)`,
     foot_l: [-0.0099426, 0.0823763, -0.1408767],
     foot_r: [-0.0098483, 0.0823823, 0.1408756],
   }
-function Cr(t, n, e, o, { x: r, z: i, weight: a = 1 }, c = 0, s = new d()) {
+function Cr(t, n, e, o, { x: r, z: i, weight = 1 }, c = 0, vector33 = new Vector3()) {
   let [l, p, f, u] = ct[o],
     m = n + l * 12
-  s.set(
+  vector33.set(
     t[m] * p + t[m + 1] * f + t[m + 2] * u + t[m + 3],
     t[m + 4] * p + t[m + 5] * f + t[m + 6] * u + t[m + 7],
     t[m + 8] * p + t[m + 9] * f + t[m + 10] * u + t[m + 11],
   ).applyMatrix4(e)
-  let h = (r - s.x) * a,
-    g = (i - s.z) * a,
-    x = Math.max(0, f + c - s.y) * a
-  return ((e.elements[12] += h), (e.elements[13] += x), (e.elements[14] += g), s.set(h, x, g))
+  let h = (r - vector33.x) * weight,
+    g = (i - vector33.z) * weight,
+    x = Math.max(0, f + c - vector33.y) * weight
+  return ((e.elements[12] += h), (e.elements[13] += x), (e.elements[14] += g), vector33.set(h, x, g))
 }
 var Mn = (t) => `
 if (${t ? '(section < .5 || abs(section - 4.) < .5)' : 'section < .5'} && position.y < .21 && bootPlant.x > 0.) {
@@ -1088,63 +1089,63 @@ if (${t ? '(section < .5 || abs(section - 4.) < .5)' : 'section < .5'} && positi
   jointRows = jointRows*(1.-weight)+level*weight;
 }
 `
-function Ao({ attributes: { position: t, section: n }, index: e }) {
-  let o = new Map(),
-    r = new Uint32Array(t.count)
-  for (let s = 0; s < t.count; s++) {
-    if (n.getX(s) !== 0 && n.getX(s) !== 4) continue
-    let l = t.getX(s) + ',' + t.getY(s) + ',' + t.getZ(s)
-    ;(o.has(l) || o.set(l, s), (r[s] = o.get(l)))
+function Ao({ attributes: { position, section }, index }) {
+  let map = new Map(),
+    uint32Array = new Uint32Array(position.count)
+  for (let index2 = 0; index2 < position.count; index2++) {
+    if (section.getX(index2) !== 0 && section.getX(index2) !== 4) continue
+    let l = position.getX(index2) + ',' + position.getY(index2) + ',' + position.getZ(index2)
+    ;(map.has(l) || map.set(l, index2), (uint32Array[index2] = map.get(l)))
   }
-  let i = new Map()
+  let map2 = new Map()
   function a(s, l) {
     if (s === l) return
-    let p = Math.min(s, l) * t.count + Math.max(s, l),
-      f = (i.get(p) ?? 0) + (s < l ? 1 : -1)
-    f ? i.set(p, f) : i.delete(p)
+    let p = Math.min(s, l) * position.count + Math.max(s, l),
+      f = (map2.get(p) ?? 0) + (s < l ? 1 : -1)
+    f ? map2.set(p, f) : map2.delete(p)
   }
-  for (let s = 0; s < e.count; s += 3) {
-    let l = e.getX(s)
-    if (n.getX(l) !== 0 && n.getX(l) !== 4) continue
-    let p = r[l],
-      f = r[e.getX(s + 1)],
-      u = r[e.getX(s + 2)]
+  for (let s = 0; s < index.count; s += 3) {
+    let l = index.getX(s)
+    if (section.getX(l) !== 0 && section.getX(l) !== 4) continue
+    let p = uint32Array[l],
+      f = uint32Array[index.getX(s + 1)],
+      u = uint32Array[index.getX(s + 2)]
     ;(a(p, f), a(f, u), a(u, p))
   }
-  let c = new Map()
-  for (let [s, l] of i) {
-    let p = Math.floor(s / t.count),
-      f = s % t.count,
+  let map3 = new Map()
+  for (let [s, l] of map2) {
+    let p = Math.floor(s / position.count),
+      f = s % position.count,
       u = l > 0 ? f : p
-    c.has(u) || c.set(u, [])
-    for (let m = 0; m < Math.abs(l); m++) c.get(u).push(u === p ? f : p)
+    map3.has(u) || map3.set(u, [])
+    for (let index3 = 0; index3 < Math.abs(l); index3++) map3.get(u).push(u === p ? f : p)
   }
-  return c
+  return map3
 }
-function An(t) {
-  let { position: n, paletteIndex: e, paletteWeight: o, section: r } = t.attributes,
-    { stride: i, array: a } = n.data,
-    c = Ao(t),
+function An(geometry) {
+  let { position, paletteIndex, paletteWeight, section } = geometry.attributes,
+    { stride, array: array2 } = position.data,
+    c = Ao(geometry),
     s = [],
     l = [],
-    p = new d(),
-    f = new d(),
-    u = new d(),
-    m = new Map(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    u = new Vector3(),
+    map = new Map(),
     h = [],
     g = (v) => {
-      let y = v * i,
-        M = n.count + s.length / i
-      return (s.push(...a.subarray(y, y + i)), (s[s.length - i + r.offset] = -1), M)
+      let y = v * stride,
+        M = position.count + s.length / stride
+      return (s.push(...array2.subarray(y, y + stride)), (s[s.length - stride + section.offset] = -1), M)
     }
   function x(v, y) {
     let M = (I, E) =>
-      p.fromBufferAttribute(n, v[I % v.length]).distanceToSquared(f.fromBufferAttribute(n, y[E % y.length]))
+      vector33.fromBufferAttribute(position, v[I % v.length]).distanceToSquared(vector34.fromBufferAttribute(position, y[E % y.length]))
     y.reverse()
     let z = v.map(g),
       U = y.map(g),
       T = 0
-    for (let I = 1; I < y.length; I++) M(0, I) < M(0, T) && (T = I)
+    for (let index = 1; index < y.length; index++) M(0, index) < M(0, T) && (T = index)
     let R = T + y.length,
       V = 0,
       S = T
@@ -1157,146 +1158,146 @@ function An(t) {
     }
   }
   for (let v of c.keys()) {
-    let y = [],
-      M = new d(),
-      z = new d(),
-      U = new Map(),
+    let rim = [],
+      M = new Vector3(),
+      z = new Vector3(),
+      map2 = new Map(),
       T = v
     do {
-      ;(y.push(T), p.fromBufferAttribute(n, T), M.add(p))
-      for (let D = 0; D < 4; D++) {
-        let K = e.getComponent(T, D),
-          Y = o.getComponent(T, D)
-        Y && U.set(K, (U.get(K) ?? 0) + Y)
+      ;(rim.push(T), vector33.fromBufferAttribute(position, T), M.add(vector33))
+      for (let index = 0; index < 4; index++) {
+        let component = paletteIndex.getComponent(T, index),
+          component2 = paletteWeight.getComponent(T, index)
+        component2 && map2.set(component, (map2.get(component) ?? 0) + component2)
       }
       let W = c.get(T)
       ;(W.length === 1 && c.delete(T),
         (T = W.pop()),
-        f.fromBufferAttribute(n, T),
-        z.add(u.crossVectors(p, f)))
+        vector34.fromBufferAttribute(position, T),
+        z.add(u.crossVectors(vector33, vector34)))
     } while (T !== v)
-    let R = Math.sqrt(z.length() / (2 * Math.PI))
-    if (!R) continue
+    let root = Math.sqrt(z.length() / (2 * Math.PI))
+    if (!root) continue
     z.normalize()
-    let { uv: V } = t.attributes,
+    let { uv: V } = geometry.attributes,
       S = Math.floor(V.getX(v) * 7) + 7 * Math.floor(V.getY(v) * 6),
-      I = S === 23 && Math.abs(z.z) > 0.9,
+      chest = S === 23 && Math.abs(z.z) > 0.9,
       E = (S === 24 || S === 25) && z.z * M.z < 0,
-      G = {
-        rim: y,
+      cap = {
+        rim,
         center: M,
         normal: z,
-        radius: R,
-        influence: U,
+        radius: root,
+        influence: map2,
       }
-    if (I || E) {
+    if (chest || E) {
       let W = Math.sign(M.z),
-        D = m.get(W)
+        D = map.get(W)
       D
-        ? D.chest !== I
-          ? (x(D.cap.rim, y), m.delete(W))
-          : h.push(G)
-        : m.set(W, {
-            chest: I,
-            cap: G,
+        ? D.chest !== chest
+          ? (x(D.cap.rim, rim), map.delete(W))
+          : h.push(cap)
+        : map.set(W, {
+            chest,
+            cap,
           })
-    } else h.push(G)
+    } else h.push(cap)
   }
-  for (let { cap: v } of m.values()) h.push(v)
-  for (let { rim: v, center: y, normal: M, radius: z, influence: U } of h) {
-    y.divideScalar(v.length).addScaledVector(M, z * 0.33)
-    let T = [...U].sort((I, E) => E[1] - I[1]).slice(0, 4),
+  for (let { cap: cap2 } of map.values()) h.push(cap2)
+  for (let { rim: rim2, center, normal, radius, influence } of h) {
+    center.divideScalar(rim2.length).addScaledVector(normal, radius * 0.33)
+    let T = [...influence].sort((I, E) => E[1] - I[1]).slice(0, 4),
       R = T.reduce((I, [, E]) => I + E, 0),
-      V = n.count + s.length / i,
+      V = position.count + s.length / stride,
       S = s.length
-    ;(s.push(...new Float32Array(i)),
-      y.toArray(s, S + n.offset),
-      M.toArray(s, S + t.attributes.normal.offset),
-      (s[S + r.offset] = -1))
-    for (let I = 0; I < T.length; I++) ((s[S + e.offset + I] = T[I][0]), (s[S + o.offset + I] = T[I][1] / R))
-    for (let I = 0; I < v.length; I++) (g(v[I]), l.push(V, V + 1 + I, V + 1 + ((I + 1) % v.length)))
+    ;(s.push(...new Float32Array(stride)),
+      center.toArray(s, S + position.offset),
+      normal.toArray(s, S + geometry.attributes.normal.offset),
+      (s[S + section.offset] = -1))
+    for (let index2 = 0; index2 < T.length; index2++) ((s[S + paletteIndex.offset + index2] = T[index2][0]), (s[S + paletteWeight.offset + index2] = T[index2][1] / R))
+    for (let index3 = 0; index3 < rim2.length; index3++) (g(rim2[index3]), l.push(V, V + 1 + index3, V + 1 + ((index3 + 1) % rim2.length)))
   }
-  let k = new Float32Array(a.length + s.length)
-  ;(k.set(a), k.set(s, a.length))
-  let w = new Et(k, i)
-  for (let [v, y] of Object.entries(t.attributes)) {
-    if (y.data !== n.data) continue
-    let M = new wt(w, y.itemSize, y.offset)
-    t.setAttribute(v, M)
+  let float32Array = new Float32Array(array2.length + s.length)
+  ;(float32Array.set(array2), float32Array.set(s, array2.length))
+  let interleavedBuffer = new InterleavedBuffer(float32Array, stride)
+  for (let [v, y] of Object.entries(geometry.attributes)) {
+    if (y.data !== position.data) continue
+    let interleavedBufferAttribute = new InterleavedBufferAttribute(interleavedBuffer, y.itemSize, y.offset)
+    geometry.setAttribute(v, interleavedBufferAttribute)
   }
-  let b = new Uint32Array(t.index.count + l.length)
-  ;(b.set(t.index.array), b.set(l, t.index.count), t.setIndex(new It(b, 1)))
+  let uint32Array = new Uint32Array(geometry.index.count + l.length)
+  ;(uint32Array.set(geometry.index.array), uint32Array.set(l, geometry.index.count), geometry.setIndex(new BufferAttribute(uint32Array, 1)))
 }
-var zo = new Set([0, 1, 2, 3, 7, 12, 18, 19, 23, 31, 32, 33, 34, 35, 36]),
-  So = new Set([21, 22, 23, 31]),
-  Vo = ct.pelvis[0],
+var set = new Set([0, 1, 2, 3, 7, 12, 18, 19, 23, 31, 32, 33, 34, 35, 36]),
+  set2 = new Set([21, 22, 23, 31]),
+  pelvi = ct.pelvis[0],
   Fo = ct.spine_01[0],
-  { smoothstep: Pe } = C
-function Sn({ section: t, uv: n }, e) {
-  let o = t.getX(e)
+  { smoothstep } = C
+function Sn({ section, uv: n }, e) {
+  let o = section.getX(e)
   return o !== 0 && o !== 4 ? -1 : Math.floor(n.getX(e) * 7) + 7 * Math.floor(n.getY(e) * 6)
 }
-function Po({ attributes: t }) {
-  let { position: n, paletteIndex: e, paletteWeight: o } = t
-  for (let r = 0; r < n.count; r++) {
-    let i = n.getY(r)
-    if (i <= 0.96 || i >= 1.185 || !So.has(Sn(t, r))) continue
-    let a = Pe(i, 0.96, 1.035) * (1 - Pe(i, 1.133, 1.185)),
-      c = Pe(i, 1.013, 1.145),
-      s = new Map([
-        [Vo, a * (1 - c)],
+function Po({ attributes }) {
+  let { position, paletteIndex, paletteWeight } = attributes
+  for (let index = 0; index < position.count; index++) {
+    let i = position.getY(index)
+    if (i <= 0.96 || i >= 1.185 || !set2.has(Sn(attributes, index))) continue
+    let a = smoothstep(i, 0.96, 1.035) * (1 - smoothstep(i, 1.133, 1.185)),
+      c = smoothstep(i, 1.013, 1.145),
+      map = new Map([
+        [pelvi, a * (1 - c)],
         [Fo, a * c],
       ])
     if (a < 1)
-      for (let f = 0; f < 4; f++) {
-        let u = e.getComponent(r, f),
-          m = o.getComponent(r, f) * (1 - a)
-        m > 0 && s.set(u, (s.get(u) ?? 0) + m)
+      for (let index2 = 0; index2 < 4; index2++) {
+        let component = paletteIndex.getComponent(index, index2),
+          m = paletteWeight.getComponent(index, index2) * (1 - a)
+        m > 0 && map.set(component, (map.get(component) ?? 0) + m)
       }
-    let l = [...s].sort((f, u) => u[1] - f[1]).slice(0, 4),
+    let l = [...map].sort((f, u) => u[1] - f[1]).slice(0, 4),
       p = l.reduce((f, [, u]) => f + u, 0)
-    for (let f = 0; f < 4; f++)
-      (e.setComponent(r, f, l[f]?.[0] ?? 0), o.setComponent(r, f, (l[f]?.[1] ?? 0) / p))
+    for (let index3 = 0; index3 < 4; index3++)
+      (paletteIndex.setComponent(index, index3, l[index3]?.[0] ?? 0), paletteWeight.setComponent(index, index3, (l[index3]?.[1] ?? 0) / p))
   }
 }
-var zn = new WeakMap()
+var weakMap = new WeakMap()
 function jr(t) {
   if (t.byteLength !== 2048 * 4096 * 2) throw new Error('Invalid Manny finish')
-  let n = new cn(new Uint8Array(t), 2048, 4096, on)
+  let dataTexture = new DataTexture(new Uint8Array(t), 2048, 4096, on)
   return (
-    (n.generateMipmaps = !0),
-    (n.minFilter = nn),
-    (n.magFilter = en),
-    (n.anisotropy = 4),
-    (n.needsUpdate = !0),
-    n
+    (dataTexture.generateMipmaps = !0),
+    (dataTexture.minFilter = nn),
+    (dataTexture.magFilter = en),
+    (dataTexture.anisotropy = 4),
+    (dataTexture.needsUpdate = !0),
+    dataTexture
   )
 }
-function Or(t, n) {
-  let { data: e } = t.attributes.position,
-    o = e.array.buffer,
-    r = zn.get(o)
+function Or(geometry, n) {
+  let { data } = geometry.attributes.position,
+    buffer = data.array.buffer,
+    r = weakMap.get(buffer)
   if (r) {
-    for (let [i, a] of Object.entries(r.attributes)) t.setAttribute(i, a)
-    t.setIndex(r.index)
+    for (let [i, a] of Object.entries(r.attributes)) geometry.setAttribute(i, a)
+    geometry.setIndex(r.index)
     return
   }
   if (n) {
-    let i = new Et(new Float32Array(t.attributes.position.count * 8), 8)
-    ;(i.array.set(new Float32Array(n)),
-      t.setAttribute('extraIndex', new wt(i, 4, 0)),
-      t.setAttribute('extraWeight', new wt(i, 4, 4)))
+    let interleavedBuffer = new InterleavedBuffer(new Float32Array(geometry.attributes.position.count * 8), 8)
+    ;(interleavedBuffer.array.set(new Float32Array(n)),
+      geometry.setAttribute('extraIndex', new InterleavedBufferAttribute(interleavedBuffer, 4, 0)),
+      geometry.setAttribute('extraWeight', new InterleavedBufferAttribute(interleavedBuffer, 4, 4)))
   } else {
-    ;((e.array = e.array.slice()), Po(t), An(t))
-    let i = new Uint8Array(t.attributes.position.count)
-    for (let a = 0; a < i.length; a++) i[a] = zo.has(Sn(t.attributes, a)) ? 1 : 0
-    t.setAttribute('ivory', new It(i, 1))
+    ;((data.array = data.array.slice()), Po(geometry), An(geometry))
+    let uint8Array = new Uint8Array(geometry.attributes.position.count)
+    for (let index = 0; index < uint8Array.length; index++) uint8Array[index] = set.has(Sn(geometry.attributes, index)) ? 1 : 0
+    geometry.setAttribute('ivory', new BufferAttribute(uint8Array, 1))
   }
-  zn.set(o, {
+  weakMap.set(buffer, {
     attributes: {
-      ...t.attributes,
+      ...geometry.attributes,
     },
-    index: t.index,
+    index: geometry.index,
   })
 }
 var Vn = (t) => `
@@ -1456,16 +1457,16 @@ if(${t}<.995) {
 }
 #include <alphatest_fragment>
 `
-function Kr(t, n) {
-  let e = t.onBeforeCompile,
+function Kr(t, viewOpacity) {
+  let onBeforeCompile = t.onBeforeCompile,
     o = t.customProgramCacheKey()
   ;((t.customProgramCacheKey = () => o + '.obstruction'),
-    (t.onBeforeCompile = (r, i) => {
-      ;(e.call(t, r, i),
-        (r.uniforms.viewOpacity = n),
-        (r.fragmentShader =
+    (t.onBeforeCompile = (material, i) => {
+      ;(onBeforeCompile.call(t, material, i),
+        (material.uniforms.viewOpacity = viewOpacity),
+        (material.fragmentShader =
           `uniform float viewOpacity;
-` + r.fragmentShader.replace('#include <alphatest_fragment>', Tn('viewOpacity'))))
+` + material.fragmentShader.replace('#include <alphatest_fragment>', Tn('viewOpacity'))))
     }))
 }
 var Bn = `
@@ -1514,14 +1515,14 @@ outgoingLight+=vec3(.28,.5,.86)*rim*max(.0,dot(normal,normalize(vec3(-.84,.67,.3
 outgoingLight+=vec3(.84,.26,.058)*rim*max(.0,dot(normal,normalize(vec3(.94,.37,.1))));
 outgoingLight+=${t}*vec3(1.93,.76,.23)*(.34+.85*contour);
 `,
-  Rn = `
+  echo = `
 float contour=1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0);
 float flare=pow(contour,1.65);
 outgoingLight=surface.z>1.5 ? vec3(.02,.46,1.21)+vec3(.69,3.9,5.35)*flare : vec3(1.13,.3,.025)+vec3(6.0,3.4,.74)*flare;
 diffuseColor.a=clamp(surface.y*(.58+.82*flare),0.0,1.0);
 `,
-  Go =
-    Rn +
+  previewEcho =
+    echo +
     `
 if(surface.z<=${In}.0) {
   float facet=smoothstep(-.47,.94,dot(normal,normalize(vec3(-.54,.73,.41))));
@@ -1531,7 +1532,7 @@ if(surface.z<=${In}.0) {
   outgoingLight=bronze+vec3(5.74,3.19,.65)*flare+contact*heat;
 }
 `,
-  Co = `
+  wraith = `
 float edge=1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0);
 float rim=pow(edge,1.75);
 bool pistol=surface.z>1.5;
@@ -1544,34 +1545,34 @@ outgoingLight=accent*(.16+1.1*light+.4*facet)+halo*rim;
 if(edgeMetal)outgoingLight+=halo*1.46;
 `,
   Lo = {
-    echo: Rn,
-    previewEcho: Go,
-    wraith: Co,
+    echo,
+    previewEcho,
+    wraith,
   }
-function Un(t, n, e, o, r, i, a, c) {
+function Un(t, n, e, fireTime, material, i, a, c) {
   let s = i && n !== 'depth'
   return (
-    (t.customProgramCacheKey = () => 'duskward.' + (r?.key ?? n) + (c ? '.enamel' : i ? '.mannequin' : '')),
-    (t.onBeforeCompile = (l) => {
-      ;((l.uniforms.poseMap = {
+    (t.customProgramCacheKey = () => 'duskward.' + (material?.key ?? n) + (c ? '.enamel' : i ? '.mannequin' : '')),
+    (t.onBeforeCompile = (material2) => {
+      ;((material2.uniforms.poseMap = {
         value: e,
       }),
         c &&
-          (l.uniforms.skinMap = {
+          (material2.uniforms.skinMap = {
             value: c,
           }),
         a &&
-          (l.uniforms.shellAtlas = {
+          (material2.uniforms.shellAtlas = {
             value: a,
           }),
-        (l.uniforms.fireTime = o),
-        r && Object.assign(l.uniforms, r.uniforms))
-      let p = r?.drape
+        (material2.uniforms.fireTime = fireTime),
+        material && Object.assign(material2.uniforms, material.uniforms))
+      let drape = material?.drape
       if (
-        (p && Object.assign(l.uniforms, p.uniforms),
-        (l.vertexShader =
-          (r?.vertexHeader ?? '') +
-          (p?.vertexHeader ?? '') +
+        (drape && Object.assign(material2.uniforms, drape.uniforms),
+        (material2.vertexShader =
+          (material?.vertexHeader ?? '') +
+          (drape?.vertexHeader ?? '') +
           Io +
           (c ? Fn : '') +
           (i
@@ -1585,29 +1586,29 @@ function Un(t, n, e, o, r, i, a, c) {
               ? `attribute float ivory; varying float vIvory;
 `
               : '') +
-          l.vertexShader
+          material2.vertexShader
             .replace(
               '#include <skinbase_vertex>',
               `mat3x4 jointRows=${c ? 'mannequinRows' : 'bodyRows'}(); surface=vec4(pulse.xyz,section);` +
                 (i ? Mn(!!c) : '') +
                 (a ? 'shellUV=vec2(uv.x,(uv.y+step(3.5,section))*.5);' : s ? 'vIvory=ivory;' : '') +
-                (r?.vertex ?? ''),
+                (material?.vertex ?? ''),
             )
             .replace(
               '#include <skinnormal_vertex>',
               'objectNormal=normalize(vec4(objectNormal,0.0)*jointRows);',
             )
-            .replace('#include <skinning_vertex>', To + (p?.afterSkin ?? ''))),
+            .replace('#include <skinning_vertex>', To + (drape?.afterSkin ?? ''))),
         (n === 'hero' || n === 'depth' || n === 'wraith') &&
-          (l.fragmentShader = l.fragmentShader.replace('#include <alphatest_fragment>', Tn('surface.y'))),
+          (material2.fragmentShader = material2.fragmentShader.replace('#include <alphatest_fragment>', Tn('surface.y'))),
         n === 'depth')
       ) {
-        l.fragmentShader =
+        material2.fragmentShader =
           `varying vec4 surface;
-` + l.fragmentShader
+` + material2.fragmentShader
         return
       }
-      l.fragmentShader =
+      material2.fragmentShader =
         `varying vec4 surface;
 uniform float fireTime;
 ` +
@@ -1618,11 +1619,11 @@ uniform float fireTime;
             ? `varying float vIvory;
 `
             : '') +
-        (r?.header ?? '') +
-        l.fragmentShader
+        (material?.header ?? '') +
+        material2.fragmentShader
           .replace(
             '#include <emissivemap_fragment>',
-            (r?.surface ?? (n === 'boss' ? Uo : Ro)) + (s ? Vn(a) : ''),
+            (material?.surface ?? (n === 'boss' ? Uo : Ro)) + (s ? Vn(a) : ''),
           )
           .replace(
             '#include <opaque_fragment>',
@@ -1636,26 +1637,26 @@ uniform float fireTime;
 }
 function Jr(t, n, e, o, r, i, a, c) {
   let s = t === 'boss',
-    l = t === 'echo' || t === 'previewEcho',
-    p = new Yt({
+    transparent = t === 'echo' || t === 'previewEcho',
+    meshStandardMaterial = new MeshStandardMaterial({
       map: n?.albedo ?? null,
       normalMap: n?.normal ?? null,
-      normalScale: new ae(0.61, -0.61),
+      normalScale: new Vector2(0.61, -0.61),
       metalness: s ? 0.38 : 0.075,
       roughness: s ? 0.4 : 0.57,
-      transparent: l,
-      depthWrite: !l,
-      blending: l ? se : Ze,
+      transparent,
+      depthWrite: !transparent,
+      blending: transparent ? se : Ze,
     })
-  return Un(p, t, e, o, r ?? (t === 'hero' ? Bo : void 0), i, a, c)
+  return Un(meshStandardMaterial, t, e, o, r ?? (t === 'hero' ? Bo : void 0), i, a, c)
 }
-function ti(t, n, e, o) {
-  let r = n && {
-    key: n.key + '.depth',
-    drape: n,
+function ti(t, drape, e, o) {
+  let r = drape && {
+    key: drape.key + '.depth',
+    drape,
   }
   return Un(
-    new gn({
+    new MeshDepthMaterial({
       depthPacking: an,
     }),
     'depth',
@@ -1675,51 +1676,51 @@ var ue = 0.015,
 function En(t, n, e) {
   let o = (a) => t.find((c) => c.bone === n[a]?.[0] * 8),
     r = n['foot_' + e],
-    i = new d().fromArray(n['ball_' + e], 1).sub(new d().fromArray(r, 1))
+    toe = new Vector3().fromArray(n['ball_' + e], 1).sub(new Vector3().fromArray(r, 1))
   return {
     thigh: o('thigh_' + e),
     calf: o('calf_' + e),
     ankle: o('foot_' + e),
     ball: o('ball_' + e),
     twist: e === 'l' ? o('thigh_twist_02_l') : null,
-    toe: i,
+    toe,
     heel: r[2],
   }
 }
 function Gn(t, n = ct) {
   let e = En(t, n, 'l'),
     o = En(t, n, 'r'),
-    r = new d(),
-    i = new d(),
-    a = new d(),
-    c = new d(),
-    s = new d(),
-    l = new d(),
-    p = new d(),
-    f = new d(),
-    u = new d(),
-    m = new H(),
-    h = new H()
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    a = new Vector3(),
+    c = new Vector3(),
+    s = new Vector3(),
+    l = new Vector3(),
+    p = new Vector3(),
+    f = new Vector3(),
+    u = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion()
   function g(F, B, A) {
     let q = A + F.ankle.bone,
       j = B[A + F.ankle.marker + 1],
-      L = f.copy(F.toe).applyQuaternion(m.fromArray(B, q)).y * B[q + 7]
+      L = f.copy(F.toe).applyQuaternion(quaternion.fromArray(B, q)).y * B[q + 7]
     return j + Math.min(-F.heel, L - Wo)
   }
   function x(F, B, A, q) {
     let j = q + B.bone
     ;(F.copy(B.center)
-      .applyQuaternion(m.fromArray(A, j))
+      .applyQuaternion(quaternion.fromArray(A, j))
       .multiplyScalar(-A[j + 7]),
       F.add(f.fromArray(A, j + 4)))
   }
   function k(F, B, A, q, j) {
     let L = A + F.bone
-    ;(m.fromArray(B, L).premultiply(h).normalize().toArray(B, L),
+    ;(quaternion.fromArray(B, L).premultiply(quaternion2).normalize().toArray(B, L),
       f
         .fromArray(B, L + 4)
         .sub(q)
-        .applyQuaternion(h)
+        .applyQuaternion(quaternion2)
         .add(j)
         .toArray(B, L + 4))
   }
@@ -1728,44 +1729,44 @@ function Gn(t, n = ct) {
       ;(f.set(0, 1, 0).projectOnPlane(s).normalize(), u.crossVectors(s, f))
       let A = u.dot(l)
       if (f.y > 1e-6 && Math.abs(A) > 1e-6) {
-        let q = C.clamp((B - p.y) / (F * f.y), -1, 1)
+        let fraction = C.clamp((B - p.y) / (F * f.y), -1, 1)
         l.copy(f)
-          .multiplyScalar(q)
-          .addScaledVector(u, Math.sign(A) * Math.sqrt(1 - q * q))
+          .multiplyScalar(fraction)
+          .addScaledVector(u, Math.sign(A) * Math.sqrt(1 - fraction * fraction))
       }
     }
     p.addScaledVector(l, F)
   }
   function b(F, B, A, q, j = 0, L = 0) {
-    ;(x(r, F.thigh, B, A), x(i, F.calf, B, A), a.fromArray(B, A + F.ankle.marker), (c.copy(a).y += q))
-    let Z = i.distanceToSquared(r),
-      rt = i.distanceToSquared(a)
+    ;(x(vector33, F.thigh, B, A), x(vector34, F.calf, B, A), a.fromArray(B, A + F.ankle.marker), (c.copy(a).y += q))
+    let Z = vector34.distanceToSquared(vector33),
+      rt = vector34.distanceToSquared(a)
     if (j || L) {
       let it = Math.sqrt(Z) + Math.sqrt(rt),
-        J = Math.sqrt(Math.max(0, it * it - (c.y - r.y) ** 2))
-      f.set(a.x - r.x, 0, a.z - r.z)
-      let et = Math.min(J * 0.9999, Math.max(f.length(), J * 0.98))
+        root = Math.sqrt(Math.max(0, it * it - (c.y - vector33.y) ** 2))
+      f.set(a.x - vector33.x, 0, a.z - vector33.z)
+      let et = Math.min(root * 0.9999, Math.max(f.length(), root * 0.98))
       ;((f.x += j),
         (f.z += L),
         f.clampLength(0, et),
-        (c.x = r.x + f.x),
-        (c.z = r.z + f.z),
+        (c.x = vector33.x + f.x),
+        (c.z = vector33.z + f.z),
         (j = c.x - a.x),
         (L = c.z - a.z))
     }
-    ;(s.subVectors(a, r).normalize(), l.subVectors(i, r).projectOnPlane(s), s.subVectors(c, r))
+    ;(s.subVectors(a, vector33).normalize(), l.subVectors(vector34, vector33).projectOnPlane(s), s.subVectors(c, vector33))
     let X = s.length()
     if (X < 1e-6 || (s.multiplyScalar(1 / X), l.projectOnPlane(s), l.lengthSq() < 1e-10)) return
     l.normalize()
     let tt = (Z - rt + X * X) / (2 * X)
     tt * tt >= Z ||
-      (p.copy(r).addScaledVector(s, tt),
-      w(Math.sqrt(Z - tt * tt), Math.min(qo, i.y + q)),
-      h.setFromUnitVectors(f.subVectors(i, r).normalize(), u.subVectors(p, r).normalize()),
-      k(F.thigh, B, A, r, r),
-      F.twist && k(F.twist, B, A, r, r),
-      h.setFromUnitVectors(f.subVectors(a, i).normalize(), u.subVectors(c, p).normalize()),
-      k(F.calf, B, A, i, p),
+      (p.copy(vector33).addScaledVector(s, tt),
+      w(Math.sqrt(Z - tt * tt), Math.min(qo, vector34.y + q)),
+      quaternion2.setFromUnitVectors(f.subVectors(vector34, vector33).normalize(), u.subVectors(p, vector33).normalize()),
+      k(F.thigh, B, A, vector33, vector33),
+      F.twist && k(F.twist, B, A, vector33, vector33),
+      quaternion2.setFromUnitVectors(f.subVectors(a, vector34).normalize(), u.subVectors(c, p).normalize()),
+      k(F.calf, B, A, vector34, p),
       F.calf.marker >= 0 && p.toArray(B, A + F.calf.marker),
       f.set(j, q, L),
       v(B, A + F.ankle.bone + 4),
@@ -1791,94 +1792,94 @@ function Gn(t, n = ct) {
   function M(F, B, A, q, j) {
     let L = 0.2 + 3.35 * C.smoothstep(q, 0.09, 0.14)
     F.clock += j
-    for (let Z = F.count; Z > 0; Z--) {
-      let rt = F.samples,
-        X = rt[(F.cursor + rt.length - Z) % rt.length],
-        tt = F.clock - X.time
-      if (tt > 0.16 || (Z > 1 && (q > 0.11 || X.y > 0.11))) continue
-      let it = (B - X.x) * 0.5,
-        J = (A - X.z) * 0.5,
+    for (let index = F.count; index > 0; index--) {
+      let samples = F.samples,
+        sample = samples[(F.cursor + samples.length - index) % samples.length],
+        tt = F.clock - sample.time
+      if (tt > 0.16 || (index > 1 && (q > 0.11 || sample.y > 0.11))) continue
+      let it = (B - sample.x) * 0.5,
+        J = (A - sample.z) * 0.5,
         et = Math.hypot(it, J) + tt * L
-      ;((u.x += it - X.dx), (u.z += J - X.dz), u.clampLength(0, et), (u.x += X.dx - it), (u.z += X.dz - J))
+      ;((u.x += it - sample.dx), (u.z += J - sample.dz), u.clampLength(0, et), (u.x += sample.dx - it), (u.z += sample.dz - J))
     }
   }
   let z = [e, o]
   function U(F, B, A, q, j = 0, L = 0) {
     b(z[A], F, B, q, j, L)
   }
-  let T = new H(),
-    R = new H(),
-    V = new d(),
-    S = new d(0, 1, 0),
-    I = new d(),
-    E = new H(),
+  let quaternion3 = new Quaternion(),
+    quaternion4 = new Quaternion(),
+    V = new Vector3(),
+    S = new Vector3(0, 1, 0),
+    I = new Vector3(),
+    E = new Quaternion(),
     G = 0.15
-  function W(F, B, A, q) {
-    let { current: j, from: L, fade: Z, push: rt, turning: X } = F,
-      tt = B.displayYaw ?? B.yaw
-    ;(I.set(F.x - B.x, 0, F.z - B.z).applyAxisAngle(S, -tt), R.setFromAxisAngle(S, F.yaw - tt))
-    let it = e.ankle.marker,
-      J = o.ankle.marker,
-      et = L[it + 1] > L[J + 1] ? e : o,
-      lt = L[it + 2] > L[J + 2] ? e : o,
-      Q = C.clamp(0.13 + L[lt.ankle.marker + 2] * 0.58, 0.1, 0.42)
-    if (X) {
-      F.turnAge += q
-      let _ = B.yaw - tt,
-        O = Math.atan2(Math.sin(_), Math.cos(_))
-      E.setFromAxisAngle(S, C.clamp(O, -0.32, 0.32))
+  function W(position, position2, A, q) {
+    let { current, from, fade, push, turning } = position,
+      yaw2 = position2.displayYaw ?? position2.yaw
+    ;(I.set(position.x - position2.x, 0, position.z - position2.z).applyAxisAngle(S, -yaw2), quaternion4.setFromAxisAngle(S, position.yaw - yaw2))
+    let marker = e.ankle.marker,
+      marker2 = o.ankle.marker,
+      et = from[marker + 1] > from[marker2 + 1] ? e : o,
+      lt = from[marker + 2] > from[marker2 + 2] ? e : o,
+      fraction = C.clamp(0.13 + from[lt.ankle.marker + 2] * 0.58, 0.1, 0.42)
+    if (turning) {
+      position.turnAge += q
+      let angle = position2.yaw - yaw2,
+        angle2 = Math.atan2(Math.sin(angle), Math.cos(angle))
+      E.setFromAxisAngle(S, C.clamp(angle2, -0.32, 0.32))
     }
     for (let _ of z) {
-      let O = Z
-      X
-        ? (O = F.swingLeft === (_ === e) ? F.turnAge / G : 0)
-        : rt && _ === lt
-          ? (O = (Z - Q) / (1 - Q))
-          : !rt && !F.entry && (O = _ === et ? Z / 0.45 : (Z - 0.45) / 0.55)
-      let $ = C.clamp(O, 0, 1),
-        nt = C.smoothstep($, 0, 1),
-        { marker: N, bone: at } = _.ankle
-      ;(V.fromArray(L, N).applyQuaternion(R).add(I),
-        u.fromArray(L, A + N),
-        m.fromArray(L, A + at),
-        X && (u.applyQuaternion(E), m.premultiply(E)))
-      let P = rt ? 0.105 : 0.16 * C.smoothstep(V.distanceTo(u), 0.05, 0.42)
-      ;(V.lerp(u, nt),
-        (V.y += P * 4 * $ * (1 - $)),
-        a.fromArray(j, N),
-        T.fromArray(L, at).premultiply(R).slerp(m, nt),
-        h.copy(T).multiply(m.fromArray(j, at).conjugate()),
-        k(_.ankle, j, 0, a, a),
-        k(_.ball, j, 0, a, a),
+      let O = fade
+      turning
+        ? (O = position.swingLeft === (_ === e) ? position.turnAge / G : 0)
+        : push && _ === lt
+          ? (O = (fade - fraction) / (1 - fraction))
+          : !push && !position.entry && (O = _ === et ? fade / 0.45 : (fade - 0.45) / 0.55)
+      let fraction2 = C.clamp(O, 0, 1),
+        to2 = C.smoothstep(fraction2, 0, 1),
+        { marker: marker3, bone } = _.ankle
+      ;(V.fromArray(from, marker3).applyQuaternion(quaternion4).add(I),
+        u.fromArray(from, A + marker3),
+        quaternion.fromArray(from, A + bone),
+        turning && (u.applyQuaternion(E), quaternion.premultiply(E)))
+      let P = push ? 0.105 : 0.16 * C.smoothstep(V.distanceTo(u), 0.05, 0.42)
+      ;(V.lerp(u, to2),
+        (V.y += P * 4 * fraction2 * (1 - fraction2)),
+        a.fromArray(current, marker3),
+        quaternion3.fromArray(from, bone).premultiply(quaternion4).slerp(quaternion, to2),
+        quaternion2.copy(quaternion3).multiply(quaternion.fromArray(current, bone).conjugate()),
+        k(_.ankle, current, 0, a, a),
+        k(_.ball, current, 0, a, a),
         V.sub(a),
-        b(_, j, 0, V.y, V.x, V.z))
+        b(_, current, 0, V.y, V.x, V.z))
     }
-    X &&
-      F.turnAge >= G &&
-      (L.set(j), (F.x = B.x), (F.z = B.z), (F.yaw = tt), (F.swingLeft = !F.swingLeft), (F.turnAge = 0))
+    turning &&
+      position.turnAge >= G &&
+      (from.set(current), (position.x = position2.x), (position.z = position2.z), (position.yaw = yaw2), (position.swingLeft = !position.swingLeft), (position.turnAge = 0))
   }
-  function D(F, B, A, q, j, L, Z, rt) {
+  function D(F, footClip, A, position, j, L, Z, rt) {
     let X = F.current,
-      tt = C.clamp(A / B.seconds, 0, 1) * B.frames,
-      it = F.footClip === B && Z < 0.1
-    ;((F.feet ??= z.map(y)), (F.footClip = B))
-    for (let J = 0; J < z.length; J++) {
-      let et = z[J],
-        lt = F.feet[J],
-        Q = B.footLocks[J]
-      if (!Q.length) continue
-      let _ = Math.min(Math.floor(tt), Q.length / 2 - 2),
-        O = et.ankle.bone
+      tt = C.clamp(A / footClip.seconds, 0, 1) * footClip.frames,
+      it = F.footClip === footClip && Z < 0.1
+    ;((F.feet ??= z.map(y)), (F.footClip = footClip))
+    for (let index = 0; index < z.length; index++) {
+      let et = z[index],
+        lt = F.feet[index],
+        footLock = footClip.footLocks[index]
+      if (!footLock.length) continue
+      let _ = Math.min(Math.floor(tt), footLock.length / 2 - 2),
+        bone = et.ankle.bone
       ;(f
         .copy(et.toe)
-        .applyQuaternion(m.fromArray(X, O))
-        .multiplyScalar(X[O + 7]),
+        .applyQuaternion(quaternion.fromArray(X, bone))
+        .multiplyScalar(X[bone + 7]),
         f.add(a.fromArray(X, et.ankle.marker)))
-      let $ = q.x + f.x * j + f.z * L,
-        nt = q.z + f.z * j - f.x * L,
+      let $ = position.x + f.x * j + f.z * L,
+        nt = position.z + f.z * j - f.x * L,
         N = _ * 2,
-        at = C.lerp(Q[N], Q[N + 2], tt - _) * 0.001,
-        P = C.lerp(Q[N + 1], Q[N + 3], tt - _) * 0.001
+        at = C.lerp(footLock[N], footLock[N + 2], tt - _) * 0.001,
+        P = C.lerp(footLock[N + 1], footLock[N + 3], tt - _) * 0.001
       ;(u
         .set(at * j + P * L, 0, P * j - at * L)
         .clampLength(0, 0.54)
@@ -1888,16 +1889,16 @@ function Gn(t, n = ct) {
         u.clampLength(0, 0.54 * rt))
       let st = (lt.cursor + lt.samples.length - 1) % lt.samples.length,
         ut = it && Z === 0,
-        pt = lt.samples[ut ? st : lt.cursor]
-      ;((pt.x = $), (pt.z = nt), (pt.y = f.y), (pt.time = lt.clock))
-      let yt = et.ankle.marker,
-        ne = X[yt],
-        ve = X[yt + 2]
+        sample = lt.samples[ut ? st : lt.cursor]
+      ;((sample.x = $), (sample.z = nt), (sample.y = f.y), (sample.time = lt.clock))
+      let marker = et.ankle.marker,
+        ne = X[marker],
+        ve = X[marker + 2]
       u.lengthSq() > 1e-8 && b(et, X, 0, 0, u.x * j - u.z * L, u.z * j + u.x * L)
-      let Gt = X[yt] - ne,
-        zt = X[yt + 2] - ve
-      ;((pt.dx = Gt * j + zt * L),
-        (pt.dz = zt * j - Gt * L),
+      let Gt = X[marker] - ne,
+        zt = X[marker + 2] - ve
+      ;((sample.dx = Gt * j + zt * L),
+        (sample.dz = zt * j - Gt * L),
         !ut &&
           ((lt.count = Math.min(lt.count + 1, lt.samples.length)),
           (lt.cursor = (lt.cursor + 1) % lt.samples.length)))
@@ -1934,116 +1935,116 @@ var gt = {
     axis: [0.499, 0.41, -0.764],
   },
 }
-function me({ centers: t, keys: n, count: e, bind: o, grip: r }) {
-  let i = (e - 1) * 8,
-    a = e * 8 + n.indexOf('tip') * 3,
-    c = e * 8 + n.indexOf('base') * 3,
-    s = new d().fromArray(t, (e - 1) * 3),
-    l = new d().fromArray(r.shaft),
-    p = r.tip && new d().fromArray(r.tip).sub(s),
-    f = U(o.hand_l[0], r.left),
-    u = U(o.hand_r[0], r.right),
+function me({ centers, keys, count, bind, grip }) {
+  let i = (count - 1) * 8,
+    a = count * 8 + keys.indexOf('tip') * 3,
+    c = count * 8 + keys.indexOf('base') * 3,
+    s = new Vector3().fromArray(centers, (count - 1) * 3),
+    l = new Vector3().fromArray(grip.shaft),
+    p = grip.tip && new Vector3().fromArray(grip.tip).sub(s),
+    f = U(bind.hand_l[0], grip.left),
+    u = U(bind.hand_r[0], grip.right),
     m = T(),
     h = T(),
-    g = new d(),
-    x = new d(),
-    k = new d(),
-    w = new d(),
-    b = new H(),
-    v = new H(),
-    y = new H(),
-    M = new d(),
-    z = new d()
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    k = new Vector3(),
+    w = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
+    quaternion3 = new Quaternion(),
+    M = new Vector3(),
+    z = new Vector3()
   function U(V, S) {
-    let I = new d().fromArray(S).sub(new d().fromArray(t, V * 3))
+    let I = new Vector3().fromArray(S).sub(new Vector3().fromArray(centers, V * 3))
     return (E, G, W) => {
       let D = W + V * 8
       return E.copy(I)
         .multiplyScalar(G[D + 7])
-        .applyQuaternion(v.fromArray(G, D))
+        .applyQuaternion(quaternion2.fromArray(G, D))
         .add(M.fromArray(G, D + 4))
     }
   }
   function T() {
     return {
-      right: new d(),
-      left: new d(),
-      tip: new d(),
-      base: new d(),
+      right: new Vector3(),
+      left: new Vector3(),
+      tip: new Vector3(),
+      base: new Vector3(),
     }
   }
   function R(V, S, I) {
     let E = I + i
     return (
-      y.fromArray(S, E).conjugate(),
+      quaternion3.fromArray(S, E).conjugate(),
       z.fromArray(S, E + 4),
-      u(V.right, S, I).sub(z).applyQuaternion(y),
-      f(V.left, S, I).sub(z).applyQuaternion(y),
+      u(V.right, S, I).sub(z).applyQuaternion(quaternion3),
+      f(V.left, S, I).sub(z).applyQuaternion(quaternion3),
       V.tip
         .fromArray(S, I + a)
         .sub(z)
-        .applyQuaternion(y),
+        .applyQuaternion(quaternion3),
       V.base
         .fromArray(S, I + c)
         .sub(z)
-        .applyQuaternion(y),
+        .applyQuaternion(quaternion3),
       M.copy(V.left)
         .addScaledVector(s, S[E + 7])
         .addScaledVector(l, -S[E + 7]),
       Math.hypot(M.x, M.z)
     )
   }
-  return (V, S, I, E, G, W, D, K = !0, Y) => {
+  return (V, S, I, E, G, W, to2, K = !0, Y) => {
     let F = Math.max(R(m, I, E), R(h, G, W))
-    if ((u(w, V, S), b.fromArray(V, S + i), m.right.lerp(h.right, D), K && F < 0.23)) {
-      ;(x.copy(m.left).lerp(h.left, D).sub(m.right).applyQuaternion(b), f(g, V, S).sub(w))
-      let B = Math.min(g.length(), x.length()),
+    if ((u(w, V, S), quaternion.fromArray(V, S + i), m.right.lerp(h.right, to2), K && F < 0.23)) {
+      ;(vector34.copy(m.left).lerp(h.left, to2).sub(m.right).applyQuaternion(quaternion), f(vector33, V, S).sub(w))
+      let B = Math.min(vector33.length(), vector34.length()),
         A = C.smoothstep(B, 0.09, 0.27) * (1 - C.smoothstep(F, 0.04, 0.23))
-      ;(v.setFromUnitVectors(x.normalize(), g.normalize()),
-        y.identity().slerp(v, A),
-        b.premultiply(y).toArray(V, S + i))
+      ;(quaternion2.setFromUnitVectors(vector34.normalize(), vector33.normalize()),
+        quaternion3.identity().slerp(quaternion2, A),
+        quaternion.premultiply(quaternion3).toArray(V, S + i))
     }
     if (Y != null && p) {
-      x.copy(p)
+      vector34.copy(p)
         .multiplyScalar(V[S + i + 7])
         .sub(m.right)
-        .applyQuaternion(b)
+        .applyQuaternion(quaternion)
       let B = Y - w.y
-      if (x.y < B) {
-        let A = Math.hypot(x.x, x.z)
-        if (A > 1e-6) {
-          let q = Math.asin(Math.min(1, B / x.length())) - Math.atan2(x.y, A)
-          ;(g.set(-x.z / A, 0, x.x / A), b.premultiply(v.setFromAxisAngle(g, q)).toArray(V, S + i))
+      if (vector34.y < B) {
+        let magnitude = Math.hypot(vector34.x, vector34.z)
+        if (magnitude > 1e-6) {
+          let q = Math.asin(Math.min(1, B / vector34.length())) - Math.atan2(vector34.y, magnitude)
+          ;(vector33.set(-vector34.z / magnitude, 0, vector34.x / magnitude), quaternion.premultiply(quaternion2.setFromAxisAngle(vector33, q)).toArray(V, S + i))
         }
       }
     }
-    ;(k.copy(w).sub(m.right.applyQuaternion(b)),
+    ;(k.copy(w).sub(m.right.applyQuaternion(quaternion)),
       k.toArray(V, S + i + 4),
       m.tip
-        .lerp(h.tip, D)
-        .applyQuaternion(b)
+        .lerp(h.tip, to2)
+        .applyQuaternion(quaternion)
         .add(k)
         .toArray(V, S + a),
       m.base
-        .lerp(h.base, D)
-        .applyQuaternion(b)
+        .lerp(h.base, to2)
+        .applyQuaternion(quaternion)
         .add(k)
         .toArray(V, S + c))
   }
 }
 function de() {
-  let t = new H()
-  return function (e, o, r, i, a = 0) {
-    let c = e.dot(o),
+  let quaternion = new Quaternion()
+  return function (position, position2, r, i, a = 0) {
+    let c = position.dot(position2),
       s = c < 0 ? -1 : 1
     if (i) {
-      t.copy(e).conjugate().multiply(o)
-      let f = t.x * i[a] + t.y * i[a + 1] + t.z * i[a + 2] + t.w * i[a + 3]
+      quaternion.copy(position).conjugate().multiply(position2)
+      let f = quaternion.x * i[a] + quaternion.y * i[a + 1] + quaternion.z * i[a + 2] + quaternion.w * i[a + 3]
       ;(f !== 0 && Math.abs(c) < 0.99999 && (s = f < 0 ? -1 : 1),
-        (i[a] = t.x * s),
-        (i[a + 1] = t.y * s),
-        (i[a + 2] = t.z * s),
-        (i[a + 3] = t.w * s))
+        (i[a] = quaternion.x * s),
+        (i[a + 1] = quaternion.y * s),
+        (i[a + 2] = quaternion.z * s),
+        (i[a + 3] = quaternion.w * s))
     }
     let l = 1 - r,
       p = r * s
@@ -2051,7 +2052,7 @@ function de() {
       let f = Math.acos(c * s)
       ;((l = Math.sin(l * f)), (p = Math.sin(p * f)))
     }
-    return (e.set(e.x * l + o.x * p, e.y * l + o.y * p, e.z * l + o.z * p, e.w * l + o.w * p).normalize(), e)
+    return (position.set(position.x * l + position2.x * p, position.y * l + position2.y * p, position.z * l + position2.z * p, position.w * l + position2.w * p).normalize(), position)
   }
 }
 var Qo = {
@@ -2080,81 +2081,81 @@ var Qo = {
     }
     return n
   })
-function Ho({ count: t, hands: n, centers: e, keys: o, bind: r }) {
-  if (!r && (t !== Fe.length + 2 || n?.left?.index !== ct.hand_l[0] || n?.right?.index !== ct.hand_r[0]))
+function Ho({ count, hands, centers, keys, bind }) {
+  if (!bind && (count !== Fe.length + 2 || hands?.left?.index !== ct.hand_l[0] || hands?.right?.index !== ct.hand_r[0]))
     return null
-  let i = r ?? ct
-  return (r ? (r.index_metacarpal_l ? [...Cn, ...Xo] : Cn) : Fe).map(([c, s]) => {
+  let i = bind ?? ct
+  return (bind ? (bind.index_metacarpal_l ? [...Cn, ...Xo] : Cn) : Fe).map(([c, s]) => {
     let [l, p, f, u] = i[s],
       [m] = i[c],
-      h = new d(p, f, u),
-      g = o.indexOf(Qo[s])
+      vector33 = new Vector3(p, f, u),
+      g = keys.indexOf(Qo[s])
     return {
       bone: l * 8,
       parent: m * 8,
-      offset: h.clone().sub(new d().fromArray(e, m * 3)),
-      center: new d().fromArray(e, l * 3).sub(h),
-      marker: g === -1 ? -1 : t * 8 + g * 3,
+      offset: vector33.clone().sub(new Vector3().fromArray(centers, m * 3)),
+      center: new Vector3().fromArray(centers, l * 3).sub(vector33),
+      marker: g === -1 ? -1 : count * 8 + g * 3,
     }
   })
 }
 function Ln(t) {
-  let { count: n, stride: e } = t,
+  let { count, stride } = t,
     o = Ho(t),
     r = o && Gn(o, t.bind),
     i = t.grip && t.bind && me(t),
     a = Array.from(
       {
-        length: n,
+        length: count,
       },
       (h, g) => g,
-    ).filter((h) => !o?.some(({ bone: g }) => h * 8 === g)),
-    c = new H(),
-    s = new H(),
-    l = new H(),
+    ).filter((h) => !o?.some(({ bone }) => h * 8 === bone)),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
+    quaternion3 = new Quaternion(),
     p = de(),
-    f = new d(),
-    u = new d()
+    vector33 = new Vector3(),
+    vector34 = new Vector3()
   function m(h, g, x, k, w, b, v, y) {
     if (v === 0 || v === 1) {
       let M = v === 0 ? x : w,
         z = v === 0 ? k : b
-      for (let U = 0; U < e; U++) h[g + U] = M[z + U]
+      for (let index = 0; index < stride; index++) h[g + index] = M[z + index]
       return
     }
-    for (let M = n * 8; M < e; M++) h[g + M] = x[k + M] + (w[b + M] - x[k + M]) * v
+    for (let index2 = count * 8; index2 < stride; index2++) h[g + index2] = x[k + index2] + (w[b + index2] - x[k + index2]) * v
     for (let M of a) {
       let z = M * 8
-      ;(c.fromArray(x, k + z), s.fromArray(w, b + z), p(c, s, v, y, z / 2), c.toArray(h, g + z))
-      for (let U = z + 4; U < z + 8; U++) h[g + U] = x[k + U] + (w[b + U] - x[k + U]) * v
+      ;(quaternion.fromArray(x, k + z), quaternion2.fromArray(w, b + z), p(quaternion, quaternion2, v, y, z / 2), quaternion.toArray(h, g + z))
+      for (let index3 = z + 4; index3 < z + 8; index3++) h[g + index3] = x[k + index3] + (w[b + index3] - x[k + index3]) * v
     }
     if (o) {
       for (let M of o) {
-        let { bone: z, parent: U, marker: T } = M,
-          R = g + z
-        ;(c.fromArray(x, k + z),
-          s.fromArray(w, b + z),
-          !t.bind && z === ct.pelvis[0] * 8
-            ? (p(c, s, v, y, z / 2), f.fromArray(h, g + T))
-            : (c.premultiply(l.fromArray(x, k + U).conjugate()),
-              s.premultiply(l.fromArray(w, b + U).conjugate()),
-              p(c, s, v, y, z / 2),
-              l.fromArray(h, g + U),
-              c.premultiply(l).normalize(),
-              f
+        let { bone, parent, marker } = M,
+          R = g + bone
+        ;(quaternion.fromArray(x, k + bone),
+          quaternion2.fromArray(w, b + bone),
+          !t.bind && bone === ct.pelvis[0] * 8
+            ? (p(quaternion, quaternion2, v, y, bone / 2), vector33.fromArray(h, g + marker))
+            : (quaternion.premultiply(quaternion3.fromArray(x, k + parent).conjugate()),
+              quaternion2.premultiply(quaternion3.fromArray(w, b + parent).conjugate()),
+              p(quaternion, quaternion2, v, y, bone / 2),
+              quaternion3.fromArray(h, g + parent),
+              quaternion.premultiply(quaternion3).normalize(),
+              vector33
                 .copy(M.offset)
-                .applyQuaternion(l)
-                .multiplyScalar(h[g + U + 7]),
-              f.add(u.fromArray(h, g + U + 4)),
-              T >= 0 && f.toArray(h, g + T)),
-          c.toArray(h, R))
-        let V = x[k + z + 7] + (w[b + z + 7] - x[k + z + 7]) * v
+                .applyQuaternion(quaternion3)
+                .multiplyScalar(h[g + parent + 7]),
+              vector33.add(vector34.fromArray(h, g + parent + 4)),
+              marker >= 0 && vector33.toArray(h, g + marker)),
+          quaternion.toArray(h, R))
+        let V = x[k + bone + 7] + (w[b + bone + 7] - x[k + bone + 7]) * v
         ;((h[R + 7] = V),
-          u
+          vector34
             .copy(M.center)
-            .applyQuaternion(c)
+            .applyQuaternion(quaternion)
             .multiplyScalar(V)
-            .add(f)
+            .add(vector33)
             .toArray(h, R + 4))
       }
       ;(i?.(h, g, x, k, w, b, v), r.groundFeet(h, g, x, k, w, b, v))
@@ -2167,36 +2168,36 @@ function Ln(t) {
     adjustFoot: r?.adjustFoot,
   }
 }
-function qn({ count: t, keys: n, hands: e }) {
-  if (e?.right?.index !== ct.hand_r[0] || t <= ct.spine_01[0] || !n.includes('hips')) return
+function qn({ count, keys, hands }) {
+  if (hands?.right?.index !== ct.hand_r[0] || count <= ct.spine_01[0] || !keys.includes('hips')) return
   let o = ct.pelvis[0] * 8,
-    r = t * 8,
-    i = r + n.indexOf('hips') * 3,
-    a = new H(),
-    c = new H(),
-    s = new d(),
-    l = new d()
+    r = count * 8,
+    i = r + keys.indexOf('hips') * 3,
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3()
   function p(w, b) {
-    l.fromArray(w, b).applyQuaternion(a).add(s).toArray(w, b)
+    vector34.fromArray(w, b).applyQuaternion(quaternion).add(vector33).toArray(w, b)
   }
   function f(w, b) {
-    a.fromArray(w, o).multiply(c.fromArray(b, o).conjugate()).normalize()
-    let v = 1 - C.smoothstep(Math.abs(a.w), Math.cos(Math.PI / 4), Math.cos(Math.PI / 12))
+    quaternion.fromArray(w, o).multiply(quaternion2.fromArray(b, o).conjugate()).normalize()
+    let v = 1 - C.smoothstep(Math.abs(quaternion.w), Math.cos(Math.PI / 4), Math.cos(Math.PI / 12))
     if (v) {
-      ;(v < 1 && a.slerp(c.identity(), 1 - v), s.fromArray(w, i).sub(l.fromArray(b, i).applyQuaternion(a)))
-      for (let y = 0; y < r; y += 8) (c.fromArray(b, y).premultiply(a).toArray(b, y), p(b, y + 4))
+      ;(v < 1 && quaternion.slerp(quaternion2.identity(), 1 - v), vector33.fromArray(w, i).sub(vector34.fromArray(b, i).applyQuaternion(quaternion)))
+      for (let y = 0; y < r; y += 8) (quaternion2.fromArray(b, y).premultiply(quaternion).toArray(b, y), p(b, y + 4))
       for (let y = r; y < b.length; y += 3) p(b, y)
     }
   }
-  let u = e.right.index * 8,
+  let u = hands.right.index * 8,
     m = r - 8,
-    h = new H(),
-    g = new H()
+    quaternion3 = new Quaternion(),
+    quaternion4 = new Quaternion()
   function x(w, b) {
-    return b.fromArray(w, u).conjugate().multiply(c.fromArray(w, m))
+    return b.fromArray(w, u).conjugate().multiply(quaternion2.fromArray(w, m))
   }
   function k(w, b, v, y) {
-    x(b, h).slerp(x(v, g), y).premultiply(c.fromArray(w, u)).normalize().toArray(w, m)
+    x(b, quaternion3).slerp(x(v, quaternion4), y).premultiply(quaternion2.fromArray(w, u)).normalize().toArray(w, m)
   }
   return {
     align: f,
@@ -2206,93 +2207,93 @@ function qn({ count: t, keys: n, hands: e }) {
 function Wn(t, n, e, o, r) {
   let i = [n, e],
     a = [t.foot_l[0] * 8, t.foot_r[0] * 8],
-    c = new H(),
-    s = new d(),
-    l = new d()
+    quaternion = new Quaternion(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3()
   function p(h, g, x) {
     let k = a[g]
-    return l
+    return vector34
       .fromArray(x)
-      .applyQuaternion(c.fromArray(h, k))
+      .applyQuaternion(quaternion.fromArray(h, k))
       .multiplyScalar(h[k + 7])
-      .add(s.fromArray(h, i[g]))
+      .add(vector33.fromArray(h, i[g]))
   }
-  function f(h, { side: g, sole: x, x: k, z: w }, b, v, y, M = y) {
+  function f(h, { side, sole, x: k, z: w }, b, v, y, M = y) {
     if (!y) return
-    let z = p(h, g, x)
-    o(h, 0, g, (0.02 - z.y) * M, (b + k - z.x) * y, (v + w - z.z) * y)
+    let position = p(h, side, sole)
+    o(h, 0, side, (0.02 - position.y) * M, (b + k - position.x) * y, (v + w - position.z) * y)
   }
-  function u(h, g, x) {
-    let { side: k, entry: w } = g,
-      { time: b } = x,
-      v = C.smoothstep(b, w.start, w.plant) * (1 - C.smoothstep(b, w.release, w.end))
+  function u(h, g, position) {
+    let { side, entry } = g,
+      { time } = position,
+      v = C.smoothstep(time, entry.start, entry.plant) * (1 - C.smoothstep(time, entry.release, entry.end))
     if (v) {
-      let y = p(h, 1 - k, w.sole),
-        M = x.x + w.x - y.x,
-        z = x.z + x.reach * w.fraction - y.z
-      o(h, 0, 1 - k, 0, M * v, z * v)
+      let position2 = p(h, 1 - side, entry.sole),
+        M = position.x + entry.x - position2.x,
+        z = position.z + position.reach * entry.fraction - position2.z
+      o(h, 0, 1 - side, 0, M * v, z * v)
     }
-    f(h, g, x.endX, x.endZ, C.smoothstep(b, g.reach, g.land))
+    f(h, g, position.endX, position.endZ, C.smoothstep(time, g.reach, g.land))
   }
-  function m(h, g, x) {
-    let { side: k, recovery: w } = g
-    if (x.time < g.end) {
-      let W = 1 - C.smoothstep(x.time, g.release, g.end),
-        D = 1 - C.smoothstep(x.time, g.roll, g.release)
-      return f(h, g, x.x, x.z, W, D)
+  function m(h, g, position) {
+    let { side, recovery } = g
+    if (position.time < g.end) {
+      let W = 1 - C.smoothstep(position.time, g.release, g.end),
+        D = 1 - C.smoothstep(position.time, g.roll, g.release)
+      return f(h, g, position.x, position.z, W, D)
     }
-    let { start: b, plant: v, release: y, end: M, sole: z, x: U, z: T } = w
-    if (x.time <= b || x.time >= M) return
-    let R = p(h, k, z),
-      V = x.x + U - R.x,
-      S = x.z + T - R.z,
-      I = C.smoothstep(x.time, y, M),
-      E = C.smoothstep(x.time, b, v) * (1 - I),
+    let { start, plant, release, end, sole, x: U, z: T } = recovery
+    if (position.time <= start || position.time >= end) return
+    let position2 = p(h, side, sole),
+      V = position.x + U - position2.x,
+      S = position.z + T - position2.z,
+      I = C.smoothstep(position.time, release, end),
+      E = C.smoothstep(position.time, start, plant) * (1 - I),
       G = 0.16 * C.smoothstep(Math.hypot(V, S), 0.1, 0.6) * 4 * I * (1 - I)
-    o(h, 0, k, G, V * E, S * E)
+    o(h, 0, side, G, V * E, S * E)
   }
-  return (h, g, x) => {
-    if (x.entry) return u(h, g, x)
-    if (x.recovery) return m(h, g, x)
-    let { side: k, sole: w, x: b, z: v } = g,
-      { plant: y, orbit: M, tuck: z, load: U, yaw: T } = x,
-      R = p(h, k, w),
-      V = Math.cos(T),
-      S = Math.sin(T),
-      I = (x.x + V * b + S * v - b) * y,
-      E = (x.z + V * v - S * b - v) * y,
+  return (h, g, position) => {
+    if (position.entry) return u(h, g, position)
+    if (position.recovery) return m(h, g, position)
+    let { side, sole, x: b, z: v } = g,
+      { plant, orbit, tuck, load, yaw: yaw2 } = position,
+      position2 = p(h, side, sole),
+      cosine = Math.cos(yaw2),
+      sine = Math.sin(yaw2),
+      I = (position.x + cosine * b + sine * v - b) * plant,
+      E = (position.z + cosine * v - sine * b - v) * plant,
       G = 0.35
-    ;(r(h, 0, (b - R.x) * M + I * G), r(h, 1, -U), r(h, 2, (v - R.z) * M + E * G))
-    let W = (0.02 - R.y) * M
-    ;(o(h, 0, k, U + z + W, I * (1 - G), E * (1 - G)), o(h, 0, 1 - k, U * 0.6 + z * 0.45))
+    ;(r(h, 0, (b - position2.x) * orbit + I * G), r(h, 1, -load), r(h, 2, (v - position2.z) * orbit + E * G))
+    let W = (0.02 - position2.y) * orbit
+    ;(o(h, 0, side, load + tuck + W, I * (1 - G), E * (1 - G)), o(h, 0, 1 - side, load * 0.6 + tuck * 0.45))
   }
 }
 var jo = ct.pelvis[0] * 8,
   Qn = ct.spine_01[0] * 8,
-  Xn = Math.cos((30 * Math.PI) / 360),
-  Te = Math.cos((120 * Math.PI) / 360)
-function Oo(t, n, e) {
-  let o = Math.cos(n),
-    r = Math.sin(n),
-    i = Math.cos(n * 0.5),
-    a = Math.sin(n * 0.5),
+  cosine2 = Math.cos((30 * Math.PI) / 360),
+  cosine3 = Math.cos((120 * Math.PI) / 360)
+function Oo(t, angle, e) {
+  let cosine = Math.cos(angle),
+    sine = Math.sin(angle),
+    cosine4 = Math.cos(angle * 0.5),
+    sine2 = Math.sin(angle * 0.5),
     c = 1,
-    s = c * (1 - o) - n * 0.8,
-    l = -c * r
+    s = c * (1 - cosine) - angle * 0.8,
+    l = -c * sine
   function p(f) {
     let u = t[f + 1],
       m = t[f + 2]
-    ;((t[f + 1] = u * o - m * r + s), (t[f + 2] = u * r + m * o + l))
+    ;((t[f + 1] = u * cosine - m * sine + s), (t[f + 2] = u * sine + m * cosine + l))
   }
   for (let f = 0; f < e; f += 8) {
     let u = t[f],
       m = t[f + 1],
       h = t[f + 2],
       g = t[f + 3]
-    ;((t[f] = i * u + a * g),
-      (t[f + 1] = i * m - a * h),
-      (t[f + 2] = i * h + a * m),
-      (t[f + 3] = i * g - a * u),
+    ;((t[f] = cosine4 * u + sine2 * g),
+      (t[f + 1] = cosine4 * m - sine2 * h),
+      (t[f + 2] = cosine4 * h + sine2 * m),
+      (t[f + 3] = cosine4 * g - sine2 * u),
       p(f + 4))
   }
   for (let f = e; f < t.length; f += 3) p(f)
@@ -2325,38 +2326,38 @@ function Do(t, n, e, o) {
       (e[o + 8] = 2 * (g - w) * p),
       (e[o + 9] = 2 * (x + k) * p),
       (e[o + 10] = (1 - 2 * (f + u)) * p))
-    for (let z = 0; z < 3; z++) ((e[o + 3] = t[i + 4 + z] - e[o] * v - e[o + 1] * y - e[o + 2] * M), (o += 4))
+    for (let index = 0; index < 3; index++) ((e[o + 3] = t[i + 4 + index] - e[o] * v - e[o + 1] * y - e[o + 2] * M), (o += 4))
   }
 }
-function Lt(t, n, e, o, r, i, a) {
+function Lt(position, n, e, o, r, i, a) {
   let c = o[r] * e[0] + o[r + 1] * e[1] + o[r + 2] * e[2] + o[r + 3],
     s = o[r + 4] * e[0] + o[r + 5] * e[1] + o[r + 6] * e[2] + o[r + 7],
     l = o[r + 8] * e[0] + o[r + 9] * e[1] + o[r + 10] * e[2] + o[r + 11]
-  ;(t[n] ??= new d()).set(t.x + i * c + a * l, t.y + s, t.z + i * l - a * c)
+  ;(position[n] ??= new Vector3()).set(position.x + i * c + a * l, position.y + s, position.z + i * l - a * c)
 }
 function Yo(t, n, e, o) {
   let r = n + e * 12
-  for (let { joint: i, transform: a } of o) {
-    let c = n + i * 12
+  for (let { joint, transform } of o) {
+    let c = n + joint * 12
     for (let s = 0; s < 3; s++, c += 4) {
       let l = t[c],
         p = t[c + 1],
         f = t[c + 2]
-      for (let u = 0; u < 16; u += 4) t[r++] = l * a[u] + p * a[u + 1] + f * a[u + 2]
+      for (let u = 0; u < 16; u += 4) t[r++] = l * transform[u] + p * transform[u + 1] + f * transform[u + 2]
       t[r - 1] += t[c + 3]
     }
   }
 }
 function Hn(t, n, e = null, o = null, r = null) {
-  let { clips: i, count: a, keys: c, stride: s, hands: l, strideBones: p } = t,
-    f = a + (e?.length ?? 0),
-    u = new Float32Array(t.centers),
-    m = new WeakMap(),
-    { blend: h, anchorFeet: g, step: x, adjustFoot: k } = Ln(t),
+  let { clips, count, keys, stride, hands, strideBones } = t,
+    f = count + (e?.length ?? 0),
+    float32Array = new Float32Array(t.centers),
+    weakMap2 = new WeakMap(),
+    { blend, anchorFeet, step, adjustFoot } = Ln(t),
     w = t.bind && t.footwork,
     b =
       t.bladeMarkers?.nodachi &&
-      l &&
+      hands &&
       !t.grip &&
       me({
         ...t,
@@ -2368,34 +2369,34 @@ function Hn(t, n, e = null, o = null, r = null) {
           tip: t.bladeMarkers.nodachi.tip,
         },
       }),
-    v = !1,
-    y = new Float32Array(s),
-    M = i.hammer_dmg_f && new Float32Array(s * 2),
-    z = a * 8,
-    U = z + c.indexOf('hips') * 3,
-    T = z + c.indexOf('leftFoot') * 3,
-    R = z + c.indexOf('rightFoot') * 3,
-    V = w && Wn(t.bind, T, R, k, j),
+    hadBlade = !1,
+    float32Array2 = new Float32Array(stride),
+    M = clips.hammer_dmg_f && new Float32Array(stride * 2),
+    z = count * 8,
+    U = z + keys.indexOf('hips') * 3,
+    T = z + keys.indexOf('leftFoot') * 3,
+    R = z + keys.indexOf('rightFoot') * 3,
+    V = w && Wn(t.bind, T, R, adjustFoot, j),
     S = z - 8,
-    I = new d().fromArray(u, (a - 1) * 3),
-    E = new H(),
-    G = new d(),
-    W = new d(),
-    D = new H()
+    I = new Vector3().fromArray(float32Array, (count - 1) * 3),
+    quaternion = new Quaternion(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    quaternion2 = new Quaternion()
   function K(Q, _) {
-    return G.copy(I)
-      .applyQuaternion(D.fromArray(Q, _))
+    return vector33.copy(I)
+      .applyQuaternion(quaternion2.fromArray(Q, _))
       .multiplyScalar(Q[_ + 7])
   }
-  function Y(Q, _, O, $, nt, N, at, P = !1, st) {
-    if ((h(Q, 0, O, $, O, nt, N, at), !(N === 0 || N === 1))) {
-      if (v) return b(Q, 0, O, P ? nt : $, O, nt, N, !0, st)
+  function Y(Q, _, O, $, nt, to2, at, P = !1, st) {
+    if ((blend(Q, 0, O, $, O, nt, to2, at), !(to2 === 0 || to2 === 1))) {
+      if (hadBlade) return b(Q, 0, O, P ? nt : $, O, nt, to2, !0, st)
       weaponLook(_.weapon).gripBlend &&
-        (W.copy(K(O, $ + S)).lerp(K(O, nt + S), N),
-        W.subVectors(K(Q, S), W),
-        (Q[S + 4] += W.x),
-        (Q[S + 5] += W.y),
-        (Q[S + 6] += W.z))
+        (vector34.copy(K(O, $ + S)).lerp(K(O, nt + S), to2),
+        vector34.subVectors(K(Q, S), vector34),
+        (Q[S + 4] += vector34.x),
+        (Q[S + 5] += vector34.y),
+        (Q[S + 6] += vector34.z))
     }
   }
   function F(Q, _, O, $) {
@@ -2403,47 +2404,47 @@ function Hn(t, n, e = null, o = null, r = null) {
     let nt = $ ? O % _.seconds : O,
       N = Math.min(1, Math.max(0, nt / _.seconds)) * _.frames,
       at = Math.min(Math.floor(N), _.frames - 1),
-      P = _.offset + at * s
-    ;(Y(Q, _, _.samples ?? n, P, P + s, N - at), _.poseHeight && j(Q, 1, -_.poseHeight(nt)))
+      P = _.offset + at * stride
+    ;(Y(Q, _, _.samples ?? n, P, P + stride, N - at), _.poseHeight && j(Q, 1, -_.poseHeight(nt)))
   }
   let B, A
   function q(Q, _, O, $) {
-    if ((B || ((B = new Float32Array(s * 2)), (A = B.subarray(s))), !Q.weight)) {
-      $ && F(y, i[Q.idle], O, !0)
+    if ((B || ((B = new Float32Array(stride * 2)), (A = B.subarray(stride))), !Q.weight)) {
+      $ && F(float32Array2, clips[Q.idle], O, !0)
       return
     }
     let nt = 0
-    for (let N of Q.tracks) {
-      if (!N.weight) continue
-      let at = i[N.clip]
+    for (let track of Q.tracks) {
+      if (!track.weight) continue
+      let clip = clips[track.clip]
       ;(nt === 0
-        ? F(y, at, N.time, !0)
-        : (B.set(y), F(A, at, N.time, !0), Y(y, at, B, 0, s, N.weight / (nt + N.weight))),
-        (nt += N.weight))
+        ? F(float32Array2, clip, track.time, !0)
+        : (B.set(float32Array2), F(A, clip, track.time, !0), Y(float32Array2, clip, B, 0, stride, track.weight / (nt + track.weight))),
+        (nt += track.weight))
     }
     ;(!nt || Q.weight < 0.999) &&
-      (B.set(y),
-      $ ? F(A, i[Q.idle], O, !0) : A.set(_),
-      nt ? Y(y, i[Q.tracks[0].clip], B, 0, s, 1 - Q.weight) : y.set(A))
+      (B.set(float32Array2),
+      $ ? F(A, clips[Q.idle], O, !0) : A.set(_),
+      nt ? Y(float32Array2, clips[Q.tracks[0].clip], B, 0, stride, 1 - Q.weight) : float32Array2.set(A))
   }
   function j(Q, _, O) {
     for (let $ = 4 + _; $ < z; $ += 8) Q[$] += O
-    for (let $ = z + _; $ < s; $ += 3) Q[$] += O
+    for (let $ = z + _; $ < stride; $ += 3) Q[$] += O
   }
-  function L(Q, _ = y) {
-    for (let O = 0; O < 3; O++) (j(Q, O, _[U + O] - Q[U + O]), (Q[T + O] = _[T + O]), (Q[R + O] = _[R + O]))
-    for (let O of p) {
-      let $ = O * 8
-      for (let nt = $; nt < $ + 8; nt++) Q[nt] = _[nt]
+  function L(Q, _ = float32Array2) {
+    for (let index = 0; index < 3; index++) (j(Q, index, _[U + index] - Q[U + index]), (Q[T + index] = _[T + index]), (Q[R + index] = _[R + index]))
+    for (let strideBone of strideBones) {
+      let $ = strideBone * 8
+      for (let index2 = $; index2 < $ + 8; index2++) Q[index2] = _[index2]
     }
   }
   function Z(Q) {
-    if (!l || z <= Qn) return L(Q)
-    let _ = Math.abs(D.fromArray(Q, Qn).dot(E.fromArray(y, jo)))
-    if (_ >= Xn) return L(Q)
-    if (_ <= Te) return
-    let O = smoothStep((_ - Te) / (Xn - Te))
-    ;(h(A, 0, Q, 0, y, 0, O), L(Q, A))
+    if (!hands || z <= Qn) return L(Q)
+    let _ = Math.abs(quaternion2.fromArray(Q, Qn).dot(quaternion.fromArray(float32Array2, jo)))
+    if (_ >= cosine2) return L(Q)
+    if (_ <= cosine3) return
+    let fraction = smoothStep((_ - cosine3) / (cosine2 - cosine3))
+    ;(blend(A, 0, Q, 0, float32Array2, 0, fraction), L(Q, A))
   }
   let rt = qn(t),
     X,
@@ -2453,29 +2454,29 @@ function Hn(t, n, e = null, o = null, r = null) {
   function et(Q, _, O) {
     if (
       (X ||
-        ((X = new Float32Array(s * 3)),
-        (tt = X.subarray(0, s)),
-        (it = X.subarray(s, s * 2)),
-        (J = X.subarray(s * 2))),
+        ((X = new Float32Array(stride * 3)),
+        (tt = X.subarray(0, stride)),
+        (it = X.subarray(stride, stride * 2)),
+        (J = X.subarray(stride * 2))),
       tt.set(Q),
       F(it, _.clip, _.time, !1),
       _.airborne > 0)
     ) {
       F(J, _.airClip, _.time, !1)
       let $ = it[U + 1] - J[U + 1]
-      ;(j(J, 1, $), h(it, 0, X, s, X, s * 2, _.airborne))
+      ;(j(J, 1, $), blend(it, 0, X, stride, X, stride * 2, _.airborne))
     }
     ;(_.planted && rt?.align(tt, it),
-      h(Q, 0, X, 0, X, s, _.weight),
-      v &&
+      blend(Q, 0, X, 0, X, stride, _.weight),
+      hadBlade &&
         (_.planted && rt?.blade(Q, tt, it, _.weight),
-        b(Q, 0, X, 0, X, s, _.weight, !0, _.planted ? O : void 0)),
+        b(Q, 0, X, 0, X, stride, _.weight, !0, _.planted ? O : void 0)),
       _.planted && L(Q, tt))
   }
   function lt(Q, _) {
     let O = _.age / _.duration,
       $ = _.strength * smoothStep(O / 0.19) * (1 - smoothStep((O - 0.32) / 0.68))
-    ;(F(M, i.hammer_dmg_f, 0.04 + O * 0.21, !1), M.set(Q, s), h(Q, 0, M, s, M, 0, $))
+    ;(F(M, clips.hammer_dmg_f, 0.04 + O * 0.21, !1), M.set(Q, stride), blend(Q, 0, M, stride, M, 0, $))
   }
   // Ors supplies a complete pose from his own motion packs. Skip sampling
   // the discarded base animation but keep the same palette and world anchors.
@@ -2485,114 +2486,114 @@ function Hn(t, n, e = null, o = null, r = null) {
       writePose(actor, palette, slot * f * 12, Math.cos(yaw), Math.sin(yaw), o(actor, null, t))
     }
   }
-  return function (_, O, $, nt) {
-    v = b && (_.visualWeapon ?? _.weapon) === 'nodachi' && !_.bare
-    let N = _.footwork && i[_.footwork.tracks[0].clip] ? _.footwork : null,
-      at = N ?? (_.stride ? i[_.stride.clip] : null),
-      P = m.get(_)
+  return function (actor2, O, $, nt) {
+    hadBlade = b && (actor2.visualWeapon ?? actor2.weapon) === 'nodachi' && !actor2.bare
+    let N = actor2.footwork && clips[actor2.footwork.tracks[0].clip] ? actor2.footwork : null,
+      movement = N ?? (actor2.stride ? clips[actor2.stride.clip] : null),
+      P = weakMap2.get(actor2)
     P ||
       ((P = {
-        motion: r && isHero(_) ? r(i) : null,
+        motion: r && isHero(actor2) ? r(clips) : null,
         clip: null,
-        movement: at,
-        current: new Float32Array(s),
+        movement,
+        current: new Float32Array(stride),
         fade: 1,
-        from: new Float32Array(s * 2),
+        from: new Float32Array(stride * 2),
       }),
-      m.set(_, P))
-    let st = P.motion?.update(_, N, O),
-      ut = st ?? _,
-      pt = i[ut.clip]
-    if (!pt) throw new Error('Unknown ' + _.side + ' animation ' + ut.clip)
-    let yt = N?.full && !st?.recovering,
-      ne = yt ? N : pt,
-      ve = P.movement !== at && !st?.recovering
-    ;((P.clip !== ne || ve || st?.restart) &&
+      weakMap2.set(actor2, P))
+    let motionPose = P.motion?.update(actor2, N, O),
+      ut = motionPose ?? actor2,
+      clip = clips[ut.clip]
+    if (!clip) throw new Error('Unknown ' + actor2.side + ' animation ' + ut.clip)
+    let yt = N?.full && !motionPose?.recovering,
+      clip2 = yt ? N : clip,
+      ve = P.movement !== movement && !motionPose?.recovering
+    ;((P.clip !== clip2 || ve || motionPose?.restart) &&
       ((P.footClip = null),
-      (P.planted = !!N && P.movement === N && (!st || P.weight > 0.9)),
-      (P.fade = !P.clip || (isEcho(_) && !_.smoothEcho) ? 1 : 0),
+      (P.planted = !!N && P.movement === N && (!motionPose || P.weight > 0.9)),
+      (P.fade = !P.clip || (isEcho(actor2) && !actor2.smoothEcho) ? 1 : 0),
       w &&
-        ((P.push = pt === i[w.clip]),
+        ((P.push = clip === clips[w.clip]),
         (P.entry = w.entries[ut.clip]),
-        (P.step = P.push || P.entry || (pt === i[w.idle] && !N)),
+        (P.step = P.push || P.entry || (clip === clips[w.idle] && !N)),
         (P.turning = yt && P.clip !== null),
         (P.turnAge = 0),
-        (P.swingLeft = _.displayYaw > P.lastYaw),
+        (P.swingLeft = actor2.displayYaw > P.lastYaw),
         (P.x = P.lastX),
         (P.z = P.lastZ),
         (P.yaw = P.lastYaw)),
-      (P.duration = st?.duration ?? P.entry ?? (P.step ? 0.34 : _.side === 'boss' ? 0.095 : 0.066)),
-      st && !P.fade && (st.serial++, (P.history ??= new Float32Array(a * 4)), P.history.fill(0)),
-      (P.drawing = v && !P.hadBlade),
-      (P.clip = ne),
+      (P.duration = motionPose?.duration ?? P.entry ?? (P.step ? 0.34 : actor2.side === 'boss' ? 0.095 : 0.066)),
+      motionPose && !P.fade && (motionPose.serial++, (P.history ??= new Float32Array(count * 4)), P.history.fill(0)),
+      (P.drawing = hadBlade && !P.hadBlade),
+      (P.clip = clip2),
       P.from.set(P.current)),
-      (P.hadBlade = v),
-      (P.movement = at),
+      (P.hadBlade = hadBlade),
+      (P.movement = movement),
       (P.weight = N?.weight),
-      yt || F(P.current, pt, ut.time, ut.loop),
-      N && (q(N, P.current, ut.time, yt), yt && P.current.set(y)))
-    let Gt = _.y === 0 ? _.bladeFloor : void 0,
-      zt = _.impactPose
+      yt || F(P.current, clip, ut.time, ut.loop),
+      N && (q(N, P.current, ut.time, yt), yt && P.current.set(float32Array2)))
+    let Gt = actor2.y === 0 ? actor2.bladeFloor : void 0,
+      impactPose = actor2.impactPose
     if (
-      (zt?.from && (F(P.current, i[zt.from.base], zt.from.time, !1), et(P.current, zt.from, Gt)),
-      zt?.weight && et(P.current, zt, Gt),
-      _.pitch && Oo(P.current, _.pitch, z),
-      _.recoil && pt === i.hammer_idle && !o?.handlesRecoil?.(_) && lt(P.current, _.recoil),
-      N && !yt && N.weight > 0 && !_.fullBodyAccent
+      (impactPose?.from && (F(P.current, clips[impactPose.from.base], impactPose.from.time, !1), et(P.current, impactPose.from, Gt)),
+      impactPose?.weight && et(P.current, impactPose, Gt),
+      actor2.pitch && Oo(P.current, actor2.pitch, z),
+      actor2.recoil && clip === clips.hammer_idle && !o?.handlesRecoil?.(actor2) && lt(P.current, actor2.recoil),
+      N && !yt && N.weight > 0 && !actor2.fullBodyAccent
         ? Z(P.current)
-        : !N && at && at !== pt && (F(y, at, _.stride.time, !0), L(P.current)),
+        : !N && movement && movement !== clip && (F(float32Array2, movement, actor2.stride.time, !0), L(P.current)),
       P.fade < 1)
     ) {
-      if (((P.fade = Math.min(1, P.fade + (st?.delta ?? O) / P.duration)), st?.outgoing)) {
-        let { clip: xt, time: _t } = st.outgoing
-        ;((P.previous ??= P.from.subarray(0, s)), F(P.previous, i[xt], _t, !1))
+      if (((P.fade = Math.min(1, P.fade + (motionPose?.delta ?? O) / P.duration)), motionPose?.outgoing)) {
+        let { clip: clip3, time } = motionPose.outgoing
+        ;((P.previous ??= P.from.subarray(0, stride)), F(P.previous, clips[clip3], time, !1))
       }
-      ;(P.from.set(P.current, s),
-        Y(P.current, pt, P.from, 0, s, smoothStep(P.fade), P.history, P.drawing, Gt),
-        P.step && P.fade < 1 && x(P, _, s),
-        P.planted && N?.weight > 0 && !_.fullBodyAccent && Z(P.current))
+      ;(P.from.set(P.current, stride),
+        Y(P.current, clip, P.from, 0, stride, smoothStep(P.fade), P.history, P.drawing, Gt),
+        P.step && P.fade < 1 && step(P, actor2, stride),
+        P.planted && N?.weight > 0 && !actor2.fullBodyAccent && Z(P.current))
     }
-    ;(P.turning && (P.from.set(P.current, s), x(P, _, s, O)),
-      st &&
-        ((st.fade = smoothStep(P.fade)), (st.blendPoses = P.fade < 1 ? P.from : null), (_.motionPose = st)))
+    ;(P.turning && (P.from.set(P.current, stride), step(P, actor2, stride, O)),
+      motionPose &&
+        ((motionPose.fade = smoothStep(P.fade)), (motionPose.blendPoses = P.fade < 1 ? P.from : null), (actor2.motionPose = motionPose)))
     let jt = nt * f * 12,
-      be = _.displayYaw ?? _.yaw
-    w && ((P.lastX = _.x), (P.lastZ = _.z), (P.lastYaw = be))
-    let St = Math.cos(be),
-      Vt = Math.sin(be),
-      _e = st?.outgoing && P.fade < 1 ? st.outgoing : ut,
-      oe = i[_e.clip],
+      lastYaw = actor2.displayYaw ?? actor2.yaw
+    w && ((P.lastX = actor2.x), (P.lastZ = actor2.z), (P.lastYaw = lastYaw))
+    let cosine = Math.cos(lastYaw),
+      sine = Math.sin(lastYaw),
+      _e = motionPose?.outgoing && P.fade < 1 ? motionPose.outgoing : ut,
+      clip4 = clips[_e.clip],
       De = (_e === ut ? smoothStep(P.fade) : 1 - smoothStep(P.fade)) * (1 - (N?.weight ?? 0))
-    ;(oe.footLocks && De > 0 && !_.motionState?.aerial && _.y <= 0.001
-      ? g(P, oe, _e.time, _, St, Vt, st?.delta ?? O, De)
+    ;(clip4.footLocks && De > 0 && !actor2.motionState?.aerial && actor2.y <= 0.001
+      ? anchorFeet(P, clip4, _e.time, actor2, cosine, sine, motionPose?.delta ?? O, De)
       : (P.footClip = null),
-      oe.pivot && _.pivotStep && V(P.current, oe.pivot, _.pivotStep))
-    writePose(_, $, jt, St, Vt, o?.(_, P.current, t) ?? P.current)
+      clip4.pivot && actor2.pivotStep && V(P.current, clip4.pivot, actor2.pivotStep))
+    writePose(actor2, $, jt, cosine, sine, o?.(actor2, P.current, t) ?? P.current)
   }
-  function writePose(_, $, jt, St, Vt, re) {
-    ;(Do(re, u, $, jt), e && _.secondary && Yo($, jt, a, e))
+  function writePose(position, $, jt, St, Vt, re) {
+    ;(Do(re, float32Array, $, jt), e && position.secondary && Yo($, jt, count, e))
     let ke = z
-    for (let xt of c) {
+    for (let xt of keys) {
       let _t = re[ke++],
         mo = re[ke++],
         Ye = re[ke++]
-      ;(_[xt]?.isVector3 || (_[xt] = new d()),
-        _[xt].set(_.x + St * _t + Vt * Ye, _.y + mo, _.z + St * Ye - Vt * _t))
+      ;(position[xt]?.isVector3 || (position[xt] = new Vector3()),
+        position[xt].set(position.x + St * _t + Vt * Ye, position.y + mo, position.z + St * Ye - Vt * _t))
     }
-    let Me = _.visualWeapon ?? _.weapon
+    let Me = position.visualWeapon ?? position.weapon
     if (weaponLook(Me).twinHands) {
-      let xt = jt + l.left.index * 12,
-        _t = jt + l.right.index * 12
-      ;(Lt(_, 'leftHand', l.left.wrist, $, xt, St, Vt),
-        Lt(_, 'rightHand', l.right.wrist, $, _t, St, Vt),
-        Lt(_, 'leftTip', l.left.tip, $, xt, St, Vt),
-        Lt(_, 'rightTip', l.right.tip, $, _t, St, Vt),
-        _.tip.copy(_.rightTip),
-        _.base.copy(_.rightHand))
+      let xt = jt + hands.left.index * 12,
+        _t = jt + hands.right.index * 12
+      ;(Lt(position, 'leftHand', hands.left.wrist, $, xt, St, Vt),
+        Lt(position, 'rightHand', hands.right.wrist, $, _t, St, Vt),
+        Lt(position, 'leftTip', hands.left.tip, $, xt, St, Vt),
+        Lt(position, 'rightTip', hands.right.tip, $, _t, St, Vt),
+        position.tip.copy(position.rightTip),
+        position.base.copy(position.rightHand))
     } else if (t.bladeMarkers?.[Me]) {
-      let xt = t.bladeMarkers[Me],
-        _t = jt + (a - 1) * 12
-      ;(Lt(_, 'base', xt.base, $, _t, St, Vt), Lt(_, 'tip', xt.tip, $, _t, St, Vt))
+      let bladeMarker = t.bladeMarkers[Me],
+        _t = jt + (count - 1) * 12
+      ;(Lt(position, 'base', bladeMarker.base, $, _t, St, Vt), Lt(position, 'tip', bladeMarker.tip, $, _t, St, Vt))
     }
   }
 }
@@ -2603,8 +2604,8 @@ var $o = {
 function Ti(t, n) {
   return t.bladeMarkers?.[n] ?? $o
 }
-var jn = new d(0, 1, 0),
-  No = new d(1, 1, 1)
+var jn = new Vector3(0, 1, 0),
+  No = new Vector3(1, 1, 1)
 function ht(t, n, e) {
   return t.set(
     n[e],
@@ -2625,55 +2626,55 @@ function ht(t, n, e) {
     1,
   )
 }
-function Be(t) {
-  let n = new d(),
-    e = new d(),
-    o = new H(),
-    r = new H()
+function Be(nock) {
+  let vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion()
   function i(a, c, s = 0) {
-    let { grips: l, gripStride: p, frames: f } = a,
-      u = c * f,
-      m = Math.min(Math.floor(u), f - 1),
-      h = u - m,
-      g = m * p + s,
-      x = g + p
-    ;(n.fromArray(l, g).lerp(e.fromArray(l, x), h),
-      o.fromArray(l, g + 3).slerp(r.fromArray(l, x + 3), h),
-      t?.fromArray(l, g + 7).lerp(e.fromArray(l, x + 7), h))
+    let { grips, gripStride, frames } = a,
+      u = c * frames,
+      m = Math.min(Math.floor(u), frames - 1),
+      to2 = u - m,
+      g = m * gripStride + s,
+      x = g + gripStride
+    ;(vector33.fromArray(grips, g).lerp(vector34.fromArray(grips, x), to2),
+      quaternion.fromArray(grips, g + 3).slerp(quaternion2.fromArray(grips, x + 3), to2),
+      nock?.fromArray(grips, g + 7).lerp(vector34.fromArray(grips, x + 7), to2))
   }
   return {
-    position: n,
-    rotation: o,
-    nock: t,
+    position: vector33,
+    rotation: quaternion,
+    nock,
     read: i,
   }
 }
 function Kt(t, n, e) {
-  let o = new d(),
+  let vector33 = new Vector3(),
     r = Be(e)
-  return (i, a, c, s, l) => {
+  return (matrix, a, c, s, l) => {
     ;(r.read(s, l, n),
-      ht(i, a, (c + t.index) * 12),
-      o.fromArray(t.wrist).applyMatrix4(i),
-      i.compose(r.position.add(o), r.rotation, No))
+      ht(matrix, a, (c + t.index) * 12),
+      vector33.fromArray(t.wrist).applyMatrix4(matrix),
+      matrix.compose(r.position.add(vector33), r.rotation, No))
   }
 }
 function Jt(t, n) {
   return (e, o, r) => ht(e, o, (r + t) * 12).multiply(n)
 }
 function Re(t) {
-  let n = new H(),
-    e = new d(),
-    o = new d(),
-    r = new d()
-  return (i, a, c, s) => {
+  let quaternion = new Quaternion(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    r = new Vector3()
+  return (matrix, a, c, s) => {
     let l = c + s * 8
-    n.fromArray(a, l)
+    quaternion.fromArray(a, l)
     let p = a[l + 7]
     return (
-      o.fromArray(t.centers, s * 3).applyQuaternion(n),
-      r.fromArray(a, l + 4).addScaledVector(o, -p),
-      i.compose(r, n, e.setScalar(p))
+      vector34.fromArray(t.centers, s * 3).applyQuaternion(quaternion),
+      r.fromArray(a, l + 4).addScaledVector(vector34, -p),
+      matrix.compose(r, quaternion, vector33.setScalar(p))
     )
   }
 }
@@ -2681,180 +2682,180 @@ function On(t, n, e) {
   let o = t.count - 1,
     r = Jt(o, e),
     i = Re(t),
-    a = new ot(),
-    c = new d(),
-    s = new d()
+    matrix4 = new Matrix4(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3()
   function l(p, f, u) {
-    ;(p.setFromMatrixPosition(e).applyMatrix4(i(a, f, u, o)), p.applyMatrix4(i(a, f, u, n.index).invert()))
+    ;(p.setFromMatrixPosition(e).applyMatrix4(i(matrix4, f, u, o)), p.applyMatrix4(i(matrix4, f, u, n.index).invert()))
   }
   return (p, f, u, m, h) => {
     if ((r(p, f, u), !m?.samples)) return
     let g = h * m.frames,
       x = Math.min(Math.floor(g), m.frames - 1),
       k = m.offset + x * t.stride
-    ;(l(c, m.samples, k),
-      l(s, m.samples, k + t.stride),
-      ht(a, f, (u + n.index) * 12),
-      p.setPosition(c.lerp(s, g - x).applyMatrix4(a)))
+    ;(l(vector33, m.samples, k),
+      l(vector34, m.samples, k + t.stride),
+      ht(matrix4, f, (u + n.index) * 12),
+      p.setPosition(vector33.lerp(vector34, g - x).applyMatrix4(matrix4)))
   }
 }
 function Dn(t, n, e, o) {
-  let r = t.hands[n],
+  let hand = t.hands[n],
     i = n === 'left',
-    a = !i && o && new H().setFromRotationMatrix(o),
-    c = new H(),
-    s = new H(),
-    l = new H(),
+    a = !i && o && new Quaternion().setFromRotationMatrix(o),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
+    quaternion3 = new Quaternion(),
     p = de(),
-    f = new Float32Array(4),
-    u = r.index * 8,
+    float32Array = new Float32Array(4),
+    u = hand.index * 8,
     m = (t.count - 1) * 8,
-    h = new d(),
-    g = new ot(),
-    x = new d(),
-    k = new d(),
-    w = new H(),
-    b = e && new d(),
-    v = Be(e && new d()),
+    vector33 = new Vector3(),
+    matrix4 = new Matrix4(),
+    vector34 = new Vector3(),
+    k = new Vector3(),
+    quaternion4 = new Quaternion(),
+    b = e && new Vector3(),
+    v = Be(e && new Vector3()),
     y,
     M,
     z,
     U,
     T
-  return (R, V, S, I, E, G) => {
-    let W = I?.motionPose
-    if (!W) {
+  return (matrix, V, S, I, E, G) => {
+    let motionPose = I?.motionPose
+    if (!motionPose) {
       y = null
       return
     }
     let D = i && G.gripStride
-    ;((y !== I || M !== W.serial) &&
-      (f.fill(0),
-      (T = y === I && W.serial === M + 1),
+    ;((y !== I || M !== motionPose.serial) &&
+      (float32Array.fill(0),
+      (T = y === I && motionPose.serial === M + 1),
       (U = T && (D || E !== z || U)),
-      T && v.rotation.copy(w),
+      T && v.rotation.copy(quaternion4),
       U && (v.position.copy(k), v.nock?.copy(b)),
       (y = I),
-      (M = W.serial),
+      (M = motionPose.serial),
       (z = E)),
-      ht(g, V, (S + r.index) * 12),
-      h.fromArray(r.wrist).applyMatrix4(g),
-      R.decompose(k, w, x),
-      k.sub(h),
-      W.fade >= 1 && (U = !1))
+      ht(matrix4, V, (S + hand.index) * 12),
+      vector33.fromArray(hand.wrist).applyMatrix4(matrix4),
+      matrix.decompose(k, quaternion4, vector34),
+      k.sub(vector33),
+      motionPose.fade >= 1 && (U = !1))
     let K = a && (!G || G.gripStride),
-      Y = W.blendPoses,
-      F = 1 - W.fade
+      blendPoses = motionPose.blendPoses,
+      to2 = 1 - motionPose.fade
     if (U) {
-      let A = D && W.outgoing && t.clips[W.outgoing.clip]
-      ;(A?.gripStride && v.read(A, C.clamp(W.outgoing.time / A.seconds, 0, 1)),
-        k.lerp(v.position, F),
-        Y || w.slerp(v.rotation, F),
-        e?.lerp(v.nock, F))
+      let A = D && motionPose.outgoing && t.clips[motionPose.outgoing.clip]
+      ;(A?.gripStride && v.read(A, C.clamp(motionPose.outgoing.time / A.seconds, 0, 1)),
+        k.lerp(v.position, to2),
+        blendPoses || quaternion4.slerp(v.rotation, to2),
+        e?.lerp(v.nock, to2))
     }
-    let B = Y && (K || U)
+    let B = blendPoses && (K || U)
     ;(B &&
-      (c.setFromRotationMatrix(g).normalize(),
-      K && w.fromArray(Y, t.stride + m).multiply(a),
-      K || D ? s.fromArray(Y, t.stride + u) : s.copy(c),
-      w.premultiply(s.conjugate()),
-      K && (!T || W.outgoing) ? l.fromArray(Y, m).multiply(a) : l.copy(v.rotation),
-      l.premultiply(s.fromArray(Y, u).conjugate()),
-      w
-        .copy(p(l, w, W.fade, f))
-        .premultiply(c)
+      (quaternion.setFromRotationMatrix(matrix4).normalize(),
+      K && quaternion4.fromArray(blendPoses, t.stride + m).multiply(a),
+      K || D ? quaternion2.fromArray(blendPoses, t.stride + u) : quaternion2.copy(quaternion),
+      quaternion4.premultiply(quaternion2.conjugate()),
+      K && (!T || motionPose.outgoing) ? quaternion3.fromArray(blendPoses, m).multiply(a) : quaternion3.copy(v.rotation),
+      quaternion3.premultiply(quaternion2.fromArray(blendPoses, u).conjugate()),
+      quaternion4
+        .copy(p(quaternion3, quaternion4, motionPose.fade, float32Array))
+        .premultiply(quaternion)
         .normalize()),
-      (U || B) && R.compose(h.add(k), w, x),
+      (U || B) && matrix.compose(vector33.add(k), quaternion4, vector34),
       b?.copy(e))
   }
 }
 function Yn(t, n, e) {
-  let o = new ot(),
-    r = new d(),
-    i = new d(),
-    a = new d(),
-    c = new H(),
-    s = new H()
+  let matrix4 = new Matrix4(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    a = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion()
   return (l, p, f) => {
-    ;(t(l, p, f), n(o, p, f), r.setFromMatrixPosition(l), i.setFromMatrixPosition(o).sub(r))
-    let u = i.length(),
+    ;(t(l, p, f), n(matrix4, p, f), vector33.setFromMatrixPosition(l), vector34.setFromMatrixPosition(matrix4).sub(vector33))
+    let u = vector34.length(),
       m = 1 - C.smoothstep(u, e ? 0.84 : 0.24, e ? 0.95 : 0.36)
     if (!m || u < 0.04) return
-    ;(i.multiplyScalar((e ? 1 : -1) / u), a.copy(jn).transformDirection(l))
-    let h = m * C.smoothstep(a.dot(i), 0.66, 0.9)
+    ;(vector34.multiplyScalar((e ? 1 : -1) / u), a.copy(jn).transformDirection(l))
+    let h = m * C.smoothstep(a.dot(vector34), 0.66, 0.9)
     h &&
-      (c.setFromUnitVectors(a, i),
-      s.identity().slerp(c, h),
-      l.premultiply(o.makeRotationFromQuaternion(s)).setPosition(r))
+      (quaternion.setFromUnitVectors(a, vector34),
+      quaternion2.identity().slerp(quaternion, h),
+      l.premultiply(matrix4.makeRotationFromQuaternion(quaternion2)).setPosition(vector33))
   }
 }
 function $n(t, n, e) {
-  let o = [new d(0, -0.75, -0.213), new d(0, 0.75, -0.213)],
-    r = new d(),
-    i = new d(),
-    a = new ot()
+  let o = [new Vector3(0, -0.75, -0.213), new Vector3(0, 0.75, -0.213)],
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    matrix4 = new Matrix4()
   return (c, s, l, p) => {
     if (s && c.z < -0.22) {
-      ;(e ? i.lerpVectors(e.index_02_r, e.middle_02_r, 0.5) : (n(a, l, p), i.setFromMatrixPosition(a)),
-        i.applyMatrix4(a.copy(s).invert()))
-      let f = i.distanceTo(c),
+      ;(e ? vector34.lerpVectors(e.index_02_r, e.middle_02_r, 0.5) : (n(matrix4, l, p), vector34.setFromMatrixPosition(matrix4)),
+        vector34.applyMatrix4(matrix4.copy(s).invert()))
+      let f = vector34.distanceTo(c),
         u = 1 - (e ? C.smoothstep(f, 0.28, 0.39) : C.smoothstep(f, 0.16, 0.26))
-      c.lerp(i, u * C.smoothstep(-c.z, 0.22, 0.37))
+      c.lerp(vector34, u * C.smoothstep(-c.z, 0.22, 0.37))
     }
-    for (let f = 0; f < t.length; f++) {
-      let u = t[f]
-      ;(r.subVectors(o[f], c),
-        u.position.lerpVectors(o[f], c, 0.5),
-        (u.scale.y = r.length()),
-        u.quaternion.setFromUnitVectors(jn, r.normalize()))
+    for (let index = 0; index < t.length; index++) {
+      let u = t[index]
+      ;(vector33.subVectors(o[index], c),
+        u.position.lerpVectors(o[index], c, 0.5),
+        (u.scale.y = vector33.length()),
+        u.quaternion.setFromUnitVectors(jn, vector33.normalize()))
     }
   }
 }
 function Ue(t, n, e, o, r) {
   let i = 0
-  for (let a of o.tracks) !o.weight || !a.weight || ((i += a.weight), r(t[a.clip], a.time, a.weight / i))
+  for (let track of o.tracks) !o.weight || !track.weight || ((i += track.weight), r(t[track.clip], track.time, track.weight / i))
   ;(!i || o.weight < 0.999) && r(n, e, i ? 1 - o.weight : 1)
 }
-function Nn(t, n) {
-  let e = new d(),
-    o = new H(),
-    r = new d(),
-    i = Be(n === 10 ? new d() : null),
-    a = new Float32Array(n * 2),
+function Nn(t, gripStride) {
+  let vector33 = new Vector3(),
+    quaternion = new Quaternion(),
+    vector34 = new Vector3(),
+    i = Be(gripStride === 10 ? new Vector3() : null),
+    float32Array = new Float32Array(gripStride * 2),
     c = {
       frames: 1,
-      grips: a,
-      gripStride: n,
+      grips: float32Array,
+      gripStride,
     }
-  function s(l, p, f) {
+  function s(l, p, to2) {
     ;(i.read(l, (p % l.seconds) / l.seconds),
-      e.lerp(i.position, f),
-      o.slerp(i.rotation, f),
-      i.nock && r.lerp(i.nock, f))
+      vector33.lerp(i.position, to2),
+      quaternion.slerp(i.rotation, to2),
+      i.nock && vector34.lerp(i.nock, to2))
   }
   return (l, p, f, u) => {
     if (!f?.full || u?.recovering) return l
     let m = u ? (t[f.idle] ?? l) : l
     return !f.weight && m === l
       ? l
-      : (Ue(t, m, u?.time ?? p, f, s), e.toArray(a), o.toArray(a, 3), n === 10 && r.toArray(a, 7), c)
+      : (Ue(t, m, u?.time ?? p, f, s), vector33.toArray(float32Array), quaternion.toArray(float32Array, 3), gripStride === 10 && vector34.toArray(float32Array, 7), c)
   }
 }
 function Kn(t, n = !1) {
   let e = t[0].index !== null,
-    o = new Set(Object.keys(t[0].attributes)),
-    r = new Set(Object.keys(t[0].morphAttributes)),
+    set3 = new Set(Object.keys(t[0].attributes)),
+    set4 = new Set(Object.keys(t[0].morphAttributes)),
     i = {},
     a = {},
-    c = t[0].morphTargetsRelative,
-    s = new le()
-  s.morphTargetsRelative = c
+    morphTargetsRelative = t[0].morphTargetsRelative,
+    bufferGeometry = new BufferGeometry()
+  bufferGeometry.morphTargetsRelative = morphTargetsRelative
   let l = 0
   for (let p = 0; p < t.length; ++p) {
-    let f = t[p],
+    let geometry = t[p],
       u = 0,
       m = 0
-    if (e !== (f.index !== null))
+    if (e !== (geometry.index !== null))
       return (
         console.error(
           'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' +
@@ -2863,8 +2864,8 @@ function Kn(t, n = !1) {
         ),
         null
       )
-    for (let h in f.attributes) {
-      if (!o.has(h))
+    for (let h in geometry.attributes) {
+      if (!set3.has(h))
         return (
           console.error(
             'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' +
@@ -2875,9 +2876,9 @@ function Kn(t, n = !1) {
           ),
           null
         )
-      ;(i[h] === void 0 && (i[h] = []), i[h].push(f.attributes[h]), u++)
+      ;(i[h] === void 0 && (i[h] = []), i[h].push(geometry.attributes[h]), u++)
     }
-    if (u !== o.size)
+    if (u !== set3.size)
       return (
         console.error(
           'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' +
@@ -2886,7 +2887,7 @@ function Kn(t, n = !1) {
         ),
         null
       )
-    if (c !== f.morphTargetsRelative)
+    if (morphTargetsRelative !== geometry.morphTargetsRelative)
       return (
         console.error(
           'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' +
@@ -2895,8 +2896,8 @@ function Kn(t, n = !1) {
         ),
         null
       )
-    for (let h in f.morphAttributes) {
-      if (!r.has(h))
+    for (let h in geometry.morphAttributes) {
+      if (!set4.has(h))
         return (
           console.error(
             'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' +
@@ -2905,7 +2906,7 @@ function Kn(t, n = !1) {
           ),
           null
         )
-      if (f.morphAttributes[h].length !== t[0].morphAttributes[h].length)
+      if (geometry.morphAttributes[h].length !== t[0].morphAttributes[h].length)
         return (
           console.error(
             'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' +
@@ -2916,9 +2917,9 @@ function Kn(t, n = !1) {
           ),
           null
         )
-      ;(a[h] === void 0 && (a[h] = []), a[h].push(f.morphAttributes[h]), m++)
+      ;(a[h] === void 0 && (a[h] = []), a[h].push(geometry.morphAttributes[h]), m++)
     }
-    if (m !== r.size)
+    if (m !== set4.size)
       return (
         console.error(
           'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' +
@@ -2929,8 +2930,8 @@ function Kn(t, n = !1) {
       )
     if (n) {
       let h
-      if (e) h = f.index.count
-      else if (f.attributes.position !== void 0) h = f.attributes.position.count
+      if (e) h = geometry.index.count
+      else if (geometry.attributes.position !== void 0) h = geometry.attributes.position.count
       else
         return (
           console.error(
@@ -2940,7 +2941,7 @@ function Kn(t, n = !1) {
           ),
           null
         )
-      ;(s.addGroup(l, h, p), (l += h))
+      ;(bufferGeometry.addGroup(l, h, p), (l += h))
     }
   }
   if (e) {
@@ -2951,7 +2952,7 @@ function Kn(t, n = !1) {
       for (let h = 0; h < m.count; ++h) f.push(m.getX(h) + p)
       p += t[u].attributes.position.count
     }
-    s.setIndex(f)
+    bufferGeometry.setIndex(f)
   }
   for (let p in i) {
     let f = Zn(i[p])
@@ -2964,12 +2965,12 @@ function Kn(t, n = !1) {
         ),
         null
       )
-    s.setAttribute(p, f)
+    bufferGeometry.setAttribute(p, f)
   }
   for (let p in a) {
     let f = a[p][0].length
     if (f !== 0) {
-      ;((s.morphAttributes = s.morphAttributes || {}), (s.morphAttributes[p] = []))
+      ;((bufferGeometry.morphAttributes = bufferGeometry.morphAttributes || {}), (bufferGeometry.morphAttributes[p] = []))
       for (let u = 0; u < f; ++u) {
         let m = []
         for (let g = 0; g < a[p].length; ++g) m.push(a[p][g][u])
@@ -2983,17 +2984,17 @@ function Kn(t, n = !1) {
             ),
             null
           )
-        s.morphAttributes[p].push(h)
+        bufferGeometry.morphAttributes[p].push(h)
       }
     }
   }
-  return s
+  return bufferGeometry
 }
 function Zn(t) {
   let n,
     e,
     o,
-    r = -1,
+    gpuType = -1,
     i = 0
   for (let l = 0; l < t.length; ++l) {
     let p = t[l]
@@ -3018,7 +3019,7 @@ function Zn(t) {
         ),
         null
       )
-    if ((r === -1 && (r = p.gpuType), r !== p.gpuType))
+    if ((gpuType === -1 && (gpuType = p.gpuType), gpuType !== p.gpuType))
       return (
         console.error(
           'THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.gpuType must be consistent across matching attributes.',
@@ -3028,140 +3029,140 @@ function Zn(t) {
     i += p.count * e
   }
   let a = new n(i),
-    c = new It(a, e, o),
+    bufferAttribute = new BufferAttribute(a, e, o),
     s = 0
   for (let l = 0; l < t.length; ++l) {
     let p = t[l]
     if (p.isInterleavedBufferAttribute) {
       let f = s / e
-      for (let u = 0, m = p.count; u < m; u++)
-        for (let h = 0; h < e; h++) {
-          let g = p.getComponent(u, h)
-          c.setComponent(u + f, h, g)
+      for (let index = 0, m = p.count; index < m; index++)
+        for (let index2 = 0; index2 < e; index2++) {
+          let component = p.getComponent(index, index2)
+          bufferAttribute.setComponent(index + f, index2, component)
         }
     } else a.set(p.array, s)
     s += p.count * e
   }
-  return (r !== void 0 && (c.gpuType = r), c)
+  return (gpuType !== void 0 && (bufferAttribute.gpuType = gpuType), bufferAttribute)
 }
-function Gi(t, n) {
+function Gi(geometry, n) {
   if (n === rn)
     return (
       console.warn('THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles.'),
-      t
+      geometry
     )
   if (n === ze || n === sn) {
-    let e = t.getIndex()
-    if (e === null) {
+    let index = geometry.getIndex()
+    if (index === null) {
       let i = [],
-        a = t.getAttribute('position')
-      if (a !== void 0) {
-        for (let c = 0; c < a.count; c++) i.push(c)
-        ;(t.setIndex(i), (e = t.getIndex()))
+        attribute = geometry.getAttribute('position')
+      if (attribute !== void 0) {
+        for (let index2 = 0; index2 < attribute.count; index2++) i.push(index2)
+        ;(geometry.setIndex(i), (index = geometry.getIndex()))
       } else
         return (
           console.error(
             'THREE.BufferGeometryUtils.toTrianglesDrawMode(): Undefined position attribute. Processing not possible.',
           ),
-          t
+          geometry
         )
     }
-    let o = e.count - 2,
+    let o = index.count - 2,
       r = []
-    if (n === ze) for (let i = 1; i <= o; i++) (r.push(e.getX(0)), r.push(e.getX(i)), r.push(e.getX(i + 1)))
+    if (n === ze) for (let index3 = 1; index3 <= o; index3++) (r.push(index.getX(0)), r.push(index.getX(index3)), r.push(index.getX(index3 + 1)))
     else
-      for (let i = 0; i < o; i++)
-        i % 2 === 0
-          ? (r.push(e.getX(i)), r.push(e.getX(i + 1)), r.push(e.getX(i + 2)))
-          : (r.push(e.getX(i + 2)), r.push(e.getX(i + 1)), r.push(e.getX(i)))
+      for (let index4 = 0; index4 < o; index4++)
+        index4 % 2 === 0
+          ? (r.push(index.getX(index4)), r.push(index.getX(index4 + 1)), r.push(index.getX(index4 + 2)))
+          : (r.push(index.getX(index4 + 2)), r.push(index.getX(index4 + 1)), r.push(index.getX(index4)))
     return (
       r.length / 3 !== o &&
         console.error(
           'THREE.BufferGeometryUtils.toTrianglesDrawMode(): Unable to generate correct amount of triangles.',
         ),
-      t.setIndex(r),
-      t.clearGroups(),
-      t
+      geometry.setIndex(r),
+      geometry.clearGroups(),
+      geometry
     )
-  } else return (console.error('THREE.BufferGeometryUtils.toTrianglesDrawMode(): Unknown draw mode:', n), t)
+  } else return (console.error('THREE.BufferGeometryUtils.toTrianglesDrawMode(): Unknown draw mode:', n), geometry)
 }
 var Wt = 0.0155,
-  ge = new d(0, 1, 0),
-  Zo = new d(1, 1, 1)
+  ge = new Vector3(0, 1, 0),
+  Zo = new Vector3(1, 1, 1)
 function Jn(t, n, e) {
-  let o = t.elements
-  for (let r = 0; r < 3; r++)
-    ((n[e++] = o[r]), (n[e++] = o[r + 4]), (n[e++] = o[r + 8]), (n[e++] = o[r + 12]))
+  let elements = t.elements
+  for (let index = 0; index < 3; index++)
+    ((n[e++] = elements[index]), (n[e++] = elements[index + 4]), (n[e++] = elements[index + 8]), (n[e++] = elements[index + 12]))
 }
 function to(t, n, e, o) {
-  let r = t.hands[n],
-    i = new d().fromArray(gt[n].center),
-    a = new d().fromArray(gt[n].axis).normalize(),
+  let hand = t.hands[n],
+    i = new Vector3().fromArray(gt[n].center),
+    a = new Vector3().fromArray(gt[n].axis).normalize(),
     c = t.gripPose[n].map(([V, S]) => ({
       index: V,
-      relative: new ot().fromArray(S),
+      relative: new Matrix4().fromArray(S),
     })),
-    s = new ot(),
-    l = new ot(),
-    p = new ot(),
-    f = new d(),
-    u = new d(),
-    m = new d(),
-    h = new d(),
-    g = new d(),
-    x = new d(),
-    k = new d(),
-    w = new d(),
-    b = new H(),
-    v = new H(),
-    y = new H(),
-    M = new H(),
+    matrix4 = new Matrix4(),
+    matrix42 = new Matrix4(),
+    matrix43 = new Matrix4(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    m = new Vector3(),
+    h = new Vector3(),
+    g = new Vector3(),
+    x = new Vector3(),
+    k = new Vector3(),
+    w = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
+    quaternion3 = new Quaternion(),
+    quaternion4 = new Quaternion(),
     z
   function U(V, S, I, E, G) {
-    ;(ht(s, V, (S + r.index) * 12), f.fromArray(r.wrist).applyMatrix4(s), m.copy(a).transformDirection(s))
+    ;(ht(matrix4, V, (S + hand.index) * 12), vector33.fromArray(hand.wrist).applyMatrix4(matrix4), m.copy(a).transformDirection(matrix4))
     let W = m.dot(E),
       D = W < 0 ? -1 : 1,
       K = C.smoothstep(Math.abs(W), 0.25, 0.59)
     if (!K) return 0
-    ;(m.multiplyScalar(D), b.setFromUnitVectors(m, E), u.copy(i).applyMatrix4(s).sub(f).applyQuaternion(b))
-    let Y = h.subVectors(f, I).dot(E)
+    ;(m.multiplyScalar(D), quaternion.setFromUnitVectors(m, E), vector34.copy(i).applyMatrix4(matrix4).sub(vector33).applyQuaternion(quaternion))
+    let Y = h.subVectors(vector33, I).dot(E)
     ;((z = C.clamp(Y, e + (D > 0 ? 0.045 : 0.1), o - (D > 0 ? 0.1 : 0.045))),
-      h.copy(I).addScaledVector(E, z).sub(f),
+      h.copy(I).addScaledVector(E, z).sub(vector33),
       x.copy(h).addScaledVector(E, Y - z))
-    let F = Math.max(u.distanceTo(x), Math.abs(Y - z)),
+    let F = Math.max(vector34.distanceTo(x), Math.abs(Y - z)),
       B = K * (1 - C.smoothstep(F, G, G + 0.05))
     if (!B) return 0
-    let A = Math.atan2(g.crossVectors(u, x).dot(E), u.dot(x))
+    let angle = Math.atan2(g.crossVectors(vector34, x).dot(E), vector34.dot(x))
     return (
-      v.setFromAxisAngle(E, C.clamp(A, -0.45, 0.45)),
-      u.applyQuaternion(v),
-      g.subVectors(u, h),
-      v.multiply(b),
+      quaternion2.setFromAxisAngle(E, C.clamp(angle, -0.45, 0.45)),
+      vector34.applyQuaternion(quaternion2),
+      g.subVectors(vector34, h),
+      quaternion2.multiply(quaternion),
       B
     )
   }
   function T(V, S, I) {
-    ;(v.premultiply(V), u.applyQuaternion(V), h.copy(S).addScaledVector(I, z), g.addVectors(f, u).sub(h))
+    ;(quaternion2.premultiply(V), vector34.applyQuaternion(V), h.copy(S).addScaledVector(I, z), g.addVectors(vector33, vector34).sub(h))
   }
-  function R(V, S, I, E = 0) {
-    if ((E && (I *= 1 - E * C.smoothstep(g.length(), 0.026, 0.055)), !!I)) {
-      ;(y.identity().slerp(v, I),
-        s.premultiply(l.makeRotationFromQuaternion(y)),
-        w.fromArray(r.wrist).applyMatrix4(s),
-        w.subVectors(f, w),
-        E && w.addScaledVector(g, -I * E),
-        w.add(k.setFromMatrixPosition(s)),
-        s.setPosition(w),
-        Jn(s, V, (S + r.index) * 12))
-      for (let { index: G, relative: W } of c) {
-        let D = (S + G) * 12
-        ;(l.multiplyMatrices(s, W),
-          I < 1 &&
-            (ht(p, V, D),
-            w.setFromMatrixPosition(p).lerp(k.setFromMatrixPosition(l), I),
-            y.setFromRotationMatrix(p).slerp(M.setFromRotationMatrix(l), I),
-            l.compose(w, y, Zo)),
-          Jn(l, V, D))
+  function R(V, S, to2, E = 0) {
+    if ((E && (to2 *= 1 - E * C.smoothstep(g.length(), 0.026, 0.055)), !!to2)) {
+      ;(quaternion3.identity().slerp(quaternion2, to2),
+        matrix4.premultiply(matrix42.makeRotationFromQuaternion(quaternion3)),
+        w.fromArray(hand.wrist).applyMatrix4(matrix4),
+        w.subVectors(vector33, w),
+        E && w.addScaledVector(g, -to2 * E),
+        w.add(k.setFromMatrixPosition(matrix4)),
+        matrix4.setPosition(w),
+        Jn(matrix4, V, (S + hand.index) * 12))
+      for (let { index, relative } of c) {
+        let D = (S + index) * 12
+        ;(matrix42.multiplyMatrices(matrix4, relative),
+          to2 < 1 &&
+            (ht(matrix43, V, D),
+            w.setFromMatrixPosition(matrix43).lerp(k.setFromMatrixPosition(matrix42), to2),
+            quaternion3.setFromRotationMatrix(matrix43).slerp(quaternion4.setFromRotationMatrix(matrix42), to2),
+            matrix42.compose(w, quaternion3, Zo)),
+          Jn(matrix42, V, D))
       }
     }
   }
@@ -3169,34 +3170,34 @@ function to(t, n, e, o) {
     measure: U,
     rotate: T,
     apply: R,
-    wrist: f,
-    socket: u,
+    wrist: vector33,
+    socket: vector34,
     shift: g,
   }
 }
 function Ko(t, n, e) {
   let o = e && Math.cos(e * 0.5),
-    r = new d(),
-    i = new d(),
-    a = new d(),
-    c = new H(),
-    s = new H(),
-    l = new ot()
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    a = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
+    matrix4 = new Matrix4()
   return (p, f, u, m) => {
-    ;(r.subVectors(n.wrist, t.wrist), i.subVectors(n.socket, t.socket))
-    let h = r.dot(u),
-      g = r.lengthSq() - i.lengthSq()
+    ;(vector33.subVectors(n.wrist, t.wrist), vector34.subVectors(n.socket, t.socket))
+    let h = vector33.dot(u),
+      g = vector33.lengthSq() - vector34.lengthSq()
     if (g <= 0 || Math.abs(h) <= 0.07) return
     let x = Math.sign(h) * Math.sqrt(g)
-    ;(a.copy(u).multiplyScalar(x).sub(i).normalize(), r.normalize())
-    let k = m * C.smoothstep(Math.abs(h), 0.07, 0.13) * C.smoothstep(a.dot(r), 0.7, 0.87)
+    ;(a.copy(u).multiplyScalar(x).sub(vector34).normalize(), vector33.normalize())
+    let k = m * C.smoothstep(Math.abs(h), 0.07, 0.13) * C.smoothstep(a.dot(vector33), 0.7, 0.87)
     k &&
-      (c.setFromUnitVectors(a, r),
-      e && c.w < o ? s.identity().slerp(c, (k * e) / (2 * Math.acos(c.w))) : s.identity().slerp(c, k),
-      p.premultiply(l.makeRotationFromQuaternion(s)),
-      u.applyQuaternion(s),
-      t.rotate(s, f, u),
-      n.rotate(s, f, u))
+      (quaternion.setFromUnitVectors(a, vector33),
+      e && quaternion.w < o ? quaternion2.identity().slerp(quaternion, (k * e) / (2 * Math.acos(quaternion.w))) : quaternion2.identity().slerp(quaternion, k),
+      p.premultiply(matrix4.makeRotationFromQuaternion(quaternion2)),
+      u.applyQuaternion(quaternion2),
+      t.rotate(quaternion2, f, u),
+      n.rotate(quaternion2, f, u))
   }
 }
 function eo(t, n, e, o, r, i = !1, a = null, c) {
@@ -3204,50 +3205,50 @@ function eo(t, n, e, o, r, i = !1, a = null, c) {
   let s = to(t, e, o, r),
     l = i && to(t, 'left', o, r),
     p = i && Ko(s, l, c),
-    f = new d(),
-    u = new d(),
-    m = new d(),
-    h = new ot(),
-    g = new d()
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    m = new Vector3(),
+    matrix4 = new Matrix4(),
+    g = new Vector3()
   return (
     a && g.fromArray(a),
     n.updateMatrix(),
     (x, k, w) => {
-      ;(h.multiplyMatrices(w, n.matrix), u.copy(ge).transformDirection(h), f.copy(g).applyMatrix4(h))
-      let b = s.measure(x, k, f, u, 0.08),
+      ;(matrix4.multiplyMatrices(w, n.matrix), vector34.copy(ge).transformDirection(matrix4), vector33.copy(g).applyMatrix4(matrix4))
+      let b = s.measure(x, k, vector33, vector34, 0.08),
         v = r > 0.6 ? 0.1 + 0.08 * (1 - b) : 0.1,
-        y = l && l.measure(x, k, f, u, v)
+        y = l && l.measure(x, k, vector33, vector34, v)
       ;(!b && !y) ||
         (m.setFromMatrixPosition(w),
-        b && y && p(w, f, u, b * y),
+        b && y && p(w, vector33, vector34, b * y),
         b && (m.addScaledVector(s.shift, b), s.apply(x, k, b)),
         y &&
           (m.addScaledVector(l.shift, y * (1 - b)),
-          b && (l.shift.sub(s.shift), l.shift.addScaledVector(u, -l.shift.dot(u))),
+          b && (l.shift.sub(s.shift), l.shift.addScaledVector(vector34, -l.shift.dot(vector34))),
           l.apply(x, k, y, b)),
         w.setPosition(m))
     }
   )
 }
 function no(t) {
-  let n = new ot(),
-    { right: e, left: o } = t.hands,
-    r = new d(),
-    i = new d(),
-    a = new d()
+  let matrix4 = new Matrix4(),
+    { right, left } = t.hands,
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    a = new Vector3()
   function c(s, l, p) {
     p
-      ? (i.copy(p.right), a.copy(p.left))
-      : (ht(n, s, (l + e.index) * 12),
-        r.fromArray(e.wrist).applyMatrix4(n),
-        i.fromArray(gt.right.center).applyMatrix4(n),
-        ht(n, s, (l + o.index) * 12),
-        a.fromArray(gt.left.center).applyMatrix4(n))
+      ? (vector34.copy(p.right), a.copy(p.left))
+      : (ht(matrix4, s, (l + right.index) * 12),
+        vector33.fromArray(right.wrist).applyMatrix4(matrix4),
+        vector34.fromArray(gt.right.center).applyMatrix4(matrix4),
+        ht(matrix4, s, (l + left.index) * 12),
+        a.fromArray(gt.left.center).applyMatrix4(matrix4))
   }
   return {
     sample: c,
-    wrist: r,
-    right: i,
+    wrist: vector33,
+    right: vector34,
     left: a,
   }
 }
@@ -3257,56 +3258,56 @@ function qt(t, n, e) {
   ;((t.weight = t.weight * e + o), t.weight && (t.height += ((n.height - t.height) * o) / t.weight))
 }
 function Jo(t, n, e, o) {
-  let r = new d(),
-    i = new d(),
-    a = new d(),
-    c = new ot(),
-    s = new d().fromArray(gt.right.center),
-    l = new d().fromArray(gt.left.center),
-    { frames: p, seconds: f, samples: u } = n,
-    m = new Float32Array(p + 1),
-    h = (p / f) * 0.075,
+  let vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    a = new Vector3(),
+    matrix4 = new Matrix4(),
+    s = new Vector3().fromArray(gt.right.center),
+    l = new Vector3().fromArray(gt.left.center),
+    { frames, seconds, samples } = n,
+    float32Array = new Float32Array(frames + 1),
+    h = (frames / seconds) * 0.075,
     g = 0
-  for (let x = 0; x <= p + 1; x++) {
-    if (x <= p) {
-      let w = n.offset + x * t.stride
+  for (let index = 0; index <= frames + 1; index++) {
+    if (index <= frames) {
+      let w = n.offset + index * t.stride
       if (
-        (a.copy(s).applyMatrix4(o(c, u, w, t.hands.right.index)),
-        r.copy(e).transformDirection(c),
-        i
+        (a.copy(s).applyMatrix4(o(matrix4, samples, w, t.hands.right.index)),
+        vector33.copy(e).transformDirection(matrix4),
+        vector34
           .copy(l)
-          .applyMatrix4(o(c, u, w, t.hands.left.index))
+          .applyMatrix4(o(matrix4, samples, w, t.hands.left.index))
           .sub(a),
-        i.normalize().dot(r) > 0.7)
+        vector34.normalize().dot(vector33) > 0.7)
       )
         continue
     }
-    let k = x - 1
+    let k = index - 1
     if (k - g >= h)
-      for (let w = g; w <= k; w++) {
-        let b = Math.min(g ? w - g : h, k < p ? k - w : h)
-        m[w] = C.smoothstep(b, 0, h)
+      for (let index2 = g; index2 <= k; index2++) {
+        let b = Math.min(g ? index2 - g : h, k < frames ? k - index2 : h)
+        float32Array[index2] = C.smoothstep(b, 0, h)
       }
-    g = x + 1
+    g = index + 1
   }
-  return m
+  return float32Array
 }
 function tr(t, n, e, o, r) {
-  let i = new ot(),
-    a = new d(),
-    c = new d(),
-    s = new d(),
+  let matrix4 = new Matrix4(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    s = new Vector3(),
     l = Re(t),
     p = r && new WeakMap()
   function f(T, R) {
     let V = t.hands[T].index,
-      S = new d().fromArray(gt[T].center),
-      I = new d().fromArray(gt[T].axis)
+      S = new Vector3().fromArray(gt[T].center),
+      I = new Vector3().fromArray(gt[T].axis)
     return (E, G, W, D, K) => {
-      ;(D ? l(i, G, W, V) : ht(i, G, (W + V) * 12), R && (E.facing = s.copy(R).transformDirection(i).dot(c)))
-      let Y = Math.abs(s.copy(I).transformDirection(i).dot(c))
-      ;(s.copy(S).applyMatrix4(i).sub(a), (E.height = C.clamp(s.dot(c), n + 0.04, e - 0.04)))
-      let F = s.addScaledVector(c, -E.height).length(),
+      ;(D ? l(matrix4, G, W, V) : ht(matrix4, G, (W + V) * 12), R && (E.facing = s.copy(R).transformDirection(matrix4).dot(vector34)))
+      let Y = Math.abs(s.copy(I).transformDirection(matrix4).dot(vector34))
+      ;(s.copy(S).applyMatrix4(matrix4).sub(vector33), (E.height = C.clamp(s.dot(vector34), n + 0.04, e - 0.04)))
+      let F = s.addScaledVector(vector34, -E.height).length(),
         B = Math.max(1 - C.smoothstep(F, 0.075, 0.14), C.smoothstep(Y, 0.18, 0.56))
       E.weight = B * (1 - C.smoothstep(F, K, K + 0.085))
     }
@@ -3333,13 +3334,13 @@ function tr(t, n, e, o, r) {
     },
     w,
     b
-  function v({ right: T, left: R }, V, S, I) {
+  function v({ right, left }, V, S, I) {
     let E = !I
-    ;((I ??= l(i, V, S, t.count - 1).multiply(o)),
-      a.setFromMatrixPosition(I),
-      c.copy(ge).transformDirection(I),
-      u(T, V, S, E, e < 0.1 ? 0.27 : 0.16),
-      m(R, V, S, E, 0.11 + (1 - T.weight) * 0.09))
+    ;((I ??= l(matrix4, V, S, t.count - 1).multiply(o)),
+      vector33.setFromMatrixPosition(I),
+      vector34.copy(ge).transformDirection(I),
+      u(right, V, S, E, e < 0.1 ? 0.27 : 0.16),
+      m(left, V, S, E, 0.11 + (1 - right.weight) * 0.09))
   }
   function y(T, R, V) {
     if (!T.right.weight) return
@@ -3350,8 +3351,8 @@ function tr(t, n, e, o, r) {
     ;((T.left.weight = C.lerp(S[E], S[E + 1], I - E)),
       (T.guide = Math.max(T.left.weight, 1 - C.smoothstep(T.right.facing, 0.998, 1))))
   }
-  function M(T, R, V, S) {
-    R.weight < 1 || V.weight < 1 || ((T.weight = 1), (T.height = C.lerp(R.height, V.height, S)))
+  function M(T, R, V, fraction) {
+    R.weight < 1 || V.weight < 1 || ((T.weight = 1), (T.height = C.lerp(R.height, V.height, fraction)))
   }
   function z(T, R) {
     let V = R * T.frames,
@@ -3364,20 +3365,20 @@ function tr(t, n, e, o, r) {
     ;(qt(k.right, x.right, S), qt(k.left, x.left, S), qt(h.right, k.right, 1 - V), qt(h.left, k.left, 1 - V))
   }
   return (T, R, V, S, I, E) => {
-    let G = S.motionPose,
-      W = o && G?.blendPoses
-    if (W && (G.outgoing || w !== G || b !== G.serial))
-      if (!G.outgoing && w === G && b + 1 === G.serial)
+    let motionPose = S.motionPose,
+      W = o && motionPose?.blendPoses
+    if (W && (motionPose.outgoing || w !== motionPose || b !== motionPose.serial))
+      if (!motionPose.outgoing && w === motionPose && b + 1 === motionPose.serial)
         (Object.assign(g.right, h.right), Object.assign(g.left, h.left), (g.guide = h.guide))
       else {
         ;(v(g, W, 0), (g.guide = 0))
-        let Y = r && G.outgoing && t.clips[G.outgoing.clip]
-        Y?.socketPack && Y.samples && y(g, Y, Math.min(1, G.outgoing.time / Y.seconds))
+        let Y = r && motionPose.outgoing && t.clips[motionPose.outgoing.clip]
+        Y?.socketPack && Y.samples && y(g, Y, Math.min(1, motionPose.outgoing.time / Y.seconds))
       }
-    let D = S.footwork,
+    let footwork = S.footwork,
       K = o && I.samples && !S.impactPose?.weight
-    if (((h.guide = 0), K && D?.full && D.weight && !G?.recovering && (!G || G.clip === S.clip)))
-      Ue(t.clips, t.clips[D.idle], G?.time ?? S.time, D, U)
+    if (((h.guide = 0), K && footwork?.full && footwork.weight && !motionPose?.recovering && (!motionPose || motionPose.clip === S.clip)))
+      Ue(t.clips, t.clips[footwork.idle], motionPose?.time ?? S.time, footwork, U)
     else if ((W ? v(h, W, t.stride) : v(h, T, R, V), K && r && I.socketPack)) y(h, I, E)
     else if (K && h.right.weight < 1 && h.left.weight < 1) {
       let Y = z(I, E)
@@ -3386,53 +3387,53 @@ function tr(t, n, e, o, r) {
     return (
       I.keepPrimaryGrip && (h.right.weight = 1),
       W &&
-        (qt(h.right, g.right, G.fade),
-        qt(h.left, g.left, G.fade),
-        (h.guide = C.lerp(g.guide, h.guide, G.fade))),
-      (w = G),
-      (b = G?.serial),
+        (qt(h.right, g.right, motionPose.fade),
+        qt(h.left, g.left, motionPose.fade),
+        (h.guide = C.lerp(g.guide, h.guide, motionPose.fade))),
+      (w = motionPose),
+      (b = motionPose?.serial),
       h
     )
   }
 }
 function oo(t, n, e, o, r) {
   let i = tr(t, n, e, o, r),
-    a = new d(),
-    c = new d(),
-    s = new d(),
-    l = new d(),
-    p = new H(),
-    f = new ot(),
-    u = new d()
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    s = new Vector3(),
+    l = new Vector3(),
+    quaternion = new Quaternion(),
+    matrix4 = new Matrix4(),
+    u = new Vector3()
   return (m, h, g, x, k, w) => {
-    let { right: b, left: v, guide: y } = i(m, h, g, x, k, w),
-      M = x.handGrips
-    if (!b.weight && !v.weight) return
-    ;(a.setFromMatrixPosition(g), c.copy(ge).transformDirection(g), u.copy(c))
-    let z = b.weight * v.weight
+    let { right, left, guide } = i(m, h, g, x, k, w),
+      handGrips = x.handGrips
+    if (!right.weight && !left.weight) return
+    ;(vector33.setFromMatrixPosition(g), vector34.copy(ge).transformDirection(g), u.copy(vector34))
+    let z = right.weight * left.weight
     if (
-      (y &&
-        (ht(f, m, (h + t.hands.right.index) * 12), u.lerp(s.copy(r).transformDirection(f), y).normalize()),
+      (guide &&
+        (ht(matrix4, m, (h + t.hands.right.index) * 12), u.lerp(s.copy(r).transformDirection(matrix4), guide).normalize()),
       z)
     ) {
-      s.subVectors(M.left, M.right)
+      s.subVectors(handGrips.left, handGrips.right)
       let U = s.length()
       s.divideScalar(U || 1)
       let T = u.dot(s)
       T < 0 && s.negate()
       let R = Math.abs(T),
-        V = C.smoothstep(R, 0.72, 0.93) * C.smoothstep(Math.abs(b.height - v.height), 0.06, 0.12)
-      if (y) {
-        let S = C.smoothstep(U, 0.04, 0.1) * C.smoothstep(R, 0.15, 0.45)
-        V = C.lerp(V, S, y)
+        from = C.smoothstep(R, 0.72, 0.93) * C.smoothstep(Math.abs(right.height - left.height), 0.06, 0.12)
+      if (guide) {
+        let to2 = C.smoothstep(U, 0.04, 0.1) * C.smoothstep(R, 0.15, 0.45)
+        from = C.lerp(from, to2, guide)
       }
-      u.lerp(s, z * V).normalize()
+      u.lerp(s, z * from).normalize()
     }
-    ;((y || z) && (p.setFromUnitVectors(c, u), g.premultiply(f.makeRotationFromQuaternion(p)), c.copy(u)),
-      l.copy(M.left).addScaledVector(c, -v.height),
-      a.lerp(l, v.weight),
-      l.copy(M.right).addScaledVector(c, -b.height),
-      g.setPosition(a.lerp(l, b.weight)))
+    ;((guide || z) && (quaternion.setFromUnitVectors(vector34, u), g.premultiply(matrix4.makeRotationFromQuaternion(quaternion)), vector34.copy(u)),
+      l.copy(handGrips.left).addScaledVector(vector34, -left.height),
+      vector33.lerp(l, left.weight),
+      l.copy(handGrips.right).addScaledVector(vector34, -right.height),
+      g.setPosition(vector33.lerp(l, right.weight)))
   }
 }
 var er = {
@@ -3456,7 +3457,7 @@ var er = {
   },
 }
 function ro(t, n, e, o) {
-  let { setback: r, depth: i, rake: a, aimed: c } = er[o],
+  let { setback, depth, rake, aimed } = er[o],
     s = (G) => t[G + '_' + n[0]],
     l = s('hand'),
     p = s('index_01'),
@@ -3468,49 +3469,49 @@ function ro(t, n, e, o) {
     x = s('pinky_02'),
     k = s('index_02'),
     w = n === 'left' ? -1 : 1,
-    b = new d(),
-    v = new d(),
-    y = new d(),
-    M = new d(),
-    z = new d(),
-    U = new d(),
-    T = new d(),
-    R = new d(),
-    V = new d(),
-    S = new d(),
-    I = new H(),
-    E = new ot()
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    y = new Vector3(),
+    M = new Vector3(),
+    z = new Vector3(),
+    U = new Vector3(),
+    T = new Vector3(),
+    R = new Vector3(),
+    V = new Vector3(),
+    S = new Vector3(),
+    quaternion = new Quaternion(),
+    matrix4 = new Matrix4()
   return (G, W) => {
-    ;(b.lerpVectors(u, m, 0.5), v.subVectors(p, f))
-    let D = v.length()
-    ;(v.normalize(), y.subVectors(b, l))
+    ;(vector33.lerpVectors(u, m, 0.5), vector34.subVectors(p, f))
+    let D = vector34.length()
+    ;(vector34.normalize(), y.subVectors(vector33, l))
     let K = y.length()
-    ;(M.crossVectors(v, y).normalize(), y.crossVectors(M, v), M.multiplyScalar(w))
-    let Y = V.lerpVectors(h, g, 0.5).sub(b).dot(M)
-    ;(U.copy(b)
-      .addScaledVector(y, -r * K)
-      .addScaledVector(M, i * C.clamp(Y, 0.045, 0.067)),
+    ;(M.crossVectors(vector34, y).normalize(), y.crossVectors(M, vector34), M.multiplyScalar(w))
+    let Y = V.lerpVectors(h, g, 0.5).sub(vector33).dot(M)
+    ;(U.copy(vector33)
+      .addScaledVector(y, -setback * K)
+      .addScaledVector(M, depth * C.clamp(Y, 0.045, 0.067)),
       T.copy(e).applyMatrix4(G))
-    let F = W ? 1 - C.smoothstep(T.distanceTo(U), 0.23, 0.41) : 1
-    if (!F) return !0
-    if ((z.copy(ge).transformDirection(G), v.addScaledVector(M, a), c)) {
+    let to2 = W ? 1 - C.smoothstep(T.distanceTo(U), 0.23, 0.41) : 1
+    if (!to2) return !0
+    if ((z.copy(ge).transformDirection(G), vector34.addScaledVector(M, rake), aimed)) {
       S.setFromMatrixColumn(G, 2).normalize()
       let A = S.dot(y)
-      Math.abs(A) > 0.5 ? v.addScaledVector(y, -S.dot(v) / A) : v.addScaledVector(S, -S.dot(v))
+      Math.abs(A) > 0.5 ? vector34.addScaledVector(y, -S.dot(vector34) / A) : vector34.addScaledVector(S, -S.dot(vector34))
     } else {
       let A = V.subVectors(k, x).dot(y) / Math.max(0.001, D)
-      v.addScaledVector(y, C.clamp(A * 0.5, -0.45, 0.45))
+      vector34.addScaledVector(y, C.clamp(A * 0.5, -0.45, 0.45))
     }
-    v.normalize()
-    let B = C.smoothstep(z.dot(v), 0.65, 0.9) * F
+    vector34.normalize()
+    let B = C.smoothstep(z.dot(vector34), 0.65, 0.9) * to2
     return (
       B &&
-        (v.lerpVectors(z, v, B).normalize(),
-        I.setFromUnitVectors(z, v),
-        G.premultiply(E.makeRotationFromQuaternion(I))),
+        (vector34.lerpVectors(z, vector34, B).normalize(),
+        quaternion.setFromUnitVectors(z, vector34),
+        G.premultiply(matrix4.makeRotationFromQuaternion(quaternion))),
       R.setFromMatrixPosition(G).sub(V.copy(e).applyMatrix4(G)),
-      G.setPosition(R.add(T.lerp(U, F))),
-      F < 1
+      G.setPosition(R.add(T.lerp(U, to2))),
+      to2 < 1
     )
   }
 }
@@ -3554,14 +3555,14 @@ var Ee = {
     center: 0.232,
     radius: 0.236,
   }
-function bt(t, n, e = 0.003) {
-  let o = new pn(t.map(([r, i]) => new ae(r, i)))
+function bt(t, depth, e = 0.003) {
+  let o = new pn(t.map(([r, i]) => new Vector2(r, i)))
   return new hn(o, {
-    depth: n,
+    depth,
     bevelThickness: e,
     bevelSize: e,
     bevelSegments: 1,
-  }).translate(0, 0, -n / 2)
+  }).translate(0, 0, -depth / 2)
 }
 function we(t, n = qe, e = 1, o = 0.217) {
   ;(t('ebony', At(Wt, o + 0.118, (0.118 - o) / 2)),
@@ -3788,10 +3789,10 @@ function Ge(t) {
     ),
     t('ember', ft(0.053, 0.128, 0.075).translate(0, 0.58, 0.205)))
 }
-var Ce = new Map([[we, qe]])
+var map4 = new Map([[we, qe]])
 function ye(t, n, e) {
   let o = (r) => we(r, t, n, e)
-  return (Ce.set(o, t), o)
+  return (map4.set(o, t), o)
 }
 var xe = ye(0.31, 0.59),
   Ht = Object.freeze({
@@ -3810,15 +3811,15 @@ var xe = ye(0.31, 0.59),
     rock: (t) => t('silver', ft(0.077, 0.072, 0.081)),
   })
 function nr(t, n) {
-  let e = new ot()
+  let matrix4 = new Matrix4()
   return (
     n.updateMatrix(),
     (o, r) => {
-      ;(e.multiplyMatrices(r, t.parent.matrix).multiply(t.matrix),
-        o.base.set(0, Rt, 0).applyMatrix4(e),
-        o.tip.set(0, Rt + qe, 0).applyMatrix4(e),
-        e.multiplyMatrices(r, n.parent.matrix).multiply(n.matrix),
-        (o.leftTip ??= new d()).set(0, Mt.height, Mt.center + Mt.radius).applyMatrix4(e))
+      ;(matrix4.multiplyMatrices(r, t.parent.matrix).multiply(t.matrix),
+        o.base.set(0, Rt, 0).applyMatrix4(matrix4),
+        o.tip.set(0, Rt + qe, 0).applyMatrix4(matrix4),
+        matrix4.multiplyMatrices(r, n.parent.matrix).multiply(n.matrix),
+        (o.leftTip ??= new Vector3()).set(0, Mt.height, Mt.center + Mt.radius).applyMatrix4(matrix4))
     }
   )
 }
@@ -3833,18 +3834,18 @@ function or(t, n, e, o) {
   }
 }
 function rr(t, n) {
-  let e = new ot()
+  let matrix4 = new Matrix4()
   return (
     t.updateMatrix(),
     n.updateMatrix(),
     (o, r) => {
-      ;(e.multiplyMatrices(r, t.parent.matrix).multiply(t.matrix),
-        o.base.set(0, Rt, 0).applyMatrix4(e),
-        o.tip.set(0, Rt + fo, 0).applyMatrix4(e),
-        e.multiplyMatrices(r, n.parent.matrix).multiply(n.matrix),
-        o.shield.fromArray(We).applyMatrix4(e),
-        o.normal.set(0, 0, 1).transformDirection(e),
-        o.up.set(0, 1, 0).transformDirection(e))
+      ;(matrix4.multiplyMatrices(r, t.parent.matrix).multiply(t.matrix),
+        o.base.set(0, Rt, 0).applyMatrix4(matrix4),
+        o.tip.set(0, Rt + fo, 0).applyMatrix4(matrix4),
+        matrix4.multiplyMatrices(r, n.parent.matrix).multiply(n.matrix),
+        o.shield.fromArray(We).applyMatrix4(matrix4),
+        o.normal.set(0, 0, 1).transformDirection(matrix4),
+        o.up.set(0, 1, 0).transformDirection(matrix4))
     }
   )
 }
@@ -3859,65 +3860,65 @@ var ir = new Map([
   [Bt, [0, Mt.height, Mt.center + Mt.radius]],
 ])
 function sr(t, n) {
-  let e = new ot(),
-    o = t.map(({ anchor: r, item: i, draw: a }) => {
-      i.updateMatrix()
-      let c = new d(),
-        s = new d()
-      Ce.has(a)
-        ? ((c.y = Rt), (s.y = Rt + Ce.get(a)))
-        : a !== Xt && (s.fromArray(a.tip ?? ir.get(a)), a === Bt && (c.y = Mt.height))
-      let l = a === te || a === Xt || a === Bt,
-        p = l ? new d(0, 0, 1) : s.clone().sub(c).normalize(),
-        f = l ? new d(0, 1, 0) : new d(1, 0, 0)
+  let matrix4 = new Matrix4(),
+    o = t.map(({ anchor, item, draw }) => {
+      item.updateMatrix()
+      let vector33 = new Vector3(),
+        vector34 = new Vector3()
+      map4.has(draw)
+        ? ((vector33.y = Rt), (vector34.y = Rt + map4.get(draw)))
+        : draw !== Xt && (vector34.fromArray(draw.tip ?? ir.get(draw)), draw === Bt && (vector33.y = Mt.height))
+      let l = draw === te || draw === Xt || draw === Bt,
+        direction = l ? new Vector3(0, 0, 1) : vector34.clone().sub(vector33).normalize(),
+        f = l ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0)
       return {
-        anchor: r,
-        item: i,
-        base: c,
-        tip: s,
-        direction: p,
+        anchor,
+        item,
+        base: vector33,
+        tip: vector34,
+        direction,
         up: f,
       }
     })
   return (r, i) => {
     let a = o.length > 2 && o[2].anchor.visible ? o[2] : o[0]
-    ;(e.multiplyMatrices(i, a.anchor.matrix).multiply(a.item.matrix),
-      r.base.copy(n ?? a.base).applyMatrix4(e),
-      r.tip.copy(a.tip).applyMatrix4(e))
+    ;(matrix4.multiplyMatrices(i, a.anchor.matrix).multiply(a.item.matrix),
+      r.base.copy(n ?? a.base).applyMatrix4(matrix4),
+      r.tip.copy(a.tip).applyMatrix4(matrix4))
     let c = o[1]
     c
-      ? (e.multiplyMatrices(i, c.anchor.matrix).multiply(c.item.matrix), r.shield.copy(c.tip).applyMatrix4(e))
-      : n && r.shield.set(0, 0.75, -0.213).applyMatrix4(e)
+      ? (matrix4.multiplyMatrices(i, c.anchor.matrix).multiply(c.item.matrix), r.shield.copy(c.tip).applyMatrix4(matrix4))
+      : n && r.shield.set(0, 0.75, -0.213).applyMatrix4(matrix4)
     let s = c ?? a
-    ;(r.normal.copy(s.direction).transformDirection(e), r.up.copy(s.up).transformDirection(e))
+    ;(r.normal.copy(s.direction).transformDirection(matrix4), r.up.copy(s.up).transformDirection(matrix4))
   }
 }
 function Le(t, n, e, o = !1) {
-  let r = t.hands[e],
+  let hand = t.hands[e],
     i = Hn(t, n),
-    a = new Float32Array(t.count * 12),
-    c = createActor(0, 'hero', 0, 0, 0)
-  ;(setClip(c, 'gun_fire_' + e[0], 0), i(c, 0, a, 0))
-  let s = ht(new ot(), a, r.index * 12),
-    l = new d(...r.wrist).applyMatrix4(s)
+    float32Array = new Float32Array(t.count * 12),
+    actor2 = createActor(0, 'hero', 0, 0, 0)
+  ;(setClip(actor2, 'gun_fire_' + e[0], 0), i(actor2, 0, float32Array, 0))
+  let s = ht(new Matrix4(), float32Array, hand.index * 12),
+    position = new Vector3(...hand.wrist).applyMatrix4(s)
   return (
-    o || (l.x += e === 'right' ? 0.012 : -0.012),
-    (l.z += o ? 0.075 : 0.09),
-    s.invert().multiply(new ot().makeTranslation(l))
+    o || (position.x += e === 'right' ? 0.012 : -0.012),
+    (position.z += o ? 0.075 : 0.09),
+    s.invert().multiply(new Matrix4().makeTranslation(position))
   )
 }
 function ar(t, n) {
-  let e = new Map()
+  let map = new Map()
   t((r, i) => {
-    ;(e.has(r) || e.set(r, []), e.get(r).push(i.index ? i.toNonIndexed() : i))
+    ;(map.has(r) || map.set(r, []), map.get(r).push(i.index ? i.toNonIndexed() : i))
   })
-  let o = new Ut()
-  for (let [r, i] of e) {
-    let a = n?.(r, Ee[r]) ?? new Yt(Ee[r]),
-      c = new Dt(Kn(i), a)
-    ;((c.castShadow = !0), (c.receiveShadow = !0), o.add(c))
+  let group = new Group()
+  for (let [r, i] of map) {
+    let a = n?.(r, Ee[r]) ?? new MeshStandardMaterial(Ee[r]),
+      mesh = new Mesh(Kn(i), a)
+    ;((mesh.castShadow = !0), (mesh.receiveShadow = !0), group.add(mesh))
   }
-  return o
+  return group
 }
 var so = new Map([
   ['枪与剑', 0],
@@ -3929,7 +3930,7 @@ var so = new Map([
   ['大剑', Math.PI],
 ])
 function lr(t) {
-  return so.has(t) ? new ot().makeRotationY(-Math.PI / 2).multiply(new ot().makeRotationX(so.get(t))) : null
+  return so.has(t) ? new Matrix4().makeRotationY(-Math.PI / 2).multiply(new Matrix4().makeRotationX(so.get(t))) : null
 }
 var cr = new Map([
   [He, [0.125 - po, 0.84, !0]],
@@ -3954,125 +3955,125 @@ function fr(t, n) {
 }
 var pr = new Set(['dual-swords', 'dual-axes', 'doubleknife']),
   hr = (t) => we(t, fo, 0.88),
-  ao = new H(0.012, 0.67226, 0.08372, 0.73547).normalize(),
-  lo = new d(-0.04, -0.01, -0.085)
-function ur({ attach: t, offhand: n, main: e, shield: o }, r) {
+  ao = new Quaternion(0.012, 0.67226, 0.08372, 0.73547).normalize(),
+  lo = new Vector3(-0.04, -0.01, -0.085)
+function ur({ attach, offhand, main, shield }, r) {
   let i = r.replace(/[-_]shield$/, '')
-  ;(e(i), pr.has(i) && t('left', Ht[i], n(0.32)), r.endsWith('shield') && o())
+  ;(main(i), pr.has(i) && attach('left', Ht[i], offhand(0.32)), r.endsWith('shield') && shield())
 }
-function co({ attach: t, palm: n }, e) {
-  ;(t('right', Ht.katana, n('right', 0.32), [0, e ? 0.5 : 1]),
-    t('left', xe, n('left', 0.32), [e ? 0.91 : 0, 1]),
-    e && t('right', xe, n('right', 0.32), [0.91, 1]))
+function co({ attach, palm }, e) {
+  ;(attach('right', Ht.katana, palm('right', 0.32), [0, e ? 0.5 : 1]),
+    attach('left', xe, palm('left', 0.32), [e ? 0.91 : 0, 1]),
+    e && attach('right', xe, palm('right', 0.32), [0.91, 1]))
 }
 var mr = {
   fists() {},
-  bow({ info: t, geometry: n, gripStride: e, attach: o, palm: r, joints: i }) {
-    let a = n ? [-1, 1].map(() => new Dt(At(0.003, 1, 0), new Yt(Ee.ice))) : [],
-      c = $n(a, i ? null : r('right'), i),
-      s = new d(0, 0, -0.213)
-    c(s)
-    let l = e ? Kt(t.hands.left, 0, s) : r('left'),
-      p = o('left', Xt, l)
+  bow({ info, geometry, gripStride, attach, palm, joints }) {
+    let a = geometry ? [-1, 1].map(() => new Mesh(At(0.003, 1, 0), new MeshStandardMaterial(Ee.ice))) : [],
+      c = $n(a, joints ? null : palm('right'), joints),
+      vector33 = new Vector3(0, 0, -0.213)
+    c(vector33)
+    let l = gripStride ? Kt(info.hands.left, 0, vector33) : palm('left'),
+      p = attach('left', Xt, l)
     return (
-      n && p.add(...a),
+      geometry && p.add(...a),
       {
-        nock: s,
-        finishGrip: (u, m) => c(s, p.parent.matrix, u, m),
+        nock: vector33,
+        finishGrip: (u, m) => c(vector33, p.parent.matrix, u, m),
       }
     )
   },
-  gunner({ info: t, attach: n }) {
-    ;(n('right', Bt, Kt(t.hands.right, 0)).position.set(-0.025, 0, -0.01),
-      n('left', Bt, Kt(t.hands.left, 7)).position.set(0.025, 0, -0.01))
+  gunner({ info, attach }) {
+    ;(attach('right', Bt, Kt(info.hands.right, 0)).position.set(-0.025, 0, -0.01),
+      attach('left', Bt, Kt(info.hands.left, 7)).position.set(0.025, 0, -0.01))
   },
   'knife-katana': (t) => co(t, !1),
   'katana-to-knives': (t) => co(t, !0),
-  'gun-sword'({ info: t, poses: n, gripStride: e, attach: o, offhand: r, main: i }) {
-    let a = i('sword'),
-      c = o('left', Bt, r())
+  'gun-sword'({ info, poses, gripStride, attach, offhand, main }) {
+    let a = main('sword'),
+      c = attach('left', Bt, offhand())
     return (
-      e && c.position.set(0.016, -0.01, 0.035),
+      gripStride && c.position.set(0.016, -0.01, 0.035),
       {
         markers: nr(a, c),
-        stow: or(t, n, a.parent, c.parent),
+        stow: or(info, poses, a.parent, c.parent),
       }
     )
   },
-  'sword-shield'({ main: t, shield: n }) {
+  'sword-shield'({ main, shield }) {
     return {
-      anchors: rr(t('sword', hr), n()),
+      anchors: rr(main('sword', hr), shield()),
     }
   },
 }
 function dr(t, n) {
   let e = {
-    shield: new d(),
-    normal: new d(),
-    up: new d(),
+    shield: new Vector3(),
+    normal: new Vector3(),
+    up: new Vector3(),
   }
   return (o, r) => {
     if (
       ((e.base = o.base),
       (e.tip = o.tip),
       n &&
-        ((o.leftTip ??= new d()).copy(n.left).applyMatrix4(r),
-        (o.rightTip ??= new d()).copy(n.right).applyMatrix4(r),
+        ((o.leftTip ??= new Vector3()).copy(n.left).applyMatrix4(r),
+        (o.rightTip ??= new Vector3()).copy(n.right).applyMatrix4(r),
         !t))
     ) {
       ;(o.rightHand ? o.base.copy(o.rightHand) : o.base.copy(n.wrist).applyMatrix4(r), o.tip.copy(o.rightTip))
       return
     }
-    ;(t(e, r), n || (o.leftTip ??= new d()).copy(e.shield))
+    ;(t(e, r), n || (o.leftTip ??= new Vector3()).copy(e.shield))
   }
 }
-var gr = () => new ot().makeRotationZ(Math.PI / 2)
-function Ki(t, n, e, o = {}, { geometry: r = !0, combat: i = !1, model: a, clock: c, joints: s } = {}) {
-  let l = new Ut()
-  l.name = 'preview-' + t
+var gr = () => new Matrix4().makeRotationZ(Math.PI / 2)
+function Ki(t, info, poses, o = {}, { geometry = !0, combat = !1, model, clock, joints } = {}) {
+  let group = new Group()
+  group.name = 'preview-' + t
   let p = [],
-    { pack: f, id: u = '', gripStride: m } = o,
+    { pack, id: u = '', gripStride } = o,
     h = t === o.weapon && o.previewProp,
-    g = h ? void 0 : a,
-    x = h?.socket ?? (t === 'hammer' ? gr() : lr(o.socketPack ?? f)),
-    k = m ? Nn(n.clips, m) : null,
-    w = new d(),
-    b = new d()
-  function v(A, q, j, L) {
-    let Z = new Ut()
-    Z.matrixAutoUpdate = !1
-    let rt = h ? a?.previewMaterials?.[t] : void 0,
-      X = r ? (g?.(t, A, c) ?? ar(q, rt)) : new Ut()
+    g = h ? void 0 : model,
+    x = h?.socket ?? (t === 'hammer' ? gr() : lr(o.socketPack ?? pack)),
+    k = gripStride ? Nn(info.clips, gripStride) : null,
+    vector33 = new Vector3(),
+    vector34 = new Vector3()
+  function v(side, draw, sample, window) {
+    let group2 = new Group()
+    group2.matrixAutoUpdate = !1
+    let rt = h ? model?.previewMaterials?.[t] : void 0,
+      item = geometry ? (g?.(t, side, clock) ?? ar(draw, rt)) : new Group()
     return (
-      Z.add(X),
-      l.add(Z),
+      group2.add(item),
+      group.add(group2),
       p.push({
-        anchor: Z,
-        item: X,
-        draw: q,
-        sample: j,
-        side: A,
-        window: L,
+        anchor: group2,
+        item,
+        draw,
+        sample,
+        side,
+        window,
       }),
-      X
+      item
     )
   }
   function y(A, q) {
-    return Le(n, e, A).multiply(new ot().makeRotationX(q))
+    return Le(info, poses, A).multiply(new Matrix4().makeRotationX(q))
   }
   function M(A, q = 0) {
-    return Jt(n.hands[A].index, y(A, q))
+    return Jt(info.hands[A].index, y(A, q))
   }
   function z(A) {
-    if (x && !s && t === 'gun-sword') return On(n, n.hands.right, x)
-    if (x) return Jt(n.count - 1, x)
+    if (x && !joints && t === 'gun-sword') return On(info, info.hands.right, x)
+    if (x) return Jt(info.count - 1, x)
     let q = M('right', A === 'spear' ? io : 0.32)
     return t === A && ['katana', 'sword', 'axe', 'greatsword', 'spear'].includes(A) && o.weapon !== 'throwing'
       ? Yn(q, M('left'), A === 'spear')
       : q
   }
   function U(A = 0) {
-    return m ? Kt(n.hands.left, 0) : M('left', A)
+    return gripStride ? Kt(info.hands.left, 0) : M('left', A)
   }
   function T(A, q = h?.draw ?? Ht[A]) {
     if (!q) throw new Error('Unknown preview prop ' + t)
@@ -4081,53 +4082,53 @@ function Ki(t, n, e, o = {}, { geometry: r = !0, combat: i = !1, model: a, clock
   function R() {
     let A = v('left', te, U())
     return (
-      m || A.quaternion.copy(ao),
+      gripStride || A.quaternion.copy(ao),
       u.includes('_bigshield') && A.scale.setScalar(1.22),
       A.position.set(0.1, 0.04, 0.134).multiply(A.scale).applyQuaternion(A.quaternion),
-      m && A.position.add(lo),
+      gripStride && A.position.add(lo),
       A
     )
   }
   function V() {
-    let A = Le(n, e, 'left')
-      .multiply(new ot().makeRotationFromQuaternion(ao))
-      .multiply(new ot().makeTranslation(lo.clone().negate()))
-    return Jt(n.hands.left.index, A)
+    let A = Le(info, poses, 'left')
+      .multiply(new Matrix4().makeRotationFromQuaternion(ao))
+      .multiply(new Matrix4().makeTranslation(lo.clone().negate()))
+    return Jt(info.hands.left.index, A)
   }
   let S = {
-      info: n,
-      poses: e,
-      geometry: r,
-      gripStride: m,
+      info,
+      poses,
+      geometry,
+      gripStride,
       attach: v,
       palm: M,
       offhand: U,
       main: T,
       shield: R,
-      joints: s,
+      joints,
     },
-    { markers: I, stow: E, anchors: G, nock: W, finishGrip: D } = (mr[t] ?? ur)(S, t) ?? {},
-    K = G
-  ;(!r || i) && !K && p.length && (K = sr(p, W))
+    { markers, stow, anchors, nock, finishGrip } = (mr[t] ?? ur)(S, t) ?? {},
+    anchors2 = anchors
+  ;(!geometry || combat) && !anchors2 && p.length && (anchors2 = sr(p, nock))
   for (let A of p) {
-    let { item: q, side: j, draw: L } = A
+    let { item, side, draw } = A
     if (t === 'rock') continue
-    ;(i &&
-      m &&
+    ;(combat &&
+      gripStride &&
       (t === 'dual-swords' || t === 'sword-shield') &&
-      ((A.tracked = A.sample), (A.palm = L === te ? V() : M(j, 0.32))),
-      m && (j === 'left' || A.palm) && (A.transition = Dn(n, j, W, x)))
-    let [Z, rt, X, tt] = h?.handle ?? cr.get(L) ?? [-0.19, 0.045, t === 'sword' || t === 'axe'],
+      ((A.tracked = A.sample), (A.palm = draw === te ? V() : M(side, 0.32))),
+      gripStride && (side === 'left' || A.palm) && (A.transition = Dn(info, side, nock, x)))
+    let [Z, rt, X, tt] = h?.handle ?? cr.get(draw) ?? [-0.19, 0.045, t === 'sword' || t === 'axe'],
       it = X && p.length === 1 && o.weapon !== 'throwing'
-    if ((s || (A.fit = eo(n, q, j, Z, rt, it, tt, h?.maxSupportTurn)), i && it)) {
-      let J = t === 'spear' && new d(0, 1, 0).transformDirection(y('right', io))
-      A.pair = oo(n, Z, rt, x, J)
-    } else if (i || s) {
-      q.updateMatrix()
-      let J = tt ? new d(...tt) : new d(0, L === Xt ? 0 : -0.035, 0)
-      if (((A.grip = J.applyMatrix4(q.matrix)), s)) {
-        let et = L === Xt ? 'bow' : L === Bt ? 'caster' : 'standard'
-        A.align = ro(s, j, A.grip, et)
+    if ((joints || (A.fit = eo(info, item, side, Z, rt, it, tt, h?.maxSupportTurn)), combat && it)) {
+      let J = t === 'spear' && new Vector3(0, 1, 0).transformDirection(y('right', io))
+      A.pair = oo(info, Z, rt, x, J)
+    } else if (combat || joints) {
+      item.updateMatrix()
+      let J = tt ? new Vector3(...tt) : new Vector3(0, draw === Xt ? 0 : -0.035, 0)
+      if (((A.grip = J.applyMatrix4(item.matrix)), joints)) {
+        let et = draw === Xt ? 'bow' : draw === Bt ? 'caster' : 'standard'
+        A.align = ro(joints, side, A.grip, et)
       }
     }
   }
@@ -4138,70 +4139,70 @@ function Ki(t, n, e, o = {}, { geometry: r = !0, combat: i = !1, model: a, clock
         (q.active = q.window ?? fr(o.id ?? '', q.side)))
   }
   Y(o)
-  let F = p.length > 1 || !!W,
-    B = i && !F ? no(n) : null
+  let offhand = p.length > 1 || !!nock,
+    B = combat && !offhand ? no(info) : null
   return {
-    root: l,
+    root: group,
     select: Y,
-    stow: E,
-    anchors: K,
-    markers: I ?? (i ? dr(K, B) : void 0),
-    offhand: F,
+    stow,
+    anchors: anchors2,
+    markers: markers ?? (combat ? dr(anchors2, B) : void 0),
+    offhand,
     update(A, q = 0, j = 0, L) {
-      let Z = q * (n.count + n.sockets.length),
+      let Z = q * (info.count + info.sockets.length),
         rt = o.seconds ? clamp(j / o.seconds) : 0,
-        X = L?.motionPose,
-        it = (X ? X.clip === L.clip : i) && k && o.gripStride ? k(o, j, L?.footwork, X) : o
+        motionPose = L?.motionPose,
+        it = (motionPose ? motionPose.clip === L.clip : combat) && k && o.gripStride ? k(o, j, L?.footwork, motionPose) : o
       B?.sample(A, Z, L?.handGrips)
       for (let J of p) {
         let {
-          anchor: et,
-          sample: lt,
-          transition: Q,
-          active: _,
-          fit: O,
-          align: $,
-          pair: nt,
-          side: N,
-          grip: at,
+          anchor,
+          sample,
+          transition,
+          active,
+          fit,
+          align,
+          pair,
+          side: side2,
+          grip,
         } = J
-        if (((et.visible = _ !== null && rt >= _[0] && rt <= _[1]), !et.visible)) continue
-        ;(lt(et.matrix, A, Z, it, it === o ? rt : 0), Q?.(et.matrix, A, Z, L, lt, o))
-        let P = o.releasesBlades || (X?.fade < 1 && J.released)
-        !s && m && D?.(A, Z)
-        let st = L?.handGrips?.[N]
-        if (nt && st) nt(A, Z, et.matrix, L, o, rt)
-        else if ($) J.released = $(et.matrix, P)
-        else if (st && at) {
-          w.copy(at).applyMatrix4(et.matrix).sub(st)
-          let ut = P ? clamp((w.length() - 0.23) / 0.18) : 0
+        if (((anchor.visible = active !== null && rt >= active[0] && rt <= active[1]), !anchor.visible)) continue
+        ;(sample(anchor.matrix, A, Z, it, it === o ? rt : 0), transition?.(anchor.matrix, A, Z, L, sample, o))
+        let P = o.releasesBlades || (motionPose?.fade < 1 && J.released)
+        !joints && gripStride && finishGrip?.(A, Z)
+        let handGrip = L?.handGrips?.[side2]
+        if (pair && handGrip) pair(A, Z, anchor.matrix, L, o, rt)
+        else if (align) J.released = align(anchor.matrix, P)
+        else if (handGrip && grip) {
+          vector33.copy(grip).applyMatrix4(anchor.matrix).sub(handGrip)
+          let ut = P ? clamp((vector33.length() - 0.23) / 0.18) : 0
           ;((J.released = ut > 0),
-            b.setFromMatrixPosition(et.matrix).addScaledVector(w, ut - 1),
-            et.matrix.setPosition(b))
-        } else O?.(A, Z, et.matrix)
-        et.matrixWorldNeedsUpdate = !0
+            vector34.setFromMatrixPosition(anchor.matrix).addScaledVector(vector33, ut - 1),
+            anchor.matrix.setPosition(vector34))
+        } else fit?.(A, Z, anchor.matrix)
+        anchor.matrixWorldNeedsUpdate = !0
       }
-      s && D?.()
+      joints && finishGrip?.()
     },
     dispose() {
-      ;(l.removeFromParent(),
-        l.traverse((A) => {
-          A.isMesh && (A.geometry.dispose(), A.material.dispose())
+      ;(group.removeFromParent(),
+        group.traverse((mesh) => {
+          mesh.isMesh && (mesh.geometry.dispose(), mesh.material.dispose())
         }))
     },
   }
 }
-function Ji(t) {
-  let n = t.attributes.section
-  return t.index.array.findIndex((e) => {
-    let o = n.getX(e)
+function Ji(geometry) {
+  let section = geometry.attributes.section
+  return geometry.index.array.findIndex((e) => {
+    let o = section.getX(e)
     return o !== 0 && o !== 4
   })
 }
 var ho = (t) => 'review_' + t
-function yr(t, n, e) {
+function yr(t, n, position) {
   if (!t) {
-    e.x = e.y = e.z = e.yaw = 0
+    position.x = position.y = position.z = position.yaw = 0
     return
   }
   let o = 0,
@@ -4212,47 +4213,47 @@ function yr(t, n, e) {
   }
   let i = t[o],
     a = t[r],
-    c = a[0] === i[0] ? 0 : clamp((n - i[0]) / (a[0] - i[0]))
-  ;((e.x = lerp(i[1], a[1], c)),
-    (e.y = lerp(i[2], a[2], c)),
-    (e.z = lerp(i[3], a[3], c)),
-    (e.yaw = i[4] + angleDelta(i[4], a[4]) * c))
+    fraction = a[0] === i[0] ? 0 : clamp((n - i[0]) / (a[0] - i[0]))
+  ;((position.x = lerp(i[1], a[1], fraction)),
+    (position.y = lerp(i[2], a[2], fraction)),
+    (position.z = lerp(i[3], a[3], fraction)),
+    (position.yaw = i[4] + angleDelta(i[4], a[4]) * fraction))
 }
 var xr = 13.5,
   wr = new Set(['gunner', 'fists']),
   vr = (t) => weaponRegistry.has(t) && !isDeferredWeapon(t),
-  Oe = Math.PI / 10
-function br(t, n, e, o, r, i, a, c, s, l = 1, p = 1 / 0) {
-  let f = Math.sin(i),
-    u = Math.cos(i),
-    m = Math.sin(a),
-    h = Math.cos(a),
+  angle3 = Math.PI / 10
+function br(t, n, e, o, r, angle, angle2, from, s, l = 1, p = 1 / 0) {
+  let sine = Math.sin(angle),
+    cosine = Math.cos(angle),
+    sine2 = Math.sin(angle2),
+    cosine4 = Math.cos(angle2),
     g = s ? 1.16 : 0.54,
-    x = c
-  for (let k = s ? 0 : 1; k < t.length; k++) {
-    let w = t[k],
-      b = w.x - e,
-      v = w.z - r,
-      y = b * f + v * u,
-      M = (Math.abs(b * u - v * f) + g) / n,
-      z = w.y - o + 1,
-      U = Math.abs(z * h - y * m) + h + 0.35 * Math.abs(m),
-      T = y * h + z * m + 0.34 * h + Math.abs(m),
+    x = from
+  for (let index = s ? 0 : 1; index < t.length; index++) {
+    let position = t[index],
+      b = position.x - e,
+      v = position.z - r,
+      y = b * sine + v * cosine,
+      M = (Math.abs(b * cosine - v * sine) + g) / n,
+      z = position.y - o + 1,
+      U = Math.abs(z * cosine4 - y * sine2) + cosine4 + 0.35 * Math.abs(sine2),
+      T = y * cosine4 + z * sine2 + 0.34 * cosine4 + Math.abs(sine2),
       R = Math.max(M, U / l) * 1.072,
-      V = R + T * Math.tan(Oe),
-      S = V <= p * Math.tan(Oe) ? V : R / Math.max(0.1, 1 - T / p)
-    x = Math.max(x, lerp(c, S, w.previewTarget ? 1 : smoothStep(w.opacity / 0.107)))
+      V = R + T * Math.tan(angle3),
+      to2 = V <= p * Math.tan(angle3) ? V : R / Math.max(0.1, 1 - T / p)
+    x = Math.max(x, lerp(from, to2, position.previewTarget ? 1 : smoothStep(position.opacity / 0.107)))
   }
   return x
 }
-function _r(t, n, e, o, r) {
-  let i = t * Math.sin(e) + n * Math.cos(e),
-    a = t * Math.cos(e) - n * Math.sin(e),
+function _r(t, n, angle, angle2, r) {
+  let i = t * Math.sin(angle) + n * Math.cos(angle),
+    a = t * Math.cos(angle) - n * Math.sin(angle),
     c = Math.sqrt(Math.max(0, xr ** 2 - a * a)) - i,
-    s = Math.max(1, c / Math.max(0.001, Math.cos(o)))
+    s = Math.max(1, c / Math.max(0.001, Math.cos(angle2)))
   if (r <= s - 1) return r
-  let l = clamp((s + 1 - r) * 0.5)
-  return s - l * l
+  let fraction = clamp((s + 1 - r) * 0.5)
+  return s - fraction * fraction
 }
 var uo = class {
   constructor(n) {
@@ -4274,13 +4275,13 @@ var uo = class {
     ;((this.centerX = o(1)), (this.centerZ = o(3)), this.seek(0))
   }
   seek(n) {
-    let { hero: e, clip: o } = this
-    ;((this.clock = clamp(n, 0, o.seconds)),
-      yr(o.travel, this.clock, e),
-      (e.x -= this.centerX),
-      (e.z -= this.centerZ),
-      (e.y += (o.lift ?? 0) - this.base),
-      setClip(e, ho(o.id), this.clock))
+    let { hero, clip } = this
+    ;((this.clock = clamp(n, 0, clip.seconds)),
+      yr(clip.travel, this.clock, hero),
+      (hero.x -= this.centerX),
+      (hero.z -= this.centerZ),
+      (hero.y += (clip.lift ?? 0) - this.base),
+      setClip(hero, ho(clip.id), this.clock))
   }
   focusHeight(n) {
     return (
@@ -4290,27 +4291,27 @@ var uo = class {
   frameHeight() {
     return (wr.has(this.hero.weapon) ? 3.15 : 3.95) + this.height * 0.43 + (this.clip.framing?.height ?? 0)
   }
-  castZoom(n, e, o, r, i, a = !1) {
+  castZoom(n, e, o, position, i, a = !1) {
     if (!a && this.actors.length < 2) return i
-    let c = this.hero.x + r.x,
-      s = this.hero.z + r.z,
-      l = this.focusHeight(this.hero.y) + r.y,
+    let c = this.hero.x + position.x,
+      s = this.hero.z + position.z,
+      l = this.focusHeight(this.hero.y) + position.y,
       p = this.frameHeight() * Math.max(1, 1.03 / n) * 0.5
     return br(this.actors, n, c, l, s, e, o, i * p, a) / p
   }
-  frame(n, e, o, r, i) {
-    let a = this.hero.x + (i?.x ?? 0),
-      c = this.hero.z + (i?.z ?? 0),
-      s = this.focusHeight(this.hero.y) + (i?.y ?? 0),
-      l = this.frameHeight() * r * Math.max(1, 1.03 / n.aspect) * 0.5,
-      p = l / Math.tan(Oe),
-      f = i ? _r(a, c, e, o, p) : p
-    n.fov = f === p ? 36 : (360 / Math.PI) * Math.atan(l / f)
-    let u = f * Math.cos(o)
-    ;(n.position.set(a + u * Math.sin(e), s + f * Math.sin(o), c + u * Math.cos(e)),
-      n.lookAt(a, s, c),
-      n.updateProjectionMatrix(),
-      n.updateMatrixWorld())
+  frame(camera, angle, angle2, r, position) {
+    let a = this.hero.x + (position?.x ?? 0),
+      c = this.hero.z + (position?.z ?? 0),
+      s = this.focusHeight(this.hero.y) + (position?.y ?? 0),
+      l = this.frameHeight() * r * Math.max(1, 1.03 / camera.aspect) * 0.5,
+      p = l / Math.tan(angle3),
+      f = position ? _r(a, c, angle, angle2, p) : p
+    camera.fov = f === p ? 36 : (360 / Math.PI) * Math.atan(l / f)
+    let u = f * Math.cos(angle2)
+    ;(camera.position.set(a + u * Math.sin(angle), s + f * Math.sin(angle2), c + u * Math.cos(angle)),
+      camera.lookAt(a, s, c),
+      camera.updateProjectionMatrix(),
+      camera.updateMatrixWorld())
   }
 }
 function hs(t, n, e) {
@@ -4320,24 +4321,24 @@ function hs(t, n, e) {
       },
       () => {
         let m = {
-          root: new d(),
+          root: new Vector3(),
         }
-        for (let [h] of n) m[h] = new d()
+        for (let [h] of n) m[h] = new Vector3()
         return m
       },
     ),
     r = n.some(([m]) => m === 'shield'),
-    i = new H(),
+    quaternion = new Quaternion(),
     a,
     c = 0,
     s = 0,
     l = (m) => o[(c + m) % o.length]
-  function p(m, h, g, x) {
-    if (((a = h), i.copy(x), !m)) return
-    ;(!s || l(s - 1).time !== g) && (s === o.length ? (c = (c + 1) % o.length) : s++)
+  function p(m, h, time, x) {
+    if (((a = h), quaternion.copy(x), !m)) return
+    ;(!s || l(s - 1).time !== time) && (s === o.length ? (c = (c + 1) % o.length) : s++)
     let k = l(s - 1)
-    ;((k.time = g), k.root.copy(m))
-    for (let [w, b] of n) m[b] ? k[w].copy(m[b]) : a.point(g, w, k[w]).applyQuaternion(t.quaternion).add(m)
+    ;((k.time = time), k.root.copy(m))
+    for (let [w, b] of n) m[b] ? k[w].copy(m[b]) : a.point(time, w, k[w]).applyQuaternion(t.quaternion).add(m)
   }
   function f(m, h, g) {
     let x = 0,
@@ -4349,7 +4350,7 @@ function hs(t, n, e) {
     let w = l(x),
       b = l(k),
       v = w === b ? 0 : Math.max(0, Math.min(1, (m - w.time) / (b.time - w.time)))
-    return g.lerpVectors(w[h], b[h], v).sub(t.position).applyQuaternion(i)
+    return g.lerpVectors(w[h], b[h], v).sub(t.position).applyQuaternion(quaternion)
   }
   function u(m, h) {
     let g = a.sample(m, h)
@@ -4372,8 +4373,8 @@ export {
   dt as c,
   Tt as d,
   vo as e,
-  bo as f,
-  _o as g,
+  vector3 as f,
+  vector32 as g,
   vt as h,
   _n as i,
   ct as j,

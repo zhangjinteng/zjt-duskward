@@ -1,22 +1,26 @@
+// 锤头轨迹同时依赖持锤姿态和出招阶段。检查落点时要连同支点、方向与角色位移一起采样。
+import {
+  vertexSource1,
+} from '../shaders/hammer-sources.ts'
 import { threatInfo, hammerMotion } from '../combat/hazards.js'
-import { a as jt } from '../rendering/visibility.js'
+import { a as withWarmupVisibility } from '../rendering/visibility.js'
 import { a as nt, b as Ct } from '../shaders/forge-glsl.js'
 import { a as et, b as It, c as lt, g as Q, h as H, i as I, j as A } from '../effects/particles.js'
 import { a as L, s as Ot, z as Bt } from '../effects/brush-strokes.js'
 import {
-  Be as ct,
-  Hc as Z,
-  Ic as R,
-  Ie as Pt,
-  _d as it,
+  Be as InstancedBufferGeometry,
+  Hc as Quaternion,
+  Ic as Vector3,
+  Ie as InstancedInterleavedBuffer,
+  _d as ShaderMaterial,
   dd as st,
-  hd as Vt,
+  hd as InterleavedBufferAttribute,
   j as _t,
   nc as Ft,
-  nd as at,
+  nd as Mesh,
 } from '../vendor/three-webgl.js'
 import { canStagger } from '../combat/unit.js'
-import { isPrimaryEcho, clamp, yawTowards, smoothStep } from './idle.js'
+import { isPrimaryEcho, clamp, yawTowards, smoothStep } from './idle.ts'
 import { fetchAsset, unpackAsset } from '../core/assets.ts'
 var W = {
   clip: 'hammer_ue5_hammerfall',
@@ -24,23 +28,23 @@ var W = {
   duration: 3.3,
 }
 function Rt(t, n) {
-  let e = new Float32Array(n),
+  let float32Array = new Float32Array(n),
     r = Math.round(W.duration * 60)
-  if (e.length !== (r + 1) * t.stride) throw new Error('Invalid Ors Hammerfall take')
+  if (float32Array.length !== (r + 1) * t.stride) throw new Error('Invalid Ors Hammerfall take')
   t.clips[W.clip] = {
     frames: r,
     seconds: W.duration,
-    samples: e,
+    samples: float32Array,
     offset: 0,
   }
 }
-var E = (t, n, e, r, s, l) => ({
+var E = (t, n, duration, move, gap, l) => ({
     id: t,
     name: n,
     group: 'Attacks',
-    duration: e,
-    move: r,
-    gap: s,
+    duration,
+    move,
+    gap,
     ...l,
   }),
   we = [
@@ -196,44 +200,44 @@ var E = (t, n, e, r, s, l) => ({
     },
   ],
   ve = we.filter((t) => !t.take),
-  ut = ve.map((t) => ({
-    ...t,
-    base: t,
-    id: t.id + '-unreal',
-    take: t.move === 'plunge' ? W.clip : 'hammer_ue5_' + t.id.replaceAll('-', '_'),
-    trim: t.id === 'plunge-cross' ? 5 : 0,
-    duration: t.id === 'plunge' ? W.duration : t.duration,
+  ut = ve.map((base) => ({
+    ...base,
+    base,
+    id: base.id + '-unreal',
+    take: base.move === 'plunge' ? W.clip : 'hammer_ue5_' + base.id.replaceAll('-', '_'),
+    trim: base.id === 'plunge-cross' ? 5 : 0,
+    duration: base.id === 'plunge' ? W.duration : base.duration,
   })),
   Et = '/app/motions/hammer-unreal/ors-moves.pack',
   xe = ut.filter((t) => t.take !== W.clip)
 function Dt(t, n) {
-  let e = new Float32Array(n),
-    r = 0
-  for (let { take: l, duration: a } of xe) {
-    let o = Math.round(a * 60)
-    ;((t.clips[l] = {
+  let float32Array = new Float32Array(n),
+    offset = 0
+  for (let { take, duration } of xe) {
+    let o = Math.round(duration * 60)
+    ;((t.clips[take] = {
       frames: o,
-      seconds: a,
-      samples: e,
-      offset: r,
+      seconds: duration,
+      samples: float32Array,
+      offset,
     }),
-      (r += (o + 1) * t.stride))
+      (offset += (o + 1) * t.stride))
   }
-  if (r !== e.length) throw new Error('Invalid Ors move library')
-  let s = t.clips[W.clip]
-  if (s) {
+  if (offset !== float32Array.length) throw new Error('Invalid Ors move library')
+  let clip = t.clips[W.clip]
+  if (clip) {
     let l = Math.max(
         ...ut.filter((i) => i.move === 'plunge').map((i) => Math.round(i.duration * 60) + i.trim),
       ),
-      o = t.clips.hammer_ue5_idle.offset + (s.frames + 1 - 189) * t.stride,
-      c = new Float32Array((l + 1) * t.stride)
-    ;(c.set(s.samples),
-      c.set(e.subarray(o, o + (l - s.frames) * t.stride), s.samples.length),
+      o = t.clips.hammer_ue5_idle.offset + (clip.frames + 1 - 189) * t.stride,
+      float32Array2 = new Float32Array((l + 1) * t.stride)
+    ;(float32Array2.set(clip.samples),
+      float32Array2.set(float32Array.subarray(o, o + (l - clip.frames) * t.stride), clip.samples.length),
       (t.clips[W.clip] = {
-        ...s,
+        ...clip,
         frames: l,
         seconds: l / 60,
-        samples: c,
+        samples: float32Array2,
       }))
   }
 }
@@ -242,75 +246,75 @@ async function xt(t) {
   if (!n.ok) throw new Error('Asset unavailable: ' + t)
   return unpackAsset(n, !0)
 }
-function Ht({ bind: t, centers: n }, e) {
+function Ht({ bind, centers }, e) {
   function r(h) {
-    let [z, V, k, P] = t[h + '_' + e],
-      _ = new R(V, k, P).sub(new R().fromArray(n, z * 3)),
-      j = [z * 8]
+    let [z, V, k, P] = bind[h + '_' + e],
+      local = new Vector3(V, k, P).sub(new Vector3().fromArray(centers, z * 3)),
+      bones = [z * 8]
     for (let O of ['_twist_01_', '_twist_02_']) {
-      let C = t[h + O + e]
-      C && j.push(C[0] * 8)
+      let C = bind[h + O + e]
+      C && bones.push(C[0] * 8)
     }
     return {
       offset: z * 8,
-      local: _,
-      bones: j,
+      local,
+      bones,
     }
   }
   let s = r('upperarm'),
     l = r('lowerarm'),
     a = r('hand'),
-    o = new R(),
-    c = new R(),
-    i = new R(),
-    p = new R(),
-    u = new R(),
-    g = new R(),
-    m = new R(),
-    f = new R(),
-    w = new R(),
-    v = new Z(),
-    d = new Z(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    u = new Vector3(),
+    g = new Vector3(),
+    m = new Vector3(),
+    f = new Vector3(),
+    w = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
     x,
     y
-  function b(h, { offset: z, local: V }, k) {
-    k.copy(V)
-      .applyQuaternion(v.fromArray(h, z))
-      .multiplyScalar(h[z + 7])
-      .add(f.fromArray(h, z + 4))
+  function b(h, { offset, local }, k) {
+    k.copy(local)
+      .applyQuaternion(quaternion.fromArray(h, offset))
+      .multiplyScalar(h[offset + 7])
+      .add(f.fromArray(h, offset + 4))
   }
   function S(h, z, V, k, P, _, j) {
-    d.setFromUnitVectors(f.subVectors(P, k).normalize(), w.subVectors(j, _).normalize())
+    quaternion2.setFromUnitVectors(f.subVectors(P, k).normalize(), w.subVectors(j, _).normalize())
     for (let O of V)
-      (v.fromArray(h, O).premultiply(d).toArray(z, O),
+      (quaternion.fromArray(h, O).premultiply(quaternion2).toArray(z, O),
         f
           .fromArray(h, O + 4)
           .sub(k)
-          .applyQuaternion(d)
+          .applyQuaternion(quaternion2)
           .add(_)
           .toArray(z, O + 4))
   }
   function F(h) {
-    ;(b(h, s, o), b(h, l, c), b(h, a, i), (x = i.distanceTo(c)), (y = o.distanceTo(c)))
+    ;(b(h, s, vector3), b(h, l, vector32), b(h, a, vector33), (x = vector33.distanceTo(vector32)), (y = vector3.distanceTo(vector32)))
   }
   function T(h, z) {
-    g.copy(o).sub(h).applyQuaternion(z).add(h)
-    let V = g.distanceTo(i)
+    g.copy(vector3).sub(h).applyQuaternion(z).add(h)
+    let V = g.distanceTo(vector33)
     return V <= x + y && V >= Math.abs(x - y)
   }
   function M(h, z, V, k) {
-    ;(g.copy(o).sub(V).applyQuaternion(k).add(V),
-      p.subVectors(o, i).normalize(),
-      u.subVectors(c, i).projectOnPlane(p),
-      p.subVectors(g, i))
-    let P = p.length()
+    ;(g.copy(vector3).sub(V).applyQuaternion(k).add(V),
+      vector34.subVectors(vector3, vector33).normalize(),
+      u.subVectors(vector32, vector33).projectOnPlane(vector34),
+      vector34.subVectors(g, vector33))
+    let P = vector34.length()
     if (P < 1e-6) return
-    ;(p.normalize(), u.projectOnPlane(p).normalize())
+    ;(vector34.normalize(), u.projectOnPlane(vector34).normalize())
     let _ = (x * x - y * y + P * P) / (2 * P),
-      j = Math.sqrt(Math.max(0, x * x - _ * _))
-    ;(m.copy(i).addScaledVector(p, _).addScaledVector(u, j),
-      S(h, z, l.bones, i, c, i, m),
-      S(h, z, s.bones, c, o, m, g))
+      root = Math.sqrt(Math.max(0, x * x - _ * _))
+    ;(m.copy(vector33).addScaledVector(vector34, _).addScaledVector(u, root),
+      S(h, z, l.bones, vector33, vector32, vector33, m),
+      S(h, z, s.bones, vector32, vector3, m, g))
   }
   return {
     read: F,
@@ -319,14 +323,14 @@ function Ht({ bind: t, centers: n }, e) {
   }
 }
 function bt(t, n = !1) {
-  let { count: e, stride: r, centers: s, keys: l, bind: a } = t,
-    o = new Float32Array(r),
-    c = new R(),
-    i = new R(),
-    p = new R(),
-    u = new Z(),
-    g = new Z(),
-    m = (h) => e * 8 + l.indexOf(h) * 3,
+  let { count, stride, centers, keys, bind } = t,
+    float32Array = new Float32Array(stride),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
+    m = (h) => count * 8 + keys.indexOf(h) * 3,
     f = m('hips'),
     w = m('neck'),
     v = m('head'),
@@ -335,55 +339,55 @@ function bt(t, n = !1) {
     y = [],
     b = [],
     S = []
-  if (n && a) {
-    for (let [h, , z] of Object.values(a)) S[h] = z
-    a.hand_l && a.hand_r && b.push(Ht(t, 'l'), Ht(t, 'r'))
+  if (n && bind) {
+    for (let [h, , z] of Object.values(bind)) S[h] = z
+    bind.hand_l && bind.hand_r && b.push(Ht(t, 'l'), Ht(t, 'r'))
   }
-  for (let h = 0; h < e; h++) {
-    let z = s[h * 3 + 1] || S[h] || 0,
-      V = smoothStep((z - 1.06) / 0.4)
-    ;(V &&
+  for (let index = 0; index < count; index++) {
+    let z = centers[index * 3 + 1] || S[index] || 0,
+      fraction = smoothStep((z - 1.06) / 0.4)
+    ;(fraction &&
       x.push({
-        offset: h * 8,
-        weight: V,
+        offset: index * 8,
+        weight: fraction,
       }),
-      n && z > 1.6 && y.push(h * 8))
+      n && z > 1.6 && y.push(index * 8))
   }
   function F(h) {
-    i.fromArray(o, h).sub(c).applyQuaternion(u).add(c).toArray(o, h)
+    vector32.fromArray(float32Array, h).sub(vector3).applyQuaternion(quaternion).add(vector3).toArray(float32Array, h)
   }
   function T(h) {
-    ;(g.fromArray(o, h).premultiply(u).toArray(o, h), F(h + 4))
+    ;(quaternion2.fromArray(float32Array, h).premultiply(quaternion).toArray(float32Array, h), F(h + 4))
   }
   function M(h, z) {
-    u.setFromAxisAngle(h, z)
-    for (let V of b) if (!V.reaches(c, u)) return !1
+    quaternion.setFromAxisAngle(h, z)
+    for (let V of b) if (!V.reaches(vector3, quaternion)) return !1
     return !0
   }
   return (h, z, V, k, P = 0) => {
-    ;(o.set(h), c.fromArray(h, f), (c.z -= P), k && p.copy(k))
+    ;(float32Array.set(h), vector3.fromArray(h, f), (vector3.z -= P), k && vector33.copy(k))
     for (let _ of b) _.read(h)
     if (b.length && !M(z, V)) {
       let _ = 0,
         j = V
-      for (let O = 0; O < 12; O++) {
+      for (let index2 = 0; index2 < 12; index2++) {
         let C = (_ + j) / 2
         M(z, C) ? (_ = C) : (j = C)
       }
-      ;(p.addScaledVector(z, 0.8 * (V - _)).clampLength(0, 0.3), (V = _))
+      ;(vector33.addScaledVector(z, 0.8 * (V - _)).clampLength(0, 0.3), (V = _))
     }
-    for (let { offset: _, weight: j } of x) (u.setFromAxisAngle(z, V * j), T(_))
-    u.setFromAxisAngle(z, V)
+    for (let { offset, weight } of x) (quaternion.setFromAxisAngle(z, V * weight), T(offset))
+    quaternion.setFromAxisAngle(z, V)
     for (let _ of d) F(_)
-    for (let _ of b) _.apply(h, o, c, u)
-    if (k && p.lengthSq() > 1e-7) {
-      c.fromArray(o, w)
-      let _ = p.length()
-      u.setFromAxisAngle(p.normalize(), _)
+    for (let _ of b) _.apply(h, float32Array, vector3, quaternion)
+    if (k && vector33.lengthSq() > 1e-7) {
+      vector3.fromArray(float32Array, w)
+      let _ = vector33.length()
+      quaternion.setFromAxisAngle(vector33.normalize(), _)
       for (let j of y) T(j)
       F(v)
     }
-    return o
+    return float32Array
   }
 }
 function be(t) {
@@ -394,14 +398,14 @@ function be(t) {
 function ze(t, n, e) {
   let r = bt(t, !0),
     s = e?.pose(t, r) ?? r,
-    l = new R(),
-    a = new R(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
     o = Array.from(
       {
         length: 4,
       },
       () => ({
-        force: new R(),
+        force: new Vector3(),
         age: 1 / 0,
         duration: 0,
         overhead: !1,
@@ -409,62 +413,62 @@ function ze(t, n, e) {
     ),
     c = 0,
     i = 0
-  return (p, u, g, m, f) => {
-    let { hero: w, foe: v, events: d } = p
+  return (p, origin, g, m, f) => {
+    let { hero, foe, events } = p
     if (f <= 0 && i <= 0) return g
     i = Math.max(0, i - m)
     for (let F of o) F.age += m
     if (f > 0)
-      for (let F of d) {
-        let T = F.actor
-        if (!T || (T !== w && !isPrimaryEcho(T))) continue
-        let M = F.impact
-        if (!M) continue
+      for (let event of events) {
+        let actor = event.actor
+        if (!actor || (actor !== hero && !isPrimaryEcho(actor))) continue
+        let impact = event.impact
+        if (!impact) continue
         let h = o[c]
         c = (c + 1) % o.length
-        let { side: z, weight: V } = M
+        let { side, weight } = impact
         if (
-          ((h.age = Math.min(m, 1 / 60)), (h.duration = 0.15 + 0.24 * V), (i = Math.max(i, h.duration)), e)
+          ((h.age = Math.min(m, 1 / 60)), (h.duration = 0.15 + 0.24 * weight), (i = Math.max(i, h.duration)), e)
         ) {
-          e.direct(h, u, F, v)
+          e.direct(h, origin, event, foe)
           continue
         }
-        let k = yawTowards(u, T) - (u.displayYaw ?? u.yaw),
-          P = Math.sin(k),
-          _ = Math.cos(k),
-          j = M.armored ? 0.46 : v.cast || F.kind === 'cut' || F.kind === 'bolt' ? 0.72 : 1
-        ;((h.overhead = M.overhead),
-          M.overhead
-            ? h.force.set(0.7, 0.08 * z, 0.04 * z)
-            : h.force.set(-_ + 0.36 * z * P, 0.82 * z, P + 0.36 * z * _),
-          h.force.multiplyScalar((0.054 + 0.22 * V) * j))
+        let angle = yawTowards(origin, actor) - (origin.displayYaw ?? origin.yaw),
+          sine = Math.sin(angle),
+          cosine = Math.cos(angle),
+          j = impact.armored ? 0.46 : foe.cast || event.kind === 'cut' || event.kind === 'bolt' ? 0.72 : 1
+        ;((h.overhead = impact.overhead),
+          impact.overhead
+            ? h.force.set(0.7, 0.08 * side, 0.04 * side)
+            : h.force.set(-cosine + 0.36 * side * sine, 0.82 * side, sine + 0.36 * side * cosine),
+          h.force.multiplyScalar((0.054 + 0.22 * weight) * j))
       }
-    ;(l.setScalar(0), a.setScalar(0))
+    ;(vector3.setScalar(0), vector32.setScalar(0))
     let x = 0
-    for (let { force: F, age: T, duration: M, overhead: h, recoil: z = be } of o) {
-      if (T >= M) continue
-      let V = T / M,
-        k = z(V)
-      ;(h && (x += Math.abs(k * F.x)),
-        l.addScaledVector(F, k),
-        a.addScaledVector(F, 0.47 * z((V - 0.065) / 0.935)))
+    for (let { force, age, duration, overhead, recoil = be } of o) {
+      if (age >= duration) continue
+      let V = age / duration,
+        k = recoil(V)
+      ;(overhead && (x += Math.abs(k * force.x)),
+        vector3.addScaledVector(force, k),
+        vector32.addScaledVector(force, 0.47 * recoil((V - 0.065) / 0.935)))
     }
-    let y = l.length(),
+    let y = vector3.length(),
       b = Math.min(y, 0.37) * n
-    if (b < 3e-4 && a.lengthSq() < 1e-7) return g
-    a.clampLength(0, 0.18).multiplyScalar(n)
+    if (b < 3e-4 && vector32.lengthSq() < 1e-7) return g
+    vector32.clampLength(0, 0.18).multiplyScalar(n)
     let S = Math.min(1, x / Math.max(y, 0.001))
-    return s(g, l.normalize(), b, a, S, v)
+    return s(g, vector3.normalize(), b, vector32, S, foe)
   }
 }
 function Wt(t, n = !1, e) {
-  let r = new R(),
-    s = new R(),
-    l = new R(),
+  let vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
     a = n ? 0.32 : 1,
-    o = t.foe,
-    c = o.health,
-    i = t.visualTime,
+    foe = t.foe,
+    health = foe.health,
+    visualTime = t.visualTime,
     p = 1 / 0,
     u = 0,
     g,
@@ -473,21 +477,21 @@ function Wt(t, n = !1, e) {
   function w(x) {
     return x.impact !== void 0
   }
-  function v(x, y) {
-    let b = yawTowards(x, y) - x.yaw
-    return r.set(-Math.cos(b), 0, Math.sin(b))
+  function v(origin, target) {
+    let angle = yawTowards(origin, target) - origin.yaw
+    return vector3.set(-Math.cos(angle), 0, Math.sin(angle))
   }
   function d(x, y, b) {
-    let { foe: S, hero: F, visualTime: T } = t,
-      M = T - i,
-      h = c - S.health,
-      z = o !== S || M < 0
-    ;((o = S), (i = T), (c = S.health))
+    let { foe: foe2, hero, visualTime: visualTime2 } = t,
+      M = visualTime2 - visualTime,
+      h = health - foe2.health,
+      z = foe !== foe2 || M < 0
+    ;((foe = foe2), (visualTime = visualTime2), (health = foe2.health))
     let V = e && t.result === '胜利'
     if (
       (z || (t.result && !V) || (h > 0 && !t.events.some(w))
         ? ((m = null), (f = null))
-        : h > 0 && ((f = x.recoil), (m ??= ze(b, a, e)), (p = 1 / 0), s.setScalar(0), l.setScalar(0)),
+        : h > 0 && ((f = x.recoil), (m ??= ze(b, a, e)), (p = 1 / 0), vector32.setScalar(0), vector33.setScalar(0)),
       m)
     )
       return m(t, x, y, M, h)
@@ -495,27 +499,27 @@ function Wt(t, n = !1, e) {
     if (z || !k || t.result) p = 1 / 0
     else {
       p += M
-      let C = h > 0 && t.events.findLast((q) => q.actor === F && q.kind === 'finish' && q.impactPower > 0)
-      C && (v(x, F), (p = Math.min(M, 1 / 60)), (u = (0.12 + 0.16 * smoothStep(C.impactPower / 150)) * a))
+      let C = h > 0 && t.events.findLast((q) => q.actor === hero && q.kind === 'finish' && q.impactPower > 0)
+      C && (v(x, hero), (p = Math.min(M, 1 / 60)), (u = (0.12 + 0.16 * smoothStep(C.impactPower / 150)) * a))
     }
     let P = x.clip === 'hammer_idle' && x.recoil
-    if (z || k || !canStagger(t.combat, S) || P) {
-      if ((s.setScalar(0), l.setScalar(0), p < 0.42)) {
+    if (z || k || !canStagger(t.combat, foe2) || P) {
+      if ((vector32.setScalar(0), vector33.setScalar(0), p < 0.42)) {
         let C = smoothStep(p / 0.068) * (1 - smoothStep((p - 0.068) / 0.17)),
           q = smoothStep((p - 0.19) / 0.09) * (1 - smoothStep((p - 0.28) / 0.14))
-        return ((g ??= bt(b)), g(y, r, u * (C - 0.16 * q)))
+        return ((g ??= bt(b)), g(y, vector3, u * (C - 0.16 * q)))
       }
       return y
     }
-    if (h <= 0 && s.lengthSq() < 1e-7 && l.lengthSq() < 1e-7) return y
-    h > 0 && s.addScaledVector(v(x, F), 0.125 + 0.155 * smoothStep(h / 85)).clampLength(0, 0.3)
+    if (h <= 0 && vector32.lengthSq() < 1e-7 && vector33.lengthSq() < 1e-7) return y
+    h > 0 && vector32.addScaledVector(v(x, hero), 0.125 + 0.155 * smoothStep(h / 85)).clampLength(0, 0.3)
     let _ = Math.exp(-14 * M),
       j = Math.exp(-64 * M)
-    ;(l.multiplyScalar(j).addScaledVector(s, _ - j), s.multiplyScalar(_))
-    let O = l.length() * a
-    return O < 3e-4 ? y : ((g ??= bt(b)), g(y, r.copy(l).normalize(), O))
+    ;(vector33.multiplyScalar(j).addScaledVector(vector32, _ - j), vector32.multiplyScalar(_))
+    let O = vector33.length() * a
+    return O < 3e-4 ? y : ((g ??= bt(b)), g(y, vector3.copy(vector33).normalize(), O))
   }
-  return ((d.handlesRecoil = (x) => x.recoil === f || (c > t.foe.health && t.events.some(w))), d)
+  return ((d.handlesRecoil = (x) => x.recoil === f || (health > t.foe.health && t.events.some(w))), d)
 }
 var Yt = [
   'cuirass',
@@ -532,75 +536,75 @@ var Yt = [
   'chainBack',
   'hammer',
 ]
-function Me({ count: t, keys: n, bind: e }) {
-  let r = t - Yt.length,
-    s = []
-  for (let o = e.pelvis[0] + 1; o < Math.min(e.thigh_l[0], e.thigh_r[0]); o++) s.push(o * 8)
-  Yt.forEach((o, c) => {
-    ;/^(knee|tasset)_/.test(o) || s.push((r + c) * 8)
+function Me({ count, keys, bind }) {
+  let r = count - Yt.length,
+    body = []
+  for (let index = bind.pelvis[0] + 1; index < Math.min(bind.thigh_l[0], bind.thigh_r[0]); index++) body.push(index * 8)
+  Yt.forEach((o, index2) => {
+    ;/^(knee|tasset)_/.test(o) || body.push((r + index2) * 8)
   })
-  let l = (o) => t * 8 + n.indexOf(o) * 3,
-    a = ['head', 'chest', 'neck', 'leftShoulder', 'rightShoulder', 'base', 'tip'].map(l)
+  let l = (o) => count * 8 + keys.indexOf(o) * 3,
+    anchors = ['head', 'chest', 'neck', 'leftShoulder', 'rightShoulder', 'base', 'tip'].map(l)
   return {
-    body: s,
-    anchors: a,
+    body,
+    anchors,
     hips: l('hips'),
   }
 }
 function pt(t) {
-  let { body: n, anchors: e, hips: r } = Me(t),
-    s = new R(),
-    l = new R(),
-    a = new Z(),
-    o = new Z()
+  let { body, anchors, hips } = Me(t),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    quaternion = new Quaternion(),
+    quaternion2 = new Quaternion()
   function c(i, p) {
-    l.fromArray(i, p).sub(s).applyQuaternion(a).add(s).toArray(i, p)
+    vector32.fromArray(i, p).sub(vector3).applyQuaternion(quaternion).add(vector3).toArray(i, p)
   }
   return (i, p, u, g = 0) => {
-    ;(s.fromArray(i, r), (s.z -= g), a.setFromAxisAngle(p, u))
-    for (let m of n) (o.fromArray(i, m).premultiply(a).toArray(i, m), c(i, m + 4))
-    for (let m of e) c(i, m)
+    ;(vector3.fromArray(i, hips), (vector3.z -= g), quaternion.setFromAxisAngle(p, u))
+    for (let bodyItem of body) (quaternion2.fromArray(i, bodyItem).premultiply(quaternion).toArray(i, bodyItem), c(i, bodyItem + 4))
+    for (let anchor of anchors) c(i, anchor)
   }
 }
-function Lt(t, n) {
-  return Math.cos(n) * t.x + Math.sin(n) * t.z
+function Lt(position, angle) {
+  return Math.cos(angle) * position.x + Math.sin(angle) * position.z
 }
-function Qt(t, { actor: n, kind: e, impact: r }) {
-  if (e === 'finish') return r.overhead ? 'stagger-air' : 'stagger'
-  let { travel: s, side: l } = r
-  if (!s) return e === 'bolt' ? 'hurt' : l > 0 ? 'hurt-left' : 'hurt-right'
-  let a = (n.displayYaw ?? n.yaw) - (t.displayYaw ?? t.yaw),
-    o = Lt(s, a)
-  return Math.abs(o) < 0.45 || Math.abs(s.y) > 0.8 ? 'hurt' : o > 0 ? 'hurt-left' : 'hurt-right'
+function Qt(t, { actor, kind, impact }) {
+  if (kind === 'finish') return impact.overhead ? 'stagger-air' : 'stagger'
+  let { travel, side } = impact
+  if (!travel) return kind === 'bolt' ? 'hurt' : side > 0 ? 'hurt-left' : 'hurt-right'
+  let a = (actor.displayYaw ?? actor.yaw) - (t.displayYaw ?? t.yaw),
+    o = Lt(travel, a)
+  return Math.abs(o) < 0.45 || Math.abs(travel.y) > 0.8 ? 'hurt' : o > 0 ? 'hurt-left' : 'hurt-right'
 }
 function ke(t) {
   let n = smoothStep(t / 0.15) * (1 - smoothStep((t - 0.29) / 0.46)),
     e = smoothStep((t - 0.64) / 0.15) * (1 - smoothStep((t - 0.79) / 0.21))
   return n - 0.1 * e
 }
-function Se(t, n, { actor: e, impact: r, kind: s, finisher: l, weapon: a }, o) {
-  let { force: c } = t,
-    { travel: i, weight: p, side: u, armored: g } = r
-  if (((t.overhead = i ? i.y < -0.65 : r.overhead), i)) {
-    let d = (e.displayYaw ?? e.yaw) - (n.displayYaw ?? n.yaw),
-      x = Lt(i, d),
-      y = Math.cos(d) * i.z - Math.sin(d) * i.x
-    c.set(0.7 * y - i.y, 0.62 * x + 0.09 * u, -x)
-  } else if (r.overhead) c.set(1, 0.08 * u, 0.04 * u)
+function Se(t, origin, { actor, impact, kind, finisher, weapon }, o) {
+  let { force } = t,
+    { travel, weight, side, armored } = impact
+  if (((t.overhead = travel ? travel.y < -0.65 : impact.overhead), travel)) {
+    let angle = (actor.displayYaw ?? actor.yaw) - (origin.displayYaw ?? origin.yaw),
+      x = Lt(travel, angle),
+      y = Math.cos(angle) * travel.z - Math.sin(angle) * travel.x
+    force.set(0.7 * y - travel.y, 0.62 * x + 0.09 * side, -x)
+  } else if (impact.overhead) force.set(1, 0.08 * side, 0.04 * side)
   else {
-    let d = yawTowards(n, e) - (n.displayYaw ?? n.yaw),
-      x = Math.sin(d),
-      y = Math.cos(d)
-    c.set(-y + 0.36 * u * x, 0.82 * u, x + 0.36 * u * y)
+    let angle2 = yawTowards(origin, actor) - (origin.displayYaw ?? origin.yaw),
+      sine = Math.sin(angle2),
+      cosine = Math.cos(angle2)
+    force.set(-cosine + 0.36 * side * sine, 0.82 * side, sine + 0.36 * side * cosine)
   }
-  let m = s === 'cut' || (s === 'bolt' && !l),
-    f = !m && (s === 'heavy' || p >= 0.7)
+  let m = kind === 'cut' || (kind === 'bolt' && !finisher),
+    f = !m && (kind === 'heavy' || weight >= 0.7)
   t.recoil = f ? ke : void 0
-  let w = 0.047 + 0.285 * p ** 2 + (f ? 0.065 : 0),
-    v = g ? 0.47 : o.cast ? 0.78 : 1
-  a === 'gunner' && !f && p < 0.58
-    ? ((t.duration = 0.107 + 0.074 * p), c.setLength((0.057 + 0.13 * p) * v))
-    : c.setLength(w * v * (m ? 0.68 : 1))
+  let w = 0.047 + 0.285 * weight ** 2 + (f ? 0.065 : 0),
+    v = armored ? 0.47 : o.cast ? 0.78 : 1
+  weapon === 'gunner' && !f && weight < 0.58
+    ? ((t.duration = 0.107 + 0.074 * weight), force.setLength((0.057 + 0.13 * weight) * v))
+    : force.setLength(w * v * (m ? 0.68 : 1))
 }
 function Ae(t, n) {
   let e = pt(t),
@@ -620,10 +624,10 @@ var Ut = {
   direct: Se,
   pose: Ae,
 }
-function Gt({ key: t, type: n, strike: e = 0, swing: r }) {
-  switch (t) {
+function Gt({ key, type, strike = 0, swing }) {
+  switch (key) {
     case 'plunge':
-      return n === 'lane' ? 'fracture' : 'floor'
+      return type === 'lane' ? 'fracture' : 'floor'
     case 'kick':
       return 'boot'
     case 'rising':
@@ -633,13 +637,13 @@ function Gt({ key: t, type: n, strike: e = 0, swing: r }) {
       return 'body'
     case 'breaker':
     case 'charge':
-      return e === 0 ? 'body' : 'floor'
+      return strike === 0 ? 'body' : 'floor'
     case 'spin':
-      return e < 2 ? 'body' : 'floor'
+      return strike < 2 ? 'body' : 'floor'
     case 'backstep':
-      return e < 3 ? 'body' : 'floor'
+      return strike < 3 ? 'body' : 'floor'
     case 'whirlwind':
-      return r ? 'body' : 'floor'
+      return swing ? 'body' : 'floor'
     default:
       return 'floor'
   }
@@ -667,27 +671,27 @@ var $t = {
   pursuit: [86, 177],
 }
 function _e(t, n) {
-  let { cast: e, mind: r } = t
-  switch (e.key) {
+  let { cast, mind } = t
+  switch (cast.key) {
     case 'plunge':
-      return r.nightmare ? 'plunge-cross' : r.phase > 1 ? 'plunge-fissure' : 'plunge'
+      return mind.nightmare ? 'plunge-cross' : mind.phase > 1 ? 'plunge-fissure' : 'plunge'
     case 'sweep':
-      return e.scale ? 'sweep-advance' : 'sweep'
+      return cast.scale ? 'sweep-advance' : 'sweep'
     case 'crossing':
-      return r.nightmare || r.phase === 3 ? 'crossing-triple' : 'crossing'
+      return mind.nightmare || mind.phase === 3 ? 'crossing-triple' : 'crossing'
     case 'wave':
-      return e.second ? 'wave-double' : 'wave'
+      return cast.second ? 'wave-double' : 'wave'
     case 'caldera':
-      return r.phase === 3 ? 'backdraft' : 'caldera'
+      return mind.phase === 3 ? 'backdraft' : 'caldera'
     case 'eruption': {
-      if (e.long) return 'eruption-long'
-      let s = n.find((l) => l.id === e.mark && l.owner === t.id)
-      return s && t.clock >= e.lock && Math.hypot(s.x - e.from.x, s.z - e.from.z) < s.radius
+      if (cast.long) return 'eruption-long'
+      let position = n.find((l) => l.id === cast.mark && l.owner === t.id)
+      return position && t.clock >= cast.lock && Math.hypot(position.x - cast.from.x, position.z - cast.from.z) < position.radius
         ? 'eruption-bait'
         : 'eruption-short'
     }
     default:
-      return e.key
+      return cast.key
   }
 }
 function mt(t, n) {
@@ -726,12 +730,12 @@ function Ve(t, n, e) {
   return c + Math.round(((e[a] - c) * (n - o)) / (l - o))
 }
 function Kt(t, n = []) {
-  let { cast: e } = t
-  if (!e || !$t[e.key]) return null
-  let r = Math.round((t.clock - e.start) * 60)
+  let { cast } = t
+  if (!cast || !$t[cast.key]) return null
+  let r = Math.round((t.clock - cast.start) * 60)
   return {
     id: _e(t, n),
-    frame: Ve(e, r, $t[e.key]),
+    frame: Ve(cast, r, $t[cast.key]),
   }
 }
 async function Bn() {
@@ -754,37 +758,37 @@ async function Bn() {
 }
 var zt = (t) => Math.round(t * 60),
   Jt = (t, n, e) => t.offset + Math.min(t.frames, Math.max(0, n)) * e,
-  Pe = new R(1, 0, 0)
-function Nt({ id: t, frame: n, breath: e = 0 }) {
+  Pe = new Vector3(1, 0, 0)
+function Nt({ id: t, frame, breath = 0 }) {
   return t === 'stagger'
-    ? (0.45 + 0.04 * e) * smoothStep((n - 54) / 18) * (1 - smoothStep((n - 76) / 21))
+    ? (0.45 + 0.04 * breath) * smoothStep((frame - 54) / 18) * (1 - smoothStep((frame - 76) / 21))
     : t === 'death'
-      ? (0.21 * smoothStep((n - 79) / 11) - 0.09 * smoothStep((n - 90) / 9)) *
-        (1 - smoothStep((n - 112) / 19))
+      ? (0.21 * smoothStep((frame - 79) / 11) - 0.09 * smoothStep((frame - 90) / 9)) *
+        (1 - smoothStep((frame - 112) / 19))
       : 0
 }
-function Te(t, n, e, r, s, l) {
+function Te(t, n, e, r, contact, l) {
   if (
     !(t.trinity && t.trinity.target === t.foe.id) &&
     !(e?.caught && (t.foe.stun > 0 || n.clip === 'hammer_dmg_l_big'))
   )
     return
   let o = e?.caught ? r - e.start : 1 / 0
-  if (s && s !== e?.contact && (o >= 10 || s.kind === 'finish' || !e?.contact)) {
-    let c = Qt(n, s)
+  if (contact && contact !== e?.contact && (o >= 10 || contact.kind === 'finish' || !e?.contact)) {
+    let c = Qt(n, contact)
     return {
       id: c,
       frame: c === 'stagger-air' ? 129 : 38,
       caught: !0,
-      contact: s,
+      contact,
     }
   }
   if (e?.caught && e.contact) {
-    let c = e.frame + r - e.tick
-    if (c < l[e.id].frames)
+    let frame = e.frame + r - e.tick
+    if (frame < l[e.id].frames)
       return {
         id: e.id,
-        frame: c,
+        frame,
         caught: !0,
         contact: e.contact,
       }
@@ -796,69 +800,69 @@ function Te(t, n, e, r, s, l) {
   }
 }
 function Ie(t, n, e) {
-  let { stride: r } = n,
-    s = Object.fromEntries(ut.map(({ base: M, take: h }) => [M.id, n.clips[h]])),
+  let { stride } = n,
+    s = Object.fromEntries(ut.map(({ base, take }) => [base.id, n.clips[take]])),
     l = pt(n),
-    { blend: a, step: o, adjustFoot: c } = Bt(n),
-    i = new Float32Array(n.count * 4),
-    p = new Float32Array(r),
-    u = {
-      samples: new Float32Array(r * 2),
+    { blend, step, adjustFoot } = Bt(n),
+    float32Array = new Float32Array(n.count * 4),
+    float32Array2 = new Float32Array(stride),
+    clip = {
+      samples: new Float32Array(stride * 2),
       offset: 0,
       frames: 0,
     },
-    g = {
-      current: p,
-      from: u.samples,
+    position = {
+      current: float32Array2,
+      from: clip.samples,
     },
     m = (M) => n.count * 8 + n.keys.indexOf(M) * 3 + 1,
     f = m('leftFoot'),
     w = m('rightFoot'),
     v,
-    d,
+    position2,
     x,
     y,
     b,
     S
   function F(M, h, z, V, k) {
-    let P = (_) => u.samples[_] * (1 - k) + z[V + _] * k - p[_]
-    c(p, 0, M, P(h), P(h - 1), P(h + 1))
+    let P = (_) => clip.samples[_] * (1 - k) + z[V + _] * k - float32Array2[_]
+    adjustFoot(float32Array2, 0, M, P(h), P(h - 1), P(h + 1))
   }
-  function T(M, h, z, V) {
+  function T(M, fighter, z, V) {
     if (t.result === '胜利')
       return {
         id: 'death',
-        frame: dt(h),
+        frame: dt(fighter),
       }
-    let k = Kt(h, t.dangers)
+    let k = Kt(fighter, t.dangers)
     if (k)
       return {
         ...k,
-        cast: h.cast,
+        cast: fighter.cast,
       }
-    let P = Te(t, M, d, z, V, s)
+    let P = Te(t, M, position2, z, V, s)
     if (P) return P
-    let _ = d ? z - d.start : 0
-    if (h.stun > 0 || M.clip === 'hammer_dmg_l_big') {
-      if (d?.id === 'eruption-bait' && d.frame >= 120)
+    let _ = position2 ? z - position2.start : 0
+    if (fighter.stun > 0 || M.clip === 'hammer_dmg_l_big') {
+      if (position2?.id === 'eruption-bait' && position2.frame >= 120)
         return {
-          id: d.id,
-          frame: Math.max(124, d.frame + z - d.tick),
+          id: position2.id,
+          frame: Math.max(124, position2.frame + z - position2.tick),
         }
-      if (M.y > 0 || d?.id === 'stagger-air')
+      if (M.y > 0 || position2?.id === 'stagger-air')
         return M.y > 0
           ? ((S = null),
             {
               id: 'stagger-air',
-              frame: Math.min(129, 108 + (d?.id === 'stagger-air' ? _ : 0)),
+              frame: Math.min(129, 108 + (position2?.id === 'stagger-air' ? _ : 0)),
             })
           : ((S ??= z),
             {
               id: 'stagger-air',
               frame: 130 + z - S,
             })
-      let O = d?.id === 'stagger' ? _ : 0,
-        C = t.charging ? 0 : Math.max(0, 21 - zt(h.stun)),
+      let O = position2?.id === 'stagger' ? _ : 0,
+        C = t.charging ? 0 : Math.max(0, 21 - zt(fighter.stun)),
         q = Math.min(38 + O, 76 + C)
       if (q !== 76)
         return {
@@ -869,42 +873,42 @@ function Ie(t, n, e) {
       return {
         id: 'stagger',
         frame: q,
-        breath: D * smoothStep((h.stun - 0.35) / 0.07),
+        breath: D * smoothStep((fighter.stun - 0.35) / 0.07),
       }
     }
     if (M.clip === 'hammer_dmg_f' || (M.clip === hammerMotion.idle && M.recoil && !e?.handlesRecoil(M)))
       return {
         id: 'hurt',
-        frame: 38 + (d?.id === 'hurt' && d.recoil === M.recoil ? _ : 0),
+        frame: 38 + (position2?.id === 'hurt' && position2.recoil === M.recoil ? _ : 0),
         recoil: M.recoil,
       }
     if (M.clip === hammerMotion.clip) {
-      let C = 25 + (d?.id === 'jog' ? _ : 0)
+      let C = 25 + (position2?.id === 'jog' ? _ : 0)
       return {
         id: 'jog',
         frame: C < 84 ? C : 42 + ((C - 84) % 42),
       }
     }
-    let j = M.footwork?.tracks[0]
-    return j
+    let track = M.footwork?.tracks[0]
+    return track
       ? {
-          id: j.clip === hammerMotion.left ? 'turn-left' : 'turn-right',
-          frame: 24 + zt(j.time),
+          id: track.clip === hammerMotion.left ? 'turn-left' : 'turn-right',
+          frame: 24 + zt(track.time),
         }
-      : d && d.id !== 'idle' && d.id !== 'jog' && d.frame < s[d.id].frames
+      : position2 && position2.id !== 'idle' && position2.id !== 'jog' && position2.frame < s[position2.id].frames
         ? {
-            id: d.id,
-            frame: d.frame + z - d.tick,
+            id: position2.id,
+            frame: position2.frame + z - position2.tick,
           }
         : {
             id: 'idle',
             frame: z % s.idle.frames,
           }
   }
-  return (M) => {
-    let { foe: h } = t,
-      z = zt(h.clock)
-    v !== h && ((v = h), (d = x = S = null))
+  return (position3) => {
+    let { foe } = t,
+      tick = zt(foe.clock)
+    v !== foe && ((v = foe), (position2 = x = S = null))
     let V =
       t.charging &&
       t.events.findLast(
@@ -913,41 +917,41 @@ function Ie(t, n, e) {
           (q.damage ?? q.impactPower) > 0 &&
           (q.actor === t.hero || (q.actor && isPrimaryEcho(q.actor))),
       )
-    if (d?.tick === z && (!V || d.contact === V)) return p
-    let k = T(M, h, z, V),
-      P = s[k.id],
-      _ = Jt(P, k.frame, r),
+    if (position2?.tick === tick && (!V || position2.contact === V)) return float32Array2
+    let position4 = T(position3, foe, tick, V),
+      P = s[position4.id],
+      _ = Jt(P, position4.frame, stride),
       j =
-        !d ||
-        k.id !== d.id ||
-        (k.cast && k.cast !== d.cast) ||
-        k.contact !== d.contact ||
-        (k.id === 'hurt' && k.recoil !== d.recoil)
-    if (((k.start = j ? z : d.start), (k.tick = z), d && (j || (k.id === 'jog' && k.frame < d.frame)))) {
+        !position2 ||
+        position4.id !== position2.id ||
+        (position4.cast && position4.cast !== position2.cast) ||
+        position4.contact !== position2.contact ||
+        (position4.id === 'hurt' && position4.recoil !== position2.recoil)
+    if (((position4.start = j ? tick : position2.start), (position4.tick = tick), position2 && (j || (position4.id === 'jog' && position4.frame < position2.frame)))) {
       let q = !j,
-        D = d.id === 'jog' && j,
-        U = d.id === 'idle' && (k.id === 'jog' || k.id.startsWith('turn-')),
-        G = k.id === 'stagger' || k.id === 'stagger-air' || k.id === 'death'
-      ;(x || D || G || k.caught || k.id === 'hurt' || Nt(d)
-        ? (u.samples.set(p),
+        D = position2.id === 'jog' && j,
+        U = position2.id === 'idle' && (position4.id === 'jog' || position4.id.startsWith('turn-')),
+        G = position4.id === 'stagger' || position4.id === 'stagger-air' || position4.id === 'death'
+      ;(x || D || G || position4.caught || position4.id === 'hurt' || Nt(position2)
+        ? (clip.samples.set(float32Array2),
           (x = {
-            clip: u,
+            clip,
             frame: 0,
           }))
         : (x = {
-            clip: s[d.id],
-            frame: d.frame - d.tick,
+            clip: s[position2.id],
+            frame: position2.frame - position2.tick,
           }),
         D &&
           !G &&
           ((x.brake = !0),
-          (g.x = d.x),
-          (g.z = d.z),
-          (g.yaw = d.yaw),
-          (g.entry = Math.min(p[f], p[w]) > 0.21)),
-        (y = z),
-        k.caught
-          ? (b = k.contact ? (k.id === 'stagger-air' ? 10 : 5) : 13)
+          (position.x = position2.x),
+          (position.z = position2.z),
+          (position.yaw = position2.yaw),
+          (position.entry = Math.min(float32Array2[f], float32Array2[w]) > 0.21)),
+        (y = tick),
+        position4.caught
+          ? (b = position4.contact ? (position4.id === 'stagger-air' ? 10 : 5) : 13)
           : G
             ? (b = 5)
             : U
@@ -956,74 +960,74 @@ function Ie(t, n, e) {
                 ? (b = 13)
                 : D
                   ? (b = 15)
-                  : (b = k.cast?.chain === 2 ? 20 : k.cast?.chain === 3 ? 14 : 7),
-        i.fill(0))
+                  : (b = position4.cast?.chain === 2 ? 20 : position4.cast?.chain === 3 ? 14 : 7),
+        float32Array.fill(0))
     }
-    let O = z - y + 1
+    let O = tick - y + 1
     if (x && O < b) {
-      let q = Jt(x.clip, x.frame + z, r),
-        D = smoothStep(O / b)
+      let q = Jt(x.clip, x.frame + tick, stride),
+        fraction = smoothStep(O / b)
       if (
-        (a(p, 0, x.clip.samples, q, P.samples, _, D, i),
-        k.caught &&
-          (k.id === 'hurt-left' || k.id === 'hurt-right') &&
-          (F(0, f, P.samples, _, D), F(1, w, P.samples, _, D)),
+        (blend(float32Array2, 0, x.clip.samples, q, P.samples, _, fraction, float32Array),
+        position4.caught &&
+          (position4.id === 'hurt-left' || position4.id === 'hurt-right') &&
+          (F(0, f, P.samples, _, fraction), F(1, w, P.samples, _, fraction)),
         x.brake)
       ) {
-        g.fade = O / b
-        for (let U = 0; U < r; U++) g.from[r + U] = P.samples[_ + U]
-        o(g, M, r)
+        position.fade = O / b
+        for (let index = 0; index < stride; index++) position.from[stride + index] = P.samples[_ + index]
+        step(position, position3, stride)
       }
-    } else if (k.breath) ((x = null), a(p, 0, P.samples, _, P.samples, _ - 3 * r, k.breath))
+    } else if (position4.breath) ((x = null), blend(float32Array2, 0, P.samples, _, P.samples, _ - 3 * stride, position4.breath))
     else {
       x = null
-      for (let q = 0; q < r; q++) p[q] = P.samples[_ + q]
+      for (let index2 = 0; index2 < stride; index2++) float32Array2[index2] = P.samples[_ + index2]
     }
-    let C = Nt(k)
+    let C = Nt(position4)
     return (
-      C && l(p, Pe, C),
-      k.id === 'jog' && ((k.x = M.x), (k.z = M.z), (k.yaw = M.displayYaw ?? M.yaw)),
-      (d = k),
-      p
+      C && l(float32Array2, Pe, C),
+      position4.id === 'jog' && ((position4.x = position3.x), (position4.z = position3.z), (position4.yaw = position3.displayYaw ?? position3.yaw)),
+      (position2 = position4),
+      float32Array2
     )
   }
 }
-function ht(t, n, e, r) {
-  let { geometry: s } = n,
+function ht(t, mesh, e, r) {
+  let { geometry } = mesh,
     l = 4 * r.length,
-    a = new Pt(new Float32Array(e * l), l)
-  a.setUsage(Ft)
-  for (let [o, c] of r.entries()) s.setAttribute(c, new Vt(a, 4, o * 4))
+    instancedInterleavedBuffer = new InstancedInterleavedBuffer(new Float32Array(e * l), l)
+  instancedInterleavedBuffer.setUsage(Ft)
+  for (let [o, c] of r.entries()) geometry.setAttribute(c, new InterleavedBufferAttribute(instancedInterleavedBuffer, 4, o * 4))
   return (
-    (s.instanceCount = 0),
-    (n.frustumCulled = !1),
-    (n.visible = !1),
-    t.add(n),
+    (geometry.instanceCount = 0),
+    (mesh.frustumCulled = !1),
+    (mesh.visible = !1),
+    t.add(mesh),
     {
-      mesh: n,
+      mesh,
       begin() {
-        s.instanceCount = 0
+        geometry.instanceCount = 0
       },
       end() {
-        ;((n.visible = s.instanceCount > 0),
-          n.visible &&
-            (a.clearUpdateRanges(), a.addUpdateRange(0, s.instanceCount * l), (a.needsUpdate = !0)))
+        ;((mesh.visible = geometry.instanceCount > 0),
+          mesh.visible &&
+            (instancedInterleavedBuffer.clearUpdateRanges(), instancedInterleavedBuffer.addUpdateRange(0, geometry.instanceCount * l), (instancedInterleavedBuffer.needsUpdate = !0)))
       },
       dispose() {
-        ;(n.removeFromParent(), n.material.dispose(), s.dispose())
+        ;(mesh.removeFromParent(), mesh.material.dispose(), geometry.dispose())
       },
     }
   )
 }
-function ee(t, n, e, r, s, l, a) {
-  let o = new ct()
-  ;(o.setAttribute('position', new st([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)),
-    o.setIndex([0, 1, 2, 0, 2, 3]))
-  let c = new at(
-    o,
-    new it({
+function ee(t, n, e, renderOrder, uNoise, l, a) {
+  let instancedBufferGeometry = new InstancedBufferGeometry()
+  ;(instancedBufferGeometry.setAttribute('position', new st([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)),
+    instancedBufferGeometry.setIndex([0, 1, 2, 0, 2, 3]))
+  let mesh = new Mesh(
+    instancedBufferGeometry,
+    new ShaderMaterial({
       uniforms: {
-        uNoise: s,
+        uNoise,
       },
       vertexShader:
         `attribute vec4 origin, shape, state;
@@ -1036,16 +1040,16 @@ function ee(t, n, e, r, s, l, a) {
     }),
   )
   return (
-    (c.name = 'Ors \u2022 ' + n),
-    (c.renderOrder = r),
+    (mesh.name = 'Ors \u2022 ' + n),
+    (mesh.renderOrder = renderOrder),
     {
-      ...ht(t, c, e, ['origin', 'shape', 'state']),
+      ...ht(t, mesh, e, ['origin', 'shape', 'state']),
       put(i, p, u, g, m, f, w, v, d, x, y, b) {
-        if (o.instanceCount === e) return
-        let S = o.instanceCount++
-        ;(o.attributes.origin.setXYZW(S, i, p, u, g),
-          o.attributes.shape.setXYZW(S, m, f, w, v),
-          o.attributes.state.setXYZW(S, d, x, y, b))
+        if (instancedBufferGeometry.instanceCount === e) return
+        let S = instancedBufferGeometry.instanceCount++
+        ;(instancedBufferGeometry.attributes.origin.setXYZW(S, i, p, u, g),
+          instancedBufferGeometry.attributes.shape.setXYZW(S, m, f, w, v),
+          instancedBufferGeometry.attributes.state.setXYZW(S, d, x, y, b))
       },
     }
   )
@@ -1204,39 +1208,8 @@ function oe(t, n) {
   return ee(t, 'Flame and ash', 160, 18, n, Oe, qe)
 }
 var re = 320,
-  Be = `
-  attribute vec4 fragmentCenter, tumble;
-  varying vec3 worldPoint, split;
-  varying vec2 furnace;
-  varying float visibility;
-
-  mat2 turn(float a) {
-    float c = cos(a), s = sin(a);
-    return mat2(c, s, -s, c);
-  }
-
-  void main() {
-    vec2 seed = tumble.xy;
-    float age = tumble.z;
-    vec3 chip = position;
-    chip.y *= .56 + seed.x * .92;
-    chip.z *= .54 + seed.y * .61;
-    chip.x += chip.y * (seed.y - .5) * .54;
-    split = vec3(position.xz, step(0., position.y));
-    if (tumble.w < 0.) {
-      chip = position * vec3(1., 1.99, 1.21);
-      split = chip;
-    }
-    chip.xy *= turn(6.28 * seed.y + age * (3.7 + seed.x * 9.));
-    chip.xz *= turn(6.28 * seed.x + age * (seed.y * 16. - 8.));
-    worldPoint = fragmentCenter.xyz + chip * fragmentCenter.w;
-    furnace = vec2(tumble.w, seed.x);
-    vec4 view = viewMatrix * vec4(worldPoint, 1.);
-    visibility = smoothstep(.9, 2.6, -view.z);
-    gl_Position = projectionMatrix * view;
-  }
-`,
-  Re = `
+  vertexShader = vertexSource1,
+  fragmentShader = `
   varying vec3 worldPoint, split;
   varying vec2 furnace;
   varying float visibility;
@@ -1280,8 +1253,8 @@ var re = 320,
   }
 `
 function Ee() {
-  let t = new ct()
-  t.setAttribute(
+  let instancedBufferGeometry = new InstancedBufferGeometry()
+  instancedBufferGeometry.setAttribute(
     'position',
     new st(
       [
@@ -1292,30 +1265,30 @@ function Ee() {
     ),
   )
   let n = [0, 1, 2, 0, 2, 4, 2, 3, 4, 5, 7, 6, 5, 9, 7, 7, 9, 8]
-  for (let e = 0; e < 5; e++) {
-    let r = (e + 1) % 5
-    n.push(e, e + 5, r + 5, e, r + 5, r)
+  for (let index = 0; index < 5; index++) {
+    let r = (index + 1) % 5
+    n.push(index, index + 5, r + 5, index, r + 5, r)
   }
-  return (t.setIndex(n), t)
+  return (instancedBufferGeometry.setIndex(n), instancedBufferGeometry)
 }
 function se(t) {
-  let n = Ee(),
-    e = new at(
-      n,
-      new it({
-        vertexShader: Be,
-        fragmentShader: Re,
+  let geometry = Ee(),
+    mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        vertexShader,
+        fragmentShader,
       }),
     )
-  e.name = 'Ors \u2022 Basalt shards'
-  let r = ht(t, e, re, ['fragmentCenter', 'tumble']),
-    { fragmentCenter: s, tumble: l } = n.attributes
+  mesh.name = 'Ors \u2022 Basalt shards'
+  let r = ht(t, mesh, re, ['fragmentCenter', 'tumble']),
+    { fragmentCenter, tumble } = geometry.attributes
   return {
     ...r,
     shard(a, o, c, i, p, u, g, m = !1) {
-      if (i <= 0 || u < 0 || n.instanceCount === re) return
-      let f = n.instanceCount++
-      ;(s.setXYZW(f, a, o, c, i), l.setXYZW(f, A(p), A(p + 163), u, m ? -g : g))
+      if (i <= 0 || u < 0 || geometry.instanceCount === re) return
+      let f = geometry.instanceCount++
+      ;(fragmentCenter.setXYZW(f, a, o, c, i), tumble.setXYZW(f, A(p), A(p + 163), u, m ? -g : g))
     },
   }
 }
@@ -1324,50 +1297,50 @@ var ae = [1, 0.09, 0.004],
 function He(t, n, e, r, s, l, a, o, c) {
   let i = a * (2.5 + 2.8 * o)
   t.put(e, r + 0.34 * a, s, A(n), 1.54 * a, i * 1.19, 0.24, -0.13, 0, l, 0.72 * c, 0.38)
-  for (let p = 0; p < 6; p++) {
-    let u = n + 13 * p,
-      g = (Q * (p + A(u))) / 6 + l * 1.67,
-      m = Math.sin(g),
-      f = Math.cos(g),
+  for (let index = 0; index < 6; index++) {
+    let u = n + 13 * index,
+      angle = (Q * (index + A(u))) / 6 + l * 1.67,
+      sine = Math.sin(angle),
+      cosine = Math.cos(angle),
       w = a * (0.43 + A(u + 1) * 0.28),
       v = a * (0.32 + A(u + 2) * 0.58),
       d = i * (0.47 + 0.61 * A(u + 3))
-    t.put(e + m * w, r - a * 0.44, s + f * w, A(u + 4), a * 0.83, d, f * v, -m * v, 1, l * 0.63, 0.92 * c, 0)
+    t.put(e + sine * w, r - a * 0.44, s + cosine * w, A(u + 4), a * 0.83, d, cosine * v, -sine * v, 1, l * 0.63, 0.92 * c, 0)
   }
 }
-function ie({ basalt: t, plumes: n, a: e, b: r }, s, l, a) {
-  let { x: o, z: c, id: i, clock: p, start: u, impact: g, lock: m = u } = s,
-    f = p - u,
-    w = f / (g - u),
+function ie({ basalt, plumes, a: position, b: r }, s, l, a) {
+  let { x: o, z: c, id: i, clock, start, impact, lock = start } = s,
+    f = clock - start,
+    w = f / (impact - start),
     v = i * 107 + 37,
     d = I(0, 0.18, f)
   if (!d) return
   let x = 0.43 + 5.1 * (1 - w * w),
     y = I(9.5, 5.9, Math.hypot(o - l.eye.x, c - l.eye.z)),
     b = y * I(3.7, 1.7, x),
-    S = d * (a ? 0.46 : 0.61 + 0.24 * I(m - 0.18, m + 0.17, p)) * (1 - 0.21 * y - 0.26 * b),
+    S = d * (a ? 0.46 : 0.61 + 0.24 * I(lock - 0.18, lock + 0.17, clock)) * (1 - 0.21 * y - 0.26 * b),
     F = a ? 0.63 : (0.76 + w * 0.62) * (1 - 0.47 * y),
-    T = I(g - 0.063, g, p)
-  if ((t.shard(o, x, c, S * (1 - 0.34 * T), v, a ? 0 : f * 0.24, F, !0), !a)) {
-    ;(He(n, v, o, x, c, f, S * (1 - 0.6 * T), w, 1 - 0.31 * y - 0.32 * b),
-      e.set(o, x - 0.15 * S, c),
-      l.flare(e, S * 1.68, S * 1.5, ae, (0.48 - 0.36 * y) * F))
-    for (let M = 0; M < 33; M++) {
-      let h = v + M * 41,
+    T = I(impact - 0.063, impact, clock)
+  if ((basalt.shard(o, x, c, S * (1 - 0.34 * T), v, a ? 0 : f * 0.24, F, !0), !a)) {
+    ;(He(plumes, v, o, x, c, f, S * (1 - 0.6 * T), w, 1 - 0.31 * y - 0.32 * b),
+      position.set(o, x - 0.15 * S, c),
+      l.flare(position, S * 1.68, S * 1.5, ae, (0.48 - 0.36 * y) * F))
+    for (let index = 0; index < 33; index++) {
+      let h = v + index * 41,
         z = (f * (1.38 + A(h)) + A(h + 1)) % 1,
-        V = Q * A(h + 2) + z * 1.27,
-        k = Math.sin(V),
-        P = Math.cos(V),
+        angle = Q * A(h + 2) + z * 1.27,
+        sine = Math.sin(angle),
+        cosine = Math.cos(angle),
         _ = S * (0.65 + (1.31 + A(h + 3)) * z * (1 - z) + T * 0.45),
         j = x + S * (z * (1.64 + 2.53 * w) - 0.47),
         O = I(0, 0.17, z) * I(1, 0.44, z)
-      if ((e.set(o + k * _, j, c + P * _), M < 8)) {
+      if ((position.set(o + sine * _, j, c + cosine * _), index < 8)) {
         let C = S * (0.11 + 0.16 * A(h + 4)) * O
-        t.shard(e.x, j, e.z, C, h, f, F)
+        basalt.shard(position.x, j, position.z, C, h, f, F)
       } else {
         let C = S * (0.09 + 0.38 * A(h + 4))
-        ;(r.set(e.x + P * C * 0.39, j + C, e.z - k * C * 0.39),
-          l.line(e, r, S * (0.009 + 0.019 * A(h + 5)), M % 3 ? ae : De, F * O * 4.3))
+        ;(r.set(position.x + cosine * C * 0.39, j + C, position.z - sine * C * 0.39),
+          l.line(position, r, S * (0.009 + 0.019 * A(h + 5)), index % 3 ? ae : De, F * O * 4.3))
       }
     }
   }
@@ -1389,7 +1362,7 @@ function Mt(t, n, e, r, s, l, a, o, c, i, p) {
   let y = m + v * (0.59 - 0.85 * I(0.23, 0.93, g))
   t.shard(d, y, x, v, n, Math.min(a, u * 1.32), p * I(0.85, 0.04, a))
 }
-function rt(t, n, e, r, s, l, a, o, c, i, p, u, g) {
+function rt(t, position, e, r, s, l, a, o, c, i, p, u, g) {
   let m = l + i * (u - ot * i)
   if (m < 0.01) return
   let f = g * I(0.72, 0.07, i)
@@ -1397,10 +1370,10 @@ function rt(t, n, e, r, s, l, a, o, c, i, p, u, g) {
   let w = (p * i) / (1 + i),
     v = 0.007 + A(r) * 0.027,
     d = 0.006 + A(r + 1) ** 2 * 0.016
-  ;(n.set(s + o * w, m, a + c * w),
-    e.set(n.x - o * p * v, m - (u - 2 * ot * i) * v, n.z - c * p * v),
-    t.line(n, e, d, r % 3 ? le : ce, f * 4.7),
-    d > 0.013 && t.flare(n, d * 3.6, d * 3.6, ce, f * 0.79))
+  ;(position.set(s + o * w, m, a + c * w),
+    e.set(position.x - o * p * v, m - (u - 2 * ot * i) * v, position.z - c * p * v),
+    t.line(position, e, d, r % 3 ? le : ce, f * 4.7),
+    d > 0.013 && t.flare(position, d * 3.6, d * 3.6, ce, f * 0.79))
 }
 function fe(t, n, e, r, s, l, a, o, c, i) {
   let p = 0.39 + 0.26 * A(n),
@@ -1432,173 +1405,173 @@ function kt(t, n, e, r, s, l, a, o, c, i) {
     i * I(0.68, 0, p),
   )
 }
-function We(t, n) {
-  let { field: e, age: r, seed: s, power: l, spin: a, point: o } = t
-  if (a || e.type === 'wave' || o.y > 1.35) return
-  let c = e.type === 'nova',
-    i = e.type === 'lane',
+function We(position, n) {
+  let { field, age, seed, power, spin, point } = position
+  if (spin || field.type === 'wave' || point.y > 1.35) return
+  let c = field.type === 'nova',
+    i = field.type === 'lane',
     p = i ? 15 : c ? 44 : 13
-  for (let u = 0; u < (i ? e.lanes.length : 1); u++) {
-    let g = e.lanes[u]
-    for (let m = 0; m < p; m++) {
-      let f = 179 * e.id + u * 717 + m * 27,
-        w = (m + A(f)) / p,
-        v = m % 2 ? 1 : -1,
-        d = i ? g.yaw : (w + s) * Q,
-        x = Math.sin(d),
-        y = Math.cos(d),
-        b = c ? e.inner + A(f + 1) * 1.04 + 0.32 : 0.36 + 0.57 * A(f + 1),
-        S = i ? g.x + g.length * w * x + v * y * 0.34 : (c ? t.x : o.x) + x * b,
-        F = i ? g.z + g.length * w * y - v * x * 0.34 : (c ? t.z : o.z) + y * b
+  for (let index = 0; index < (i ? field.lanes.length : 1); index++) {
+    let lane = field.lanes[index]
+    for (let index2 = 0; index2 < p; index2++) {
+      let f = 179 * field.id + index * 717 + index2 * 27,
+        w = (index2 + A(f)) / p,
+        v = index2 % 2 ? 1 : -1,
+        angle = i ? lane.yaw : (w + seed) * Q,
+        sine = Math.sin(angle),
+        cosine = Math.cos(angle),
+        b = c ? field.inner + A(f + 1) * 1.04 + 0.32 : 0.36 + 0.57 * A(f + 1),
+        S = i ? lane.x + lane.length * w * sine + v * cosine * 0.34 : (c ? position.x : point.x) + sine * b,
+        F = i ? lane.z + lane.length * w * cosine - v * sine * 0.34 : (c ? position.z : point.z) + cosine * b
       if (S * S + F * F > 155) continue
-      let T = r - A(f + 2) * 0.085
+      let T = age - A(f + 2) * 0.085
       if (T <= 0) continue
-      let M = (0.12 + 0.24 * A(f + 3)) * Math.min(1.18, l),
+      let M = (0.12 + 0.24 * A(f + 3)) * Math.min(1.18, power),
         h = I(0, 0.11, T) * I(2.6, 0.62 + A(f + 4), T),
         z = M * (0.88 * h - 0.84 + 0.43 * I(0.34, 0.11, T) * h)
-      n.shard(S, z, F, M, f, 0.06 * h, l * I(1.27, 0, T))
+      n.shard(S, z, F, M, f, 0.06 * h, power * I(1.27, 0, T))
     }
   }
 }
 function Ye(t, n, e) {
-  let { basalt: r, plumes: s, a: l, b: a } = n,
-    { field: o, x: c, z: i, age: p, power: u, spin: g, point: m, seed: f } = t,
-    { type: w, key: v, radius: d, yaw: x } = o,
-    y = w === 'brand' || w === 'vent',
-    b = g || v === 'sweep' || w === 'counter' || (v === 'backstep' && o.strike === 2),
+  let { basalt, plumes, a: l, b: a } = n,
+    { field, x: c, z: i, age, power, spin, point, seed } = t,
+    { type, key, radius, yaw } = field,
+    y = type === 'brand' || type === 'vent',
+    b = spin || key === 'sweep' || type === 'counter' || (key === 'backstep' && field.strike === 2),
     S =
-      v === 'rush' || v === 'pursuit' || v === 'breaker' || v === 'charge' || v === 'rising' || v === 'kick',
-    F = g ? 18 : y ? 44 : 28,
-    T = d * (y ? 0.76 : 0.88),
-    M = b || y ? c : m.x,
-    h = b || y ? i : m.z,
-    z = Math.atan2(m.x - c, m.z - i),
-    V = w === 'brand'
-  for (let k = 0; k < F; k++) {
-    let P = o.id * 977 + k * 31,
-      _ = (k + A(P)) / F,
-      j = b ? z - Q * _ : S && k % 3 ? x + 3.1 * (_ - 0.5) : Q * (f + _),
-      O = Math.sin(j),
-      C = Math.cos(j),
-      q = V && k % 4 === 0,
-      D = p - (q ? 0 : b ? _ * 0.175 : A(P + 1) * 0.066)
+      key === 'rush' || key === 'pursuit' || key === 'breaker' || key === 'charge' || key === 'rising' || key === 'kick',
+    F = spin ? 18 : y ? 44 : 28,
+    T = radius * (y ? 0.76 : 0.88),
+    M = b || y ? c : point.x,
+    h = b || y ? i : point.z,
+    angle = Math.atan2(point.x - c, point.z - i),
+    V = type === 'brand'
+  for (let index = 0; index < F; index++) {
+    let P = field.id * 977 + index * 31,
+      _ = (index + A(P)) / F,
+      angle2 = b ? angle - Q * _ : S && index % 3 ? yaw + 3.1 * (_ - 0.5) : Q * (seed + _),
+      sine = Math.sin(angle2),
+      cosine = Math.cos(angle2),
+      q = V && index % 4 === 0,
+      D = age - (q ? 0 : b ? _ * 0.175 : A(P + 1) * 0.066)
     if (D < 0) continue
     let U = q ? 0.39 : b ? T * (0.82 + 0.21 * A(P + 2)) : y ? T * A(P + 2) : A(P + 2) * 0.43,
-      G = M + U * O,
-      K = h + U * C,
-      J = b ? -C * 0.87 + 0.4 * O : O,
-      N = b ? O * 0.87 + 0.4 * C : C,
-      yt = (0.65 + A(P + 3) * 3.3) * (b ? 1.04 : u) + (q ? 3.4 : 0),
-      wt = (2.6 + A(P + 4) * 5.38) * (y ? 1.26 : b ? 0.54 : u),
-      ge = (0.048 + 0.181 * A(P + 5) ** 2) * (b ? 0.61 : u)
-    if ((Mt(r, P, G, K, J, N, D, yt, wt, ge, y ? 1 : 0.78), k % 2 === 0)) {
-      let vt = (b ? 1.25 : 0.55 + A(P + 7)) * u,
-        ye = (y ? 1.48 + A(P + 6) * 2.32 : 0.62 + A(P + 6) * 1.2) * u
-      fe(s, P, G, K, J, N, D, y ? 0.81 : 0.52, ye, vt)
+      G = M + U * sine,
+      K = h + U * cosine,
+      J = b ? -cosine * 0.87 + 0.4 * sine : sine,
+      N = b ? sine * 0.87 + 0.4 * cosine : cosine,
+      yt = (0.65 + A(P + 3) * 3.3) * (b ? 1.04 : power) + (q ? 3.4 : 0),
+      wt = (2.6 + A(P + 4) * 5.38) * (y ? 1.26 : b ? 0.54 : power),
+      ge = (0.048 + 0.181 * A(P + 5) ** 2) * (b ? 0.61 : power)
+    if ((Mt(basalt, P, G, K, J, N, D, yt, wt, ge, y ? 1 : 0.78), index % 2 === 0)) {
+      let vt = (b ? 1.25 : 0.55 + A(P + 7)) * power,
+        ye = (y ? 1.48 + A(P + 6) * 2.32 : 0.62 + A(P + 6) * 1.2) * power
+      fe(plumes, P, G, K, J, N, D, y ? 0.81 : 0.52, ye, vt)
     } else {
       let vt = b ? 0.57 : T * (0.73 + 0.31 * A(P + 8))
-      kt(s, P, G, K, J, N, D, 0.81 + A(P + 9) * 0.76, vt, u)
+      kt(plumes, P, G, K, J, N, D, 0.81 + A(P + 9) * 0.76, vt, power)
     }
     D < 0.72 &&
-      (rt(e, l, a, P, G, 0.08, K, J, N, D, 3 + yt * 1.8, wt * 1.17, u),
-      rt(e, l, a, P + 8, G, 0.11, K, J, N, D, 6 + yt * 2.7, wt * 0.87, u))
+      (rt(e, l, a, P, G, 0.08, K, J, N, D, 3 + yt * 1.8, wt * 1.17, power),
+      rt(e, l, a, P + 8, G, 0.11, K, J, N, D, 6 + yt * 2.7, wt * 0.87, power))
   }
 }
 function ue(t, n, e, r, s, l, a, o, c, i) {
   if (c < 0 || s * s + l * l > 155) return
-  let { basalt: p, plumes: u, a: g, b: m } = n,
+  let { basalt, plumes, a: g, b: m } = n,
     f = 0.43 + A(r + 3) * 1.45,
     w = 3.9 + A(r + 4) * 5.8
-  ;(Mt(p, r, s, l, a, o, c, f, w, 0.059 + 0.184 * A(r + 5) ** 2, 1),
-    fe(u, r, s, l, a, o, c, 0.71 + A(r + 6) * 0.53, i, 0.31 + A(r + 7) * 0.54),
-    r % 2 && kt(u, r, s, l, a, o, c, 1.43, f * 0.65, 1.06),
+  ;(Mt(basalt, r, s, l, a, o, c, f, w, 0.059 + 0.184 * A(r + 5) ** 2, 1),
+    fe(plumes, r, s, l, a, o, c, 0.71 + A(r + 6) * 0.53, i, 0.31 + A(r + 7) * 0.54),
+    r % 2 && kt(plumes, r, s, l, a, o, c, 1.43, f * 0.65, 1.06),
     rt(e, g, m, r, s, 0.065, l, a, o, c, f * 2.4, w * 1.26, t.power),
     rt(e, g, m, r + 1, s, 0.071, l, -a, -o, c, f * 1.9, w * 0.94, t.power))
 }
-function Le(t, n, e) {
-  for (let r of t.field.lanes) {
-    let s = Math.sin(r.yaw),
-      l = Math.cos(r.yaw),
-      a = Math.ceil(r.length * 1.22),
-      o = (t.x - r.x) * s + (t.z - r.z) * l,
-      c = Math.round((r.yaw + t.field.id) * 851)
-    for (let i = 0; i < a; i++) {
-      let p = c + i * 41,
-        u = (r.length * (i + 0.25 + 0.5 * A(p))) / a,
+function Le(position, n, e) {
+  for (let lane of position.field.lanes) {
+    let sine = Math.sin(lane.yaw),
+      cosine = Math.cos(lane.yaw),
+      a = Math.ceil(lane.length * 1.22),
+      o = (position.x - lane.x) * sine + (position.z - lane.z) * cosine,
+      c = Math.round((lane.yaw + position.field.id) * 851)
+    for (let index = 0; index < a; index++) {
+      let p = c + index * 41,
+        u = (lane.length * (index + 0.25 + 0.5 * A(p))) / a,
         g = 0.62 * (A(p + 1) - 0.5),
-        m = r.x + u * s + g * l,
-        f = r.z + u * l - g * s,
-        w = t.age - Math.abs(u - o) * 0.01,
-        v = i % 2 ? 1 : -1
-      ue(t, n, e, p, m, f, l * v, -s * v, w, 1.15 + A(p + 2) * 2.68)
+        m = lane.x + u * sine + g * cosine,
+        f = lane.z + u * cosine - g * sine,
+        w = position.age - Math.abs(u - o) * 0.01,
+        v = index % 2 ? 1 : -1
+      ue(position, n, e, p, m, f, cosine * v, -sine * v, w, 1.15 + A(p + 2) * 2.68)
     }
   }
 }
-function Qe(t, n, e) {
-  let { inner: r, radius: s, id: l } = t.field
-  for (let a = 0; a < 86; a++) {
-    let o = l * 977 + a * 41,
-      c = a * 2.39996323,
-      i = Math.sin(c),
-      p = Math.cos(c),
-      u = t.field.key === 'refuge' && a % 2 === 0,
-      g = u ? s * Math.sqrt(A(o)) : r + 0.6 + (a % 2 ? 0.44 * A(o) : (s - r - 0.6) * A(o)),
-      m = (u ? 0 : t.x) + g * i,
-      f = (u ? 0 : t.z) + g * p
-    if (u && Math.hypot(m - t.x, f - t.z) < r + 0.6) continue
-    let w = t.age - 0.023 * (g - r) - A(o + 1) * 0.064
-    ue(t, n, e, o, m, f, i, p, w, 2.35 + A(o + 2) * 3.88)
+function Qe(position, n, e) {
+  let { inner, radius, id: l } = position.field
+  for (let index = 0; index < 86; index++) {
+    let o = l * 977 + index * 41,
+      angle = index * 2.39996323,
+      sine = Math.sin(angle),
+      cosine = Math.cos(angle),
+      u = position.field.key === 'refuge' && index % 2 === 0,
+      g = u ? radius * Math.sqrt(A(o)) : inner + 0.6 + (index % 2 ? 0.44 * A(o) : (radius - inner - 0.6) * A(o)),
+      m = (u ? 0 : position.x) + g * sine,
+      f = (u ? 0 : position.z) + g * cosine
+    if (u && Math.hypot(m - position.x, f - position.z) < inner + 0.6) continue
+    let w = position.age - 0.023 * (g - inner) - A(o + 1) * 0.064
+    ue(position, n, e, o, m, f, sine, cosine, w, 2.35 + A(o + 2) * 3.88)
   }
 }
-function Ue(t, n, e) {
-  let { basalt: r, plumes: s, a: l, b: a } = n,
-    { front: o, field: c } = t,
-    i = c.radius / c.duration,
-    p = Math.max(0, o - i * 0.58) / c.radius,
-    u = Math.min(1, o / c.radius),
+function Ue(position, n, e) {
+  let { basalt, plumes, a: l, b: a } = n,
+    { front, field } = position,
+    i = field.radius / field.duration,
+    p = Math.max(0, front - i * 0.58) / field.radius,
+    u = Math.min(1, front / field.radius),
     g = Math.ceil(u * u * 216)
   for (let m = Math.floor(p * p * 216); m < g; m++) {
-    let f = c.id * 227 + m * 61,
-      w = c.radius * Math.sqrt((m + 0.5) / 216),
-      v = ((o - w) * c.duration) / c.radius
+    let f = field.id * 227 + m * 61,
+      w = field.radius * Math.sqrt((m + 0.5) / 216),
+      v = ((front - w) * field.duration) / field.radius
     if (v <= 0 || v > 0.58) continue
-    let d = m * 2.39996323,
-      x = Math.sin(d),
-      y = Math.cos(d),
-      b = t.x + x * w,
-      S = t.z + y * w
+    let angle = m * 2.39996323,
+      sine = Math.sin(angle),
+      cosine = Math.cos(angle),
+      b = position.x + sine * w,
+      S = position.z + cosine * w
     b * b + S * S > 156 ||
-      (Mt(r, f, b, S, x, y, v, 0.91, 2.3 + A(f) * 1.55, 0.08 + 0.103 * A(f + 1), 0.4),
-      m % 3 === 0 && kt(s, f, b, S, x, y, v * 1.97, 1.3, 0.65, 0.15),
-      rt(e, l, a, f, b, 0.08, S, x, y, v, 4.2, 3.6 + A(f + 2) * 3.1, 0.88))
+      (Mt(basalt, f, b, S, sine, cosine, v, 0.91, 2.3 + A(f) * 1.55, 0.08 + 0.103 * A(f + 1), 0.4),
+      m % 3 === 0 && kt(plumes, f, b, S, sine, cosine, v * 1.97, 1.3, 0.65, 0.15),
+      rt(e, l, a, f, b, 0.08, S, sine, cosine, v, 4.2, 3.6 + A(f + 2) * 3.1, 0.88))
   }
 }
 function pe(t, n) {
-  let e = se(t),
-    r = oe(t, n),
-    s = H(),
-    l = H(),
+  let basalt = se(t),
+    plumes = oe(t, n),
+    position = H(),
+    position2 = H(),
     a = {
-      basalt: e,
-      plumes: r,
-      a: s,
-      b: l,
+      basalt,
+      plumes,
+      a: position,
+      b: position2,
     }
   return {
-    basalt: e,
-    plumes: r,
-    meshes: [e.mesh, r.mesh],
+    basalt,
+    plumes,
+    meshes: [basalt.mesh, plumes.mesh],
     begin() {
-      ;(r.begin(), e.begin())
+      ;(plumes.begin(), basalt.begin())
     },
     meteor(o, c, i) {
       ie(a, o, c, i)
     },
     swing(o, c) {
       let i = o.get(0)
-      for (let p = 1; p < o.size; p++) {
-        let u = o.get(p - 1),
-          g = o.get(p),
+      for (let index = 1; index < o.size; index++) {
+        let u = o.get(index - 1),
+          g = o.get(index),
           m = i.time - g.time
         if (m > 0.19) break
         let f = u.time - g.time
@@ -1607,29 +1580,29 @@ function pe(t, n) {
           v = I(4, 17, w) * o.sweep * I(0.19, 0.015, m)
         if (v < 0.02) continue
         let d = Math.round(g.time * 1e3)
-        ;(s.lerpVectors(g.base, g.tip, 0.94), l.subVectors(g.tip, u.tip).normalize())
+        ;(position.lerpVectors(g.base, g.tip, 0.94), position2.subVectors(g.tip, u.tip).normalize())
         let x = 0.53 + 0.57 * A(d)
-        r.put(s.x, s.y - 0.23 + m * 1.7, s.z, A(d + 1), 0.41, x, l.x * 0.43, l.z * 0.43, 1, m, 0.7 * v, 0)
-        for (let y = 0; y < 3; y++) {
-          let b = d + y * 137
-          ;(s.lerpVectors(g.base, g.tip, 0.78 + 0.29 * A(b + 2)),
-            (s.y += 0.47 * (A(b + 3) - 0.5) + m * (1.2 + A(b + 4))),
-            l.lerpVectors(u.tip, g.tip, 1.3).sub(g.tip).clampLength(0, 0.18).add(s),
-            c.line(s, l, 0.009 + 0.012 * A(b + 5), le, v * 4.8))
+        plumes.put(position.x, position.y - 0.23 + m * 1.7, position.z, A(d + 1), 0.41, x, position2.x * 0.43, position2.z * 0.43, 1, m, 0.7 * v, 0)
+        for (let index2 = 0; index2 < 3; index2++) {
+          let b = d + index2 * 137
+          ;(position.lerpVectors(g.base, g.tip, 0.78 + 0.29 * A(b + 2)),
+            (position.y += 0.47 * (A(b + 3) - 0.5) + m * (1.2 + A(b + 4))),
+            position2.lerpVectors(u.tip, g.tip, 1.3).sub(g.tip).clampLength(0, 0.18).add(position),
+            c.line(position, position2, 0.009 + 0.012 * A(b + 5), le, v * 4.8))
         }
       }
     },
     draw(o, c) {
-      o.age < 2.71 && We(o, e)
-      let { type: i } = o.field
-      if (i === 'wave') return Ue(o, a, c)
-      o.age > 1.89 || (i === 'lane' ? Le(o, a, c) : i === 'nova' ? Qe(o, a, c) : Ye(o, a, c))
+      o.age < 2.71 && We(o, basalt)
+      let { type } = o.field
+      if (type === 'wave') return Ue(o, a, c)
+      o.age > 1.89 || (type === 'lane' ? Le(o, a, c) : type === 'nova' ? Qe(o, a, c) : Ye(o, a, c))
     },
     end() {
-      ;(r.end(), e.end())
+      ;(plumes.end(), basalt.end())
     },
     dispose() {
-      ;(r.dispose(), e.dispose())
+      ;(plumes.dispose(), basalt.dispose())
     },
   }
 }
@@ -1648,70 +1621,70 @@ var Ge = [1, 0.13, 0.009],
     rising: 0.91,
   },
   Ke = 4.1
-function Je({ key: t, strike: n, type: e, swing: r }) {
-  return t === 'whirlwind'
-    ? r
+function Je({ key, strike, type, swing }) {
+  return key === 'whirlwind'
+    ? swing
       ? 0.55
       : 1.24
-    : t === 'sweep'
-      ? n
+    : key === 'sweep'
+      ? strike
         ? 1
         : 0.79
-      : t === 'spin'
-        ? n < 2
+      : key === 'spin'
+        ? strike < 2
           ? 0.55
           : 1.24
-        : t === 'backstep'
-          ? n === 3
+        : key === 'backstep'
+          ? strike === 3
             ? 1.12
             : 0.63
-          : t === 'pursuit'
-            ? n
+          : key === 'pursuit'
+            ? strike
               ? 1.23
               : 0.89
-            : t === 'breaker' || t === 'charge'
-              ? n
+            : key === 'breaker' || key === 'charge'
+              ? strike
                 ? 1.26
                 : 0.76
-              : e === 'wave'
+              : type === 'wave'
                 ? 1.09
-                : ($e[t] ?? 0.84)
+                : ($e[key] ?? 0.84)
 }
 function Ne(t, n) {
-  let { x: e, z: r, field: s, age: l, power: a, seed: o, spin: c } = n,
-    { radius: i, inner: p, type: u, lanes: g, yaw: m } = s
-  if (u === 'lane')
-    for (let f of g) {
-      let w = Math.sin(f.yaw),
-        v = Math.cos(f.yaw),
-        d = f.length * 0.5
-      t.put(f.x + d * w, 0, f.z + d * v, o, i, d, w, v, 1, l, a, 0)
+  let { x: e, z: r, field, age, power, seed, spin } = n,
+    { radius, inner, type, lanes, yaw } = field
+  if (type === 'lane')
+    for (let lane of lanes) {
+      let sine = Math.sin(lane.yaw),
+        cosine = Math.cos(lane.yaw),
+        d = lane.length * 0.5
+      t.put(lane.x + d * sine, 0, lane.z + d * cosine, seed, radius, d, sine, cosine, 1, age, power, 0)
     }
-  else if (u === 'wave')
+  else if (type === 'wave')
     !n.cancelled &&
       n.front > 0 &&
-      n.front <= i + 1.95 &&
-      t.put(e, 0, r, o, n.front, n.front, 0, 1, 3, l, a, n.front)
-  else if (u === 'nova' || c) {
-    let f = s.key === 'refuge' ? i + Math.hypot(e, r) : i
-    t.put(e, 0, r, o, f, f, 0, 1, 2, l, a, c ? i * 0.72 : p)
-  } else t.put(e, 0, r, o, i, i, Math.sin(m), Math.cos(m), 0, l, a, 0)
+      n.front <= radius + 1.95 &&
+      t.put(e, 0, r, seed, n.front, n.front, 0, 1, 3, age, power, n.front)
+  else if (type === 'nova' || spin) {
+    let f = field.key === 'refuge' ? radius + Math.hypot(e, r) : radius
+    t.put(e, 0, r, seed, f, f, 0, 1, 2, age, power, spin ? radius * 0.72 : inner)
+  } else t.put(e, 0, r, seed, radius, radius, Math.sin(yaw), Math.cos(yaw), 0, age, power, 0)
   if (n.ground) {
-    let { point: f } = n,
-      w = 1.46 * a
-    t.put(f.x, 0, f.z, o, w, w, 0, 1, 0, l, a, 0)
+    let { point } = n,
+      w = 1.46 * power
+    t.put(point.x, 0, point.z, seed, w, w, 0, 1, 0, age, power, 0)
   }
 }
-function tn(t, n, e) {
-  let { field: r } = t,
-    s = r.radius / r.duration
+function tn(t, n, lastWave) {
+  let { field } = t,
+    s = field.radius / field.duration
   for (let a of n)
-    if (a.volcanic && a.id === r.id) {
-      ;((t.front = s * (a.clock - a.impact)), (t.lastWave = e))
+    if (a.volcanic && a.id === field.id) {
+      ;((t.front = s * (a.clock - a.impact)), (t.lastWave = lastWave))
       return
     }
-  let l = e - t.lastWave
-  ;(t.front + s * (l + 1 / 60) < r.radius && (t.cancelled = !0), (t.front += s * l), (t.lastWave = e))
+  let l = lastWave - t.lastWave
+  ;(t.front + s * (l + 1 / 60) < field.radius && (t.cancelled = !0), (t.front += s * l), (t.lastWave = lastWave))
 }
 function de(
   t,
@@ -1733,36 +1706,36 @@ function de(
       }),
     ),
     o = 0
-  function c(f, w, v, d) {
-    let { x, z: y, cinder: b, actor: S } = f
-    if (!b) return !1
+  function c(f, lastWave, v, d) {
+    let { x, z: y, cinder, actor } = f
+    if (!cinder) return !1
     let F = a[o]
     o = (o + 1) % a.length
-    let T = Je(b) * (d ? 0.48 : 1),
-      M = b.swing || (b.key === 'spin' && b.strike < 2),
-      h = b.key === 'plunge' && b.type === 'lane',
-      z = F.point.set(x, 0.12, y),
-      V = b.key === 'kick' ? S?.leftFoot : S?.tip
-    ;(!h && V && z.copy(V), !M && z.y <= 1.35 && (z.y = 0.12))
-    let k = !h && !M && b.type !== 'nova' && z.y < 1.24 && Math.hypot(z.x - x, z.z - y) > 0.8
+    let power = Je(cinder) * (d ? 0.48 : 1),
+      spin = cinder.swing || (cinder.key === 'spin' && cinder.strike < 2),
+      h = cinder.key === 'plunge' && cinder.type === 'lane',
+      position = F.point.set(x, 0.12, y),
+      V = cinder.key === 'kick' ? actor?.leftFoot : actor?.tip
+    ;(!h && V && position.copy(V), !spin && position.y <= 1.35 && (position.y = 0.12))
+    let ground = !h && !spin && cinder.type !== 'nova' && position.y < 1.24 && Math.hypot(position.x - x, position.z - y) > 0.8
     return (
       Object.assign(F, {
         x,
         z: y,
-        field: b,
-        spin: M,
-        ground: k,
-        power: T,
-        seed: A(107 * b.id + 37),
-        start: w,
+        field: cinder,
+        spin,
+        ground,
+        power,
+        seed: A(107 * cinder.id + 37),
+        start: lastWave,
         front: 0,
-        lastWave: w,
+        lastWave,
         cancelled: !1,
       }),
-      v.position.copy(z),
-      (v.position.y = Math.max(0.89, z.y)),
+      v.position.copy(position),
+      (v.position.y = Math.max(0.89, position.y)),
       v.color.setRGB(1, 0.16, 0.019),
-      (v.intensity = Math.min(57, T * T * 36)),
+      (v.intensity = Math.min(57, power * power * 36)),
       !0
     )
   }
@@ -1776,24 +1749,24 @@ function de(
         y.clock < y.impact &&
         l.meteor(y, f, d)
     ;(!d && x?.sweep > 0.02 && l.swing(x, f), e && (e.w = 0))
-    for (let y of a) {
-      if (!y.field) continue
-      let { field: b, point: S, power: F } = y
-      if (((y.age = w - y.start), y.age >= Ke)) {
-        y.field = null
+    for (let position of a) {
+      if (!position.field) continue
+      let { field, point, power } = position
+      if (((position.age = w - position.start), position.age >= Ke)) {
+        position.field = null
         continue
       }
-      let T = b.type === 'wave'
-      if ((T && tn(y, v, w), e && !d && !y.cancelled)) {
-        let M = T ? y.front : y.age * 23,
-          h = F * I(32, 1, M) * (T ? 0.61 : 0.87)
-        h > e.w && e.set(y.x, y.z, M, h)
+      let T = field.type === 'wave'
+      if ((T && tn(position, v, w), e && !d && !position.cancelled)) {
+        let M = T ? position.front : position.age * 23,
+          h = power * I(32, 1, M) * (T ? 0.61 : 0.87)
+        h > e.w && e.set(position.x, position.z, M, h)
       }
-      if ((Ne(s, y), !d && !y.cancelled && l.draw(y, f), y.age < 0.32)) {
-        let M = F * Math.exp(-y.age * 17)
-        ;(f.flare(S, 1.83, 0.84, Ge, M * 1.46),
-          f.flare(S, 0.73, 0.56, Xe, M * 3.6),
-          f.flare(S, 1.4, 1.4, Ze, M * 1.3, L.star))
+      if ((Ne(s, position), !d && !position.cancelled && l.draw(position, f), position.age < 0.32)) {
+        let M = power * Math.exp(-position.age * 17)
+        ;(f.flare(point, 1.83, 0.84, Ge, M * 1.46),
+          f.flare(point, 0.73, 0.56, Xe, M * 3.6),
+          f.flare(point, 1.4, 1.4, Ze, M * 1.3, L.star))
       }
     }
     ;(r?.(f, w, d, x, l), s.end(), l.end())
@@ -1809,7 +1782,7 @@ function de(
     ;(s.dispose(), l.dispose())
   }
   function m(f) {
-    jt([s.mesh, ...l.meshes], f)
+    withWarmupVisibility([s.mesh, ...l.meshes], f)
   }
   return {
     trigger: c,
@@ -1823,43 +1796,43 @@ function de(
 }
 var en = ['leftShoulder', 'rightShoulder', 'head'],
   nn = [1, 0.88, 0.74]
-function on(t, n, { actor: e, impact: r, kind: s, y: l }) {
-  let { point: a, normal: o, axis: c, across: i } = t,
-    { hips: p, chest: u } = n,
-    g = e.displayYaw ?? e.yaw,
-    m = Math.sin(g),
-    f = Math.cos(g),
-    { travel: w, overhead: v, side: d } = r,
-    x = w ? w.y < -0.65 : v,
-    y = e.tip,
-    b = s !== 'bolt' && y && u.distanceToSquared(y) < 1.8,
-    S = b ? 0.5 * (y.y + l) : l,
-    F = u.distanceTo(p),
-    T = clamp(0.7 + (0.3 * (S - p.y)) / Math.max(0.2, F) + (x ? 0.25 : 0), 0.6, 1)
-  ;(a.lerpVectors(p, u, T),
-    o.set(e.x - a.x, 0, e.z - a.z),
-    o.lengthSq() < 0.01 && o.set(-m, 0, -f),
-    o.normalize(),
-    x && o.setY(0.45).normalize(),
-    b && a.addScaledVector(c.subVectors(y, a).projectOnPlane(o), 0.1))
-  let M = F * (0.41 + 0.26 * T),
+function on(t, n, { actor, impact, kind, y: l }) {
+  let { point, normal, axis, across } = t,
+    { hips, chest } = n,
+    angle = actor.displayYaw ?? actor.yaw,
+    sine = Math.sin(angle),
+    cosine = Math.cos(angle),
+    { travel, overhead, side } = impact,
+    x = travel ? travel.y < -0.65 : overhead,
+    tip = actor.tip,
+    b = kind !== 'bolt' && tip && chest.distanceToSquared(tip) < 1.8,
+    S = b ? 0.5 * (tip.y + l) : l,
+    F = chest.distanceTo(hips),
+    fraction = clamp(0.7 + (0.3 * (S - hips.y)) / Math.max(0.2, F) + (x ? 0.25 : 0), 0.6, 1)
+  ;(point.lerpVectors(hips, chest, fraction),
+    normal.set(actor.x - point.x, 0, actor.z - point.z),
+    normal.lengthSq() < 0.01 && normal.set(-sine, 0, -cosine),
+    normal.normalize(),
+    x && normal.setY(0.45).normalize(),
+    b && point.addScaledVector(axis.subVectors(tip, point).projectOnPlane(normal), 0.1))
+  let M = F * (0.41 + 0.26 * fraction),
     h
   for (let z of en) {
     let V = n[z]
     if (!V) continue
-    c.subVectors(V, a)
-    let k = c.dot(o),
-      P = (0.53 * F) ** 2 - (c.lengthSq() - k * k)
+    axis.subVectors(V, point)
+    let k = axis.dot(normal),
+      P = (0.53 * F) ** 2 - (axis.lengthSq() - k * k)
     if (P <= 0) continue
     let _ = k + Math.sqrt(P)
     _ > M && ((M = _), (h = V))
   }
-  ;(a.addScaledVector(o, M + 0.025),
-    h && o.lerp(i.subVectors(a, h).normalize(), 0.65).normalize(),
-    w && (c.set(f * w.x + m * w.z, w.y, f * w.z - m * w.x), c.addScaledVector(o, -c.dot(o))),
-    (!w || c.lengthSq() < 0.01) && (c.set(o.z * d, x ? -1 : 0.25, -o.x * d), c.addScaledVector(o, -c.dot(o))),
-    c.normalize(),
-    i.crossVectors(o, c))
+  ;(point.addScaledVector(normal, M + 0.025),
+    h && normal.lerp(across.subVectors(point, h).normalize(), 0.65).normalize(),
+    travel && (axis.set(cosine * travel.x + sine * travel.z, travel.y, cosine * travel.z - sine * travel.x), axis.addScaledVector(normal, -axis.dot(normal))),
+    (!travel || axis.lengthSq() < 0.01) && (axis.set(normal.z * side, x ? -1 : 0.25, -normal.x * side), axis.addScaledVector(normal, -axis.dot(normal))),
+    axis.normalize(),
+    across.crossVectors(normal, axis))
 }
 function me(t) {
   let n = Array.from(
@@ -1879,20 +1852,20 @@ function me(t) {
     s = H(),
     l = 0
   function a(i, p, u, g) {
-    let { actor: m, impact: f } = i
-    if (!f || !((i.damage ?? i.impactPower) > 0) || !m || (m !== t.hero && !isPrimaryEcho(m))) return !1
-    let { boss: w } = t
-    if (!w?.chest || !w.hips) return !1
+    let { actor, impact } = i
+    if (!impact || !((i.damage ?? i.impactPower) > 0) || !actor || (actor !== t.hero && !isPrimaryEcho(actor))) return !1
+    let { boss } = t
+    if (!boss?.chest || !boss.hips) return !1
     let v = n[l++ % n.length]
-    ;(on(v, w, i), (v.start = p), (v.seed = l * 137), (v.weight = f.weight), (v.authored = !!f.travel))
-    let d = 2 + 10 * v.weight ** 2
+    ;(on(v, boss, i), (v.start = p), (v.seed = l * 137), (v.weight = impact.weight), (v.authored = !!impact.travel))
+    let intensity = 2 + 10 * v.weight ** 2
     return (
       !g &&
         !v.authored &&
-        d > u.intensity &&
+        intensity > u.intensity &&
         (u.position.copy(v.point).addScaledVector(v.normal, 0.24),
         u.color.setRGB(1, 0.44, 0.12),
-        (u.intensity = d)),
+        (u.intensity = intensity)),
       v.point
     )
   }
@@ -1900,40 +1873,40 @@ function me(t) {
     for (let g of n) {
       let m = p - g.start
       if (m < 0 || m >= 0.4) continue
-      let { axis: f, across: w, normal: v, point: d, weight: x, authored: y } = g
-      if (!y && m < 0.104) {
-        let M = 0.13 + x * 0.26,
-          h = I(0.104, 0, m) * (u ? 0.44 : 1.2 + x)
-        i.flare(d, M, M, It, h, u ? L.flare : L.star)
+      let { axis, across, normal, point, weight, authored } = g
+      if (!authored && m < 0.104) {
+        let M = 0.13 + weight * 0.26,
+          h = I(0.104, 0, m) * (u ? 0.44 : 1.2 + weight)
+        i.flare(point, M, M, It, h, u ? L.flare : L.star)
       }
       if (u) continue
-      let b = Math.round((7 + x * 17) * (y ? 0.5 : 1)),
+      let b = Math.round((7 + weight * 17) * (authored ? 0.5 : 1)),
         S = m + 0.012,
         F = 1 + 6 * S,
         T = S / F
-      for (let M = 0; M < b; M++) {
-        let h = g.seed + M * 5,
+      for (let index = 0; index < b; index++) {
+        let h = g.seed + index * 5,
           z = m / (0.15 + 0.25 * A(h))
         if (z >= 1) continue
-        let V = M % 3 === 0,
-          k = (8 + x * 9) * (0.72 + 0.7 * A(h + 1)) * (V ? 1.37 : 1),
-          P = M % 4 ? 1 : -0.56
+        let V = index % 3 === 0,
+          k = (8 + weight * 9) * (0.72 + 0.7 * A(h + 1)) * (V ? 1.37 : 1),
+          P = index % 4 ? 1 : -0.56
         if (
           (s
-            .copy(f)
+            .copy(axis)
             .multiplyScalar(P)
-            .addScaledVector(w, 1.7 * (A(h + 2) - 0.5))
-            .addScaledVector(v, 0.36 + A(h + 3))
+            .addScaledVector(across, 1.7 * (A(h + 2) - 0.5))
+            .addScaledVector(normal, 0.36 + A(h + 3))
             .setLength(k),
-          e.copy(d).addScaledVector(s, T),
+          e.copy(point).addScaledVector(s, T),
           (e.y -= 7 * S * S),
           e.y < 0.03)
         )
           continue
         let _ = Math.min(S, 0.019 + 0.027 * A(h + 4))
         ;(r.copy(e).addScaledVector(s, -_ / (F * F)), (r.y += 14 * S * _))
-        let j = (2.1 + x) * (1 - z) ** 2,
-          O = (0.013 + 0.009 * x) * (V ? 1.32 : 1),
+        let j = (2.1 + weight) * (1 - z) ** 2,
+          O = (0.013 + 0.009 * weight) * (V ? 1.32 : 1),
           C = z < 0.36 ? nn : z < 0.63 ? et : lt
         ;(i.line(e, r, O, C, j, L.beam), V && i.flare(e, O * 1.6, O * 1.6, C, j))
       }
@@ -1952,44 +1925,44 @@ function me(t) {
 var gt = 7,
   X = 7
 function rn(t, n, e, r, s, l) {
-  let { paths: a } = t
-  for (let o = 0; o < gt; o++) {
-    let c = l + o * 71,
-      i = r + (Q * (o + 0.52 * A(c))) / gt,
-      p = Math.sin(i),
-      u = Math.cos(i),
+  let { paths } = t
+  for (let index = 0; index < gt; index++) {
+    let c = l + index * 71,
+      angle = r + (Q * (index + 0.52 * A(c))) / gt,
+      sine = Math.sin(angle),
+      cosine = Math.cos(angle),
       g = s * (0.69 + 0.4 * A(c + 1))
-    for (let m = 0; m <= X; m++) {
-      let f = m / X,
+    for (let index2 = 0; index2 <= X; index2++) {
+      let f = index2 / X,
         w = g * (0.095 + 0.905 * f),
-        v = (0.5 - A(c + 2 + m)) * Math.min(0.42, 0.38 * w)
-      a[o * (X + 1) + m].set(n + p * w + u * v, 0.025, e + u * w - p * v)
+        v = (0.5 - A(c + 2 + index2)) * Math.min(0.42, 0.38 * w)
+      paths[index * (X + 1) + index2].set(n + sine * w + cosine * v, 0.025, e + cosine * w - sine * v)
     }
   }
 }
-function sn(t, n, e, { basalt: r }, s) {
+function sn(t, n, e, { basalt }, s) {
   let l = n * 6.5,
     a = I(0.64, 0.09, n)
-  for (let o = 0; o < gt; o++) {
-    let c = o * (X + 1)
-    for (let w = 0; a && w < X; w++) {
-      let v = l * X - w
+  for (let index = 0; index < gt; index++) {
+    let c = index * (X + 1)
+    for (let index2 = 0; a && index2 < X; index2++) {
+      let v = l * X - index2
       if (v <= 0) break
-      let d = t.paths[c + w],
-        x = t.paths[c + w + 1]
-      if (x.x * x.x + x.z * x.z > 158) break
-      let y = 0.046 * (1 - w / X)
-      ;(s.lerpVectors(d, x, Math.min(v, 1)), e.line(d, s, y, v < 1.6 ? et : lt, a * 2.2, L.beam))
+      let path = t.paths[c + index2],
+        path2 = t.paths[c + index2 + 1]
+      if (path2.x * path2.x + path2.z * path2.z > 158) break
+      let y = 0.046 * (1 - index2 / X)
+      ;(s.lerpVectors(path, path2, Math.min(v, 1)), e.line(path, s, y, v < 1.6 ? et : lt, a * 2.2, L.beam))
     }
-    let i = t.seed + 23 * o,
+    let i = t.seed + 23 * index,
       p = 3 + (i % 4),
       u = n - p / (6.5 * X)
     if (u <= 0) continue
-    let g = t.paths[c + p]
-    if (g.x * g.x + g.z * g.z > 154) continue
+    let path3 = t.paths[c + p]
+    if (path3.x * path3.x + path3.z * path3.z > 154) continue
     let m = 0.13 + 0.16 * A(i),
       f = I(0, 0.065, u) * I(1.32, 0.36, u)
-    f && r.shard(g.x, m * (f - 0.83), g.z, m, i, 0.066 * f, 0.87 * a)
+    f && basalt.shard(path3.x, m * (f - 0.83), path3.z, m, i, 0.066 * f, 0.87 * a)
   }
 }
 function he() {
@@ -2022,44 +1995,44 @@ function he() {
     l = 0,
     a = 0,
     o = -1 / 0
-  function c(f, w, v) {
+  function c(position, w, v) {
     let d = n[s++ % n.length]
-    ;((d.seed = w.id * 413), (d.start = v), rn(d, f.x, f.z, w.yaw, Math.min(4.2, w.radius * 1.19), d.seed))
+    ;((d.seed = w.id * 413), (d.start = v), rn(d, position.x, position.z, w.yaw, Math.min(4.2, w.radius * 1.19), d.seed))
   }
   function i(f, w, v, d, x, y) {
-    let b = e[l++ % e.length]
-    ;((b.x = f), (b.z = w), (b.dx = v), (b.dz = d), (b.start = y), (b.size = x), (b.seed = A(l * 73)))
+    let position = e[l++ % e.length]
+    ;((position.x = f), (position.z = w), (position.dx = v), (position.dz = d), (position.start = y), (position.size = x), (position.seed = A(l * 73)))
   }
   function p(f, w, v) {
     if (!f || f.sweep < 0.06 || f.size < 2) return
     let d = f.get(0)
-    for (let x = 1; x < f.size; x++) {
-      let y = f.get(x - 1),
-        b = f.get(x),
+    for (let index = 1; index < f.size; index++) {
+      let y = f.get(index - 1),
+        b = f.get(index),
         S = d.time - b.time,
         F = y.time - b.time
       if (S > 0.085) break
       if (F < 0.001) continue
       let T = y.tip.x - b.tip.x,
         M = y.tip.z - b.tip.z,
-        h = Math.hypot(T, M),
-        z = h / Math.max(F, 1 / 60)
+        magnitude = Math.hypot(T, M),
+        z = magnitude / Math.max(F, 1 / 60)
       if (z > 85 || z < 4) continue
       let V = f.sweep * I(4, 16, z),
         k = V * I(0.085, 0, S)
       v.line(y.tip, b.tip, 0.044, et, k * 2, L.beam)
       let P = I(2.15, 0.37, y.tip.y)
       if (S <= 0.04 && P * V > 0.07 && y.time - o > 0.022) {
-        let _ = (0.54 + 0.84 * V) / h
+        let _ = (0.54 + 0.84 * V) / magnitude
         ;(i(y.tip.x, y.tip.z, T * _, M * _, 0.46 + 0.87 * V * P, w), (o = y.time))
       }
     }
   }
-  function u(f, w, v) {
-    if (f)
-      for (let d = 0; d < 7; d++) {
-        let x = (Q * d) / 7
-        i(f.x, f.z, Math.sin(x) * w, Math.cos(x) * w, w, v)
+  function u(position, w, v) {
+    if (position)
+      for (let index = 0; index < 7; index++) {
+        let angle = (Q * index) / 7
+        i(position.x, position.z, Math.sin(angle) * w, Math.cos(angle) * w, w, v)
       }
   }
   function g(f, w, v, d, x) {
@@ -2067,31 +2040,31 @@ function he() {
       let F = v - S.start
       F >= 0 && F < 1.48 && sn(S, F, w, x, r)
     }
-    let { boss: y, foe: b } = f
+    let { boss, foe } = f
     if (f.result === '胜利') {
-      let S = dt(b)
-      ;(S >= Xt && a === 0 && (u(y.rightKnee, 0.69, v), (a = 1)),
-        S >= Zt && a === 1 && (u(y.leftKnee, 0.56, v), u(y.chest, 1.21, v), (a = 2)))
+      let S = dt(foe)
+      ;(S >= Xt && a === 0 && (u(boss.rightKnee, 0.69, v), (a = 1)),
+        S >= Zt && a === 1 && (u(boss.leftKnee, 0.56, v), u(boss.chest, 1.21, v), (a = 2)))
     } else p(d, v, w)
-    for (let S of e) {
-      let F = v - S.start
+    for (let position of e) {
+      let F = v - position.start
       if (F < 0 || F >= 0.74) continue
-      let T = F / (0.43 + 0.31 * S.seed)
+      let T = F / (0.43 + 0.31 * position.seed)
       if (T >= 1) continue
       let M = 1 - (1 - T) ** 3,
-        h = S.x + S.dx * M,
-        z = S.z + S.dz * M
+        h = position.x + position.dx * M,
+        z = position.z + position.dz * M
       if (h * h + z * z > 157) continue
       let V = I(0, 0.095, T) * I(1, 0.19, T)
       x.plumes.put(
         h,
         0.014,
         z,
-        S.seed,
-        S.size * (0.31 + T),
-        S.size * (0.32 + 0.69 * T),
-        S.dx * 0.32,
-        S.dz * 0.32,
+        position.seed,
+        position.size * (0.31 + T),
+        position.size * (0.32 + 0.69 * T),
+        position.dx * 0.32,
+        position.dz * 0.32,
         0,
         F,
         V * 0.78,
@@ -2117,22 +2090,22 @@ function bo(t, n, e, r) {
       ;(s.draw(i, p, u), u || l.draw(t, i, p, g, m))
     })
   function o(i, p, u, g) {
-    let m = i.cinder
-    if (!m) return !1
-    let f = Gt(m)
+    let cinder = i.cinder
+    if (!cinder) return !1
+    let f = Gt(cinder)
     if (f === 'body' || f === 'boot') return !0
-    if (m.type === 'strike') {
-      if (t.events.some((v) => v.actor === t.hero && v.kind === 'parry')) return !0
-      let w = i.actor?.tip
-      ;(w &&
-        w.y < 1.35 &&
-        w.x ** 2 + w.z ** 2 < 160 &&
+    if (cinder.type === 'strike') {
+      if (t.events.some((event) => event.actor === t.hero && event.kind === 'parry')) return !0
+      let tip = i.actor?.tip
+      ;(tip &&
+        tip.y < 1.35 &&
+        tip.x ** 2 + tip.z ** 2 < 160 &&
         (i = {
           ...i,
-          x: w.x,
-          z: w.z,
+          x: tip.x,
+          z: tip.z,
         }),
-        g || l.slam(i, m, p))
+        g || l.slam(i, cinder, p))
     }
     return a.trigger(i, p, u, g)
   }

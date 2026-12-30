@@ -1,3 +1,4 @@
+// 全景图加载完成后再切换显示。滑动翻页时过滤按钮操作，避免同一次手势同时触发点击。
 import { tierIcon } from './armory.js'
 import { padTime } from '../config/roster.js'
 
@@ -23,47 +24,47 @@ function createPanorama(e) {
     if (t?.dataset.boss === i.id) return
     const card = '/art/cards/' + i.id + '.webp'
     const full = i.id === 'warden' || i.id === 'lion'
-    let n = new Image()
-    ;((t = n),
-      (n.dataset.boss = i.id),
-      (n.alt = ''),
-      (n.fetchPriority = 'high'),
-      (n.src = full ? '/art/' + i.id + '.webp' : card))
-    let r = () => {
-      t === n && e.isConnected && e.replaceChildren(n)
+    let image = new Image()
+    ;((t = image),
+      (image.dataset.boss = i.id),
+      (image.alt = ''),
+      (image.fetchPriority = 'high'),
+      (image.src = full ? '/art/' + i.id + '.webp' : card))
+    let onload = () => {
+      t === image && e.isConnected && e.replaceChildren(image)
     }
-    n.decode().then(r, () => {
-      t === n && full && ((n.onload = r), (n.src = card))
+    image.decode().then(onload, () => {
+      t === image && full && ((image.onload = onload), (image.src = card))
     })
   }
 }
 
-function bindSwipe(e, t, { buttons: i = !1 } = {}) {
-  let n, r
-  ;(e.addEventListener('pointerdown', (o) => {
-    o.isPrimary &&
+function bindSwipe(e, t, { buttons = !1 } = {}) {
+  let position, r
+  ;(e.addEventListener('pointerdown', (event) => {
+    event.isPrimary &&
       ((r = !1),
-      !(o.pointerType === 'mouse' || (!i && o.target.closest('button, nav, header'))) &&
-        (n = {
-          id: o.pointerId,
-          x: o.clientX,
-          y: o.clientY,
+      !(event.pointerType === 'mouse' || (!buttons && event.target.closest('button, nav, header'))) &&
+        (position = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
         }))
   }),
     e.addEventListener('pointercancel', () => {
-      n = null
+      position = null
     }),
-    e.addEventListener('pointerup', (o) => {
-      if (n?.id !== o.pointerId) return
-      let l = o.clientX - n.x,
-        a = o.clientY - n.y
-      ;((n = null), (r = Math.abs(l) > 48 && Math.abs(l) > Math.abs(a) * 1.5), r && t(-Math.sign(l)))
+    e.addEventListener('pointerup', (event) => {
+      if (position?.id !== event.pointerId) return
+      let l = event.clientX - position.x,
+        a = event.clientY - position.y
+      ;((position = null), (r = Math.abs(l) > 48 && Math.abs(l) > Math.abs(a) * 1.5), r && t(-Math.sign(l)))
     }),
-    i &&
+    buttons &&
       e.addEventListener(
         'click',
-        (o) => {
-          !r || !o.detail || (o.preventDefault(), o.stopImmediatePropagation(), (r = !1))
+        (event) => {
+          !r || !event.detail || (event.preventDefault(), event.stopImmediatePropagation(), (r = !1))
         },
         !0,
       ))

@@ -1,3 +1,4 @@
+// 根据难度和双武器组合确定保留技能与绑定分组。预加载图标和实际显示需沿用相同槽位顺序。
 import { createGamepadBindings } from '../input/gamepad-bindings.js'
 import { a as u, f as p } from '../skills/fusion.js'
 import { createKeyboardBindings } from '../input/keyboard.js'
@@ -18,7 +19,7 @@ var f = Object.entries({
     name: L,
   })),
   k = f.filter((t) => reserveSkills.includes(t.id)),
-  d = ['swap', ...k.map(({ id: t }) => u(t))]
+  added = ['swap', ...k.map(({ id: t }) => u(t))]
 function bindingGroups(t, L, o, s) {
   let l = t ? p(t, L, o) : f,
     n = L ? p(L, t, s).filter((r) => r.reserve) : k
@@ -34,7 +35,7 @@ function bindingGroups(t, L, o, s) {
     })),
   ]
 }
-var y = [
+var actions = [
   'forward',
   'back',
   'left',
@@ -46,26 +47,26 @@ var y = [
   'menu',
   'restart',
   ...f.map(({ id: t }) => t),
-  ...d,
+  ...added,
 ]
-function createSoloKeys(t = globalThis) {
+function createSoloKeys(browser = globalThis) {
   return createKeyboardBindings({
     benchmark: !1,
-    browser: t,
+    browser,
     profile: {
       storageKey: 'duskward.solo.keys.v1',
-      actions: y,
-      added: d,
+      actions,
+      added,
     },
   })
 }
-function createSoloPad(t = globalThis) {
+function createSoloPad(browser = globalThis) {
   return createGamepadBindings({
-    browser: t,
+    browser,
     profile: {
       storageKey: 'duskward.solo.gamepad.v1',
-      actions: y,
-      added: d,
+      actions,
+      added,
     },
   })
 }
@@ -132,17 +133,17 @@ function reservedSkills(t, L, o) {
         .filter((s) => s !== L && s !== o)
         .slice(0, t === 'hard' ? 2 : 3)
 }
-var H = `
+var pause = `
   <path d="M-23 -27H23L17 -21H-17ZM-17 21H17L23 27H-23Z"/>
   <path d="M-15 -19H15Q14 -6 3 0Q14 7 15 19H-15Q-14 7 -3 0Q-14 -6 -15 -19Z"/>
   <path fill="#201716" d="M-12 -17H12Q9 -5 0 -2Q-9 -5 -12 -17ZM-12 17Q-10 6 0 2Q10 6 12 17Z"/>
   <path d="M-8 -12H8L0 -3ZM-10 16L0 9L10 16ZM-1 1H1V7H-1Z"/>`,
-  Q = `
+  victory = `
   <path d="M-31 -13L-15 -5L-19 -21L-6 -7L0 -25L6 -7L19 -21L15 -5L31 -13L20 14Q0 8 -20 14Z"/>
   <path fill="#673717" d="M-26 -8L-11 2L-15 -13L-3 -1L0 -16L3 -1L15 -13L11 2L26 -8L18 10L0 7L-18 10Z"/>
   <path d="M-21 16L0 12L21 16L19 21L0 18L-19 21ZM0 -14L7 1L0 14L-7 1ZM-16 0L-12 4L-16 8L-20 4ZM16 0L12 4L16 8L20 4ZM0 -38L5 -31L0 -24L-5 -31Z"/>
   <path fill="#fff9dd" d="M0 -14V12L-6 1ZM0 -38V-24L-5 -31Z"/>`,
-  x = `
+  defeat = `
   <path d="M-3 -26L-16 -21L-24 -8L-21 12L-13 16L-10 23L-5 24L-6 15L-2 14L-6 5L-1 -5L-9 -9L-4 -14Z"/>
   <path d="M1 -26L16 -19L24 -6L20 13L13 16L10 25L4 26L6 16L1 14L-1 5L5 -7L-3 -11L0 -15Z"/>
   <path fill="#2e0d10" d="M-21 -6L-6 0L-12 6L-19 4ZM20 -5L5 2L11 7L18 5ZM0 6L5 14H-5Z"/>
@@ -167,9 +168,9 @@ var H = `
     <path fill="none" stroke="currentColor" opacity=".6" d="M-104 0L-87 -8L-81 -7M-76 -10L-61 -18L-44 -21"/>`,
   },
   w = {
-    pause: H,
-    victory: Q,
-    defeat: x,
+    pause,
+    victory,
+    defeat,
   },
   S = Array.from(
     {

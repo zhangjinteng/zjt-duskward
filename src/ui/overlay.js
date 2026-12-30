@@ -1,3 +1,4 @@
+// 加载、暂停、结算与异常提示共用覆盖层。切换状态时更新可用操作和初始焦点。
 import { clearFightParams } from '../core/progress.ts'
 import { loadoutName } from '../config/pairs.js'
 import { weaponIcon } from './settings.js'
@@ -7,22 +8,22 @@ import { difficulties, formatTime } from '../config/roster.js'
 import { matchLabel } from './skill-tips.js'
 import { createPanorama } from './encounter-card.js'
 
-function resultStats({ won: e, time: t, health: i, flawless: n, record: r }, { locks: o, phase: l } = {}) {
-  let { best: a, improved: s } = r,
-    c = [[e ? '通关用时' : '用时', formatTime(t)]],
-    u = []
+function resultStats({ won, time, health, flawless, record }, { locks, phase } = {}) {
+  let { best, improved } = record,
+    stats = [[won ? '通关用时' : '用时', formatTime(time)]],
+    honors = []
   return (
-    e
-      ? (a && !s && c.push(['最佳通关', formatTime(a.time)]),
-        a && c.push(['通关次数', String(a.clears)]),
-        s && u.push(['trophy', '新纪录']),
-        n && u.push(['easy', '无伤']))
-      : (o ? c.push(['锁定数', o.left + ' / ' + o.total]) : l && c.push(['阶段', String(l)]),
-        c.push(['首领生命值', Math.ceil(Math.max(0, Math.min(1, i)) * 100) + '%']),
-        a && u.push(['time', 'Best clear\u2009 \xB7 \u2009' + formatTime(a.time)])),
+    won
+      ? (best && !improved && stats.push(['最佳通关', formatTime(best.time)]),
+        best && stats.push(['通关次数', String(best.clears)]),
+        improved && honors.push(['trophy', '新纪录']),
+        flawless && honors.push(['easy', '无伤']))
+      : (locks ? stats.push(['锁定数', locks.left + ' / ' + locks.total]) : phase && stats.push(['阶段', String(phase)]),
+        stats.push(['首领生命值', Math.ceil(Math.max(0, Math.min(1, health)) * 100) + '%']),
+        best && honors.push(['time', 'Best clear\u2009 \xB7 \u2009' + formatTime(best.time)])),
     {
-      stats: c,
-      honors: u,
+      stats,
+      honors,
     }
   )
 }
@@ -38,15 +39,15 @@ function loadingTitle(e, t, i = '') {
   )
 }
 
-function showLoading(e, { boss: t, tier: i, loadout: n }) {
-  ;((e.querySelector('#loadingHero').innerHTML = loadingTitle(orderedWeapons(n), loadoutName(n))),
-    (e.querySelector('#loadingBoss').innerHTML = loadingTitle([t.id], t.title, t.epithet)),
-    (e.querySelector('#loadingTier').innerHTML = tierIcon(i) + difficulties[i]),
+function showLoading(e, { boss, tier, loadout }) {
+  ;((e.querySelector('#loadingHero').innerHTML = loadingTitle(orderedWeapons(loadout), loadoutName(loadout))),
+    (e.querySelector('#loadingBoss').innerHTML = loadingTitle([boss.id], boss.title, boss.epithet)),
+    (e.querySelector('#loadingTier').innerHTML = tierIcon(tier) + difficulties[tier]),
     (e.querySelector('#matchup').hidden = !1))
-  let r = e.querySelector('#loadingStatus'),
+  let geometry = e.querySelector('#loadingStatus'),
     o = e.querySelector('#loadingSteps'),
     l = e.querySelector('#loadingLabel')
-  ;((o.hidden = !1), r.setAttribute('aria-valuemax', 100))
+  ;((o.hidden = !1), geometry.setAttribute('aria-valuemax', 100))
   let a = 0,
     s = -1,
     c = 0,
@@ -56,8 +57,8 @@ function showLoading(e, { boss: t, tier: i, loadout: n }) {
     b <= s ||
       ((s = b),
       (l.textContent = u[a] + '  ' + s + '%'),
-      r.setAttribute('aria-valuenow', s),
-      r.setAttribute('aria-valuetext', l.textContent),
+      geometry.setAttribute('aria-valuenow', s),
+      geometry.setAttribute('aria-valuetext', l.textContent),
       o.style.setProperty('--loaded', s / 100))
   }
   f()
@@ -75,42 +76,42 @@ function showLoading(e, { boss: t, tier: i, loadout: n }) {
 var O = (e) => document.getElementById(e)
 
 function showResult(e, t) {
-  let { stats: i, honors: n } = resultStats(e, t)
+  let { stats, honors } = resultStats(e, t)
   ;(O('result').replaceChildren(
-    ...i.map(([r, o]) => {
-      let l = document.createElement('div'),
-        a = document.createElement('dt'),
-        s = document.createElement('dd')
-      return ((a.textContent = r), (s.textContent = o), l.append(a, s), l)
+    ...stats.map(([textContent, textContent2]) => {
+      let divElement = document.createElement('div'),
+        element = document.createElement('dt'),
+        element2 = document.createElement('dd')
+      return ((element.textContent = textContent), (element2.textContent = textContent2), divElement.append(element, element2), divElement)
     }),
   ),
-    (O('honors').innerHTML = n.map(([r, o]) => '<span>' + tierIcon(r) + o + '</span>').join('')),
-    (O('honors').hidden = !n.length))
+    (O('honors').innerHTML = honors.map(([r, o]) => '<span>' + tierIcon(r) + o + '</span>').join('')),
+    (O('honors').hidden = !honors.length))
 }
 
-function createOverlay({ boss: e, tier: t, weapon: i, loadout: n }) {
-  let r = O('overlay')
-  O('rotate').dataset.boss = e.id
+function createOverlay({ boss, tier, weapon, loadout }) {
+  let geometry = O('overlay')
+  O('rotate').dataset.boss = boss.id
   let o = O('opponent'),
-    l = O('panorama').firstElementChild
-  ;(l?.dataset.boss === e.id ? o.replaceChildren(l) : createPanorama(o)(e),
+    firstElementChild = O('panorama').firstElementChild
+  ;(firstElementChild?.dataset.boss === boss.id ? o.replaceChildren(firstElementChild) : createPanorama(o)(boss),
     O('changeClass').remove(),
-    r.prepend(O('gameBar')),
-    (O('splash').firstElementChild.className = 'portrait ' + i),
+    geometry.prepend(O('gameBar')),
+    (O('splash').firstElementChild.className = 'portrait ' + weapon),
     (O('return').onclick = () => location.replace(clearFightParams(location.href))))
   function a(u) {
-    u ? (r.dataset.trial = 'passed') : delete r.dataset.trial
+    u ? (geometry.dataset.trial = 'passed') : delete geometry.dataset.trial
     let f = O('raidNotice')
     f && (f.hidden = !u?.raid)
-    let h = O('advance')
-    if (!h) return
-    let b = u?.next
-    ;((h.hidden = !b),
-      b
-        ? ((h.className = 'primary'),
-          (h.dataset.tier = b),
-          (h.innerHTML = '<span>' + difficulties[b] + '</span>'))
-        : (delete h.dataset.tier, (h.textContent = '')))
+    let element = O('advance')
+    if (!element) return
+    let tier2 = u?.next
+    ;((element.hidden = !tier2),
+      tier2
+        ? ((element.className = 'primary'),
+          (element.dataset.tier = tier2),
+          (element.innerHTML = '<span>' + difficulties[tier2] + '</span>'))
+        : (delete element.dataset.tier, (element.textContent = '')))
   }
   function s(u) {
     if (u) return O('resume')
@@ -119,19 +120,19 @@ function createOverlay({ boss: e, tier: t, weapon: i, loadout: n }) {
     let h = O('raidNotice')
     return h && !h.hidden ? (O('raidWaitlist') ?? O('retry')) : O('retry')
   }
-  function c(u, f, h, b, m = null) {
-    let p = u === 'pause',
-      d = u === 'victory' || u === 'defeat',
-      g = u === 'victory' && e.id === 'morrow' && !!m
-    ;((r.dataset.state = u),
-      r.setAttribute('aria-labelledby', 'headline'),
+  function c(state, textContent, h, b, m = null) {
+    let p = state === 'pause',
+      d = state === 'victory' || state === 'defeat',
+      g = state === 'victory' && boss.id === 'morrow' && !!m
+    ;((geometry.dataset.state = state),
+      geometry.setAttribute('aria-labelledby', 'headline'),
       a(g ? m : null),
       (O('splash').hidden = !d || g),
-      (O('headline').textContent = f),
+      (O('headline').textContent = textContent),
       (O('round').innerHTML = matchLabel({
-        boss: e,
-        tier: t,
-        loadout: n,
+        boss,
+        tier,
+        loadout,
       })),
       (O('insignia').hidden = !h),
       (O('result').hidden = !h),
@@ -139,13 +140,13 @@ function createOverlay({ boss: e, tier: t, weapon: i, loadout: n }) {
       h &&
         ((O('insignia').innerHTML = g
           ? weaponIcon('victory', '<g transform="translate(-24 -24)">' + skillButtonInfo('morrow') + '</g>')
-          : weaponIcon(u)),
+          : weaponIcon(state)),
         showResult(h, b)),
       (O('resume').hidden = !p),
       (O('resultClass').hidden = !d),
       (O('retry').className = p || g ? 'secondary' : 'primary'),
       (O('guide').hidden = !p),
-      (r.hidden = !1),
+      (geometry.hidden = !1),
       s(p)?.focus({
         preventScroll: !0,
       }))
@@ -154,42 +155,42 @@ function createOverlay({ boss: e, tier: t, weapon: i, loadout: n }) {
     loading() {
       return (
         a(null),
-        (r.dataset.state = 'loading'),
+        (geometry.dataset.state = 'loading'),
         (O('splash').hidden = !1),
-        (r.hidden = !1),
+        (geometry.hidden = !1),
         showLoading(O('loading'), {
-          boss: e,
-          tier: t,
-          loadout: n,
+          boss,
+          tier,
+          loadout,
         })
       )
     },
     hide() {
-      ;(a(null), (r.hidden = !0))
+      ;(a(null), (geometry.hidden = !0))
     },
     initialFocus: s,
-    bind({ pause: u, resume: f, retry: h, changeClass: b, advance: m, waitlist: p }) {
-      ;((O('pause').onclick = u),
-        (O('resume').onclick = f),
-        (O('retry').onclick = h),
-        (O('resultClass').onclick = b))
+    bind({ pause, resume, retry, changeClass, advance, waitlist }) {
+      ;((O('pause').onclick = pause),
+        (O('resume').onclick = resume),
+        (O('retry').onclick = retry),
+        (O('resultClass').onclick = changeClass))
       let d = O('advance')
       d &&
         (d.onclick = () => {
-          d.dataset.tier && m?.(d.dataset.tier)
+          d.dataset.tier && advance?.(d.dataset.tier)
         })
       let g = O('raidWaitlist')
-      g && (g.onclick = () => p?.(g))
+      g && (g.onclick = () => waitlist?.(g))
     },
-    paused(u, f, h, b) {
+    paused(time, health, best, b) {
       c(
         'pause',
         'Paused',
         {
-          time: u,
-          health: f,
+          time,
+          health,
           record: {
-            best: h,
+            best,
           },
         },
         b,
@@ -197,7 +198,7 @@ function createOverlay({ boss: e, tier: t, weapon: i, loadout: n }) {
     },
     end(u, f) {
       if (u.won) {
-        let h = e.id === 'morrow' ? (u.trial ?? null) : null
+        let h = boss.id === 'morrow' ? (u.trial ?? null) : null
         c('victory', h ? 'Trial passed' : '胜利', u, void 0, h)
       } else c('defeat', '战败', u, f)
     },

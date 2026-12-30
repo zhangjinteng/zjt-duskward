@@ -1,3 +1,4 @@
+// 按当前技能分批准备音效，切换战斗时取消旧加载。静音和重置都应覆盖尚未播放的提示。
 import { b as ct } from './sample-bank.js'
 import { keyName } from '../input/keyboard.js'
 import { nextFrame } from '../core/next-frame.ts'
@@ -6,14 +7,14 @@ import { b as ot, c as rt } from '../effects/skills.js'
 import { B as Y, J as Z, y as U, z as X } from '../skills/weapon-motions.js'
 import { a as J, b as K } from '../skills/attack-preview.js'
 import { c as it, e as at } from './mixer.js'
-import { a as G, b as L } from '../config/clip-names.js'
-import { isHero, isPrimaryEcho, clamp, q as TAU } from '../animation/idle.js'
-function O(t, e, a, i = !1) {
+import { a as airUltimateClip, b as weaponClips } from '../config/clip-names.js'
+import { isHero, isPrimaryEcho, clamp, q as TAU } from '../animation/idle.ts'
+function O(t, e, level, impact = !1) {
   return {
     at: t,
     name: 'cues/ember-trinity/' + e + '.mp3',
-    level: a,
-    impact: i,
+    level,
+    impact,
     recorded: !0,
     rate: 1,
     offset: 0,
@@ -35,37 +36,37 @@ var lt = {
     nodachi: ot,
     'gun-sword': Z,
   },
-  yt = new Set(['charge', 'split', 'cut', 'dive', 'finish']),
-  vt = new Set(['hit', 'heavy', 'bolt']),
-  st = new Set(['swing', 'arc', 'sky'])
+  set = new Set(['charge', 'split', 'cut', 'dive', 'finish']),
+  set2 = new Set(['hit', 'heavy', 'bolt']),
+  set3 = new Set(['swing', 'arc', 'sky'])
 function _t(t, e, a) {
-  let i = t.skills.find((c) => c.clip === e),
-    f = [],
-    r = X(
+  let i = t.skills.find((skill) => skill.clip === e),
+    beats = [],
+    score = X(
       {
         ...i,
         voice: t.voice,
       },
-      (c, n, l, u) => {
-        let m = i.hits[c],
-          k = n.filter((s) => s.at < m).sort((s, y) => s.at - y.at),
-          o = n.filter((s) => s.at >= m),
-          d = o.filter((s) => s.at < l)
-        f.push({
-          release: m,
-          lead: k,
-          impact: o,
+      (c, n, l, accents) => {
+        let hit = i.hits[c],
+          lead = n.filter((s) => s.at < hit).sort((s, y) => s.at - y.at),
+          impact = n.filter((s) => s.at >= hit),
+          shot = impact.filter((s) => s.at < l)
+        beats.push({
+          release: hit,
+          lead,
+          impact,
           at: l,
-          shot: d,
-          accents: u,
+          shot,
+          accents,
         })
       },
     )
   return (
-    a && e === G && (r.cues = f.flatMap((c) => c.lead)),
+    a && e === airUltimateClip && (score.cues = beats.flatMap((beat) => beat.lead)),
     {
-      score: r,
-      beats: f,
+      score,
+      beats,
     }
   )
 }
@@ -77,90 +78,90 @@ function wt(t) {
 }
 function kt(t, e) {
   if (t === 'arc') {
-    let r = e('gun_sword_combo_attack_shoot_all').beats[1],
-      c = e('gun_sword_dodge_shoot_b').beats[0]
+    let beat = e('gun_sword_combo_attack_shoot_all').beats[1],
+      beat2 = e('gun_sword_dodge_shoot_b').beats[0]
     return {
-      beat: ({ phase: n }) => (n === 'shot' ? r : n === 'retreat' ? c : null),
+      beat: ({ phase }) => (phase === 'shot' ? beat : phase === 'retreat' ? beat2 : null),
     }
   }
   if (t === 'sky') {
-    let r = e('gun_sword_combo_attack_air_shoot_all').beats[1]
+    let beat3 = e('gun_sword_combo_attack_air_shoot_all').beats[1]
     return {
-      beat: (c) => (!c.retreat && c.shotStart != null ? r : null),
+      beat: (c) => (!c.retreat && c.shotStart != null ? beat3 : null),
     }
   }
-  let a = L['gun-sword'][t]
+  let a = weaponClips['gun-sword'][t]
   if (!a) return
-  let { score: i, beats: f } = e(a)
+  let { score, beats } = e(a)
   if (t === 'attack') {
-    let r = e('gun_sword_combo_attack_shoot_all').beats[0],
-      c = [f[0], f[2], r, f[3]]
+    let beat4 = e('gun_sword_combo_attack_shoot_all').beats[0],
+      c = [beats[0], beats[2], beat4, beats[3]]
     return {
-      beat: (n) => c[n.beat],
+      beat: (action) => c[action.beat],
     }
   }
   return t === 'undertow'
     ? {
-        score: i,
-        beat: (r) => f[r.phase === 'finish' ? 1 : 0],
+        score,
+        beat: (r) => beats[r.phase === 'finish' ? 1 : 0],
       }
     : {
-        score: i,
-        beat: () => f[0],
+        score,
+        beat: () => beats[0],
       }
 }
 function bt(t, e, a) {
   if (!lt[t]) return
   if (t === 'gun-sword') return kt(e, a)
   if (e === 'drawcut') {
-    let c = a('nodachi_combo_attack_03_all').beats[0],
-      n = a('nodachi_combo_attack_02_all').beats[5]
+    let beat = a('nodachi_combo_attack_03_all').beats[0],
+      beat2 = a('nodachi_combo_attack_02_all').beats[5]
     return {
-      beat: (l) => (l.second == null ? c : n),
+      beat: (l) => (l.second == null ? beat : beat2),
     }
   }
-  let i = L[t]?.[keyName(e)]
+  let i = weaponClips[t]?.[keyName(e)]
   if (!i) return
-  let { score: f, beats: r } = a(i)
+  let { score, beats } = a(i)
   if (e === 'attack') {
-    let c = a('nodachi_combo_attack_air_all').beats
+    let beats2 = a('nodachi_combo_attack_air_all').beats
     return {
-      beat: (n) => r[J.indexOf(n.clip)] ?? c[K.indexOf(n.clip)],
+      beat: (n) => beats[J.indexOf(n.clip)] ?? beats2[K.indexOf(n.clip)],
     }
   }
-  return f.charge
+  return score.charge
     ? {
-        score: f,
-        beat: () => r.at(-1),
+        score,
+        beat: () => beats.at(-1),
       }
     : {
-        beat: wt(r),
+        beat: wt(beats),
       }
 }
 function St(t, e, a) {
-  let i = new Map(),
-    f = [],
-    r = new Map()
+  let map = new Map(),
+    scores = [],
+    map2 = new Map()
   function c(l) {
-    if (!r.has(l)) {
+    if (!map2.has(l)) {
       let u = _t(lt[t], l, a)
-      ;(r.set(l, u), f.push(u.score))
+      ;(map2.set(l, u), scores.push(u.score))
     }
-    return r.get(l)
+    return map2.get(l)
   }
-  let n
-  for (let l of e.skills) {
-    let { id: u } = l
-    if (l.labClip || l.classic) continue
+  let trinity
+  for (let skill of e.skills) {
+    let { id: u } = skill
+    if (skill.labClip || skill.classic) continue
     if (u === 'ult') {
       if (t === 'nodachi') {
-        f.push(W)
-        let { cues: k } = W,
-          o = a ? k.findIndex((d) => d.impact) : k.length
-        n = {
-          ground: k.slice(0, o),
-          air: c(G).score.cues,
-          landing: k.slice(o).map((d) => ({
+        scores.push(W)
+        let { cues } = W,
+          o = a ? cues.findIndex((cue) => cue.impact) : cues.length
+        trinity = {
+          ground: cues.slice(0, o),
+          air: c(airUltimateClip).score.cues,
+          landing: cues.slice(o).map((d) => ({
             ...d,
             level: d.level * 0.74,
           })),
@@ -169,18 +170,18 @@ function St(t, e, a) {
       continue
     }
     let m = bt(t, u, c)
-    m && (m.score?.charge && (m.fullCharge = l.perfectStart ?? m.score.charge), i.set(u, m))
+    m && (m.score?.charge && (m.fullCharge = skill.perfectStart ?? m.score.charge), map.set(u, m))
   }
   return {
-    scores: f,
-    tracks: i,
-    trinity: n,
+    scores,
+    tracks: map,
+    trinity,
   }
 }
 function ft(t, e, a = !1) {
   if (t === 'gunner') return Y(e, a)
-  let { scores: i, tracks: f, trinity: r } = St(t, e, a),
-    c = new Set(),
+  let { scores, tracks, trinity } = St(t, e, a),
+    set4 = new Set(),
     n = [],
     l,
     u,
@@ -189,10 +190,10 @@ function ft(t, e, a = !1) {
     o
   function d(g, w) {
     if (g)
-      for (let M of g.lead)
+      for (let leadItem of g.lead)
         n.push({
-          cue: M,
-          due: w + M.at - g.release,
+          cue: leadItem,
+          due: w + leadItem.at - g.release,
         })
   }
   function s(g, w) {
@@ -204,69 +205,69 @@ function ft(t, e, a = !1) {
     if ((g && g !== m && ((m = g), (o = 0)), !m)) return
     g && (k = w - g.t)
     let I = g?.t ?? w - k,
-      S = m.aerial ? r.air : r.ground
+      S = m.aerial ? trinity.air : trinity.ground
     for (; o < S.length && S[o].at <= I;) h.play(S[o++])
-    if (!m.aerial && r.landing.length && M.some((q) => q.weapon === t && q.kind === 'finish' && q.impact))
-      for (let q of r.landing) h.play(q, q.at - r.landing[0].at)
+    if (!m.aerial && trinity.landing.length && M.some((q) => q.weapon === t && q.kind === 'finish' && q.impact))
+      for (let landingItem of trinity.landing) h.play(landingItem, landingItem.at - trinity.landing[0].at)
     !g && o === S.length && (m = null)
   }
   function T(g, w) {
-    c.clear()
-    let { clock: M, attack: h, events: I } = g,
+    set4.clear()
+    let { clock, attack, events } = g,
       S = g.weapon === t,
-      q = r && S && !g.trinity?.paired ? g.trinity : null
-    y(q, M, I, w)
-    let p = h ?? (g.result === '胜利' ? l : null),
-      v = S && p && f.get(p.id),
-      _ = v?.score
+      q = trinity && S && !g.trinity?.paired ? g.trinity : null
+    y(q, clock, events, w)
+    let p = attack ?? (g.result === '胜利' ? l : null),
+      action = S && p && tracks.get(p.id),
+      score = action?.score
     if (
-      h !== l &&
-      ((l = h),
+      attack !== l &&
+      ((l = attack),
       (n.length = 0),
-      v && h?.hits && h.hits.forEach(({ at: b }, V) => d(v.beat(h, V), h.start + b)),
-      h && _?.charge)
+      action && attack?.hits && attack.hits.forEach(({ at: b }, index) => d(action.beat(attack, index), attack.start + b)),
+      attack && score?.charge)
     ) {
-      let b = _.cues[0]
+      let cue = score.cues[0]
       n.push({
-        cue: b,
-        due: h.start + b.at,
+        cue,
+        due: attack.start + cue.at,
       })
     }
-    let x = h && _?.charge && h.release == null
-    ;(x ? w.charge(_.pitch, Math.min(1, (M - h.start) / v.fullCharge)) : u && w.charge(null, null),
+    let x = attack && score?.charge && attack.release == null
+    ;(x ? w.charge(score.pitch, Math.min(1, (clock - attack.start) / action.fullCharge)) : u && w.charge(null, null),
       (u = x),
-      s(M, w))
-    for (let b of I) {
-      let { actor: V, kind: D, index: gt = 0 } = b
-      if (b.technique || b.fusion || !V) continue
-      if (q && yt.has(D) && (isHero(V) || isPrimaryEcho(V))) {
-        c.add(b)
+      s(clock, w))
+    for (let event of events) {
+      let { actor, kind, index = 0 } = event
+      if (event.technique || event.fusion || !actor) continue
+      if (q && set.has(kind) && (isHero(actor) || isPrimaryEcho(actor))) {
+        set4.add(event)
         continue
       }
-      if (!v || !isHero(V) || (b.skill && b.skill !== p.id) || (!st.has(D) && !vt.has(D))) continue
-      let R = v.beat(p, gt)
+      if (!action || !isHero(actor) || (event.skill && event.skill !== p.id) || (!set3.has(kind) && !set2.has(kind))) continue
+      let R = action.beat(p, index)
       if (R) {
-        if ((c.add(b), st.has(D))) {
-          p.hits || (d(R, p.start + (p.impact ?? 0)), s(M, w))
+        if ((set4.add(event), set3.has(kind))) {
+          p.hits || (d(R, p.start + (p.impact ?? 0)), s(clock, w))
           continue
         }
-        if (D === 'bolt' && !p.hits) for (let z of R.lead) w.play(z)
+        if (kind === 'bolt' && !p.hits) for (let leadItem of R.lead) w.play(leadItem)
         if (a) {
-          for (let z of R.shot) (D !== 'bolt' || z.name !== 'pulse') && w.play(z)
-          if (b.impact)
-            for (let z of R.accents)
-              (D === 'bolt' && z.name === 'pulse' && z.at === R.at) || w.play(z, z.at - R.at)
-        } else for (let z of R.impact) w.play(z, Math.max(0, z.at - R.at))
+          for (let shotItem of R.shot) (kind !== 'bolt' || shotItem.name !== 'pulse') && w.play(shotItem)
+          if (event.impact)
+            for (let accent of R.accents)
+              (kind === 'bolt' && accent.name === 'pulse' && accent.at === R.at) || w.play(accent, accent.at - R.at)
+        } else for (let impactItem of R.impact) w.play(impactItem, Math.max(0, impactItem.at - R.at))
       }
     }
   }
   return {
-    scores: i,
+    scores,
     update: T,
-    covers: (g) => c.has(g),
+    covers: (g) => set4.has(g),
   }
 }
-var Tt = new Map(
+var map3 = new Map(
   [...nt.flatMap((t) => Object.values(t.moves)), ...Object.values(rt).flat(), tt, et].map((t) => [
     t.skill.clip,
     t,
@@ -286,58 +287,58 @@ function ut(t, e, a, i) {
     covers: (n) => r.covers(n) || c.covers(n),
   }
 }
-function $(t, e, a, i = !1) {
+function $(t, e, a, paired = !1) {
   let f = t.id,
-    r = t.skills.filter((s) => !(i && s.id === 'ult') && (!e || e.includes(s.inputSlot ?? keyName(s.id)))),
+    skills = t.skills.filter((skill) => !(paired && skill.id === 'ult') && (!e || e.includes(skill.inputSlot ?? keyName(skill.id)))),
     c = a && t.impactAudio?.(a),
     n = ft(
       f,
       {
-        skills: r,
-        paired: i,
+        skills,
+        paired,
       },
       !!c,
     ),
-    l = new Map(),
-    u = new Map(),
-    m = [...n.scores]
-  c && m.push(c.score)
+    map = new Map(),
+    map2 = new Map(),
+    scores = [...n.scores]
+  c && scores.push(c.score)
   let k
   function o(s) {
-    if (!s || l.has(s.skill.clip)) return
-    let { audio: y } = s,
-      T = c && !s.support ? y.swings(c, s.impactAudio?.(a)) : y
-    ;(l.set(y.clip, T), m.push(T.score), y.score.charge && u.set(s.clip, y.score), o(s.air))
+    if (!s || map.has(s.skill.clip)) return
+    let { audio } = s,
+      T = c && !s.support ? audio.swings(c, s.impactAudio?.(a)) : audio
+    ;(map.set(audio.clip, T), scores.push(T.score), audio.score.charge && map2.set(s.clip, audio.score), o(s.air))
   }
-  for (let s of r) {
-    if (!s.technique) continue
-    let y = t.techniques?.find((T) => T.skill.clip === s.technique)
-    o(y ?? Tt.get(s.technique))
+  for (let skill of skills) {
+    if (!skill.technique) continue
+    let y = t.techniques?.find((technique) => technique.skill.clip === skill.technique)
+    o(y ?? map3.get(skill.technique))
   }
   function d(s, y) {
-    let { hero: T, events: g } = s,
-      w = s.weapon === f && u.get(T.clip),
-      M = w && (w.drone ? T.time <= w.charge : T.time < w.charge)
+    let { hero, events } = s,
+      w = s.weapon === f && map2.get(hero.clip),
+      M = w && (w.drone ? hero.time <= w.charge : hero.time < w.charge)
     ;(k && !M && y.charge(null, null),
       n.update(s, y),
-      M && y.charge(w.pitch, T.time / w.charge, w.drone),
+      M && y.charge(w.pitch, hero.time / w.charge, w.drone),
       (k = M))
-    for (let h of g)
-      if (!(!h.actor || !(isHero(h.actor) || isPrimaryEcho(h.actor)))) {
-        if (h.kind === 'skillAudio') l.get(h.technique)?.play(y, h)
-        else if (h.weapon === f) {
-          let I = h.impact && l.get(h.technique)?.contact
-          I ? I(y, h, s.clock) : c?.play(y, h, s.clock)
+    for (let event of events)
+      if (!(!event.actor || !(isHero(event.actor) || isPrimaryEcho(event.actor)))) {
+        if (event.kind === 'skillAudio') map.get(event.technique)?.play(y, event)
+        else if (event.weapon === f) {
+          let I = event.impact && map.get(event.technique)?.contact
+          I ? I(y, event, s.clock) : c?.play(y, event, s.clock)
         }
       }
   }
   return {
-    scores: m,
+    scores,
     update: d,
     covers: (s) => !!(s.technique || n.covers(s) || (c && s.weapon === f && s.impact !== void 0)),
   }
 }
-var { exp: A, sin: C, tanh: Mt } = Math,
+var { exp, sin, tanh } = Math,
   pt = {
     depth: 0.56,
     shear: 0.145,
@@ -351,64 +352,64 @@ var { exp: A, sin: C, tanh: Mt } = Math,
     hum: 1,
   }
 function xt(t, e, a, i, f) {
-  let r = TAU * (47 * e + 0.81 * (1 - A(-68 * e)))
+  let r = TAU * (47 * e + 0.81 * (1 - exp(-68 * e)))
   if (t === 'depth')
     return (
-      (0.93 * C(r) + 0.33 * C(1.82 * r) * A(-27 * e) + 1.34 * a) * A(-13 * e) + (i * 2.3 + f) * A(-116 * e)
+      (0.93 * sin(r) + 0.33 * sin(1.82 * r) * exp(-27 * e) + 1.34 * a) * exp(-13 * e) + (i * 2.3 + f) * exp(-116 * e)
     )
   if (t === 'stone') {
-    let n = (1 + C(148 * e + 0.7 * C(116 * e)) * C(91 * e)) ** 4
+    let n = (1 + sin(148 * e + 0.7 * sin(116 * e)) * sin(91 * e)) ** 4
     return (
-      (1.88 * i + 0.66 * f) * (A(-162 * e) + 0.14 * n * A(-11 * e)) +
-      (1.83 * a + 0.25 * C(r * 1.31)) * A(-7 * e)
+      (1.88 * i + 0.66 * f) * (exp(-162 * e) + 0.14 * n * exp(-11 * e)) +
+      (1.83 * a + 0.25 * sin(r * 1.31)) * exp(-7 * e)
     )
   }
   if (t === 'shear') {
-    let n = (1.95 * i + 0.78 * f) * A(-110 * e),
-      l = (0.83 + 0.38 * C(251 * e + 1.5 * C(114 * e))) * i
-    return n + (1.36 * a + 1.42 * l) * A(-32 * e)
+    let n = (1.95 * i + 0.78 * f) * exp(-110 * e),
+      l = (0.83 + 0.38 * sin(251 * e + 1.5 * sin(114 * e))) * i
+    return n + (1.36 * a + 1.42 * l) * exp(-32 * e)
   }
   if (t === 'chain') {
     let l = ((e * (12 + 19 * e)) % 1) / (12 + 38 * e),
-      u = Math.min(1, l * 1600) * A(-116 * l)
-    return ((1.4 * a + 2.2 * i + 1.52 * f) * u + 0.32 * i) * (0.59 + 0.41 * C(83 * e))
+      u = Math.min(1, l * 1600) * exp(-116 * l)
+    return ((1.4 * a + 2.2 * i + 1.52 * f) * u + 0.32 * i) * (0.59 + 0.41 * sin(83 * e))
   }
   if (t === 'wind' || t === 'pull') {
     let n = e / pt[t],
       u = t === 'pull' ? 1 - n : n,
-      m = C(Math.PI * n) ** 2 * (0.55 + (1 - u) ** 3 * 3)
+      m = sin(Math.PI * n) ** 2 * (0.55 + (1 - u) ** 3 * 3)
     return (a * 1.48 + i * (1.56 - u) + 0.27 * f) * m
   }
   if (t === 'surge') {
-    let n = (1 - A(-48 * e)) * A(-8.4 * e)
-    return (2.18 * a + 1.56 * i * A(-7 * e)) * n + 0.39 * f * A(-31 * e)
+    let n = (1 - exp(-48 * e)) * exp(-8.4 * e)
+    return (2.18 * a + 1.56 * i * exp(-7 * e)) * n + 0.39 * f * exp(-31 * e)
   }
   if (t === 'string')
     return (
-      (0.69 * C(TAU * (124 * e + 0.33 * (1 - A(-47 * e)))) + a) * A(-37 * e) +
-      (1.95 * i + 1.43 * f) * A(-89 * e)
+      (0.69 * sin(TAU * (124 * e + 0.33 * (1 - exp(-47 * e)))) + a) * exp(-37 * e) +
+      (1.95 * i + 1.43 * f) * exp(-89 * e)
     )
-  let c = (0.57 + 0.43 * C(92 * e + 2.61 * C(248 * e))) ** 4
-  return (1.9 * i + 1.17 * f) * (c + 0.16) * A(-10 * e) + 1.49 * a * A(-29 * e)
+  let c = (0.57 + 0.43 * sin(92 * e + 2.61 * sin(248 * e))) ** 4
+  return (1.9 * i + 1.17 * f) * (c + 0.16) * exp(-10 * e) + 1.49 * a * exp(-29 * e)
 }
 function H(t, e) {
   if (e === 'pulse' || e === 'nova') return at(t, e)
   let a = 32e3,
     i = Math.ceil(pt[e] * a),
-    f = t.createBuffer(2, i, a),
-    r = f.getChannelData(0),
-    c = f.getChannelData(1),
+    buffer = t.createBuffer(2, i, a),
+    channelData = buffer.getChannelData(0),
+    channelData2 = buffer.getChannelData(1),
     n = 4919,
     l = 0,
     u = 0,
     m = 0,
     k = 0
-  for (let o = 0; o < i; o++) {
-    let d = o / a
+  for (let index = 0; index < i; index++) {
+    let d = index / a
     if (e === 'hum') {
       let g = TAU * d,
-        w = 0.4 * C(61 * g + 0.7 * C(g)) + 0.21 * C(93 * g + 0.57 * C(2 * g))
-      ;((r[o] = w * (0.81 + 0.19 * C(3 * g))), (c[o] = w * (0.81 + 0.19 * C(4 * g))))
+        w = 0.4 * sin(61 * g + 0.7 * sin(g)) + 0.21 * sin(93 * g + 0.57 * sin(2 * g))
+      ;((channelData[index] = w * (0.81 + 0.19 * sin(3 * g))), (channelData2[index] = w * (0.81 + 0.19 * sin(4 * g))))
       continue
     }
     ;((n = (Math.imul(n, 1664525) + 1013904223) >>> 0),
@@ -417,97 +418,97 @@ function H(t, e) {
       (m += (u - m) * 0.043),
       (k += (m - k) * 0.009))
     let s = xt(e, d, 3.84 * (m - k), u - m, l - u),
-      y = Math.min(1, o / 21, (i - o - 1) / 720),
-      T = Mt(s * 1.4) * 0.77
-    ;((r[o] = y * (T + (o > 829 ? c[o - 829] * 0.17 : 0))),
-      (c[o] = y * (T + (o > 1331 ? r[o - 1331] * 0.18 : 0))))
+      y = Math.min(1, index / 21, (i - index - 1) / 720),
+      T = tanh(s * 1.4) * 0.77
+    ;((channelData[index] = y * (T + (index > 829 ? channelData2[index - 829] * 0.17 : 0))),
+      (channelData2[index] = y * (T + (index > 1331 ? channelData[index - 1331] * 0.18 : 0))))
   }
-  return f
+  return buffer
 }
-function mt(t, e = t.destination) {
-  let a = new Set(),
-    i = t.createDynamicsCompressor()
-  ;((i.threshold.value = -15),
-    (i.knee.value = 12),
-    (i.ratio.value = 5),
-    (i.attack.value = 0.004),
-    (i.release.value = 0.17))
-  let f = t.createGain()
-  ;((f.gain.value = 0.82), i.connect(f).connect(e))
+function mt(audio, destination = audio.destination) {
+  let set4 = new Set(),
+    dynamicsCompressor = audio.createDynamicsCompressor()
+  ;((dynamicsCompressor.threshold.value = -15),
+    (dynamicsCompressor.knee.value = 12),
+    (dynamicsCompressor.ratio.value = 5),
+    (dynamicsCompressor.attack.value = 0.004),
+    (dynamicsCompressor.release.value = 0.17))
+  let gain = audio.createGain()
+  ;((gain.gain.value = 0.82), dynamicsCompressor.connect(gain).connect(destination))
   let r,
     c = !1
   function n(o) {
-    let d = t.currentTime,
-      { source: s, gain: y } = o
-    ;(y.cancelScheduledValues(d),
-      y.setTargetAtTime(0, d, 0.004),
-      s.stop(d + 0.025),
-      a.delete(o),
+    let currentTime = audio.currentTime,
+      { source, gain: gain2 } = o
+    ;(gain2.cancelScheduledValues(currentTime),
+      gain2.setTargetAtTime(0, currentTime, 0.004),
+      source.stop(currentTime + 0.025),
+      set4.delete(o),
       o === r && (r = null))
   }
   function l(o) {
-    for (let d of a) (!o || o(d)) && n(d)
+    for (let set4Item of set4) (!o || o(set4Item)) && n(set4Item)
   }
-  function u(o, d, s = t.currentTime, y = 1, T = 1, g = 0) {
-    if (c || !d) return
+  function u(o, buffer, currentTime = audio.currentTime, y = 1, T = 1, g = 0) {
+    if (c || !buffer) return
     o.offset == null &&
       (o = {
         ...o,
         offset: 0,
       })
-    let { offset: w, rate: M = 1, loop: h = !1 } = o,
-      I = g * M
-    if (I >= Math.min(d.duration - w, o.gate ?? 1 / 0)) return
-    if (a.size >= 36) {
-      for (let b of a)
-        if (!(b === r || b.impact)) {
-          n(b)
+    let { offset, rate = 1, loop = !1 } = o,
+      I = g * rate
+    if (I >= Math.min(buffer.duration - offset, o.gate ?? 1 / 0)) return
+    if (set4.size >= 36) {
+      for (let set4Item of set4)
+        if (!(set4Item === r || set4Item.impact)) {
+          n(set4Item)
           break
         }
-      if (a.size >= 36) return
+      if (set4.size >= 36) return
     }
-    let S = t.createBufferSource()
-    ;((S.buffer = d), (S.loop = h))
-    let q = clamp(y ** (o.name === 'wind' ? 0.78 : 0.29), 0.52, 1.38)
-    S.playbackRate.value = o.recorded ? y : M * (o.sync ? y : q)
-    let p = t.createGain(),
-      v = p.gain
-    if (((v.value = 0), o.recorded)) v.value = o.level * T
-    else if (!h) {
-      let b = U(o, d.duration, S.playbackRate.value),
+    let bufferSource = audio.createBufferSource()
+    ;((bufferSource.buffer = buffer), (bufferSource.loop = loop))
+    let fraction = clamp(y ** (o.name === 'wind' ? 0.78 : 0.29), 0.52, 1.38)
+    bufferSource.playbackRate.value = o.recorded ? y : rate * (o.sync ? y : fraction)
+    let gain2 = audio.createGain(),
+      gain3 = gain2.gain
+    if (((gain3.value = 0), o.recorded)) gain3.value = o.level * T
+    else if (!loop) {
+      let b = U(o, buffer.duration, bufferSource.playbackRate.value),
         V = b * 0.72 - g / y,
         D = V < 0 ? Math.exp(V / (b * 0.05)) : 1
-      ;(v.setValueAtTime(0, s),
-        v.linearRampToValueAtTime(o.level * T * D, s + 0.002),
-        v.setTargetAtTime(0, s + Math.max(0.002, V), b * 0.05))
+      ;(gain3.setValueAtTime(0, currentTime),
+        gain3.linearRampToValueAtTime(o.level * T * D, currentTime + 0.002),
+        gain3.setTargetAtTime(0, currentTime + Math.max(0.002, V), b * 0.05))
     }
-    S.connect(p)
-    let _ = o.pan && t.createStereoPanner?.()
+    bufferSource.connect(gain2)
+    let _ = o.pan && audio.createStereoPanner?.()
     _
       ? ((_.pan.value = o.pan),
-        o.name === 'wind' && _.pan.linearRampToValueAtTime(-o.pan, s + 0.18 / q),
-        p.connect(_).connect(i))
-      : p.connect(o.recorded ? e : i)
+        o.name === 'wind' && _.pan.linearRampToValueAtTime(-o.pan, currentTime + 0.18 / fraction),
+        gain2.connect(_).connect(dynamicsCompressor))
+      : gain2.connect(o.recorded ? destination : dynamicsCompressor)
     let x = {
-      source: S,
-      gain: v,
-      when: s,
+      source: bufferSource,
+      gain: gain3,
+      when: currentTime,
       at: o.at,
       impact: o.impact,
       sync: o.sync,
     }
     return (
-      a.add(x),
-      (S.onended = () => {
-        ;(a.delete(x), x === r && (r = null), S.disconnect(), p.disconnect(), _ && _.disconnect())
+      set4.add(x),
+      (bufferSource.onended = () => {
+        ;(set4.delete(x), x === r && (r = null), bufferSource.disconnect(), gain2.disconnect(), _ && _.disconnect())
       }),
-      S.start(s, w + I, o.gate == null ? void 0 : o.gate - I),
-      !h && !o.recorded && !o.sync && !o.gate && d.duration > S.playbackRate.value * 1.29 && S.stop(s + 1.29),
+      bufferSource.start(currentTime, offset + I, o.gate == null ? void 0 : o.gate - I),
+      !loop && !o.recorded && !o.sync && !o.gate && buffer.duration > bufferSource.playbackRate.value * 1.29 && bufferSource.stop(currentTime + 1.29),
       x
     )
   }
-  function m(o, d, s) {
-    if (s == null) {
+  function m(o, pitch, level) {
+    if (level == null) {
       r && n(r)
       return
     }
@@ -516,22 +517,22 @@ function mt(t, e = t.destination) {
       (r ??= u(
         {
           name: 'hum',
-          rate: d * 0.71,
+          rate: pitch * 0.71,
           offset: 0,
           loop: !0,
         },
         o,
       )),
-      !r || (s === r.level && d === r.pitch))
+      !r || (level === r.level && pitch === r.pitch))
     )
       return
-    ;((r.level = s), (r.pitch = d))
-    let y = t.currentTime
-    ;(r.gain.setTargetAtTime(0.036 + 0.154 * s, y, 0.043),
-      r.source.playbackRate.setTargetAtTime(d * (0.71 + 0.55 * s), y, 0.064))
+    ;((r.level = level), (r.pitch = pitch))
+    let currentTime = audio.currentTime
+    ;(r.gain.setTargetAtTime(0.036 + 0.154 * level, currentTime, 0.043),
+      r.source.playbackRate.setTargetAtTime(pitch * (0.71 + 0.55 * level), currentTime, 0.064))
   }
   function k() {
-    c || ((c = !0), l(), i.disconnect(), f.disconnect())
+    c || ((c = !0), l(), dynamicsCompressor.disconnect(), gain.disconnect())
   }
   return {
     play: u,
@@ -605,22 +606,22 @@ var At = {
 }
 function ht(t, e) {
   let a = mt(t, e),
-    i = new Map()
+    map = new Map()
   function f(c, n, l) {
     if (!n) return
     let u = !c.impact && !c.recorded && !c.sync && At[c.name.replace(/_\d+\.mp3$/, '')]
     if (!u) return a.play(c, n, l)
-    let m = u.gain
+    let gain = u.gain
     if (u.overlap) {
-      let o = i.get(u) ?? -1 / 0,
+      let o = map.get(u) ?? -1 / 0,
         d = Math.abs(l - o)
-      ;(d < u.overlap && (m *= 0.35 + (0.65 * d) / u.overlap), l > o && i.set(u, l))
+      ;(d < u.overlap && (gain *= 0.35 + (0.65 * d) / u.overlap), l > o && map.set(u, l))
     }
-    let k = a.play(c, n, l, 1, m)
+    let k = a.play(c, n, l, 1, gain)
     return (k && u.tail && !c.gate && it(k.source, k.gain, l, u.tail, c.offset), k)
   }
   function r() {
-    ;(i.clear(), a.stop())
+    ;(map.clear(), a.stop())
   }
   return {
     play: f,
@@ -636,10 +637,10 @@ var Ct = {
   dt = [0.3, 1.2],
   F = 'shear'
 function createCombatAudio(t, e, a) {
-  let i = new Map(),
-    f = new Map(),
-    r = new Set(),
-    c = new AbortController(),
+  let map = new Map(),
+    map2 = new Map(),
+    set4 = new Set(),
+    abortController = new AbortController(),
     n,
     l,
     u,
@@ -647,18 +648,18 @@ function createCombatAudio(t, e, a) {
     k,
     o
   async function d(p, v, _ = 0) {
-    let x = await t.sampleFile(p, c.signal)
+    let x = await t.sampleFile(p, abortController.signal)
     n === v &&
       (x
-        ? i.set(p, x)
+        ? map.set(p, x)
         : _ < dt.length &&
-          f.set(p, {
+          map2.set(p, {
             at: t.ctx.currentTime + dt[_],
             attempt: _ + 1,
           }))
   }
   function s() {
-    for (let [p, v] of f) t.ctx.currentTime < v.at || (f.delete(p), d(p, n, v.attempt))
+    for (let [p, v] of map2) t.ctx.currentTime < v.at || (map2.delete(p), d(p, n, v.attempt))
   }
   async function y(p, v) {
     let _ = performance.now()
@@ -673,48 +674,48 @@ function createCombatAudio(t, e, a) {
         if (v.aborted) return
         _ = performance.now()
       }
-      i.set(x, H(t.ctx, x))
+      map.set(x, H(t.ctx, x))
     }
   }
   function T() {
     if (!t.enabled || !t.ctx || !n || !t.levels.effects || m) return m
-    ;((l ??= ht(t.ctx, t.effects)), e && !i.has(F) && i.set(F, H(t.ctx, F)))
+    ;((l ??= ht(t.ctx, t.effects)), e && !map.has(F) && map.set(F, H(t.ctx, F)))
     let p = [],
       v = []
-    for (let _ of r) i.has(_) || (_.endsWith('.mp3') ? p.push(d(_, n)) : v.push(_))
+    for (let set4Item of set4) map.has(set4Item) || (set4Item.endsWith('.mp3') ? p.push(d(set4Item, n)) : v.push(set4Item))
     return (v.length && ((o = new AbortController()), p.push(y(v, o.signal))), (m = Promise.all(p)), m)
   }
   function g(p, v, _) {
     ;(S(), (u = !!v), (n = ut(p, v, _, e)))
-    for (let x of n.scores) {
-      x.charge && r.add(x.drone ?? 'hum')
-      for (let b of x.cues) r.add(b.name)
+    for (let score of n.scores) {
+      score.charge && set4.add(score.drone ?? 'hum')
+      for (let cue of score.cues) set4.add(cue.name)
     }
-    return (ct(t, r), T())
+    return (ct(t, set4), T())
   }
   let w = {
     play(p, v = 0) {
       if (!t.levels.effects) return
-      let _ = i.get(p.name),
+      let _ = map.get(p.name),
         x = t.ctx.currentTime + v
       if (_) l.play(p, _, x)
       else if (p.contact && p.impact) {
-        let { level: b, pan: V, rate: D = 1 } = p
+        let { level, pan, rate = 1 } = p
         l.play(
           {
             name: F,
-            level: b,
-            pan: V,
-            rate: D * 0.8,
+            level,
+            pan,
+            rate: rate * 0.8,
             impact: !0,
           },
-          i.get(F),
+          map.get(F),
           x,
         )
       }
     },
     charge(p, v, _ = 'hum') {
-      l?.charge(i.get(_), p, t.levels.effects ? v : null)
+      l?.charge(map.get(_), p, t.levels.effects ? v : null)
     },
   }
   function M(p, v, _) {
@@ -725,16 +726,16 @@ function createCombatAudio(t, e, a) {
   }
   function I(p) {
     n &&
-      (t.audible && t.levels.effects ? (m || T(), f.size && s(), (k = !0)) : h(),
+      (t.audible && t.levels.effects ? (m || T(), map2.size && s(), (k = !0)) : h(),
       a?.update(p),
       n.update(p, k ? w : Ct),
       p.events.length && t.update(p.events, M))
   }
   function S() {
-    ;(o?.abort(), (o = null), h(), a?.reset(), f.clear(), r.clear(), (n = m = null))
+    ;(o?.abort(), (o = null), h(), a?.reset(), map2.clear(), set4.clear(), (n = m = null))
   }
   function q() {
-    ;(S(), c.abort(), l?.dispose(), i.clear())
+    ;(S(), abortController.abort(), l?.dispose(), map.clear())
   }
   return {
     prepare: g,

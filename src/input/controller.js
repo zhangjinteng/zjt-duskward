@@ -1,3 +1,4 @@
+// 手柄输入先归一化摇杆和按钮状态，再分发给当前界面。焦点切换时区分持续按住与刚刚按下。
 import { modifierMask } from './gamepad-bindings.js'
 function Q(t) {
   return /054c|dualshock|dualsense|playstation|sony|\bPS[345]\b/i.test(t)
@@ -11,9 +12,9 @@ function Q(t) {
 function j(t, o, e) {
   let i = t[o] || 0,
     s = t[o + 1] || 0,
-    a = Math.hypot(i, s)
-  if (a <= e || !Number.isFinite(a)) return null
-  let r = (Math.min(1, a) - e) / ((1 - e) * a)
+    magnitude = Math.hypot(i, s)
+  if (magnitude <= e || !Number.isFinite(magnitude)) return null
+  let r = (Math.min(1, magnitude) - e) / ((1 - e) * magnitude)
   return {
     x: i * r,
     y: s * r,
@@ -21,11 +22,11 @@ function j(t, o, e) {
 }
 function Z(t, o) {
   let e = 0
-  for (let i = 0; i < 16; i++) {
-    let s = t.buttons[i]
-    if (!s) continue
-    let a = 1 << i
-    ;(a & modifierMask && Number.isFinite(s.value) ? s.value >= (o & a ? 0.25 : 0.48) : s.pressed) && (e |= a)
+  for (let index = 0; index < 16; index++) {
+    let button = t.buttons[index]
+    if (!button) continue
+    let a = 1 << index
+    ;(a & modifierMask && Number.isFinite(button.value) ? button.value >= (o & a ? 0.25 : 0.48) : button.pressed) && (e |= a)
   }
   return e
 }
@@ -35,39 +36,39 @@ function B(t) {
   return o
 }
 function createController({
-  layout: t,
-  onChange: o,
-  onCancel: e,
-  onDisconnect: i,
-  blockReconnect: s = !1,
-  browser: a = globalThis,
+  layout,
+  onChange,
+  onCancel,
+  onDisconnect,
+  blockReconnect = !1,
+  browser = globalThis,
 }) {
-  let r = a.window ?? a,
-    f = a.document,
-    k = new AbortController(),
+  let r = browser.window ?? browser,
+    document = browser.document,
+    abortController = new AbortController(),
     m = {
-      signal: k.signal,
+      signal: abortController.signal,
     },
-    u = new Map(),
+    map = new Map(),
     n = null,
     p = null,
     v = !1,
     w = !1
   function h(d) {
     if (d === n) return
-    ;(n && e?.(), (n = d))
-    let E = n?.family ?? null,
-      x = f?.documentElement?.dataset
-    ;(x && (E ? (x.gamepad = E) : delete x.gamepad), o?.(E))
+    ;(n && onCancel?.(), (n = d))
+    let gamepad = n?.family ?? null,
+      dataset = document?.documentElement?.dataset
+    ;(dataset && (gamepad ? (dataset.gamepad = gamepad) : delete dataset.gamepad), onChange?.(gamepad))
   }
   function M() {
-    ;((v = !0), n && e?.())
+    ;((v = !0), n && onCancel?.())
   }
   function b() {
     ;(w || M(), (w = !0))
   }
   function l(d) {
-    !u.delete(d) || n?.index !== d || (s && (p = n.id), h(null), i?.())
+    !map.delete(d) || n?.index !== d || (blockReconnect && (p = n.id), h(null), onDisconnect?.())
   }
   function g() {
     n && ((n.blocked = n.down), (n.blockMove ||= !!n.move), (n.blockLook ||= !!n.look), h(null))
@@ -80,92 +81,92 @@ function createController({
     })
   ;(r.addEventListener?.(
     'mousemove',
-    (d) => {
-      n && !n.buttons && !n.move && !n.look && Math.abs(d.movementX) + Math.abs(d.movementY) > 2 && g()
+    (event) => {
+      n && !n.buttons && !n.move && !n.look && Math.abs(event.movementX) + Math.abs(event.movementY) > 2 && g()
     },
     m,
   ),
-    r.addEventListener?.('gamepaddisconnected', (d) => l(d.gamepad.index), m),
+    r.addEventListener?.('gamepaddisconnected', (event) => l(event.gamepad.index), m),
     r.addEventListener?.('blur', b, m),
     r.addEventListener?.('pagehide', b, m),
-    f?.addEventListener?.(
+    document?.addEventListener?.(
       'visibilitychange',
       () => {
-        f.hidden && b()
+        document.hidden && b()
       },
       m,
     ))
   function z(d) {
-    if (f?.hidden || f?.hasFocus?.() === !1) return (b(), null)
+    if (document?.hidden || document?.hasFocus?.() === !1) return (b(), null)
     w = !1
     let E
     try {
-      E = a.navigator?.getGamepads?.()
+      E = browser.navigator?.getGamepads?.()
     } catch {
       E = null
     }
-    for (let [y, A] of u) {
+    for (let [y, A] of map) {
       let L = E?.[y]
       ;(!L?.connected || L.id !== A.id || L.mapping !== 'standard') && l(y)
     }
     let x = null
     for (let y of E ?? []) {
       if (!y?.connected || y.mapping !== 'standard') continue
-      let { index: A, id: L } = y,
+      let { index, id: L } = y,
         C = v
-      u.has(A) ||
+      map.has(index) ||
         (L === p && ((p = null), (C = !0)),
-        u.set(A, {
-          index: A,
+        map.set(index, {
+          index,
           id: L,
           family: Q(L),
           down: 0,
           buttons: 0,
           blocked: 0,
         }))
-      let c = u.get(A),
-        P = Z(y, c.down),
-        R = j(y.axes, 0, t.deadzone),
-        V = j(y.axes, 2, t.deadzone)
-      ;((c.blocked = C ? P : c.blocked & P),
+      let c = map.get(index),
+        down = Z(y, c.down),
+        R = j(y.axes, 0, layout.deadzone),
+        V = j(y.axes, 2, layout.deadzone)
+      ;((c.blocked = C ? down : c.blocked & down),
         (c.blockMove = !!R && (C || c.blockMove)),
         (c.blockLook = !!V && (C || c.blockLook)),
-        (c.down = P),
+        (c.down = down),
         (c.previous = C ? 0 : c.buttons),
-        (c.buttons = P & ~c.blocked),
+        (c.buttons = down & ~c.blocked),
         (c.move = c.blockMove ? null : R),
         (c.look = c.blockLook ? null : V),
         (c.actuator = y.vibrationActuator),
         c !== n && (c.buttons & ~c.previous || (!n && !x && (c.move || c.look))) && (x = c))
     }
     if (((v = !1), x && !(n?.buttons || n?.move || n?.look) && h(x), !n)) return null
-    let { buttons: F, previous: D, move: G, look: S, family: K } = n,
+    let { buttons, previous, move, look, family: family2 } = n,
       N = Math.max(0, Math.min(d, 0.1)),
-      I = N * t.sensitivity,
-      O = +!!(F & 8192) - +!!(F & 4096)
+      I = N * layout.sensitivity,
+      O = +!!(buttons & 8192) - +!!(buttons & 4096)
     return {
-      family: K,
+      family: family2,
       dt: N,
-      buttons: F,
+      buttons,
       modifiers: n.down & modifierMask,
-      pressed: B(F & ~D),
-      released: B(D & ~F),
-      x: G?.x ?? 0,
-      y: G?.y ?? 0,
-      look: S?.x ?? 0,
-      dx: (S?.x ?? 0) * I * 1180,
-      dy: (S?.y ?? 0) * I * 740,
+      pressed: B(buttons & ~previous),
+      released: B(previous & ~buttons),
+      x: move?.x ?? 0,
+      y: move?.y ?? 0,
+      look: look?.x ?? 0,
+      dx: (look?.x ?? 0) * I * 1180,
+      dy: (look?.y ?? 0) * I * 740,
       zoom: O * N * 900,
     }
   }
   function U(d) {
-    if (!(!t.vibration || !n?.actuator?.playEffect))
+    if (!(!layout.vibration || !n?.actuator?.playEffect))
       try {
         n.actuator.playEffect('dual-rumble', d)?.catch(() => {})
       } catch {}
   }
   function J() {
-    ;(k.abort(), u.clear(), h(null))
+    ;(abortController.abort(), map.clear(), h(null))
   }
   return {
     poll: z,
@@ -183,11 +184,11 @@ var $ = 'button, a[href], input:not([type="hidden"])',
   T = [0, 1],
   W = [-1, 0],
   X = [1, 0]
-function et({ buttons: t, x: o, y: e }, i) {
-  if (t & 4096) return H
-  if (t & 8192) return T
-  if (t & 16384) return W
-  if (t & 32768) return X
+function et({ buttons, x: o, y: e }, i) {
+  if (buttons & 4096) return H
+  if (buttons & 8192) return T
+  if (buttons & 16384) return W
+  if (buttons & 32768) return X
   if (i) {
     let s = o * i[0] + e * i[1]
     if (s >= 0.35 && s + 0.15 >= Math.max(Math.abs(o), Math.abs(e))) return i
@@ -209,8 +210,8 @@ function nt(t) {
       opacityProperty: !0,
       visibilityProperty: !0,
     })
-  let o = getComputedStyle(t)
-  return t.getClientRects().length && o.visibility === 'visible' && o.opacity !== '0'
+  let computedStyle = getComputedStyle(t)
+  return t.getClientRects().length && computedStyle.visibility === 'visible' && computedStyle.opacity !== '0'
 }
 function ot(t, o) {
   let e = t.ownerDocument ?? t,
@@ -220,27 +221,27 @@ function ot(t, o) {
   return Array.from(s.querySelectorAll($)).filter(nt)
 }
 function it(t, o) {
-  for (let e = t.parentElement; e; e = e.parentElement) {
-    if (o ? e.scrollWidth <= e.clientWidth : e.scrollHeight <= e.clientHeight) continue
-    let i = e.ownerDocument.defaultView.getComputedStyle(e),
-      s = o ? i.overflowX : i.overflowY
-    if (s === 'auto' || s === 'scroll') return e
+  for (let parentElement = t.parentElement; parentElement; parentElement = parentElement.parentElement) {
+    if (o ? parentElement.scrollWidth <= parentElement.clientWidth : parentElement.scrollHeight <= parentElement.clientHeight) continue
+    let computedStyle = parentElement.ownerDocument.defaultView.getComputedStyle(parentElement),
+      s = o ? computedStyle.overflowX : computedStyle.overflowY
+    if (s === 'auto' || s === 'scroll') return parentElement
   }
 }
 function st(t, o, [e, i]) {
-  let s = o.getBoundingClientRect(),
+  let boundingClientRect = o.getBoundingClientRect(),
     a = it(o, e),
     r,
     f = 1 / 0,
     k = !1
   for (let m of t) {
     if (m === o) continue
-    let u = m.getBoundingClientRect(),
-      n = u.left - s.left + (u.width - s.width) / 2,
-      p = u.top - s.top + (u.height - s.height) / 2,
+    let boundingClientRect2 = m.getBoundingClientRect(),
+      n = boundingClientRect2.left - boundingClientRect.left + (boundingClientRect2.width - boundingClientRect.width) / 2,
+      p = boundingClientRect2.top - boundingClientRect.top + (boundingClientRect2.height - boundingClientRect.height) / 2,
       v = n * e + p * i,
-      w = (s.width + u.width) / 2,
-      h = (s.height + u.height) / 2
+      w = (boundingClientRect.width + boundingClientRect2.width) / 2,
+      h = (boundingClientRect.height + boundingClientRect2.height) / 2
     if (v < (e ? w : h) - 1) continue
     let M = Math.abs(e ? p : n),
       b = Math.max(0, M - (e ? h : w)),
@@ -279,9 +280,9 @@ function createInputBuffer() {
   function s() {
     ;((t = e = i = null), (o = 0))
   }
-  function a(r, { root: f = document, initial: k, back: m } = {}) {
-    let u = f.ownerDocument ?? f,
-      n = u.activeElement,
+  function a(r, { root = document, initial, back } = {}) {
+    let u = root.ownerDocument ?? root,
+      activeElement = u.activeElement,
       p = et(r, t),
       v = r.pressed.includes(0),
       w = r.pressed.includes(1),
@@ -289,23 +290,23 @@ function createInputBuffer() {
     h && (o -= r.dt)
     let M = p && (!h || o <= 0)
     if (((t = p), v || w || !h ? (o = 0.36) : M && (o = 0.11), w)) {
-      ;((i = null), m?.())
+      ;((i = null), back?.())
       return
     }
-    if (!M && !v && f === e && n === i) return
-    e = f
-    let b = ot(f, n),
-      l = b.includes(n) ? n : b.includes(k) ? k : b[0]
+    if (!M && !v && root === e && activeElement === i) return
+    e = root
+    let b = ot(root, activeElement),
+      l = b.includes(activeElement) ? activeElement : b.includes(initial) ? initial : b[0]
     if (!l) {
-      i = n
+      i = activeElement
       return
     }
     if (v) {
-      ;((i = null), l !== n && Y(l), u.activeElement === l && (l === n || l === k) && l.click())
+      ;((i = null), l !== activeElement && Y(l), u.activeElement === l && (l === activeElement || l === initial) && l.click())
       return
     }
     let g = l
-    ;(M && (l.type === 'range' && p[0] ? ct(l, p[0]) : (g = st(b, l, p) ?? l)), g !== n && Y(g), (i = g))
+    ;(M && (l.type === 'range' && p[0] ? ct(l, p[0]) : (g = st(b, l, p) ?? l)), g !== activeElement && Y(g), (i = g))
   }
   return {
     update: a,

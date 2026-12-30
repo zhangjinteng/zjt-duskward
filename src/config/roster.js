@@ -1,3 +1,4 @@
+// 从首领、难度和武器列表校验入口选择。遇到无效标识时按注册顺序回退到可用选项。
 function defineBoss(id, title, epithet, quote, copy, encounter) {
   return { id, title, epithet, name: title + ', ' + epithet, quote, copy, ...encounter }
 }

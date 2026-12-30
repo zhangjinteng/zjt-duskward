@@ -1,3 +1,4 @@
+// 演示按指定片段和目标点驱动角色姿态。切换技能时同步清理闪光、拖尾和冲刺状态。
 import { pairedDemo } from '../skills/paired-demo.js'
 import { WardenBattle, createWardenSimulation } from '../bosses/warden-simulation.js'
 import '../bosses/warden-patterns.js'
@@ -13,8 +14,8 @@ import { a as pt } from '../skills/projectiles.js'
 import '../skills/techniques.js'
 import '../config/paired-combos.js'
 import '../combat/moves.js'
-import '../combat/actions.js'
-import '../config/evasion.js'
+import '../combat/actions.ts'
+import '../config/evasion.ts'
 import '../skills/get-skills.js'
 import '../input/keyboard.js'
 import { c as ut } from '../skills/hammer.js'
@@ -22,7 +23,7 @@ import '../effects/hammer.js'
 import { l as lt, n as Z, o as at } from '../skills/weapon-motions.js'
 import '../skills/attack-preview.js'
 import { O as mt, P as nt } from '../effects/brush-strokes.js'
-import { Ic as ot } from '../vendor/three-webgl.js'
+import { Ic as Vector3 } from '../vendor/three-webgl.js'
 import {
   clamp,
   lerp,
@@ -34,17 +35,17 @@ import {
 } from '../combat/unit.js'
 import '../config/clip-names.js'
 import '../skills/labels.js'
-import { isEcho, createActor, setClip } from '../animation/idle.js'
+import { isEcho, createActor, setClip } from '../animation/idle.ts'
 import '../core/assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
-import '../core/exports.js'
-function h(t, o, n, a, i, c) {
+import '../core/exports.ts'
+function h(clip, o, trim, contact, i, c) {
   return {
-    clip: t,
+    clip,
     length: o,
-    trim: n,
-    contact: a,
+    trim,
+    contact,
     from: i,
     to: c,
   }
@@ -131,114 +132,114 @@ var Tt = (t) => Math.min(1, Math.max(0, t)),
     let o = Tt(t)
     return o * o * (3 - 2 * o)
   }
-function It(t, o, n, a = !1) {
-  let { start: i, trim: c, length: e, contact: p, audition: f, clip: m } = t[o],
-    { source: _, presentation: s } = wt(n, {
-      trim: c,
-      contact: f ? 0 : p,
-      reduced: a,
+function It(t, o, n, reduced = !1) {
+  let { start, trim, length, contact, audition, clip } = t[o],
+    { source, presentation } = wt(n, {
+      trim,
+      contact: audition ? 0 : contact,
+      reduced,
     })
   return {
-    start: _(c),
-    end: _(c + e),
-    source: _,
-    presentation: s,
+    start: source(trim),
+    end: source(trim + length),
+    source,
+    presentation,
     lift:
-      m === 'nodachi_ultimate_attack_all'
+      clip === 'nodachi_ultimate_attack_all'
         ? (r) => 1.12 * V((r - 1.12) / 0.35) * (1 - V((r - 1.61) / 0.34))
         : void 0,
-    at: (r) => it(t, i + Math.max(0, Math.min(s(r) - c, e - 1e-6))),
+    at: (r) => it(t, start + Math.max(0, Math.min(presentation(r) - trim, length - 1e-6))),
   }
 }
 function it(t, o) {
   let n = t.findLastIndex((u) => u.start <= o),
-    { start: a, end: i, trim: c, from: e, to: p, accent: f } = t[n],
-    m = Tt((o - a) / (i - a)),
+    { start, end, trim, from, to: p, accent } = t[n],
+    m = Tt((o - start) / (end - start)),
     _ = 0.54 * m + 0.46 * V(m),
-    [s, r, d] = e.map((u, b) => u + (p[b] - u) * _),
-    l = o - f,
+    [yaw, pitch, d] = from.map((u, index2) => u + (p[index2] - u) * _),
+    l = o - accent,
     k = 0.08 * (V((l + 0.28) / 0.27) - V(l / 0.56)),
     g = 0.055 * (V((l + 0.01) / 0.086) - V((l - 0.076) / 0.32))
   return {
     index: n,
-    clock: c + o - a,
-    yaw: s,
-    pitch: r,
+    clock: trim + o - start,
+    yaw,
+    pitch,
     zoom: d + k - g,
   }
 }
 var Wt = Math.tan(Math.PI / 10),
-  Ht = new Map(J.map((t) => [t.clip, t])),
+  map = new Map(J.map((t) => [t.clip, t])),
   Ct = It(
     J,
     J.findIndex((t) => t.clip === 'nodachi_ultimate_attack_all'),
     Z,
   )
-function jt(t, o, n, a, i, c, e, p, f, m) {
-  let { aspect: _ } = t,
-    s = nt(n, i, c, e, 1 / 0),
-    r = mt(o, _, n, a, i, c, e, p, !0, 0.78, s),
-    d = f > r ? lerp(r, f, Math.exp(-m * 7)) : r,
-    l = nt(n, i, c, e, d / Wt),
-    k = l * Math.cos(e)
+function jt(camera, o, n, a, i, angle, angle2, p, to, m) {
+  let { aspect } = camera,
+    s = nt(n, i, angle, angle2, 1 / 0),
+    from = mt(o, aspect, n, a, i, angle, angle2, p, !0, 0.78, s),
+    d = to > from ? lerp(from, to, Math.exp(-m * 7)) : from,
+    l = nt(n, i, angle, angle2, d / Wt),
+    k = l * Math.cos(angle2)
   return (
-    (t.fov = (360 / Math.PI) * Math.atan(d / l)),
-    (t.near = Math.max(0.15, Math.min(1, l * 0.09))),
-    (t.far = 80),
-    t.position.set(n + k * Math.sin(c), a + l * Math.sin(e), i + k * Math.cos(c)),
-    t.lookAt(n, a, i),
-    t.setViewOffset(_, 1, 0, 0.056, _, 1),
-    t.updateMatrixWorld(),
+    (camera.fov = (360 / Math.PI) * Math.atan(d / l)),
+    (camera.near = Math.max(0.15, Math.min(1, l * 0.09))),
+    (camera.far = 80),
+    camera.position.set(n + k * Math.sin(angle), a + l * Math.sin(angle2), i + k * Math.cos(angle)),
+    camera.lookAt(n, a, i),
+    camera.setViewOffset(aspect, 1, 0, 0.056, aspect, 1),
+    camera.updateMatrixWorld(),
     d
   )
 }
 function St() {
-  let t, o, n, a, i, c, e, p, f, m
+  let t, o, n, a, from, c, e, p, f, m
   function _() {
-    ;((e = f = c = m = null), (a = -1.12), (i = 0.23))
+    ;((e = f = c = m = null), (a = -1.12), (from = 0.23))
   }
   function s(r, d, l, k, g, u, b, M) {
-    let w = d[0],
-      z = r.aspect
+    let position = d[0],
+      aspect = r.aspect
     if ((f !== l && ((f = l), (p = k), (e = null)), M?.skill)) {
-      let E = M.time,
-        D = Ct.at(E),
-        G = M.skill.focus(E),
-        A = u ? 0 : Ct.lift(E),
-        S = Math.max(1, 1.03 / z),
+      let time = M.time,
+        D = Ct.at(time),
+        G = M.skill.focus(time),
+        A = u ? 0 : Ct.lift(time),
+        S = Math.max(1, 1.03 / aspect),
         $ = u ? -1.15 : D.yaw,
         Ft = u ? 0.28 : D.pitch,
         Rt = u ? 5.3 : G.distance * 1.975 * D.zoom
       m = jt(r, d, 0, u ? 2.3 : G.center.y + A, u ? 0 : G.center.z, $ + b, Ft, Rt * S, m, g)
       return
     }
-    let y = w.previewClip?.effect?.skill
-    e ??= Ht.get(y?.clip)
+    let skill = position.previewClip?.effect?.skill
+    e ??= map.get(skill?.clip)
     let T = k - p,
       x = e && it(J, Math.min(e.end - 0.001, e.start + T)),
       I = u ? 0 : Math.sin(k * 0.94),
-      O = Math.hypot(w.x, w.z),
-      C = smoothStep01((O - 3.8) / 3),
-      P = u ? -1.12 : (x?.yaw ?? -1.23 + 0.31 * I),
-      v = lerp(P, (z < 1.25 ? -0.48 : -1.94) + 0.095 * I, C),
-      F = u ? 0.23 : (x?.pitch ?? 0.21 + 0.085 * Math.sin(k * 1.37)),
-      Y = clamp(x?.zoom ?? 1, 0.9, 1.13),
-      j = M?.paired,
-      W = j ? 4.35 : l === 'ult' || l === 'other_ult' ? 2.48 : 2.07,
+      magnitude = Math.hypot(position.x, position.z),
+      fraction = smoothStep01((magnitude - 3.8) / 3),
+      from2 = u ? -1.12 : (x?.yaw ?? -1.23 + 0.31 * I),
+      v = lerp(from2, (aspect < 1.25 ? -0.48 : -1.94) + 0.095 * I, fraction),
+      to = u ? 0.23 : (x?.pitch ?? 0.21 + 0.085 * Math.sin(k * 1.37)),
+      fraction2 = clamp(x?.zoom ?? 1, 0.9, 1.13),
+      paired = M?.paired,
+      W = paired ? 4.35 : l === 'ult' || l === 'other_ult' ? 2.48 : 2.07,
       q =
-        y?.clip === 'bow_ultimate_attack_air_all'
-          ? smoothStep01(w.time / 0.26) * smoothStep01((y.contacts.at(-1) - w.time) / 0.52)
+        skill?.clip === 'bow_ultimate_attack_air_all'
+          ? smoothStep01(position.time / 0.26) * smoothStep01((skill.contacts.at(-1) - position.time) / 0.52)
           : 0,
-      B = (j ? W : W * (u ? 1 : Y) + w.y * 0.37) * Math.max(1, 0.9 / z) + q * 2.71,
-      R = c == null ? 1 : 1 - Math.exp(-g * 9),
-      X = j ? 0 : lerp(0.58, z < 1.25 ? 0.73 : 0.63, C)
-    ;((t = lerp(t ?? 0, w.x * X, R)),
-      (o = lerp(o ?? 0, j ? 2.35 : 0.92 + w.y * 0.54 + q * 1.46, R)),
-      (n = lerp(n ?? 0, w.z * X, R)),
-      (a += shortestAngleDelta(a, v) * R),
-      (i = lerp(i, F, R)),
-      (c = lerp(c ?? 0, B, R)),
-      (m = jt(r, d, t, o, n, a + b, i, c, m, g)))
+      to2 = (paired ? W : W * (u ? 1 : fraction2) + position.y * 0.37) * Math.max(1, 0.9 / aspect) + q * 2.71,
+      fraction3 = c == null ? 1 : 1 - Math.exp(-g * 9),
+      X = paired ? 0 : lerp(0.58, aspect < 1.25 ? 0.73 : 0.63, fraction)
+    ;((t = lerp(t ?? 0, position.x * X, fraction3)),
+      (o = lerp(o ?? 0, paired ? 2.35 : 0.92 + position.y * 0.54 + q * 1.46, fraction3)),
+      (n = lerp(n ?? 0, position.z * X, fraction3)),
+      (a += shortestAngleDelta(a, v) * fraction3),
+      (from = lerp(from, to, fraction3)),
+      (c = lerp(c ?? 0, to2, fraction3)),
+      (m = jt(r, d, t, o, n, a + b, from, c, m, g)))
   }
   return (
     _(),
@@ -248,40 +249,40 @@ function St() {
     }
   )
 }
-function Yt(t, o) {
-  let { skill: n, track: a } = t.effect,
-    i = n.spawnTargets(a, n, o),
-    c = vt(n, a, o, t, i),
+function Yt(clip, o) {
+  let { skill, track } = clip.effect,
+    i = skill.spawnTargets(track, skill, o),
+    c = vt(skill, track, o, clip, i),
     e = {
-      clip: t,
+      clip,
       actors: [],
       hero: null,
       clock: 0,
     },
-    p = new Map(),
-    f = n.impactPoint?.(a, n.hits.length - 1)
-  return function (_, s, r, d) {
-    let l = _[0]
-    ;((e.hero = l), (e.actors.length = 1), (e.actors[0] = l), (e.clock = s), i(e, r))
-    for (let z = 1; z < e.actors.length; z++) e.actors[z].previewTarget ??= !0
+    map2 = new Map(),
+    position = skill.impactPoint?.(track, skill.hits.length - 1)
+  return function (_, clock, r, position2) {
+    let hero = _[0]
+    ;((e.hero = hero), (e.actors.length = 1), (e.actors[0] = hero), (e.clock = clock), i(e, r))
+    for (let index2 = 1; index2 < e.actors.length; index2++) e.actors[index2].previewTarget ??= !0
     c(e, r)
-    let k = l.displayYaw ?? l.yaw,
-      g = Math.sin(k),
-      u = Math.cos(k),
-      b = d && f ? d.x - f.x * u - f.z * g : l.x,
-      M = d && f ? d.z - f.z * u + f.x * g : l.z,
+    let angle = hero.displayYaw ?? hero.yaw,
+      sine = Math.sin(angle),
+      cosine = Math.cos(angle),
+      b = position2 && position ? position2.x - position.x * cosine - position.z * sine : hero.x,
+      M = position2 && position ? position2.z - position.z * cosine + position.x * sine : hero.z,
       w
-    for (let z = 1; z < e.actors.length; z++) {
-      let y = e.actors[z]
-      if (y.opacity <= 0.001) continue
-      let T = p.get(y)
-      ;(T || p.set(y, (T = {})),
-        Object.assign(T, y),
+    for (let index3 = 1; index3 < e.actors.length; index3++) {
+      let actor = e.actors[index3]
+      if (actor.opacity <= 0.001) continue
+      let T = map2.get(actor)
+      ;(T || map2.set(actor, (T = {})),
+        Object.assign(T, actor),
         (T.motionPreview = !0),
         (T.weapon = 'nodachi'),
-        (T.x = (y.anchorToCaster ? l.x : b) + y.x * u + y.z * g),
-        (T.z = (y.anchorToCaster ? l.z : M) + y.z * u - y.x * g),
-        (T.yaw = y.yaw + k),
+        (T.x = (actor.anchorToCaster ? hero.x : b) + actor.x * cosine + actor.z * sine),
+        (T.z = (actor.anchorToCaster ? hero.z : M) + actor.z * cosine - actor.x * sine),
+        (T.yaw = actor.yaw + angle),
         _.push(T),
         T.previewTarget && (w ??= T))
     }
@@ -289,7 +290,7 @@ function Yt(t, o) {
   }
 }
 function Ot() {
-  let t = new WeakMap(),
+  let weakMap = new WeakMap(),
     o,
     n,
     a
@@ -301,7 +302,7 @@ function Ot() {
       return !!o
     },
     begin(i, c, e, p) {
-      ;(t.has(i) || t.set(i, Yt(i, c)), (o = t.get(i)), (n = p - e.time), (a = e.aimPoint))
+      ;(weakMap.has(i) || weakMap.set(i, Yt(i, c)), (o = weakMap.get(i)), (n = p - e.time), (a = e.aimPoint))
     },
     draw(i, c, e) {
       return o(i, c - n, e, a)
@@ -310,23 +311,23 @@ function Ot() {
 }
 var Lt = 0.394,
   Bt = 0.19,
-  st = new WeakMap()
+  weakMap2 = new WeakMap()
 function Dt(t, o, n) {
   if (!t) return
-  st.has(t) || st.set(t, yt(t.skill, t.track))
-  let a = st.get(t),
+  weakMap2.has(t) || weakMap2.set(t, yt(t.skill, t.track))
+  let a = weakMap2.get(t),
     i = a.findLast((p) => p.time <= o.time + 0.016)
   if (!i) return
-  let c = n - o.yaw,
-    e = i.path.x * Math.cos(c) - i.path.z * Math.sin(c)
+  let angle = n - o.yaw,
+    e = i.path.x * Math.cos(angle) - i.path.z * Math.sin(angle)
   return i.low ? 'low' : Math.abs(e) < 0.58 || i === a.at(-1) ? 'high' : e > 0 ? 'right' : 'left'
 }
 function qt() {
-  let t = createActor(112, 'hero', 0, 0, 0)
-  ;((t.weapon = 'nodachi'), (t.previewTarget = t.motionPreview = !0))
+  let actor = createActor(112, 'hero', 0, 0, 0)
+  ;((actor.weapon = 'nodachi'), (actor.previewTarget = actor.motionPreview = !0))
   let o = {},
     n,
-    a,
+    yaw,
     i,
     c,
     e,
@@ -336,60 +337,60 @@ function qt() {
     _,
     s
   function r() {
-    ;((a = n = void 0),
+    ;((yaw = n = void 0),
       (i = c = -1 / 0),
       (m = 'high'),
-      (e = p = _ = t.flash = t.opacity = 0),
+      (e = p = _ = actor.flash = actor.opacity = 0),
       (f = 1),
-      (s = t.impactPose = null))
+      (s = actor.impactPose = null))
   }
   function d(k, g, u, b) {
-    let { foe: M, hero: w, attack: z, clock: y } = k,
+    let { foe, hero, attack, clock } = k,
       T = k.trinity?.echoes?.length,
-      x = yawTo(M, w)
-    a == null ? (a = x) : T || (a += shortestAngleDelta(a, x) * (1 - Math.exp(-16 * g)))
-    let I = (n ?? M.maxHealth) - M.health
-    n = M.health
+      yaw2 = yawTo(foe, hero)
+    yaw == null ? (yaw = yaw2) : T || (yaw += shortestAngleDelta(yaw, yaw2) * (1 - Math.exp(-16 * g)))
+    let I = (n ?? foe.maxHealth) - foe.health
+    n = foe.health
     let O = !1,
       C = !1
-    for (let q of k.events)
-      (q.kind === 'parry' && (O = !0), (q.kind === 'heavy' || q.kind === 'finish' || q.finisher) && (C = !0))
+    for (let event of k.events)
+      (event.kind === 'parry' && (O = !0), (event.kind === 'heavy' || event.kind === 'finish' || event.finisher) && (C = !0))
     if (I > 0 || O) {
-      ;(O && (c = y),
+      ;(O && (c = clock),
         (s =
-          t.impactPose?.weight && !u
-            ? Object.assign(o, t.impactPose, {
-                base: t.clip,
+          actor.impactPose?.weight && !u
+            ? Object.assign(o, actor.impactPose, {
+                base: actor.clip,
                 from: null,
               })
             : null),
-        (i = y),
-        (m = Dt(b, w, a) ?? (C || O ? 'high' : m === 'left' ? 'right' : 'left')))
+        (i = clock),
+        (m = Dt(b, hero, yaw) ?? (C || O ? 'high' : m === 'left' ? 'right' : 'left')))
       let B = C && !O ? b?.skill.reaction : null
       ;((e = C ? (B?.lift ?? 0.36) : 0),
         (p = C ? (B?.push ?? 0.79) : 0),
         (f = 0.17 + Math.sqrt(e * 0.18)),
         (_ = C ? 0 : O ? 0.32 : 0.16))
     }
-    let P = y - i,
+    let time = clock - i,
       v = u ? 0.32 : 1,
-      F = clamp(P / f),
-      Y = 1 - smoothStep01((P - f) / 0.28),
-      j = _ * smoothStep01(P / 0.069) * (1 - smoothStep01((P - 0.094) / 0.216)),
-      W = v * (j + p * F * (1.36 - 0.36 * F) * Y)
+      fraction = clamp(time / f),
+      Y = 1 - smoothStep01((time - f) / 0.28),
+      j = _ * smoothStep01(time / 0.069) * (1 - smoothStep01((time - 0.094) / 0.216)),
+      W = v * (j + p * fraction * (1.36 - 0.36 * fraction) * Y)
     return (
-      (t.yaw = a),
-      (t.x = M.x - Math.sin(a) * W),
-      (t.z = M.z - Math.cos(a) * W),
-      (t.y = M.y + v * e * 4 * F * (1 - F)),
-      (t.flash = v * 0.52 * (1 - smoothStep01(P / 0.15))),
-      (t.opacity = (T ? 0.27 : 0.38) * smoothStep01(k.visualTime / 0.1)),
-      z?.id === 'guard'
-        ? setClip(t, 'combo_attack_01_01', Lt - Bt + y - z.start)
-        : P < 0.64
-          ? setClip(t, m === 'low' ? 'gun_hit' : 'hit_combat_f', P)
-          : setClip(t, 'idle_combat', y, !0),
-      t
+      (actor.yaw = yaw),
+      (actor.x = foe.x - Math.sin(yaw) * W),
+      (actor.z = foe.z - Math.cos(yaw) * W),
+      (actor.y = foe.y + v * e * 4 * fraction * (1 - fraction)),
+      (actor.flash = v * 0.52 * (1 - smoothStep01(time / 0.15))),
+      (actor.opacity = (T ? 0.27 : 0.38) * smoothStep01(k.visualTime / 0.1)),
+      attack?.id === 'guard'
+        ? setClip(actor, 'combo_attack_01_01', Lt - Bt + clock - attack.start)
+        : time < 0.64
+          ? setClip(actor, m === 'low' ? 'gun_hit' : 'hit_combat_f', time)
+          : setClip(actor, 'idle_combat', clock, !0),
+      actor
     )
   }
   function l(k, g, u, b, M) {
@@ -397,8 +398,8 @@ function qt() {
       z = b - i
     ;(Mt(k, u, b - c, w),
       z < 0.64 && (g.clip === 'hit_combat_f' || g.clip === 'gun_hit')
-        ? (t.impactPose = xt(g, u, u[m], w, s, z))
-        : (g.impactPose = t.impactPose = null))
+        ? (actor.impactPose = xt(g, u, u[m], w, s, z))
+        : (g.impactPose = actor.impactPose = null))
   }
   return (
     r(),
@@ -410,60 +411,60 @@ function qt() {
   )
 }
 function Ut(t, o, n) {
-  let a = new WardenBattle('easy', t, n?.id ?? null, createWardenSimulation),
-    { combat: i, foe: c } = a,
-    e = new Map(i.content.weapons).set(t, o)
+  let wardenBattle = new WardenBattle('easy', t, n?.id ?? null, createWardenSimulation),
+    { combat, foe } = wardenBattle,
+    weapons = new Map(combat.content.weapons).set(t, o)
   return (
-    n && e.set(n.id, n),
-    (i.content = {
-      ...i.content,
-      weapons: e,
+    n && weapons.set(n.id, n),
+    (combat.content = {
+      ...combat.content,
+      weapons,
     }),
-    (c.health = c.maxHealth = 1e5),
-    (c.poiseLimit = 0),
-    (c.anchored = !0),
-    (a.nextBoss = 1 / 0),
-    (a.unit.energy = 1),
-    a
+    (foe.health = foe.maxHealth = 1e5),
+    (foe.poiseLimit = 0),
+    (foe.anchored = !0),
+    (wardenBattle.nextBoss = 1 / 0),
+    (wardenBattle.unit.energy = 1),
+    wardenBattle
   )
 }
-function Vt(t, o, n) {
-  let { combat: a, weapon: i, kit: c } = t,
-    e = findWeaponSkill(a, i, o) ?? c.moves.get(o)
-  if (!e || e.reaction) throw new RangeError('Unknown preview binding ' + o)
+function Vt(t, binding2, aerial) {
+  let { combat, weapon, kit } = t,
+    e = findWeaponSkill(combat, weapon, binding2) ?? kit.moves.get(binding2)
+  if (!e || e.reaction) throw new RangeError('Unknown preview binding ' + binding2)
   let { id: p } = e,
-    f = c.demo.previews[p],
-    m = Math.min(f?.gap ?? c.demo.gap, e.range ?? 1 / 0),
-    _ = p === 'ult' ? 1 / 0 : c.ranged ? 12 : m,
-    s = e.perfectStart == null ? 0 : (e.perfectStart + e.perfectEnd) / 2,
-    r = f?.cues ? 1 : (e.taps ?? 1)
+    preview = kit.demo.previews[p],
+    m = Math.min(preview?.gap ?? kit.demo.gap, e.range ?? 1 / 0),
+    reach = p === 'ult' ? 1 / 0 : kit.ranged ? 12 : m,
+    hold = e.perfectStart == null ? 0 : (e.perfectStart + e.perfectEnd) / 2,
+    presses = preview?.cues ? 1 : (e.taps ?? 1)
   return {
-    binding: o,
+    binding: binding2,
     id: p,
     gap: m,
-    reach: _,
-    aerial: n,
-    presses: r,
-    cues: f?.cues ?? [
+    reach,
+    aerial,
+    presses,
+    cues: preview?.cues ?? [
       [
         0,
         p,
-        i,
+        weapon,
         {
-          hold: s,
+          hold,
         },
       ],
     ],
   }
 }
 function* Xt(t, o) {
-  let { unit: n, foe: a } = t
+  let { unit, foe } = t
   for (;;) {
-    let i = distanceXZ(n, a)
-    if (i <= o) return
+    let distance = distanceXZ(unit, foe)
+    if (distance <= o) return
     yield {
-      x: (a.x - n.x) / i,
-      z: (a.z - n.z) / i,
+      x: (foe.x - unit.x) / distance,
+      z: (foe.z - unit.z) / distance,
     }
   }
 }
@@ -473,78 +474,78 @@ function Gt(t, o, n, a) {
     : distanceXZ(t.unit, t.foe) <= a.reach && t.linkFor(a.id) > 1
 }
 function Jt(t, o) {
-  let n = ut.find((a) => a.id === t)?.moves.attack
-  return n ? ((o && n.air ? n.air : n).steps?.length ?? 1) : 1 / 0
+  let attack = ut.find((a) => a.id === t)?.moves.attack
+  return attack ? ((o && attack.air ? attack.air : attack).steps?.length ?? 1) : 1 / 0
 }
-function* Kt(t, { id: o, reach: n, cues: a, aerial: i, presses: c }, e) {
-  if ((yield* Xt(t, n), o === 'ult' && (t.unit.energy = 1), i)) {
+function* Kt(t, { id: o, reach, cues, aerial, presses }, e) {
+  if ((yield* Xt(t, reach), o === 'ult' && (t.unit.energy = 1), aerial)) {
     t.press('jump')
-    let r = t.clock
-    for (; t.clock - r < 0.18;) yield zeroDirection
+    let clock = t.clock
+    for (; t.clock - clock < 0.18;) yield zeroDirection
   }
   for (; !t.linkFor(o);) yield zeroDirection
-  let p = o === 'attack' ? Jt(t.weapon, i) : 0,
-    f = t.clock,
+  let p = o === 'attack' ? Jt(t.weapon, aerial) : 0,
+    clock2 = t.clock,
     m = 0,
     _ = 1,
     s
   do {
-    let r = t.clock - f
-    if (m < a.length && r >= a[m][0]) {
-      let [, l, k, g] = a[m++],
-        u = t.press(l, k)
-      u &&
+    let r = t.clock - clock2
+    if (m < cues.length && r >= cues[m][0]) {
+      let [, l, k, g] = cues[m++],
+        release = t.press(l, k)
+      release &&
         (s = {
-          release: u,
+          release,
           duration: g?.hold ?? 0,
         })
     }
-    let d = t.attack
-    if (d?.id === o && !t.queue) {
-      let l = t.clock - d.start
+    let attack = t.attack
+    if (attack?.id === o && !t.queue) {
+      let l = t.clock - attack.start
       ;(s && l >= s.duration && (s.release(), (s = null)), o === 'guard' && l >= 0.19 && t.parry(!0))
-      let k = (t.combo > 0 && _ < p) || (d.taps && _ < c)
-      if ((k && l >= d.length - 0.05 && (t.press(o), _++), !k && !s && m === a.length && Gt(t, d, l, e)))
+      let k = (t.combo > 0 && _ < p) || (attack.taps && _ < presses)
+      if ((k && l >= attack.length - 0.05 && (t.press(o), _++), !k && !s && m === cues.length && Gt(t, attack, l, e)))
         return
     }
     yield zeroDirection
   } while (t.queue || t.attack || t.charging || t.unit.air > t.clock)
 }
-function* Nt(t, { weapon: o, id: n, hold: a }) {
-  let i = t.press(n, o)
+function* Nt(t, { weapon, id: n, hold }) {
+  let i = t.press(n, weapon)
   if (!i) return
-  let c = t.clock + (a ?? 0)
+  let c = t.clock + (hold ?? 0)
   for (; t.clock < c;) yield zeroDirection
   i()
 }
-function Et(t, o, n, { aerial: a = !1, partner: i, idleTime: c = 0 } = {}) {
-  let e = Ut(t, o, i),
-    p = i && n.length > 1 ? pairedDemo(o, i) : null
-  if (p && (n.length !== p.steps.length || p.steps.some((g, u) => g.binding !== n[u])))
+function Et(t, o, n, { aerial = !1, partner, idleTime = 0 } = {}) {
+  let battle = Ut(t, o, partner),
+    p = partner && n.length > 1 ? pairedDemo(o, partner) : null
+  if (p && (n.length !== p.steps.length || p.steps.some((step, index2) => step.binding !== n[index2])))
     throw new RangeError('Paired bindings must follow the equipped demo')
-  let f = p?.steps ?? n.map((g) => Vt(e, g, Array.isArray(a) ? a.includes(g) : a)),
-    { tick: m } = e.combat,
+  let f = p?.steps ?? n.map((g) => Vt(battle, g, Array.isArray(aerial) ? aerial.includes(g) : aerial)),
+    { tick } = battle.combat,
     _ = (p?.gap ?? f[0]?.gap ?? o.demo.gap) / 2
-  if (((e.unit.time = c), e.stand(_, -_), e.plant(e.hero, !1), i && !p && f[0]?.id === 'ult')) {
-    let { marks: g } = e.combat.content.pairing
-    ;((e.unit.marks = g.max), (e.unit.markUntil = e.clock + g.duration))
+  if (((battle.unit.time = idleTime), battle.stand(_, -_), battle.plant(battle.hero, !1), partner && !p && f[0]?.id === 'ult')) {
+    let { marks } = battle.combat.content.pairing
+    ;((battle.unit.marks = marks.max), (battle.unit.markUntil = battle.clock + marks.duration))
   }
   let s = 0,
     r = !f.length,
     d = 0
   function* l() {
     for (let [M, w] of f.entries()) {
-      if (p) for (; e.clock < w.at;) yield zeroDirection
-      ;((s = M), p ? yield* Nt(e, w) : yield* Kt(e, w, f[s + 1]))
+      if (p) for (; battle.clock < w.at;) yield zeroDirection
+      ;((s = M), p ? yield* Nt(battle, w) : yield* Kt(battle, w, f[s + 1]))
     }
     let g = f.at(-1),
-      u = !i && t === 'nodachi' && g.id === 'ult' ? 1.38 : 0.52,
-      b = p ? g.at + 2.95 : e.clock + u
-    for (; e.clock < b || e.queue || e.charging || e.attack;) yield zeroDirection
+      u = !partner && t === 'nodachi' && g.id === 'ult' ? 1.38 : 0.52,
+      b = p ? g.at + 2.95 : battle.clock + u
+    for (; battle.clock < b || battle.queue || battle.charging || battle.attack;) yield zeroDirection
   }
   let k = l()
   return {
-    battle: e,
+    battle,
     get binding() {
       return f[s]?.binding
     },
@@ -554,78 +555,78 @@ function Et(t, o, n, { aerial: a = !1, partner: i, idleTime: c = 0 } = {}) {
     get done() {
       return r
     },
-    step(g) {
-      for (d += g; !r && d + 1e-9 >= m;) {
-        d -= m
+    step(delta) {
+      for (d += delta; !r && d + 1e-9 >= tick;) {
+        d -= tick
         let u = k.next()
         if (((r = u.done), r)) break
-        ;((e.nextBoss = 1 / 0), e.step(m, u.value))
+        ;((battle.nextBoss = 1 / 0), battle.step(tick, u.value))
       }
     },
   }
 }
 function Qt() {
-  let t = new Map(),
-    o = {},
+  let map2 = new Map(),
+    slash = {},
     n = {},
-    a,
+    position,
     i,
     c,
-    e,
+    angle,
     p,
     f
-  function m(s, r) {
-    let d = (s.x - a.x) * c,
-      l = (s.z - a.z) * c
-    ;((r.x = i + d * f + l * p), (r.y = s.y), (r.z = l * f - d * p))
+  function m(position2, position3) {
+    let d = (position2.x - position.x) * c,
+      l = (position2.z - position.z) * c
+    ;((position3.x = i + d * f + l * p), (position3.y = position2.y), (position3.z = l * f - d * p))
   }
-  function _(s, r = t.get(s.id)) {
+  function _(s, r = map2.get(s.id)) {
     return (
-      r || t.set(s.id, (r = {})),
+      r || map2.set(s.id, (r = {})),
       Object.assign(r, s),
       m(s, r),
-      (r.yaw = s.yaw + e),
-      (r.displayYaw = (s.displayYaw ?? s.yaw) + e),
+      (r.yaw = s.yaw + angle),
+      (r.displayYaw = (s.displayYaw ?? s.yaw) + angle),
       r
     )
   }
   return {
     reset() {
-      a = null
+      position = null
     },
     set(s, r, d, l) {
-      ;((a = s), (i = r), (c = d), (e = l), (p = Math.sin(e)), (f = Math.cos(e)))
+      ;((position = s), (i = r), (c = d), (angle = l), (p = Math.sin(angle)), (f = Math.cos(angle)))
     },
     position: m,
     project: _,
     attack(s) {
-      let r = s?.slash
-      return r
-        ? (Object.assign(o, r),
-          m(r, o),
-          (o.dx = r.dx * f + r.dz * p),
-          (o.dz = r.dz * f - r.dx * p),
-          (o.travel *= c),
+      let slash2 = s?.slash
+      return slash2
+        ? (Object.assign(slash, slash2),
+          m(slash2, slash),
+          (slash.dx = slash2.dx * f + slash2.dz * p),
+          (slash.dz = slash2.dz * f - slash2.dx * p),
+          (slash.travel *= c),
           Object.assign(n, s),
-          (n.slash = o),
+          (n.slash = slash),
           n)
         : s
     },
-    event(s, r, d) {
+    event(s, r, actor) {
       ;(s.actor === r
-        ? (s.actor = d)
-        : s.actor && isEcho(s.actor) && (s.actor = t.get(s.actor.id) ?? s.actor),
-        s.angle != null && (s.angle -= e),
+        ? (s.actor = actor)
+        : s.actor && isEcho(s.actor) && (s.actor = map2.get(s.actor.id) ?? s.actor),
+        s.angle != null && (s.angle -= angle),
         m(s, s))
     },
   }
 }
 function stagePreview(t, o, n, a) {
-  let i = new ot(),
+  let vector3 = new Vector3(),
     c = {
       attack: null,
       boss: {
-        chest: new ot(),
+        chest: new Vector3(),
       },
     },
     e = {
@@ -658,10 +659,10 @@ function stagePreview(t, o, n, a) {
     w
   function z(x, I, O, C, P, v, F = !!v, Y) {
     l && T()
-    let j = o.actor.clip === I.idle ? o.actor.time : 0
+    let idleTime = o.actor.clip === I.idle ? o.actor.time : 0
     ;((l = Et(x, I, O, {
       ...Y,
-      idleTime: j,
+      idleTime,
     })),
       (g = C),
       (k = P),
@@ -673,72 +674,72 @@ function stagePreview(t, o, n, a) {
       r.reset(),
       d.reset())
   }
-  function y(x, I, O, C = 0, P = !1) {
+  function y(x, I, O, C = 0, motionPreview = !1) {
     if (u === null && I >= l.battle.combat.tick) {
-      let { footwork: S, motionState: $ } = l.battle.hero
+      let { footwork, motionState } = l.battle.hero
       ;(Object.assign(o.actor, {
-        footwork: S,
-        motionState: $,
+        footwork,
+        motionState,
       }),
         o.perform([o.actor], 0))
     }
     l.step(I)
-    let { battle: v, binding: F, index: Y } = l
-    Y !== u && ((u = Y), r.reset(), k(F, Y))
-    let { hero: j, foe: W, events: q, visualTime: B } = v,
-      R = tagTrinityEvents(v)
-    ;((e.paired = !!v.trinity?.paired),
+    let { battle, binding: binding2, index: index2 } = l
+    index2 !== u && ((u = index2), r.reset(), k(binding2, index2))
+    let { hero, foe, events, visualTime } = battle,
+      R = tagTrinityEvents(battle)
+    ;((e.paired = !!battle.trinity?.paired),
       R
         ? ((e.skill = R.aerial ? at : Z), (e.time = R.t), (w = R.angle + Math.PI / 2))
         : e.skill && (e.time += I))
     let X = M || !!e.skill
-    if (X) _.set(W, 0, 1, w)
+    if (X) _.set(foe, 0, 1, w)
     else {
-      let S = Math.hypot(j.x - W.x, j.z - W.z)
-      _.set(j, O, Math.min(1, 1.72 / Math.max(0.01, S)), x - Math.PI)
+      let magnitude = Math.hypot(hero.x - foe.x, hero.z - foe.z)
+      _.set(hero, O, Math.min(1, 1.72 / Math.max(0.01, magnitude)), x - Math.PI)
     }
-    let E = _.project(j, o.actor)
+    let E = _.project(hero, o.actor)
     ;((m.length = 0), m.push(E))
-    for (let S of v.actors) isEcho(S) && S.opacity > 0.001 && m.push(_.project(S))
-    ;(_.position(W, i), (E.aimPoint = j.aimPoint ? i : null))
+    for (let actor of battle.actors) isEcho(actor) && actor.opacity > 0.001 && m.push(_.project(actor))
+    ;(_.position(foe, vector3), (E.aimPoint = hero.aimPoint ? vector3 : null))
     let D = o.motion(E.clip),
-      G = s.update(v, I, P, D?.effect),
+      G = s.update(battle, I, motionPreview, D?.effect),
       A = _.project(G)
     if (e.skill) {
-      ;(lt(A, e.time, P, e.skill === at), (A.yaw = Math.PI), (A.pitch = 0))
-      for (let S of m) ((S.motionPreview = P), P && S !== E && (S.opacity *= 0.26))
+      ;(lt(A, e.time, motionPreview, e.skill === at), (A.yaw = Math.PI), (A.pitch = 0))
+      for (let S of m) ((S.motionPreview = motionPreview), motionPreview && S !== E && (S.opacity *= 0.26))
     }
     if (
       (M && D?.effect?.skill.spawnTargets
-        ? r.begin(D, o.responses, E, v.clock)
-        : E.clip !== v.kit.idle && r.reset(),
+        ? r.begin(D, o.responses, E, battle.clock)
+        : E.clip !== battle.kit.idle && r.reset(),
       r.active
-        ? (A = r.draw(m, v.clock, P))
-        : (s.react(E, A, o.responses, v.clock, P), A.opacity > 0.001 && m.push(A)),
-      (c.attack = _.attack(v.attack)),
-      (c.boss.chest.copy(i).y += 1.35),
+        ? (A = r.draw(m, battle.clock, motionPreview))
+        : (s.react(E, A, o.responses, battle.clock, motionPreview), A.opacity > 0.001 && m.push(A)),
+      (c.attack = _.attack(battle.attack)),
+      (c.boss.chest.copy(vector3).y += 1.35),
       o.perform(m, I),
-      X && d.frame(n, m, F, B, I, P, C, e),
-      g.update(v),
-      q.length)
+      X && d.frame(n, m, binding2, visualTime, I, motionPreview, C, e),
+      g.update(battle),
+      events.length)
     )
-      for (let S of q) _.event(S, j, E)
-    ;(b?.update(B, E, A?.opacity > 0.001 ? A : null, q),
-      f.update(m, q, I, n, v.clock),
-      p?.update(E, f.light, b, P),
-      (q.length = 0))
+      for (let event of events) _.event(event, hero, E)
+    ;(b?.update(visualTime, E, A?.opacity > 0.001 ? A : null, events),
+      f.update(m, events, I, n, battle.clock),
+      p?.update(E, f.light, b, motionPreview),
+      (events.length = 0))
   }
   function T() {
     if (l) {
-      let x = o.actor,
-        { primary: I, combat: O } = l.battle,
-        C = O.content.weapons.get(I).idle
-      Object.assign(x, {
-        weapon: I,
+      let actor = o.actor,
+        { primary, combat } = l.battle,
+        idle = combat.content.weapons.get(primary).idle
+      Object.assign(actor, {
+        weapon: primary,
         secondary: null,
-        clip: C,
+        clip: idle,
         loop: !0,
-        time: x.clip === C ? x.time : 0,
+        time: actor.clip === idle ? actor.time : 0,
         x: 0,
         y: 0,
         z: 0,
@@ -783,8 +784,8 @@ function stagePreview(t, o, n, a) {
       return l?.battle.hero.y ?? 0
     },
     get done() {
-      let x = o.actor?.motionPose
-      return l?.done && (!x || (!x.recovering && x.fade === 1))
+      let motionPose = o.actor?.motionPose
+      return l?.done && (!motionPose || (!motionPose.recovering && motionPose.fade === 1))
     },
     get active() {
       return !!l

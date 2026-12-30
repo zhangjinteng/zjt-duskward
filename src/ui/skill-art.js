@@ -1,3 +1,4 @@
+// 按当前技能预热图集和图标，设备条件允许时才预测后续图片。离开战斗时清理技能栏缓存。
 import { b as clips } from '../config/clip-names.js'
 import { weaponRegistry } from '../config/rules.js'
 import { orderedWeapons } from '../core/loadout.ts'

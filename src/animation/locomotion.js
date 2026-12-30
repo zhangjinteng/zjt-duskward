@@ -1,3 +1,4 @@
+// 按角色的动作阶段、位移和武器选择姿态，受控、滞空与连携状态会改变行走动作的选择。
 import {
   A as _,
   B as tt,
@@ -28,8 +29,8 @@ import {
   q as R,
   r as K,
   s as N,
-  t as v,
-  u as Q,
+  t as idle2,
+  u as hurt,
   w as V,
   x as X,
   y as Y,
@@ -37,7 +38,7 @@ import {
 } from '../skills/techniques.js'
 import { pairedCombos } from '../config/paired-combos.js'
 import { a as ut, b as _t, c as ft, d as gt, o as c } from '../combat/moves.js'
-import { validateMove } from '../combat/actions.js'
+import { validateMove } from '../combat/actions.ts'
 import { d as z, m as F, n as O } from '../skills/attack-preview.js'
 import {
   turnTowards,
@@ -52,7 +53,7 @@ import {
 import {
   lastLight,
   undertow,
-  n as M,
+  n as skills,
   fusionFinisher,
   weaponRegistry,
 } from '../config/rules.js'
@@ -64,10 +65,10 @@ var ht = ['f_0', 'l_90', 'b_180', 'r_90'],
       },
       (o, a) => t + '_0' + (a + 1),
     ),
-  yt = {
+  fall = {
     clip: i('jump_combat_loop_0'),
   },
-  bt = [
+  air = [
     'double_jump_combat_0',
     ...wt('combo_attack_air', 4),
     ...wt('combo_attack_air_shoot', 4),
@@ -86,7 +87,7 @@ var ht = ['f_0', 'l_90', 'b_180', 'r_90'],
     'parry_counter_attack_l',
     'parry_counter_attack_r',
   ].map(i)
-var xt = mt({
+var gait = mt({
   clip: i,
   idle: 'idle_combat',
   walk: {
@@ -110,7 +111,7 @@ function Gt(t, r, o) {
     return 'arc'
   if (t.id === 'sky' && !t.follow && r - t.start > 0.24) return 'sky'
 }
-var vt = Object.freeze({
+var tactics = Object.freeze({
   opens: !0,
   holds: 5.4,
   recoil: T,
@@ -118,7 +119,7 @@ var vt = Object.freeze({
   crosses: 'arc',
   follow: Gt,
 })
-var m = Object.fromEntries(M.map((t) => [t.id, t])),
+var m = Object.fromEntries(skills.map((skill) => [skill.id, skill])),
   Lt = ['attack', 'arc', 'sky']
 function C(t, r = !1) {
   return (o, a, e, n, l) => {
@@ -132,29 +133,29 @@ function It(t) {
   return (r, o, a, e, n, l) =>
     n === o.weapon || !a.connected || l >= a.length ? 1 : e === 'ult' || t?.(a, e, l) ? z(a) : 1
 }
-function p({ start: t, cast: r, aloft: o, opens: a, combo: e = !1, ...n }) {
+function p({ start, cast, aloft, opens, combo = !1, ...n }) {
   return validateMove({
     ...n,
-    begin(l, s, I) {
-      let W = {
+    begin(l, origin, I) {
+      let action = {
         id: n.id,
-        start: s.clock,
+        start: origin.clock,
         count: I.count,
-        y: s.y,
-        dir: yawTo(s, aimPoint(l, s)),
+        y: origin.y,
+        dir: yawTo(origin, aimPoint(l, origin)),
         last: 0,
         next: 0,
       }
-      ;((s.action = W), (s.stride = null), e || (s.combo = 0), t(l, s, W, I))
+      ;((origin.action = action), (origin.stride = null), combo || (origin.combo = 0), start(l, origin, action, I))
     },
-    step: C(r, o),
-    link: It(a),
+    step: C(cast, aloft),
+    link: It(opens),
   })
 }
-function St(t, r, o) {
+function St(t, cast, timing) {
   return p({
     ...t,
-    timing: o,
+    timing,
     start(a, e, n) {
       ;((n.hold = e.queue?.hold ?? {
         key: null,
@@ -162,13 +163,13 @@ function St(t, r, o) {
       }),
         (n.length = t.limit + 2))
     },
-    cast: r,
+    cast,
   })
 }
 var Ct = (t, r) =>
     p({
       ...t,
-      start: (o, a, e, { input: n }) => $(r, o, a, e, n),
+      start: (o, a, e, { input }) => $(r, o, a, e, input),
       cast: (o, a, e, n) => S(r, o, a, e, n),
     }),
   jt = p({
@@ -187,10 +188,10 @@ var Ct = (t, r) =>
       return (D(t, r, o), !0)
     },
     timing(t, r) {
-      let o = q(t, r)
-      return o
+      let progress = q(t, r)
+      return progress
         ? {
-            progress: o,
+            progress,
             stage: t.phase === 'shot' ? 'III' : 'II',
           }
         : null
@@ -199,8 +200,8 @@ var Ct = (t, r) =>
   zt = p({
     ...m.sky,
     aloft: !0,
-    start(t, r, o, { cross: a }) {
-      ;((r.air = 0), (r.airJump = null), a && (r.immune = r.clock), et(t, r, o, a))
+    start(t, fighter, o, { cross }) {
+      ;((fighter.air = 0), (fighter.airJump = null), cross && (fighter.immune = fighter.clock), et(t, fighter, o, cross))
     },
     cast: ct,
     opens: (t, r, o) => r === 'arc' && !t.follow && o >= 0.32 && o <= 0.82,
@@ -208,10 +209,10 @@ var Ct = (t, r) =>
       return (it(r), !0)
     },
     timing(t, r) {
-      let o = nt(t, r)
-      return o
+      let progress = nt(t, r)
+      return progress
         ? {
-            progress: o,
+            progress,
             stage: 'II',
           }
         : null
@@ -227,7 +228,7 @@ var Ct = (t, r) =>
   Ot = validateMove({
     id: 'counter',
     reaction: !0,
-    begin: (t, r, { perfect: o }) => tt(t, r, o),
+    begin: (t, r, { perfect }) => tt(t, r, perfect),
     step: C((t, r, o, a) => S(_.roll, t, r, o, a)),
     land: at,
     link: It(),
@@ -237,7 +238,7 @@ var Ct = (t, r) =>
     reaction: !0,
     step: C(rt),
   }),
-  Bt = [
+  moves = [
     jt,
     Mt,
     zt,
@@ -257,17 +258,17 @@ var Ct = (t, r) =>
     Ot,
     Zt,
   ],
-  { id: Et, name: Jt } = weaponRegistry.get('gun-sword'),
+  { id: Et, name } = weaponRegistry.get('gun-sword'),
   Wt = st({
     id: Et,
-    name: Jt,
+    name,
     starter: !0,
-    moves: Bt,
+    moves,
     buffered: !1,
     afterImages: !1,
-    idle: v,
-    hit: Q,
-    tactics: vt,
+    idle: idle2,
+    hit: hurt,
+    tactics,
     traversal: {
       launch: i('attack_up_floor_to_air_02'),
       plunge: i('attack_air_to_floor_03_loop'),
@@ -292,9 +293,9 @@ var Ct = (t, r) =>
       travel: 5.05,
     },
     motion: {
-      gait: xt,
-      fall: yt,
-      air: bt,
+      gait,
+      fall,
+      air,
     },
     ultimate: h,
     demo: {
@@ -375,7 +376,7 @@ var Ct = (t, r) =>
       ;(turnTowards(r, aimPoint(t, r), o * 26), V(t, r, a, o, e))
     },
     airPose: X,
-    victory: (t, r) => setAnimationClip(t, v, r, !0),
+    victory: (actor, time) => setAnimationClip(actor, idle2, time, !0),
   })
 var Tt = 4,
   Ut = 0.32,
@@ -386,28 +387,28 @@ var Tt = 4,
       near: !1,
       rage: !1,
     }),
-    cancel(t, r) {
-      ;(r.cast && t.emit('cancel', r, r.x, 0, r.z), (r.mind.near = !1))
+    cancel(battle, enemy) {
+      ;(enemy.cast && battle.emit('cancel', enemy, enemy.x, 0, enemy.z), (enemy.mind.near = !1))
     },
-    step(t, r, o) {
-      let a = acquireTarget(t, r)
-      if (!a) return advanceLoopingClip(r, c.idle, o)
-      let { mind: e } = r,
-        n = !!r.cast
+    step(battle, unit, delta) {
+      let target = acquireTarget(battle, unit)
+      if (!target) return advanceLoopingClip(unit, c.idle, delta)
+      let { mind } = unit,
+        n = !!unit.cast
       if (
-        (n ? gt(t, r, o) : ((r.yaw = yawTo(r, a)), advanceLoopingClip(r, c.idle, o)),
-        !e.sparring || r.stun > 0 || distanceXZ(a, r) > Tt)
+        (n ? gt(battle, unit, delta) : ((unit.yaw = yawTo(unit, target)), advanceLoopingClip(unit, c.idle, delta)),
+        !mind.sparring || unit.stun > 0 || distanceXZ(target, unit) > Tt)
       ) {
-        e.near = !1
+        mind.near = !1
         return
       }
-      ;(n && !r.cast && (r.wake = r.clock + qt),
-        e.near || (r.wake = r.clock + Ut),
-        (e.near = !0),
-        !r.cast &&
-          r.clock >= r.wake &&
-          ft(t, r, 'swing', {
-            prey: a,
+      ;(n && !unit.cast && (unit.wake = unit.clock + qt),
+        mind.near || (unit.wake = unit.clock + Ut),
+        (mind.near = !0),
+        !unit.cast &&
+          unit.clock >= unit.wake &&
+          ft(battle, unit, 'swing', {
+            prey: target,
           }))
     },
   }

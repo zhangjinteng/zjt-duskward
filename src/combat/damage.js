@@ -1,4 +1,5 @@
-import { a as wt, b as xt } from '../skills/target.js'
+// 技能启动、命中反馈和冷却都写入模拟状态。扩展状态时同步检查快照、恢复与回放摘要。
+import { a as prependSkills, b as clearSkillTarget } from '../skills/target.js'
 import { c as kt } from '../animation/locomotion.js'
 import { a as mt } from '../skills/projectiles.js'
 import { O as yt } from '../skills/techniques.js'
@@ -32,26 +33,26 @@ import {
   distanceXZ,
   yawTo,
 } from './unit.js'
-import { b as ft } from '../config/clip-names.js'
-import { isHero, isPrimaryEcho, createActor } from '../animation/idle.js'
+import { b as weaponClips } from '../config/clip-names.js'
+import { isHero, isPrimaryEcho, createActor } from '../animation/idle.ts'
 import {
   cooldownReady,
   isMobilityAction,
   resetMobility,
   spendMobility,
 } from './mobility.ts'
-var Pt = new Set(['charge', 'split', 'cut', 'dive', 'finish']),
+var set = new Set(['charge', 'split', 'cut', 'dive', 'finish']),
   Gt = N.hits.at(-1) + 1.32
 function tagTrinityEvents(s) {
-  let { trinity: t } = s
-  if (!(!t || t.paired || s.weapon !== 'nodachi')) {
-    for (let e of s.events)
-      e.technique ||
-        e.fusion ||
-        !e.actor ||
-        (!(e.kind === 'link' && e.skill === 'ult' && !e.cross) && !Pt.has(e.kind)) ||
-        ((isHero(e.actor) || isPrimaryEcho(e.actor)) && (e.technique = t.technique ?? ft.nodachi.ult))
-    return t
+  let { trinity: trinity2 } = s
+  if (!(!trinity2 || trinity2.paired || s.weapon !== 'nodachi')) {
+    for (let event of s.events)
+      event.technique ||
+        event.fusion ||
+        !event.actor ||
+        (!(event.kind === 'link' && event.skill === 'ult' && !event.cross) && !set.has(event.kind)) ||
+        ((isHero(event.actor) || isPrimaryEcho(event.actor)) && (event.technique = trinity2.technique ?? weaponClips.nodachi.ult))
+    return trinity2
   }
 }
 function createTrinityEffects(s, t) {
@@ -115,141 +116,141 @@ function Bt(s, t, e, n) {
     }
   )
 }
-function readBossStatus(s, t, e = t.clock, n) {
-  let o = s.content.bosses.get(t.boss),
-    r = o.brains[s.rules.tier] ?? o.brains.default
+function readBossStatus(battle, fighter, clock2 = fighter.clock, n) {
+  let bosse = battle.content.bosses.get(fighter.boss),
+    r = bosse.brains[battle.rules.tier] ?? bosse.brains.default
   return {
-    name: o.name,
-    health: s.vitality(t),
-    stagger: t.poise,
-    marks: t.mind?.healthMarks ?? r.healthMarks ?? Vt,
-    staggered: t.stun > 0,
-    threat: Bt(s.state.hazards, o.hazards, e, n),
+    name: bosse.name,
+    health: battle.vitality(fighter),
+    stagger: fighter.poise,
+    marks: fighter.mind?.healthMarks ?? r.healthMarks ?? Vt,
+    staggered: fighter.stun > 0,
+    threat: Bt(battle.state.hazards, bosse.hazards, clock2, n),
   }
 }
 var Nt = ['attack', 'arc', 'sky']
-function E(s, t) {
-  let e = t.action
-  return t.airSpent || t.ultimate || s.result || t.y < 0.08 || (e && !Nt.includes(e.id))
+function E(s, fighter) {
+  let action = fighter.action
+  return fighter.airSpent || fighter.ultimate || s.result || fighter.y < 0.08 || (action && !Nt.includes(action.id))
     ? !1
-    : t.air > t.clock
+    : fighter.air > fighter.clock
       ? !0
-      : !!e && e.next > 0 && (e.id === 'sky' || !!e.airborne || !!e.aerial)
+      : !!action && action.next > 0 && (action.id === 'sky' || !!action.airborne || !!action.aerial)
 }
-function vt(s, t, e) {
-  let n = aimPoint(s, t),
-    o = !!t.secondary,
-    r = o ? s.content.pairing.flight : equippedWeapon(s, t).flight,
-    { boost: i, ceiling: a, duration: l, burst: u, bend: c = 0 } = r,
-    p = !o && !!r.lateral,
+function vt(battle, unit2, e) {
+  let target = aimPoint(battle, unit2),
+    paired = !!unit2.secondary,
+    r = paired ? battle.content.pairing.flight : equippedWeapon(battle, unit2).flight,
+    { boost, ceiling, duration, burst, bend = 0 } = r,
+    p = !paired && !!r.lateral,
     m = hasMovement(e),
-    w = yawTo(t, n),
-    y = t.x * cosAngle(w) - t.z * sinAngle(w) > 0 ? -1 : 1,
-    h = m ? directionYaw(e) : w + (p ? (y * PI) / 2 : 0),
-    z = shortestAngleDelta(w, h) > 0,
-    Ct = m || p ? r.travel : clamp(distanceXZ(t, n) - 1.7, 0, r.travel),
-    I = Math.max(t.y + 0.65, Math.min(a, t.y + i)),
-    Z = o ? 'paired' : t.weapon
-  ;((t.airJump = {
-    style: Z,
-    paired: o,
-    yaw: h,
-    duration: l,
-    burst: u,
-    reach: Ct,
+    yaw = yawTo(unit2, target),
+    y = unit2.x * cosAngle(yaw) - unit2.z * sinAngle(yaw) > 0 ? -1 : 1,
+    yaw2 = m ? directionYaw(e) : yaw + (p ? (y * PI) / 2 : 0),
+    left = shortestAngleDelta(yaw, yaw2) > 0,
+    reach = m || p ? r.travel : clamp(distanceXZ(unit2, target) - 1.7, 0, r.travel),
+    I = Math.max(unit2.y + 0.65, Math.min(ceiling, unit2.y + boost)),
+    style = paired ? 'paired' : unit2.weapon
+  ;((unit2.airJump = {
+    style,
+    paired,
+    yaw: yaw2,
+    duration,
+    burst,
+    reach,
     peak: I,
-    start: t.clock,
-    rise: Math.sqrt(I - t.y),
+    start: unit2.clock,
+    rise: Math.sqrt(I - unit2.y),
     fall: Math.sqrt(I),
-    bend: y * c,
-    left: z,
-    facing: p ? h + ((z ? -1 : 1) * PI) / 2 : h,
+    bend: y * bend,
+    left,
+    facing: p ? yaw2 + ((left ? -1 : 1) * PI) / 2 : yaw2,
     last: 0,
     echo: 0,
     interrupted: !1,
   }),
-    (t.air = t.clock + l),
-    (t.airSpent = !0),
-    t.action?.id === 'sky' && (t.immune = t.clock),
-    (t.action = null),
-    (t.stride = null),
-    s.emit('airjump', t, t.x, t.y, t.z, {
-      style: Z,
-      weapon: t.weapon,
-      yaw: h,
-      duration: l,
+    (unit2.air = unit2.clock + duration),
+    (unit2.airSpent = !0),
+    unit2.action?.id === 'sky' && (unit2.immune = unit2.clock),
+    (unit2.action = null),
+    (unit2.stride = null),
+    battle.emit('airjump', unit2, unit2.x, unit2.y, unit2.z, {
+      style,
+      weapon: unit2.weapon,
+      yaw: yaw2,
+      duration,
     }))
 }
-function jt(s, t, e, n, o) {
-  let r = t.airJump,
-    i = t.clock - r.start,
-    a = lerp(-r.rise, r.fall, 1 - o)
-  if (((t.y = Math.max(0, r.peak - a * a)), t.action && (r.interrupted = !0), r.interrupted)) return !1
-  let l = r.paired ? smoothStep01(i / r.burst) : easeOutCubic(i / r.burst)
-  if ((moveWithinArena(s, t, r.yaw, (l - r.last) * r.reach), r.bend)) {
-    let c = sinAngle(l * PI) - sinAngle(r.last * PI)
-    moveWithinArena(s, t, r.yaw + PI / 2, r.bend * c)
+function jt(battle, unit2, e, position, o) {
+  let airJump2 = unit2.airJump,
+    i = unit2.clock - airJump2.start,
+    a = lerp(-airJump2.rise, airJump2.fall, 1 - o)
+  if (((unit2.y = Math.max(0, airJump2.peak - a * a)), unit2.action && (airJump2.interrupted = !0), airJump2.interrupted)) return !1
+  let l = airJump2.paired ? smoothStep01(i / airJump2.burst) : easeOutCubic(i / airJump2.burst)
+  if ((moveWithinArena(battle, unit2, airJump2.yaw, (l - airJump2.last) * airJump2.reach), airJump2.bend)) {
+    let c = sinAngle(l * PI) - sinAngle(airJump2.last * PI)
+    moveWithinArena(battle, unit2, airJump2.yaw + PI / 2, airJump2.bend * c)
   }
-  if (((r.last = l), (t.dashing = i < r.burst), !t.dashing)) {
-    let c = Math.min(1, lengthXZ(n.x, n.z))
-    c > 0.03 && moveWithinArena(s, t, directionYaw(n), e * c * 4)
+  if (((airJump2.last = l), (unit2.dashing = i < airJump2.burst), !unit2.dashing)) {
+    let c = Math.min(1, lengthXZ(position.x, position.z))
+    c > 0.03 && moveWithinArena(battle, unit2, directionYaw(position), e * c * 4)
   }
-  let u = i < r.burst * 0.54 ? r.facing : yawTo(t, aimPoint(s, t))
+  let u = i < airJump2.burst * 0.54 ? airJump2.facing : yawTo(unit2, aimPoint(battle, unit2))
   return (
-    (t.yaw += shortestAngleDelta(t.yaw, u) * clamp(e * 32)),
-    equippedWeapon(s, t).airPose(t, r, i),
-    t.dashing && i >= r.echo && (emitAfterimage(s, t), (r.echo += 0.052)),
+    (unit2.yaw += shortestAngleDelta(unit2.yaw, u) * clamp(e * 32)),
+    equippedWeapon(battle, unit2).airPose(unit2, airJump2, i),
+    unit2.dashing && i >= airJump2.echo && (emitAfterimage(battle, unit2), (airJump2.echo += 0.052)),
     !0
   )
 }
 var Xt = 0.24,
   qt = 0.86,
-  Yt = new Set(['roll', 'dash', 'guard', 'ult']),
+  set2 = new Set(['roll', 'dash', 'guard', 'ult']),
   _t = [
     ['jump', 'jump'],
     ['guard', 'guard'],
     ['dodge', 'roll'],
   ]
-function Kt(s, t) {
-  ;((s.weapon = t),
-    (s.secondary = t === s.primary ? s.alternate : s.primary),
+function Kt(s, weapon2) {
+  ;((s.weapon = weapon2),
+    (s.secondary = weapon2 === s.primary ? s.alternate : s.primary),
     (s.stride = null),
     (s.combo = 0),
     (s.comboEnds = 0))
 }
-function bt(s, t, e) {
-  ;(Kt(t, e), (t.ranged = equippedWeapon(s, t).ranged))
+function bt(battle, unit2, e) {
+  ;(Kt(unit2, e), (unit2.ranged = equippedWeapon(battle, unit2).ranged))
 }
-function St(s, t, e, n, o) {
-  let r = t.weapon
-  ;(bt(s, t, e),
-    s.emit('swap', t, t.x, t.y + 1, t.z, {
-      fromWeapon: r,
-      weapon: e,
-      skill: n,
+function St(battle, position, weapon2, skill, o) {
+  let weapon3 = position.weapon
+  ;(bt(battle, position, weapon2),
+    battle.emit('swap', position, position.x, position.y + 1, position.z, {
+      fromWeapon: weapon3,
+      weapon: weapon2,
+      skill,
       count: o,
-      manual: n === 'swap',
-      airborne: t.y > 0.45,
+      manual: skill === 'swap',
+      airborne: position.y > 0.45,
     }))
 }
-function Qt(s, t, { loadout: e }) {
-  let [n, o = null] = e
-  if (o === n) throw new RangeError('Weapons must be different')
-  t.decks = {}
-  for (let r of o === null ? [n] : [n, o]) {
-    if (!s.content.weapons.has(r)) throw new RangeError('Unknown weapon: ' + r)
-    t.decks[r] = {
+function Qt(battle, actor, { loadout }) {
+  let [primary2, alternate2 = null] = loadout
+  if (alternate2 === primary2) throw new RangeError('Weapons must be different')
+  actor.decks = {}
+  for (let r of alternate2 === null ? [primary2] : [primary2, alternate2]) {
+    if (!battle.content.weapons.has(r)) throw new RangeError('Unknown weapon: ' + r)
+    actor.decks[r] = {
       cooldown: {},
       lastUse: {},
     }
   }
-  ;(Object.assign(t, {
-    primary: n,
-    alternate: o,
+  ;(Object.assign(actor, {
+    primary: primary2,
+    alternate: alternate2,
     queue: null,
     action: null,
     ultimate: null,
-    energy: s.rules.startEnergy,
+    energy: battle.rules.startEnergy,
     air: 0,
     airJump: null,
     airSpent: !1,
@@ -267,55 +268,55 @@ function Qt(s, t, { loadout: e }) {
       dodge: !1,
     },
   }),
-    resetMobility(t, s.rules),
-    bt(s, t, n),
-    setAnimationClip(t, equippedWeapon(s, t).idle, 0, !0))
+    resetMobility(actor, battle.rules),
+    bt(battle, actor, primary2),
+    setAnimationClip(actor, equippedWeapon(battle, actor).idle, 0, !0))
 }
 var j = (s, t, e) => s.content.weapons.get(t).moves.get(e)
-function Mt(s, t, e, n) {
-  if (!t.decks[n]) return !1
-  if (e === 'jump') return n === t.weapon
+function Mt(s, fighter, e, n) {
+  if (!fighter.decks[n]) return !1
+  if (e === 'jump') return n === fighter.weapon
   let o = j(s, n, e)
-  return !!o && !o.reaction && (n === t.weapon || !!o.reserve)
+  return !!o && !o.reaction && (n === fighter.weapon || !!o.reserve)
 }
-function startSkillCooldown(s, t, e, n) {
-  let o = j(s, e, n)
-  if (t.mobility && isMobilityAction(n)) return (spendMobility(t, n), o)
-  let r = s.rules.cooldowns[n] ?? o.cooldown
-  for (let [i, a] of Object.entries(t.decks))
-    (i !== e && !o.shared) || ((a.cooldown[n] = t.clock + r), (a.lastUse[n] = t.clock))
-  return o
+function startSkillCooldown(battle, fighter, e, n) {
+  let fighter2 = j(battle, e, n)
+  if (fighter.mobility && isMobilityAction(n)) return (spendMobility(fighter, n), fighter2)
+  let r = battle.rules.cooldowns[n] ?? fighter2.cooldown
+  for (let [i, fighter3] of Object.entries(fighter.decks))
+    (i !== e && !fighter2.shared) || ((fighter3.cooldown[n] = fighter.clock + r), (fighter3.lastUse[n] = fighter.clock))
+  return fighter2
 }
-function X(s, t) {
-  return !t.secondary || s.result || t.ultimate || t.action ? !1 : t.clock >= t.nextSwap
+function X(s, fighter) {
+  return !fighter.secondary || s.result || fighter.ultimate || fighter.action ? !1 : fighter.clock >= fighter.nextSwap
 }
-function R(s, t, e, n = t.weapon) {
-  if (t.held || !s.permits(t, e)) return 0
-  if (e === 'swap') return X(s, t) ? 1 : 0
-  if ((e === 'jump' && t.airSpent) || !Mt(s, t, e, n) || t.ultimate || s.result) return 0
-  let o = t.decks[n].cooldown[e] ?? 0
+function R(battle, unit2, e, weapon2 = unit2.weapon) {
+  if (unit2.held || !battle.permits(unit2, e)) return 0
+  if (e === 'swap') return X(battle, unit2) ? 1 : 0
+  if ((e === 'jump' && unit2.airSpent) || !Mt(battle, unit2, e, weapon2) || unit2.ultimate || battle.result) return 0
+  let o = unit2.decks[weapon2].cooldown[e] ?? 0
   if (
-    (t.mobility && isMobilityAction(e) ? !cooldownReady(o, t.clock) : o > t.clock) ||
-    (e === 'ult' && (t.energy < 1 || !(currentTarget(s, t) ?? s.nearest(t))))
+    (unit2.mobility && isMobilityAction(e) ? !cooldownReady(o, unit2.clock) : o > unit2.clock) ||
+    (e === 'ult' && (unit2.energy < 1 || !(currentTarget(battle, unit2) ?? battle.nearest(unit2))))
   )
     return 0
-  let r = t.action
-  if (!r) return 1
-  let i = t.clock - r.start,
-    { link: a } = equippedWeapon(s, t).moves.get(r.id)
-  return a ? Math.min(6, a(s, t, r, e, n, i)) : 1
+  let action = unit2.action
+  if (!action) return 1
+  let i = unit2.clock - action.start,
+    { link } = equippedWeapon(battle, unit2).moves.get(action.id)
+  return link ? Math.min(6, link(battle, unit2, action, e, weapon2, i)) : 1
 }
-function T(s, t, e, n = t.weapon) {
-  if (!(s.result || !t.alive || t.held || !s.permits(t, e))) {
+function T(battle, t, e, weapon2 = t.weapon) {
+  if (!(battle.result || !t.alive || t.held || !battle.permits(t, e))) {
     if (e === 'swap') {
       if (!t.secondary || t.ultimate || t.clock < t.nextSwap) return
-    } else if (!Mt(s, t, e, n)) return
+    } else if (!Mt(battle, t, e, weapon2)) return
     ;(e === 'jump' && (t.airSpent || t.ultimate)) ||
-      ((s.state.engaged = !0),
+      ((battle.state.engaged = !0),
       !(e === 'attack' && t.queue && t.queue.id !== 'attack') &&
         (t.queue = {
           id: e,
-          weapon: n,
+          weapon: weapon2,
           until: t.clock + Xt,
           hold: null,
         }))
@@ -324,38 +325,38 @@ function T(s, t, e, n = t.weapon) {
 function Y(s) {
   s.queue = null
 }
-function J(s, t, e, n = t.weapon, o = zeroDirection, r = null) {
+function J(s, fighter, e, weapon2 = fighter.weapon, o = zeroDirection, r = null) {
   if (
-    (n === t.weapon && t.action?.id === e && j(s, n, e)?.again?.(s, t, o)) ||
-    (t.queue?.id === e && t.queue.weapon === n)
+    (weapon2 === fighter.weapon && fighter.action?.id === e && j(s, weapon2, e)?.again?.(s, fighter, o)) ||
+    (fighter.queue?.id === e && fighter.queue.weapon === weapon2)
   )
     return
-  let i = s.content.weapons.get(n),
-    a = i?.moves.get(e)
-  if (!!i && (!i.buffered || !!a?.unbuffered) && e !== 'swap' && !R(s, t, e, n)) return
-  T(s, t, e, n)
-  let u = t.queue
-  a?.limit &&
-    u?.id === e &&
-    !u.hold &&
-    (u.hold = {
+  let weapon3 = s.content.weapons.get(weapon2),
+    move = weapon3?.moves.get(e)
+  if (!!weapon3 && (!weapon3.buffered || !!move?.unbuffered) && e !== 'swap' && !R(s, fighter, e, weapon2)) return
+  T(s, fighter, e, weapon2)
+  let queue2 = fighter.queue
+  move?.limit &&
+    queue2?.id === e &&
+    !queue2.hold &&
+    (queue2.hold = {
       key: r,
       releasedAt: null,
     })
 }
-function _(s, t, e, n = !1) {
-  let { queue: o, action: r } = t,
-    i = o?.hold?.key === e,
-    a = !i && r?.hold?.key === e
+function _(s, fighter, e, n = !1) {
+  let { queue: queue2, action } = fighter,
+    i = queue2?.hold?.key === e,
+    a = !i && action?.hold?.key === e
   ;(!i && !a) ||
     (n
       ? i
-        ? (t.queue = null)
-        : r.release == null && (t.action = null)
-      : ((i ? o : r).hold.releasedAt = a ? t.clock - r.start : 0))
+        ? (fighter.queue = null)
+        : action.release == null && (fighter.action = null)
+      : ((i ? queue2 : action).hold.releasedAt = a ? fighter.clock - action.start : 0))
 }
 var findWeaponSkill = (s, t, e) =>
-  s.content.weapons.get(t).skills.find((n) => (n.inputSlot ? n.inputSlot === e : n.id === e || n.slot === e))
+  s.content.weapons.get(t).skills.find((skill) => (skill.inputSlot ? skill.inputSlot === e : skill.id === e || skill.slot === e))
 function $t(s, t, e) {
   if (e === 'jump' || e === 'swap')
     return {
@@ -363,196 +364,196 @@ function $t(s, t, e) {
       weapon: t.weapon,
     }
   let n = e.startsWith('other_'),
-    o = n ? t.secondary : t.weapon
-  if (!o) return null
-  let r = findWeaponSkill(s, o, n ? e.slice(6) : e)
+    weapon2 = n ? t.secondary : t.weapon
+  if (!weapon2) return null
+  let r = findWeaponSkill(s, weapon2, n ? e.slice(6) : e)
   return !r || (n && !r.reserve)
     ? null
     : {
         id: r.id,
-        weapon: o,
+        weapon: weapon2,
       }
 }
-function At(s) {
-  let t = s?.x || 0,
-    e = s?.z || 0,
+function At(position) {
+  let t = position?.x || 0,
+    e = position?.z || 0,
     n = Math.max(1, lengthXZ(t, e))
   return {
     x: t / n,
     z: e / n,
   }
 }
-function gt(s, t, e) {
-  if ((t.queue && !s.permits(t, t.queue.id) && Y(t), !e || !t.alive)) return
-  e.target && !t.ultimate && applyTargetCommand(s, t, e.target)
+function gt(s, fighter, e) {
+  if ((fighter.queue && !s.permits(fighter, fighter.queue.id) && Y(fighter), !e || !fighter.alive)) return
+  e.target && !fighter.ultimate && applyTargetCommand(s, fighter, e.target)
   let n = At(e)
   if (e.skills)
-    for (let r of e.skills) {
-      if (r.up) {
-        _(s, t, r.key, !!r.cancel)
+    for (let skill of e.skills) {
+      if (skill.up) {
+        _(s, fighter, skill.key, !!skill.cancel)
         continue
       }
-      let i = s.skill(t, r.action)
-      i && J(s, t, i.id, i.weapon, n, r.key)
+      let i = s.skill(fighter, skill.action)
+      i && J(s, fighter, i.id, i.weapon, n, skill.key)
     }
-  else for (let [r, i] of _t) (e[r] && !t.pressed[r] && J(s, t, i, t.weapon, n), (t.pressed[r] = !!e[r]))
-  let o = !t.action || t.action.id === 'attack'
-  e.attack && !t.queue && !t.ultimate && o && T(s, t, 'attack')
+  else for (let [r, i] of _t) (e[r] && !fighter.pressed[r] && J(s, fighter, i, fighter.weapon, n), (fighter.pressed[r] = !!e[r]))
+  let o = !fighter.action || fighter.action.id === 'attack'
+  e.attack && !fighter.queue && !fighter.ultimate && o && T(s, fighter, 'attack')
 }
-function tryStartSkill(s, t, e, n, o = t.weapon) {
-  let r = ee(s, t, e, n, o)
+function tryStartSkill(s, t, e, n, weapon2 = t.weapon) {
+  let r = ee(s, t, e, n, weapon2)
   return (r && s.began(t, e), r)
 }
-function ee(s, t, e, n, o) {
-  let r = t.clock,
-    i = t.action,
-    a = R(s, t, e, o)
+function ee(battle, unit2, skill, input, weapon2) {
+  let clock2 = unit2.clock,
+    action = unit2.action,
+    a = R(battle, unit2, skill, weapon2)
   if (!a) return !1
-  if (e === 'swap') return (St(s, t, t.secondary, e, a), (t.nextSwap = r + 0.25), !0)
-  if (e === 'jump' && E(s, t)) return (vt(s, t, n), !0)
-  if (t.airJump && r - t.airJump.start < 0.1) return !1
-  let l = equippedWeapon(s, t).ranged
-  if (i) {
-    let h = r - i.start
-    if (i.id === 'hurt' && h < 0.21) return !1
-    let z = (s.rules.jumpCancel || l) && e === 'jump' && i.id === 'attack'
+  if (skill === 'swap') return (St(battle, unit2, unit2.secondary, skill, a), (unit2.nextSwap = clock2 + 0.25), !0)
+  if (skill === 'jump' && E(battle, unit2)) return (vt(battle, unit2, input), !0)
+  if (unit2.airJump && clock2 - unit2.airJump.start < 0.1) return !1
+  let ranged = equippedWeapon(battle, unit2).ranged
+  if (action) {
+    let h = clock2 - action.start
+    if (action.id === 'hurt' && h < 0.21) return !1
+    let z = (battle.rules.jumpCancel || ranged) && skill === 'jump' && action.id === 'attack'
     if (
-      (a === 1 && !z && !Yt.has(e) && h < i.length - 0.06) ||
-      ((i.id === 'dash' || i.id === 'roll') && h < 0.15)
+      (a === 1 && !z && !set2.has(skill) && h < action.length - 0.06) ||
+      ((action.id === 'dash' || action.id === 'roll') && h < 0.15)
     )
       return !1
   }
-  let u = t.weapon,
-    c = o !== u,
-    p = c && a > 1,
-    m = t.y > 0.45
-  if (e === 'jump' && (t.air > r || t.y > 0.06)) return !1
-  p && m && (t.air = 0)
-  let w = t.air > r
-  if ((c && St(s, t, o, e, a), a > 1)) {
-    let h = !p && j(s, o, e)?.technique
-    s.emit('link', t, t.x, t.y + 1, t.z, {
-      from: i.id,
-      ...(h && {
-        technique: h,
+  let weapon3 = unit2.weapon,
+    c = weapon2 !== weapon3,
+    cross = c && a > 1,
+    airborne = unit2.y > 0.45
+  if (skill === 'jump' && (unit2.air > clock2 || unit2.y > 0.06)) return !1
+  cross && airborne && (unit2.air = 0)
+  let air = unit2.air > clock2
+  if ((c && St(battle, unit2, weapon2, skill, a), a > 1)) {
+    let technique = !cross && j(battle, weapon2, skill)?.technique
+    battle.emit('link', unit2, unit2.x, unit2.y + 1, unit2.z, {
+      from: action.id,
+      ...(technique && {
+        technique,
       }),
-      skill: e,
+      skill,
       count: a,
-      fromWeapon: u,
-      weapon: o,
-      cross: p,
-      airborne: m,
+      fromWeapon: weapon3,
+      weapon: weapon2,
+      cross,
+      airborne,
     })
   }
-  if (e === 'ult') return (se(s, t, o, a), !0)
-  if (e === 'jump')
+  if (skill === 'ult') return (se(battle, unit2, weapon2, a), !0)
+  if (skill === 'jump')
     return (
-      ((l && i?.id !== 'attack') || (i?.cross && i.airborne)) && (t.action = null),
-      (t.air = r + qt),
-      s.emit('jump', t, t.x, 0, t.z),
+      ((ranged && action?.id !== 'attack') || (action?.cross && action.airborne)) && (unit2.action = null),
+      (unit2.air = clock2 + qt),
+      battle.emit('jump', unit2, unit2.x, 0, unit2.z),
       !0
     )
-  let y = startSkillCooldown(s, t, o, e)
+  let y = startSkillCooldown(battle, unit2, weapon2, skill)
   return (
-    y.protection && (t.immune = r + (y.protection[s.rules.tier] ?? y.protection.hard)),
-    y.begin(s, t, {
-      input: n,
+    y.protection && (unit2.immune = clock2 + (y.protection[battle.rules.tier] ?? y.protection.hard)),
+    y.begin(battle, unit2, {
+      input,
       count: a,
-      cross: p,
-      air: w,
+      cross,
+      air,
     }),
-    (t.action.cross = p),
-    (t.action.airborne = m),
+    (unit2.action.cross = cross),
+    (unit2.action.airborne = airborne),
     !0
   )
 }
-function Ft(s, t, e) {
-  return e ? s.content.pairing.ultimate : equippedWeapon(s, t).ultimate
+function Ft(battle, unit2, e) {
+  return e ? battle.content.pairing.ultimate : equippedWeapon(battle, unit2).ultimate
 }
-function se(s, t, e, n) {
-  let o = currentTarget(s, t),
-    r = !!t.secondary
-  ;((t.energy = 0),
-    s.interrupt(o, s.rules.ultimateStun),
-    (t.ultimate = Ft(s, t, r).begin(s, t, o, n, t.marks)),
-    (t.ultimate.paired = r),
-    (t.staged = !0),
-    (t.ultimate.target = o.id),
-    (t.action = null),
-    (t.air = 0),
-    (t.airJump = null),
-    (t.hitstop = o.hitstop = 0),
-    startSkillCooldown(s, t, e, 'ult'),
-    s.emit('charge', t, t.x, t.y + 1, t.z, {
+function se(battle, unit2, e, n) {
+  let target = currentTarget(battle, unit2),
+    r = !!unit2.secondary
+  ;((unit2.energy = 0),
+    battle.interrupt(target, battle.rules.ultimateStun),
+    (unit2.ultimate = Ft(battle, unit2, r).begin(battle, unit2, target, n, unit2.marks)),
+    (unit2.ultimate.paired = r),
+    (unit2.staged = !0),
+    (unit2.ultimate.target = target.id),
+    (unit2.action = null),
+    (unit2.air = 0),
+    (unit2.airJump = null),
+    (unit2.hitstop = target.hitstop = 0),
+    startSkillCooldown(battle, unit2, e, 'ult'),
+    battle.emit('charge', unit2, unit2.x, unit2.y + 1, unit2.z, {
       fusion: r,
-      marks: t.marks,
+      marks: unit2.marks,
       count: n,
-      hybrid: !!t.ultimate.hybrid,
-      ...(t.ultimate.technique && {
-        technique: t.ultimate.technique,
+      hybrid: !!unit2.ultimate.hybrid,
+      ...(unit2.ultimate.technique && {
+        technique: unit2.ultimate.technique,
       }),
     }),
-    (t.marks = t.markUntil = 0))
+    (unit2.marks = unit2.markUntil = 0))
 }
-function ne(s, t, e, n) {
-  let o = t.clock
-  ;((t.trail = 0), (t.dashing = !1))
-  let r = t.queue
-  r && (r.until < o || tryStartSkill(s, t, r.id, n, r.weapon)) && (t.queue = null)
-  let i = t.ultimate
-  if (i) {
-    let l = s.unit(i.target)
-    Ft(s, t, i.paired).advance(s, t, i, e, l) && ((t.ultimate = null), (t.staged = !1))
+function ne(s, actor, e, n) {
+  let clock2 = actor.clock
+  ;((actor.trail = 0), (actor.dashing = !1))
+  let queue2 = actor.queue
+  queue2 && (queue2.until < clock2 || tryStartSkill(s, actor, queue2.id, n, queue2.weapon)) && (actor.queue = null)
+  let ultimate = actor.ultimate
+  if (ultimate) {
+    let l = s.unit(ultimate.target)
+    Ft(s, actor, ultimate.paired).advance(s, actor, ultimate, e, l) && ((actor.ultimate = null), (actor.staged = !1))
     return
   }
-  t.air <= o && (t.airJump = null)
-  let a = clamp((t.air - o) / (t.airJump?.duration ?? qt))
-  ;((t.y = a * (1 - a) * 6.8), !(t.airJump && jt(s, t, e, n, a)) && oe(s, t, e, n, a))
+  actor.air <= clock2 && (actor.airJump = null)
+  let fraction = clamp((actor.air - clock2) / (actor.airJump?.duration ?? qt))
+  ;((actor.y = fraction * (1 - fraction) * 6.8), !(actor.airJump && jt(s, actor, e, n, fraction)) && oe(s, actor, e, n, fraction))
 }
-function oe(s, t, e, n, o) {
-  let r = equippedWeapon(s, t)
-  t.action && t.clock - t.action.start >= t.action.length && (t.action = null)
-  let { action: i } = t
-  i ? r.moves.get(i.id).step(s, t, i, e, n, o) : r.roam(s, t, e, n, o)
+function oe(battle, unit2, e, n, o) {
+  let r = equippedWeapon(battle, unit2)
+  unit2.action && unit2.clock - unit2.action.start >= unit2.action.length && (unit2.action = null)
+  let { action } = unit2
+  action ? r.moves.get(action.id).step(battle, unit2, action, e, n, o) : r.roam(battle, unit2, e, n, o)
 }
-function re(s, t) {
-  let e = equippedWeapon(s, t),
-    n = t.clock - t.finishedAt
-  ;((t.y = t.finishHeight * (1 - smoothStep01(n / 0.25))),
-    (t.trail = 0),
-    (t.dashing = !1),
-    t.alive && s.result === '胜利'
-      ? e.victory(t, n)
-      : t.alive && s.result === 'Timeout'
-        ? advanceLoopingClip(t, e.idle, s.tick)
-        : setAnimationClip(t, e.death, n))
+function re(battle, unit2) {
+  let e = equippedWeapon(battle, unit2),
+    time = unit2.clock - unit2.finishedAt
+  ;((unit2.y = unit2.finishHeight * (1 - smoothStep01(time / 0.25))),
+    (unit2.trail = 0),
+    (unit2.dashing = !1),
+    unit2.alive && battle.result === '胜利'
+      ? e.victory(unit2, time)
+      : unit2.alive && battle.result === 'Timeout'
+        ? advanceLoopingClip(unit2, e.idle, battle.tick)
+        : setAnimationClip(unit2, e.death, time))
 }
-function zt(s) {
-  ;((s.finishedAt = s.clock),
-    (s.finishHeight = s.y),
-    (s.airJump = null),
-    (s.stride = null),
-    (s.action = null),
-    s.projectile && (s.projectile = null),
-    (s.queue = null))
+function zt(fighter) {
+  ;((fighter.finishedAt = fighter.clock),
+    (fighter.finishHeight = fighter.y),
+    (fighter.airJump = null),
+    (fighter.stride = null),
+    (fighter.action = null),
+    fighter.projectile && (fighter.projectile = null),
+    (fighter.queue = null))
 }
-function ie(s, t, e) {
-  let { tick: n } = s
+function ie(battle, unit2, e) {
+  let { tick } = battle
   if (
-    (t.marks && t.clock >= t.markUntil && (t.marks = t.markUntil = 0),
-    s.flashes.fade(t, n * 6.8),
-    (s.result || !t.alive) && !t.ultimate)
+    (unit2.marks && unit2.clock >= unit2.markUntil && (unit2.marks = unit2.markUntil = 0),
+    battle.flashes.fade(unit2, tick * 6.8),
+    (battle.result || !unit2.alive) && !unit2.ultimate)
   )
-    return re(s, t)
-  if (!t.held) {
-    t.ultimate || acquireTarget(s, t)
+    return re(battle, unit2)
+  if (!unit2.held) {
+    unit2.ultimate || acquireTarget(battle, unit2)
     let r = At(e)
-    if (!s.state.engaged && !hasMovement(r)) return advanceLoopingClip(t, equippedWeapon(s, t).idle, n)
-    ;((s.state.engaged = !0), ne(s, t, n, r))
+    if (!battle.state.engaged && !hasMovement(r)) return advanceLoopingClip(unit2, equippedWeapon(battle, unit2).idle, tick)
+    ;((battle.state.engaged = !0), ne(battle, unit2, tick, r))
   }
-  let o = t.projectile
-  ;(o && j(s, o.weapon, o.id).projectile(s, t, o),
-    !t.held && t.airSpent && !t.ultimate && t.air <= t.clock && t.y <= 1e-4 && ((t.airSpent = !1), (t.y = 0)))
+  let projectile = unit2.projectile
+  ;(projectile && j(battle, projectile.weapon, projectile.id).projectile(battle, unit2, projectile),
+    !unit2.held && unit2.airSpent && !unit2.ultimate && unit2.air <= unit2.clock && unit2.y <= 1e-4 && ((unit2.airSpent = !1), (unit2.y = 0)))
 }
 var fighterDriver = Object.freeze({
   enter: Qt,
@@ -600,14 +601,14 @@ var FighterPresentation = class {
   constructor() {
     this.events = []
   }
-  attach(t, e) {
-    ;((this.#e = t), (this.#t = e), (this.#l = !1))
-    let { weapons: n } = t.content,
-      o = Object.keys(e.decks).map((r) => [
-        r,
+  attach(battle, fighter) {
+    ;((this.#e = battle), (this.#t = fighter), (this.#l = !1))
+    let { weapons } = battle.content,
+      o = Object.keys(fighter.decks).map((weapon2) => [
+        weapon2,
         {
-          weapon: r,
-          skills: n.get(r).moves,
+          weapon: weapon2,
+          skills: weapons.get(weapon2).moves,
         },
       ])
     ;((this.loadout = {
@@ -615,15 +616,15 @@ var FighterPresentation = class {
     }),
       (this.hero = createActor(0, 'hero', 0, 0, 0)),
       (this.hero.motionState = {
-        parryWindow: t.rules.parryWindow,
+        parryWindow: battle.rules.parryWindow,
       }),
       (this.events.length = 0),
       (this.#u = W),
       (this.#i = null),
       (this.#n.length = 0),
       (this.#o = 104),
-      (this.#r = t.state.frame),
-      (this.#a = t.events.length))
+      (this.#r = battle.state.frame),
+      (this.#a = battle.events.length))
   }
   get combat() {
     return this.#e
@@ -665,8 +666,8 @@ var FighterPresentation = class {
     return this.#t.ultimate
   }
   get lock() {
-    let t = this.#t
-    return t?.locked ? currentTarget(this.#e, t) : null
+    let unit2 = this.#t
+    return unit2?.locked ? currentTarget(this.#e, unit2) : null
   }
   get charging() {
     return this.#t.ultimate !== null
@@ -704,25 +705,25 @@ var FighterPresentation = class {
   get lastUse() {
     return this.lastUseFor()
   }
-  cooldownsFor(t = this.weapon) {
-    return this.#t.decks[t]?.cooldown
+  cooldownsFor(weapon2 = this.weapon) {
+    return this.#t.decks[weapon2]?.cooldown
   }
-  lastUseFor(t = this.weapon) {
-    return this.#t.decks[t]?.lastUse
+  lastUseFor(weapon2 = this.weapon) {
+    return this.#t.decks[weapon2]?.lastUse
   }
-  linkFor(t, e = this.weapon) {
-    return R(this.#e, this.#t, t, e)
+  linkFor(t, weapon2 = this.weapon) {
+    return R(this.#e, this.#t, t, weapon2)
   }
-  press(t, e = this.weapon, n = zeroDirection) {
+  press(t, weapon2 = this.weapon, n = zeroDirection) {
     let o = ++this.#c
-    if ((J(this.#e, this.#t, t, e, n, o), this.#t.queue?.hold?.key === o))
+    if ((J(this.#e, this.#t, t, weapon2, n, o), this.#t.queue?.hold?.key === o))
       return (r) => _(this.#e, this.#t, o, !!r)
   }
-  command(t, e = this.weapon) {
-    T(this.#e, this.#t, t, e)
+  command(t, weapon2 = this.weapon) {
+    T(this.#e, this.#t, t, weapon2)
   }
   owing(t) {
-    let e = wt(t, this.#u)
+    let e = prependSkills(t, this.#u)
     return (
       (this.#u = e.skills ?? W),
       (this.#i = e.target ?? this.#i),
@@ -735,7 +736,7 @@ var FighterPresentation = class {
     )
   }
   spent(t) {
-    return ((this.#u = W), (this.#i = null), xt(t))
+    return ((this.#u = W), (this.#i = null), clearSkillTarget(t))
   }
   forget() {
     Y(this.#t)
@@ -743,61 +744,61 @@ var FighterPresentation = class {
   parry(t = !1) {
     ;(executeParry(this.#e, this.#t, currentTarget(this.#e, this.#t), t), this.collect())
   }
-  plant(t, e, { dt: n = this.#e.tick, aim: o, sprint: r } = {}) {
-    let i = this.hero,
-      a = this.#t,
-      l = yt(i, this.#d, kt(a.weapon), t, n, {
-        held: e,
-        aim: o,
-        sprint: r,
+  plant(t, held, { dt: tick = this.#e.tick, aim, sprint } = {}) {
+    let hero = this.hero,
+      fighter = this.#t,
+      l = yt(hero, this.#d, kt(fighter.weapon), t, tick, {
+        held,
+        aim,
+        sprint,
       }),
-      u = !e && a.alive && !a.held && !this.#e.result,
-      c = i.y <= 0.001,
-      p = c && a.air <= a.clock,
-      m = this.#l && p && !a.action
+      u = !held && fighter.alive && !fighter.held && !this.#e.result,
+      c = hero.y <= 0.001,
+      p = c && fighter.air <= fighter.clock,
+      landing = this.#l && p && !fighter.action
     return (
       (p || !u) && (this.#l = !1),
       u &&
         c &&
-        !i.dashing &&
-        !a.hitstop &&
-        (m || this.#d.stepped) &&
+        !hero.dashing &&
+        !fighter.hitstop &&
+        (landing || this.#d.stepped) &&
         this.events.push({
           kind: 'footstep',
-          actor: i,
-          landing: m,
-          x: i.x,
-          y: i.y,
-          z: i.z,
+          actor: hero,
+          landing,
+          x: hero.x,
+          y: hero.y,
+          z: hero.z,
         }),
       l
     )
   }
-  #h(t) {
-    let e = createActor(this.#o++, 'hero', t.x, t.z, t.yaw)
+  #h(actor) {
+    let actor2 = createActor(this.#o++, 'hero', actor.x, actor.z, actor.yaw)
     ;(this.#o > 111 && (this.#o = 104),
-      Object.assign(e, {
-        y: t.y,
-        clip: t.clip,
-        time: t.time,
+      Object.assign(actor2, {
+        y: actor.y,
+        clip: actor.clip,
+        time: actor.time,
         loop: !1,
         pitch: 0,
-        weapon: t.weapon,
-        secondary: t.secondary,
+        weapon: actor.weapon,
+        secondary: actor.secondary,
         born: this.clock,
         opacity: 0.49,
       }),
-      this.#n.push(e))
+      this.#n.push(actor2))
   }
   collect() {
     let t = this.#t,
-      e = this.#e,
+      battle = this.#e,
       n = this.#p,
-      { frame: o } = e.state
-    ;(o !== this.#r && (this.#a = 0), (this.#r = o))
-    let { events: r } = e
-    for (; this.#a < r.length; this.#a++) {
-      let i = r[this.#a],
+      { frame } = battle.state
+    ;(frame !== this.#r && (this.#a = 0), (this.#r = frame))
+    let { events: events2 } = battle
+    for (; this.#a < events2.length; this.#a++) {
+      let i = events2[this.#a],
         a = i.unit !== t.id
       if (a && i.unit !== n?.unit.id) continue
       let l = {
@@ -815,51 +816,51 @@ var FighterPresentation = class {
               : i.kind === 'land' && (this.#l = !1)),
           !a && i.weapon && i.damage != null)
         ) {
-          let c = e.content.weapons.get(i.weapon)?.impact
-          c && (l.impact = c(l))
+          let impact = battle.content.weapons.get(i.weapon)?.impact
+          impact && (l.impact = impact(l))
         }
         this.events.push(l)
       }
     }
   }
   reflect(t = null) {
-    let e = this.#t
-    copyActorPose(this.hero, e).hp = e.health / e.maxHealth
-    let { motionState: n } = this.hero,
-      { action: o } = e
-    ;((n.action = e.ultimate ? 'ult' : o?.id),
-      (n.start = o?.start),
-      (n.firstHit = o?.hits?.[0]?.at),
-      (n.elapsed = o ? e.clock - o.start : 0),
-      (n.offset = o?.offset),
-      (n.section = o?.section),
-      (n.power = o?.power),
-      (n.aerial = o?.aerial ?? o?.airborne),
-      (n.frozen = e.hitstop > 0),
-      (n.locked = !!this.#e.result || e.held || !e.alive),
-      (this.hero.flash = this.#e.flashes.of(e)),
-      (this.hero.stride = e.stride),
-      (this.hero.strideOrigin = o?.strideOrigin))
-    let r = e.projectile?.time != null ? e.projectile : null
-    ;((this.hero.projectile = r ?? null),
-      (this.hero.projectileTarget = r ? (r.impact ?? currentTarget(this.#e, r)) : null),
-      (this.hero.aimPoint = e.ultimate?.aimAtTarget
-        ? this.#e.unit(e.ultimate.target)
-        : e.ranged || e.action?.aimAtTarget
-          ? currentTarget(this.#e, e)
+    let unit2 = this.#t
+    copyActorPose(this.hero, unit2).hp = unit2.health / unit2.maxHealth
+    let { motionState } = this.hero,
+      { action } = unit2
+    ;((motionState.action = unit2.ultimate ? 'ult' : action?.id),
+      (motionState.start = action?.start),
+      (motionState.firstHit = action?.hits?.[0]?.at),
+      (motionState.elapsed = action ? unit2.clock - action.start : 0),
+      (motionState.offset = action?.offset),
+      (motionState.section = action?.section),
+      (motionState.power = action?.power),
+      (motionState.aerial = action?.aerial ?? action?.airborne),
+      (motionState.frozen = unit2.hitstop > 0),
+      (motionState.locked = !!this.#e.result || unit2.held || !unit2.alive),
+      (this.hero.flash = this.#e.flashes.of(unit2)),
+      (this.hero.stride = unit2.stride),
+      (this.hero.strideOrigin = action?.strideOrigin))
+    let unit3 = unit2.projectile?.time != null ? unit2.projectile : null
+    ;((this.hero.projectile = unit3 ?? null),
+      (this.hero.projectileTarget = unit3 ? (unit3.impact ?? currentTarget(this.#e, unit3)) : null),
+      (this.hero.aimPoint = unit2.ultimate?.aimAtTarget
+        ? this.#e.unit(unit2.ultimate.target)
+        : unit2.ranged || unit2.action?.aimAtTarget
+          ? currentTarget(this.#e, unit2)
           : null),
       (this.#p = t),
       this.collect())
-    let i = e.action?.decoy,
-      l = (e.ultimate?.echoes ?? (i ? [i] : [])).map((c, p) => copyActorPose(this.#s[p], c))
+    let decoy = unit2.action?.decoy,
+      l = (unit2.ultimate?.echoes ?? (decoy ? [decoy] : [])).map((c, index) => copyActorPose(this.#s[index], c))
     for (let c of this.#n) c.opacity = 0.49 * clamp(1 - (this.clock - c.born) / ce)
     for (; this.#n.length && !this.#n[0].opacity;) this.#n.shift()
     let u = []
-    for (let c of l) (i || c.opacity > 0.001) && u.push(c)
+    for (let c of l) (decoy || c.opacity > 0.001) && u.push(c)
     return (u.push(...this.#n), u)
   }
 }
-var Jt = new DataView(new ArrayBuffer(8)),
+var dataView = new DataView(new ArrayBuffer(8)),
   Q = class {
     constructor() {
       ;((this.a = 2166136261), (this.b = 3335048903))
@@ -868,14 +869,14 @@ var Jt = new DataView(new ArrayBuffer(8)),
       ;((this.a = Math.imul(this.a ^ t, 16777619) >>> 0), (this.b = Math.imul(this.b ^ t, 2246822519) >>> 0))
     }
     number(t) {
-      Jt.setFloat64(0, typeof t == 'number' ? t : t ? 1 : 0)
-      for (let e = 0; e < 8; e++) this.byte(Jt.getUint8(e))
+      dataView.setFloat64(0, typeof t == 'number' ? t : t ? 1 : 0)
+      for (let index = 0; index < 8; index++) this.byte(dataView.getUint8(index))
     }
     text(t) {
       let e = t == null ? '\0' : String(t)
       this.number(e.length)
-      for (let n = 0; n < e.length; n++) {
-        let o = e.charCodeAt(n)
+      for (let index = 0; index < e.length; index++) {
+        let o = e.charCodeAt(index)
         ;(this.byte(o & 255), this.byte(o >>> 8))
       }
     }
@@ -930,15 +931,15 @@ var Tt = Object.freeze({
 })
 function Wt(s = {}) {
   for (let e of Object.keys(s)) if (!Object.hasOwn(Tt, e)) throw new RangeError('Unknown combat rule: ' + e)
-  let { evade: t = null } = s
+  let { evade = null } = s
   return Object.freeze({
     ...Tt,
     ...s,
     evade:
-      t &&
+      evade &&
       Object.freeze({
-        ...t,
-        moves: Object.freeze([...t.moves]),
+        ...evade,
+        moves: Object.freeze([...evade.moves]),
       }),
     cooldowns: Object.freeze({
       ...s.cooldowns,
@@ -947,39 +948,39 @@ function Wt(s = {}) {
 }
 var Dt = 60,
   Ze = 1 / Dt
-function pe(s) {
-  let t = new Map()
-  for (let e of s.state.units) e.vital && t.set(e.team, (t.get(e.team) ?? !1) || e.alive)
-  return t.get(PARTY_TEAM) === !1 ? '战败' : t.get('foe') === !1 ? '胜利' : null
+function pe(battle) {
+  let map = new Map()
+  for (let unit2 of battle.state.units) unit2.vital && map.set(unit2.team, (map.get(unit2.team) ?? !1) || unit2.alive)
+  return map.get(PARTY_TEAM) === !1 ? '战败' : map.get('foe') === !1 ? '胜利' : null
 }
 var CombatSimulation = class {
   #e = new Map()
   #t = []
   constructor({
-    seed: t = 1,
-    rules: e = {},
-    content: n = {},
-    arena: o = null,
-    encounter: r = null,
-    judge: i = pe,
-    engaged: a = !1,
-    rate: l = Dt,
+    seed = 1,
+    rules = {},
+    content = {},
+    arena = null,
+    encounter = null,
+    judge = pe,
+    engaged = !1,
+    rate = Dt,
   } = {}) {
-    if (!(Number.isInteger(l) && l > 0))
+    if (!(Number.isInteger(rate) && rate > 0))
       throw new RangeError('A combat steps a whole number of times a second')
-    ;((this.tick = 1 / l),
-      (this.rules = Wt(e)),
-      (this.content = n),
-      (this.arena = o),
-      (this.encounter = r),
-      (this.judge = i),
+    ;((this.tick = 1 / rate),
+      (this.rules = Wt(rules)),
+      (this.content = content),
+      (this.arena = arena),
+      (this.encounter = encounter),
+      (this.judge = judge),
       (this.flashes = new U()),
       (this.state = {
         frame: 0,
         clock: 0,
-        seed: t >>> 0,
+        seed: seed >>> 0,
         round: 0,
-        engaged: a,
+        engaged,
         result: null,
         units: [],
         hazards: [],
@@ -1012,27 +1013,27 @@ var CombatSimulation = class {
     if (this.unit(t)) throw new RangeError('Unit already exists: ' + t)
     if (e.driver && !this.#e.has(e.driver)) throw new RangeError('Unknown driver: ' + e.driver)
     if (e.pool && !this.state.pools[e.pool]) throw new RangeError('Unknown pool: ' + e.pool)
-    let n = createUnit(t, e)
-    return (this.state.units.push(n), this.#s(n)?.enter?.(this, n, e), n)
+    let unit2 = createUnit(t, e)
+    return (this.state.units.push(unit2), this.#s(unit2)?.enter?.(this, unit2, e), unit2)
   }
   remove(t) {
-    let { units: e } = this.state,
-      n = e.findIndex((o) => o.id === t)
-    n >= 0 && e.splice(n, 1)
+    let { units: units2 } = this.state,
+      n = units2.findIndex((o) => o.id === t)
+    n >= 0 && units2.splice(n, 1)
   }
   unit(t) {
-    for (let e of this.state.units) if (e.id === t) return e
+    for (let unit2 of this.state.units) if (unit2.id === t) return unit2
     return null
   }
   dismiss(t) {
-    let { units: e, pools: n } = this.state
-    for (let o of e.filter((r) => r.team === t)) (o.pool && delete n[o.pool], this.remove(o.id))
+    let { units: units2, pools } = this.state
+    for (let o of units2.filter((r) => r.team === t)) (o.pool && delete pools[o.pool], this.remove(o.id))
   }
-  share(t, e, n = e) {
-    if (e > n) throw new RangeError('Health above capacity: ' + t)
+  share(t, health, maxHealth = health) {
+    if (health > maxHealth) throw new RangeError('Health above capacity: ' + t)
     this.state.pools[t] = {
-      health: e,
-      maxHealth: n,
+      health,
+      maxHealth,
     }
   }
   hostile(t, e) {
@@ -1042,14 +1043,14 @@ var CombatSimulation = class {
     return t.zone === null || e.zone === null || t.zone === e.zone
   }
   foes(t) {
-    return this.state.units.filter((e) => e.alive && e.present && this.hostile(t, e) && this.sees(t, e))
+    return this.state.units.filter((unit2) => unit2.alive && unit2.present && this.hostile(t, unit2) && this.sees(t, unit2))
   }
-  nearest(t, e = this.foes(t)) {
+  nearest(origin, e = this.foes(origin)) {
     let n = null,
       o = 1 / 0
-    for (let r of e) {
-      let i = distanceXZ(t, r)
-      i < o && ((n = r), (o = i))
+    for (let target of e) {
+      let distance = distanceXZ(origin, target)
+      distance < o && ((n = target), (o = distance))
     }
     return n
   }
@@ -1068,15 +1069,15 @@ var CombatSimulation = class {
   }
   harm(t, e, n = 0) {
     let o = this.#n(t),
-      r = o.health
+      health = o.health
     if (t.endless) return this.#o(t, o, e)
     let i = Math.max(n, t.floor)
-    return !t.alive || r <= i
+    return !t.alive || health <= i
       ? 0
       : (this.#s(t)?.impact?.(this, t, e),
-        (o.health = Math.max(i, r - e)),
+        (o.health = Math.max(i, health - e)),
         o.health <= 0 ? this.#c(t) : this.#s(t)?.harmed?.(this, t, e),
-        r - o.health)
+        health - o.health)
   }
   #o(t, e, n) {
     this.#s(t)?.impact?.(this, t, n)
@@ -1084,18 +1085,18 @@ var CombatSimulation = class {
     return ((e.health = o > 0 ? o : o + e.maxHealth), this.#s(t)?.harmed?.(this, t, n), n)
   }
   reserves(t) {
-    let e = new Set(),
-      n = 0,
-      o = 0
-    for (let r of this.state.units) {
-      if (r.team !== t || e.has(r.pool)) continue
-      r.pool && e.add(r.pool)
-      let i = this.#n(r)
-      ;((n += i.health), (o += i.maxHealth))
+    let set3 = new Set(),
+      health = 0,
+      capacity = 0
+    for (let unit2 of this.state.units) {
+      if (unit2.team !== t || set3.has(unit2.pool)) continue
+      unit2.pool && set3.add(unit2.pool)
+      let i = this.#n(unit2)
+      ;((health += i.health), (capacity += i.maxHealth))
     }
     return {
-      health: n,
-      capacity: o,
+      health,
+      capacity,
     }
   }
   heal(t, e) {
@@ -1106,26 +1107,26 @@ var CombatSimulation = class {
     ;((t.alive = !0), (t.health = Math.min(t.maxHealth, e)))
   }
   #c(t) {
-    let e = (t.pool ? this.state.units.filter((n) => n.pool === t.pool) : [t]).filter((n) => n.alive)
+    let e = (t.pool ? this.state.units.filter((unit2) => unit2.pool === t.pool) : [t]).filter((n) => n.alive)
     for (let n of e) ((n.alive = !1), this.#s(n)?.fall?.(this, n))
     this.#r()
-    for (let n of e) this.emit('death', n, n.x, 0, n.z)
+    for (let position of e) this.emit('death', position, position.x, 0, position.z)
   }
   #r() {
-    let t = this.state
-    if (!t.result && ((t.result = this.judge(this)), !!t.result))
-      for (let e of t.units) this.#s(e)?.finish?.(this, e)
+    let state = this.state
+    if (!state.result && ((state.result = this.judge(this)), !!state.result))
+      for (let unit2 of state.units) this.#s(unit2)?.finish?.(this, unit2)
   }
   slay(t) {
     t.alive && ((this.#n(t).health = 0), this.#c(t))
   }
   absorb(t, e, n) {
-    let o = this.#s(t)?.absorb
-    return o ? o(this, t, e, n) : n
+    let absorb = this.#s(t)?.absorb
+    return absorb ? absorb(this, t, e, n) : n
   }
   reach(t, e, n) {
-    let o = this.#s(t)?.reach
-    return o ? o(this, t, e, n) : n + t.reach
+    let reach = this.#s(t)?.reach
+    return reach ? reach(this, t, e, n) : n + t.reach
   }
   skill(t, e) {
     return this.#s(t)?.skill?.(this, t, e) ?? null
@@ -1143,15 +1144,15 @@ var CombatSimulation = class {
     this.#s(t)?.interrupt?.(this, t, e)
   }
   stagger(t) {
-    let e = this.#s(t)
-    e?.staggered ? e.staggered(this, t) : e?.interrupt?.(this, t, this.rules.breakStun)
+    let battle = this.#s(t)
+    battle?.staggered ? battle.staggered(this, t) : battle?.interrupt?.(this, t, this.rules.breakStun)
   }
   restrain(t, e) {
     this.#s(t)?.restrain?.(this, t, e)
   }
-  emit(t, e, n, o, r, i) {
+  emit(kind, e, n, o, r, i) {
     this.state.events.push({
-      kind: t,
+      kind,
       unit: e?.id ?? null,
       x: n,
       y: o + (e?.ground ?? 0),
@@ -1160,22 +1161,22 @@ var CombatSimulation = class {
     })
   }
   step(t = []) {
-    let { state: e, tick: n } = this
-    ;((e.events.length = 0), e.frame++, (e.clock = e.frame * n))
-    let o = e.units.slice(),
+    let { state, tick } = this
+    ;((state.events.length = 0), state.frame++, (state.clock = state.frame * tick))
+    let o = state.units.slice(),
       r = o.map((i) => i.hitstop > 0)
     for (let [i, a] of o.entries()) {
       let l = this.#s(a),
         u = a.seat === null ? null : (t[a.seat] ?? null)
       if (
         (l?.command?.(this, a, u),
-        a.recoil && ((a.recoil.age += n), a.recoil.age >= a.recoil.duration && (a.recoil = null)),
+        a.recoil && ((a.recoil.age += tick), a.recoil.age >= a.recoil.duration && (a.recoil = null)),
         r[i])
       ) {
-        a.hitstop = Math.max(0, a.hitstop - n)
+        a.hitstop = Math.max(0, a.hitstop - tick)
         continue
       }
-      ;(a.ticks++, (a.clock += n), l && l.step(this, a, u))
+      ;(a.ticks++, (a.clock += tick), l && l.step(this, a, u))
     }
     for (let i of this.#t) i(this)
     ;(resolveSolidContacts(this), this.#r())

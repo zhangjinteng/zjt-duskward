@@ -1,22 +1,23 @@
+// 把访客身份、隐私偏好和会话事件转换成平台接口需要的数据。上报时注意时长字段使用毫秒。
 import { createProgress } from './progress.ts'
 import { tierIcon } from '../ui/armory.js'
 import { watchOrientation } from '../rendering/viewport.js'
 import { soundPreference } from '../audio/mixer.js'
 import { bindWaitlistLinks } from '../ui/waitlist.js'
 
-var vn = 'duskward.guest'
+var guestSessionKey = 'duskward.guest'
 
-async function readGuestInvite(e, t, i) {
-  let n = e.location.hash,
-    r = n.startsWith('#invite=')
-  if (!(!r && n !== '#guest'))
+async function readGuestInvite(browser, t, i) {
+  let hash = browser.location.hash,
+    r = hash.startsWith('#invite=')
+  if (!(!r && hash !== '#guest'))
     try {
-      let o = r ? n.slice(8) : e.sessionStorage.getItem(vn)
+      let o = r ? hash.slice(8) : browser.sessionStorage.getItem(guestSessionKey)
       if (!/^[A-Za-z0-9_-]{24}$/.test(o ?? '')) return
       if (r)
         try {
-          ;(e.sessionStorage.setItem(vn, o),
-            e.history.replaceState(e.history.state, '', '?boss=morrow&mode=nightmare#guest'))
+          ;(browser.sessionStorage.setItem(guestSessionKey, o),
+            browser.history.replaceState(browser.history.state, '', '?boss=morrow&mode=nightmare#guest'))
         } catch {}
       let l = {
         ok: !0,
@@ -25,19 +26,19 @@ async function readGuestInvite(e, t, i) {
         }),
       }
       if (!l.ok) return
-      let { expires: a } = await l.json()
-      if (!Number.isFinite(a) || a <= Date.now()) return
+      let { expires } = await l.json()
+      if (!Number.isFinite(expires) || expires <= Date.now()) return
       r && (t.set('boss', 'morrow'), t.set('mode', 'nightmare'), t.delete('rematch'))
-      let s = createProgress(
+      let progress = createProgress(
         {
           get localStorage() {
-            return e.sessionStorage
+            return browser.sessionStorage
           },
         },
         i,
       )
-      return Object.assign(s, {
-        guestUntil: a,
+      return Object.assign(progress, {
+        guestUntil: expires,
       })
     } catch {
       return
@@ -48,15 +49,15 @@ var wn = 'duskward.visitor'
 
 var zn = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-function localVisitorId(e) {
+function localVisitorId(browser) {
   let t = Date.now()
   try {
-    let n = JSON.parse(e.localStorage.getItem(wn))
+    let n = JSON.parse(browser.localStorage.getItem(wn))
     if (n?.expires > t && n.expires <= t + 2592e6 && zn.test(n.id)) return n.id
   } catch {}
-  let i = e.crypto.randomUUID()
+  let i = browser.crypto.randomUUID()
   try {
-    e.localStorage.setItem(
+    browser.localStorage.setItem(
       wn,
       JSON.stringify({
         id: i,
@@ -67,24 +68,24 @@ function localVisitorId(e) {
   return i
 }
 
-function privacyRequested(e) {
-  let t = e.navigator
+function privacyRequested(browser) {
+  let navigator = browser.navigator
   return (
-    t.globalPrivacyControl ||
-    [t.doNotTrack, t.msDoNotTrack, e.doNotTrack].some((i) => i === '1' || i === 'yes')
+    navigator.globalPrivacyControl ||
+    [navigator.doNotTrack, navigator.msDoNotTrack, browser.doNotTrack].some((i) => i === '1' || i === 'yes')
   )
 }
 
-function createLocalMetrics(e) {
+function createLocalMetrics(browser) {
   try {
     let c = function () {
-        if (!(n || t.prerendering || t.hidden || privacyRequested(e)))
+        if (!(n || document.prerendering || document.hidden || privacyRequested(browser)))
           try {
-            ;((n = localVisitorId(e)), s('visit'))
+            ;((n = localVisitorId(browser)), s('visit'))
           } catch {}
       },
       u = function (p) {
-        let d = a === null ? 0 : e.performance.now() - a
+        let d = a === null ? 0 : browser.performance.now() - a
         ;(r.seq++,
           s(p, {
             ...r,
@@ -92,27 +93,27 @@ function createLocalMetrics(e) {
           }))
       },
       f = function (p) {
-        ;((a = e.performance.now()), (o = e.setInterval(() => u('beat'), 2e4)), u(p))
+        ;((a = browser.performance.now()), (o = browser.setInterval(() => u('beat'), 2e4)), u(p))
       },
       h = function (p) {
         r &&
-          (a !== null && (e.clearInterval(o), (l += e.performance.now() - a), (a = null)),
+          (a !== null && (browser.clearInterval(o), (l += browser.performance.now() - a), (a = null)),
           u(p),
           p !== 'pause' && (r = null))
       },
-      b = function (p) {
-        r && (p && a !== null ? h('pause') : !p && a === null && !t.hidden && f('beat'))
+      pause = function (p) {
+        r && (p && a !== null ? h('pause') : !p && a === null && !document.hidden && f('beat'))
       },
-      m = function (p, d, g) {
-        if (!n || t.hidden || privacyRequested(e)) return !1
+      begin = function (mode, retry, boss) {
+        if (!n || document.hidden || privacyRequested(browser)) return !1
         try {
           return (
             (r = {
-              fight: e.crypto.randomUUID(),
-              mode: p,
-              boss: g,
+              fight: browser.crypto.randomUUID(),
+              mode,
+              boss,
               seq: 0,
-              retry: d,
+              retry,
             }),
             (l = 0),
             f('start'),
@@ -122,9 +123,9 @@ function createLocalMetrics(e) {
           return ((r = null), !1)
         }
       }
-    if (privacyRequested(e) || !e.crypto?.randomUUID || !e.fetch) return
-    let t = e.document,
-      i = e.crypto.randomUUID(),
+    if (privacyRequested(browser) || !browser.crypto?.randomUUID || !browser.fetch) return
+    let document = browser.document,
+      i = browser.crypto.randomUUID(),
       n,
       r,
       o,
@@ -132,27 +133,27 @@ function createLocalMetrics(e) {
       a
     async function s(p, d) {
       try {
-        if (!n || privacyRequested(e)) return
+        if (!n || privacyRequested(browser)) return
         void 0
       } catch {}
     }
     return (
       c(),
-      t.addEventListener('prerenderingchange', c, {
+      document.addEventListener('prerenderingchange', c, {
         once: !0,
       }),
-      t.addEventListener('visibilitychange', () => {
-        t.hidden ? b(!0) : c()
+      document.addEventListener('visibilitychange', () => {
+        document.hidden ? pause(!0) : c()
       }),
-      e.addEventListener('pagehide', (p) => {
-        p.persisted ? b(!0) : h('leave')
+      browser.addEventListener('pagehide', (event) => {
+        event.persisted ? pause(!0) : h('leave')
       }),
       {
-        begin: m,
-        pause: b,
-        click: (p) =>
+        begin,
+        pause,
+        click: (placement) =>
           s('click', {
-            placement: p,
+            placement,
           }),
         finish: (p) => h(p ? 'win' : 'loss'),
         leave: () => h('leave'),
@@ -161,35 +162,35 @@ function createLocalMetrics(e) {
   } catch {}
 }
 
-function bindSessionMetrics(e, t = globalThis) {
-  let i = createLocalMetrics(t)
-  if (!i) return
-  let n = t.document.getElementById('waitlistDialog')
+function bindSessionMetrics(e, browser = globalThis) {
+  let localMetrics = createLocalMetrics(browser)
+  if (!localMetrics) return
+  let waitlistDialogElement = browser.document.getElementById('waitlistDialog')
   e.onOpen(() => {
-    n.open && i.click('game')
+    waitlistDialogElement.open && localMetrics.click('game')
   })
   let r,
     o = !1
   function l(s) {
-    ;(i.leave(), (r = s))
+    ;(localMetrics.leave(), (r = s))
   }
   function a(s) {
-    if (!s || !r) return i.pause(!s)
-    i.begin(r.tier, o, r.boss.id) && ((o = !0), (r = null))
+    if (!s || !r) return localMetrics.pause(!s)
+    localMetrics.begin(r.tier, o, r.boss.id) && ((o = !0), (r = null))
   }
   return {
     reset: l,
     playing: a,
-    finish: i.finish,
-    leave: i.leave,
+    finish: localMetrics.finish,
+    leave: localMetrics.leave,
   }
 }
 
 function createPlatform(e = null) {
-  let t = e?.init() ?? Promise.resolve(),
+  let connected = e?.init() ?? Promise.resolve(),
     i = !1,
     n = !1,
-    r = new Set(),
+    set = new Set(),
     o = soundPreference('sound'),
     l = document.querySelectorAll('.sound-settings')
   function a() {
@@ -197,7 +198,7 @@ function createPlatform(e = null) {
       let h = f.querySelector('span') ?? f
       h.innerHTML = tierIcon(o && !n ? 'sound' : 'mute')
     }
-    for (let f of r) f(i, o && !n)
+    for (let f of set) f(i, o && !n)
   }
   function s() {
     ;((o = !o), soundPreference('sound', o), a())
@@ -209,13 +210,13 @@ function createPlatform(e = null) {
       ;((n = f), a())
     }))
   let c = window.parent !== window
-  bindWaitlistLinks(c, e, t)
-  let u = document.getElementById('fullscreen')
+  bindWaitlistLinks(c, e, connected)
+  let fullscreenElement = document.getElementById('fullscreen')
   return (
     c || !document.fullscreenEnabled
-      ? (u.hidden = !0)
-      : watchOrientation(u, () =>
-          u.focus({
+      ? (fullscreenElement.hidden = !0)
+      : watchOrientation(fullscreenElement, () =>
+          fullscreenElement.focus({
             preventScroll: !0,
           }),
         ),
@@ -227,19 +228,19 @@ function createPlatform(e = null) {
       get sound() {
         return o
       },
-      connected: t,
+      connected,
       measure: void 0,
-      ready: () => t.then(() => e?.ready()),
+      ready: () => connected.then(() => e?.ready()),
       toggle: s,
       listen(f) {
-        return (r.add(f), f(i, o && !n), () => r.delete(f))
+        return (set.add(f), f(i, o && !n), () => set.delete(f))
       },
-      async submit({ boss: f, tier: h, weapon: b }, m) {
-        if ((await t, !e?.capabilities.includes('leaderboards'))) return
+      async submit({ boss, tier, weapon }, m) {
+        if ((await connected, !e?.capabilities.includes('leaderboards'))) return
         let p = Math.round(m * 1e3),
-          g = await e.leaderboard(f.id + '_' + h).submit(p, {
-            character: b,
-            mode: h,
+          g = await e.leaderboard(boss.id + '_' + tier).submit(p, {
+            character: weapon,
+            mode: tier,
             duration_ms: p,
           })
         return (

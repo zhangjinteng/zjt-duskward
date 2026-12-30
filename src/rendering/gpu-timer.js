@@ -1,37 +1,38 @@
+// 查询结果异步返回，按提交时的标记关联采样窗口。计时失效时丢弃结果并释放查询对象。
 function createGpuTimer(e) {
-  let n = e.getExtension('EXT_disjoint_timer_query_webgl2')
-  if (!n) return null
+  let extension = e.getExtension('EXT_disjoint_timer_query_webgl2')
+  if (!extension) return null
   let t = [],
-    r = null,
+    query = null,
     E = 0
   return {
     begin() {
-      r || ((r = e.createQuery()), r && e.beginQuery(n.TIME_ELAPSED_EXT, r))
+      query || ((query = e.createQuery()), query && e.beginQuery(extension.TIME_ELAPSED_EXT, query))
     },
-    end(u, i) {
-      r &&
-        (e.endQuery(n.TIME_ELAPSED_EXT),
+    end(frame, sample) {
+      query &&
+        (e.endQuery(extension.TIME_ELAPSED_EXT),
         t.push({
-          frame: u,
-          query: r,
-          sample: i,
+          frame,
+          query,
+          sample,
         }),
-        (r = null))
+        (query = null))
     },
     collect(u) {
-      if (e.getParameter(n.GPU_DISJOINT_EXT)) {
+      if (e.getParameter(extension.GPU_DISJOINT_EXT)) {
         E += t.length
-        for (let { query: i } of t.splice(0)) e.deleteQuery(i)
+        for (let { query: query2 } of t.splice(0)) e.deleteQuery(query2)
         return
       }
       for (; t.length && e.getQueryParameter(t[0].query, e.QUERY_RESULT_AVAILABLE);) {
-        let { frame: i, query: o, sample: y } = t.shift()
-        ;(u(i, e.getQueryParameter(o, e.QUERY_RESULT) / 1e6, y), e.deleteQuery(o))
+        let { frame, query: query3, sample } = t.shift()
+        ;(u(frame, e.getQueryParameter(query3, e.QUERY_RESULT) / 1e6, sample), e.deleteQuery(query3))
       }
     },
     dispose() {
-      r && (e.endQuery(n.TIME_ELAPSED_EXT), e.deleteQuery(r), (r = null))
-      for (let { query: u } of t) e.deleteQuery(u)
+      query && (e.endQuery(extension.TIME_ELAPSED_EXT), e.deleteQuery(query), (query = null))
+      for (let { query: query2 } of t) e.deleteQuery(query2)
       t.length = 0
     },
     get pending() {

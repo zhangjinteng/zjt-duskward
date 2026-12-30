@@ -1,17 +1,18 @@
-var t = Object.freeze([]),
-  r = (e, s) =>
-    s.length
+// 新增技能插到已有输入之前。清理目标时复制输入并清空技能队列，保留其他操作状态。
+var emptySkills = Object.freeze([]),
+  prependSkills = (input, skills) =>
+    skills.length
       ? {
-          ...e,
-          skills: [...s, ...(e.skills ?? t)],
+          ...input,
+          skills: [...skills, ...(input.skills ?? emptySkills)],
         }
-      : e
-function l(e) {
-  if (!e) return e
-  let s = {
-    ...e,
-    skills: e.skills && t,
+      : input
+function clearSkillTarget(input) {
+  if (!input) return input
+  let cleared = {
+    ...input,
+    skills: input.skills && emptySkills,
   }
-  return (delete s.target, s)
+  return (delete cleared.target, cleared)
 }
-export { r as a, l as b }
+export { prependSkills as a, clearSkillTarget as b }

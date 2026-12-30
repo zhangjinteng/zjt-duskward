@@ -1,3 +1,4 @@
+// 将技能配置、武器和按键映射转成说明条目。冷却、保护和格挡信息取自技能本身。
 import { b as h } from '../skills/fusion.js'
 import { keyLabel } from '../input/keyboard.js'
 var y = (e, t) =>
@@ -27,48 +28,48 @@ function m(e, t) {
 }
 function describeSkill(e, t, r, p = {}) {
   let {
-      name: w,
-      description: g,
+      name,
+      description,
       id: S,
-      weapon: i,
-      fusion: a,
-      role: c,
-      cooldown: s,
-      protection: u,
-      parry: d,
+      weapon,
+      fusion,
+      role,
+      cooldown,
+      protection,
+      parry,
     } = e,
-    o = []
+    facts = []
   if (
     (S === 'ult'
-      ? o.push(['Cost', 'Full energy'])
+      ? facts.push(['Cost', 'Full energy'])
       : e.charges
-        ? o.push(['Shared charges', String(e.charges)], ['Recharge', s + 's'])
-        : s && o.push([t && e.shared ? 'Shared cooldown' : 'Cooldown', s + 's']),
-    d)
+        ? facts.push(['Shared charges', String(e.charges)], ['Recharge', cooldown + 's'])
+        : cooldown && facts.push([t && e.shared ? 'Shared cooldown' : 'Cooldown', cooldown + 's']),
+    parry)
   ) {
-    o.push(['Parry window', m(d, r)])
+    facts.push(['Parry window', m(parry, r)])
     let n = y(p, 'parry')
-    n && r !== 'easy' && o.push([r ? 'Parries' : 'Parries on Hard', n])
+    n && r !== 'easy' && facts.push([r ? 'Parries' : 'Parries on Hard', n])
   }
-  if (u) {
-    o.push(['Protection', m(u, r)])
+  if (protection) {
+    facts.push(['Protection', m(protection, r)])
     let n = x(p)
-    n && r !== 'easy' && o.push([r === 'nightmare' ? '梦魇' : '困难', n])
+    n && r !== 'easy' && facts.push([r === 'nightmare' ? '梦魇' : '困难', n])
   }
   return (
-    e.opens != null && o.push(['Second tap', e.opens + '\u2013' + e.closes + 's']),
-    e.taps && o.push(['Chain', e.taps + ' taps']),
-    e.perfect && o.push(['Perfect parry', e.perfect + 's']),
-    e.rotation && o.push(['Sweep', e.rotation + 's']),
-    e.perfectStart != null && o.push(['Perfect release', e.perfectStart + '\u2013' + e.perfectEnd + 's']),
-    e.limit && o.push(['Auto release', e.limit + 's']),
-    a && o.push(['Cinder Marks', 'Up to ' + e.maxMarks + ' \xB7 ' + e.markDuration + 's']),
+    e.opens != null && facts.push(['Second tap', e.opens + '\u2013' + e.closes + 's']),
+    e.taps && facts.push(['Chain', e.taps + ' taps']),
+    e.perfect && facts.push(['Perfect parry', e.perfect + 's']),
+    e.rotation && facts.push(['Sweep', e.rotation + 's']),
+    e.perfectStart != null && facts.push(['Perfect release', e.perfectStart + '\u2013' + e.perfectEnd + 's']),
+    e.limit && facts.push(['Auto release', e.limit + 's']),
+    fusion && facts.push(['Cinder Marks', 'Up to ' + e.maxMarks + ' \xB7 ' + e.markDuration + 's']),
     {
-      name: w,
-      category: a ? c : h(i) + ' \xB7 ' + c,
-      tone: a ? 'paired' : i,
-      description: g,
-      facts: o,
+      name,
+      category: fusion ? role : h(weapon) + ' \xB7 ' + role,
+      tone: fusion ? 'paired' : weapon,
+      description,
+      facts,
     }
   )
 }

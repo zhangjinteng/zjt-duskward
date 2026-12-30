@@ -1,3 +1,4 @@
+// 招式数据把位移采样与连段、保护和命中条件配对。调整动作曲线时同时检查打击时刻与落地位置。
 import { a as m1, b as g1, c as _1, e as M1 } from '../effects/hammer.js'
 import {
   $ as x1,
@@ -17,7 +18,7 @@ import { n as h1, o as f1 } from './attack-preview.js'
 import { M as d1, d as W, e as v } from '../effects/brush-strokes.js'
 import { clamp, smoothStep01 } from '../combat/unit.js'
 import { skillLabel } from './labels.js'
-import { clamp as clampRef, lerp, angleDelta, smoothStep } from '../animation/idle.js'
+import { clamp as clampRef, lerp, angleDelta, smoothStep } from '../animation/idle.ts'
 import { chargeRating } from '../config/rules.js'
 var r1 = [
   0, 0, 0, 0, 0, 0, 0, 0, 0.4349, 0.8795, 1.3185, 1.744, 2.1488, 2.535, 2.8656, 3.0963, 3.2509, 3.3657,
@@ -31,54 +32,54 @@ function $1(e) {
   return r < 0 || r + 1 >= r1.length ? 0 : lerp(r1[r], r1[r + 1], o - r)
 }
 var G = (e) => e / 60,
-  d = (e, o, r, a = 0) => ({
+  d = (e, o, r, blend = 0) => ({
     source: 'hammer_ue5_' + e,
     from: o,
     to: r,
-    blend: a,
+    blend,
   }),
   Q = (e, o, ...r) => d('combo_attack_' + e + '_0' + o, ...r)
 function S(
   e,
-  o,
-  { taps: r, contacts: a, pauses: i, strikes: l, hold: h, blocks: p, victim: u, flight: w, floorHit: s } = {},
+  cuts,
+  { taps, contacts, pauses, strikes, hold, blocks, victim, flight, floorHit } = {},
 ) {
   let n = 0
-  for (let c of o) ((c.start = n - c.blend), (n = c.start + c.to - c.from))
+  for (let cut of cuts) ((cut.start = n - cut.blend), (n = cut.start + cut.to - cut.from))
   return {
     key: e,
-    cuts: o,
-    victim: u,
-    flight: w,
+    cuts,
+    victim,
+    flight,
     seconds: G(n),
-    hits: (r ?? [l.at(-1)]).map(G),
-    ...(s && {
-      floorHit: G(s),
+    hits: (taps ?? [strikes.at(-1)]).map(G),
+    ...(floorHit && {
+      floorHit: G(floorHit),
     }),
-    ...(h && {
-      charge: G(h),
+    ...(hold && {
+      charge: G(hold),
     }),
-    ...(a && {
-      contacts: a.map(G),
+    ...(contacts && {
+      contacts: contacts.map(G),
     }),
-    ...(i && {
-      pauses: i.map(G),
+    ...(pauses && {
+      pauses: pauses.map(G),
     }),
-    ...(l && {
-      impactTimes: l.map(G),
+    ...(strikes && {
+      impactTimes: strikes.map(G),
     }),
-    ...(p && {
-      blockTimes: p.map(G),
+    ...(blocks && {
+      blockTimes: blocks.map(G),
     }),
   }
 }
-function I(e, o, r, a = 1) {
+function I(e, contact, trim, stride = 1) {
   return {
     ...e,
-    to: e.to - r,
-    contact: o,
-    trim: r,
-    stride: a,
+    to: e.to - trim,
+    contact,
+    trim,
+    stride,
   }
 }
 var w2 = S(
@@ -294,37 +295,37 @@ function A1(e, o, r) {
   if (!e || o < e[0][0]) return r
   let a = e.findIndex(([k]) => k > o)
   if (a < 0) return e.at(-1)[1]
-  let [i, l] = e[a - 1],
-    [h, p] = e[a],
+  let [i, from] = e[a - 1],
+    [h, to] = e[a],
     [u, w] = e[a - 2] ?? e[a - 1],
     [s, n] = e[a + 1] ?? e[a],
     c = h - i,
-    f = (o - i) / c,
-    _ = !l || (l - w) * (p - l) < 0 ? 0 : (p - w) / (h - u),
-    M = !p || (n - p) * (p - l) < 0 ? 0 : (n - l) / (s - i)
-  return lerp(l, p, smoothStep(f)) + c * f * (1 - f) * ((1 - f) * _ - f * M)
+    progress = (o - i) / c,
+    _ = !from || (from - w) * (to - from) < 0 ? 0 : (to - w) / (h - u),
+    M = !to || (n - to) * (to - from) < 0 ? 0 : (n - from) / (s - i)
+  return lerp(from, to, smoothStep(progress)) + c * progress * (1 - progress) * ((1 - progress) * _ - progress * M)
 }
 function I1(e, o) {
-  let { key: r, seconds: a, view: i, beats: l } = o,
+  let { key, seconds, view, beats } = o,
     h = 1 / 30,
-    p = Math.ceil(a / h),
-    u = new Float32Array((p + 1) * 2),
+    p = Math.ceil(seconds / h),
+    float32Array = new Float32Array((p + 1) * 2),
     w = Array.from(
       {
         length: p + 1,
       },
-      (c, f) => e.sample(Math.min(a, f * h)).root,
+      (c, f) => e.sample(Math.min(seconds, f * h)).root,
     )
-  for (let c = 0; c <= p; c++) {
+  for (let index = 0; index <= p; index++) {
     let f = 0,
       _ = 0,
       M = 0
-    for (let k = -10; k <= 10; k++) {
-      let y = w[clampRef(c + k, 0, p)],
-        b = (1 - (k / 11) ** 2) ** 2
-      ;((f += y.y * b), (_ += y.z * b), (M += b))
+    for (let index2 = -10; index2 <= 10; index2++) {
+      let position = w[clampRef(index + index2, 0, p)],
+        b = (1 - (index2 / 11) ** 2) ** 2
+      ;((f += position.y * b), (_ += position.z * b), (M += b))
     }
-    ;((u[c * 2] = f / M), (u[c * 2 + 1] = _ / M))
+    ;((float32Array[index * 2] = f / M), (float32Array[index * 2 + 1] = _ / M))
   }
   let s = {
       center: {
@@ -334,40 +335,40 @@ function I1(e, o) {
       },
       distance: 0,
     },
-    n = l.at(-1)
+    n = beats.at(-1)
   return (c, f) => {
     let _ = c / h,
       M = Math.min(Math.floor(_), p - 1) * 2,
-      k = lerp(u[M], u[M + 2], _ - M * 0.5),
-      y = lerp(u[M + 1], u[M + 3], _ - M * 0.5),
+      k = lerp(float32Array[M], float32Array[M + 2], _ - M * 0.5),
+      y = lerp(float32Array[M + 1], float32Array[M + 3], _ - M * 0.5),
       b = 0,
-      Z = i.lead,
-      T = i.distance,
+      lead = view.lead,
+      distance = view.distance,
       q = v(c, n - 0.56, n + 0.19, n + 0.54, n + 1.34)
-    switch (((Z += q * o.push * 0.28), r)) {
+    switch (((lead += q * o.push * 0.28), key)) {
       case 'chain':
         if (o.stylized) {
-          let x = v(c, l[1], n - 0.57, n - 0.23, n + 0.15),
+          let x = v(c, beats[1], n - 0.57, n - 0.23, n + 0.15),
             V = v(c, n - 0.56, n - 0.18, n - 0.11, n + 0.09)
-          ;((b = 0.24 * x + 0.61 * V), (Z += 0.34 * x - 0.73 * V), (T += 0.14 * x - 0.11 + 0.11 * V))
+          ;((b = 0.24 * x + 0.61 * V), (lead += 0.34 * x - 0.73 * V), (distance += 0.14 * x - 0.11 + 0.11 * V))
         }
         break
       case 'throw': {
         let x = v(c, 0.16, 0.83, 1.29, 1.99)
-        ;((b = x * 1.61), (Z += x * 0.83), (T += x * 0.48))
+        ;((b = x * 1.61), (lead += x * 0.83), (distance += x * 0.48))
         break
       }
       case 'wave':
-        Z += 0.34 * W(c, 0.18, n)
+        lead += 0.34 * W(c, 0.18, n)
         break
       case 'surge': {
         let x = v(c, 1.02, 1.81, 2.13, 2.79)
-        ;((b = 1.79 * x), (T += 0.2 * x))
+        ;((b = 1.79 * x), (distance += 0.2 * x))
         break
       }
       case 'crush': {
         let x = v(c, 2.38, 2.99, 3.2, 3.83)
-        ;((b = 1.05 * x), (T += 0.12 * x))
+        ;((b = 1.05 * x), (distance += 0.12 * x))
         break
       }
       case 'launch':
@@ -377,32 +378,32 @@ function I1(e, o) {
         b = 0.4 * v(c, 0.76, 1.31, 1.52, 2.14)
         break
       case 'parry':
-        Z -= 0.24 * v(c, 0.69, 1.18, 1.62, 2.26)
+        lead -= 0.24 * v(c, 0.69, 1.18, 1.62, 2.26)
         break
       case 'comet':
-        ;((Z += 0.58 * v(c, 1.1, 2.42, 2.76, 3.37)), (b -= 0.41 * v(c, 1.6, 2.43, 2.85, 3.45)))
+        ;((lead += 0.58 * v(c, 1.1, 2.42, 2.76, 3.37)), (b -= 0.41 * v(c, 1.6, 2.43, 2.85, 3.45)))
         break
       case 'world':
         if (o.stylized) {
-          let x = v(c, l[2], l[3], n - 0.33, n + 0.08),
+          let x = v(c, beats[2], beats[3], n - 0.33, n + 0.08),
             V = v(c, n - 0.56, n - 0.19, n, n + 0.54),
-            E = v(c, l[2], l[2] + 0.185, l[2] + 0.25, l[3] + 0.09)
+            E = v(c, beats[2], beats[2] + 0.185, beats[2] + 0.25, beats[3] + 0.09)
           b = -0.42 + 1.49 * x + 0.66 * E
           let t1 = v(c, n - 0.57, n - 0.34, n - 0.19, n - 0.018)
-          ;((Z += 0.47 * x - 0.97 * t1), (T = 0.86 + 0.13 * x + 0.19 * V + 0.12 * E))
+          ;((lead += 0.47 * x - 0.97 * t1), (distance = 0.86 + 0.13 * x + 0.19 * V + 0.12 * E))
           break
         }
         ;((b = 0.58 * v(c, 0, 0.92, 3.45, 4.35) + 0.46 * v(c, 3.41, 4.02, 4.14, 4.53)),
-          (Z += 0.9 * v(c, 2.7, 3.59, 3.78, 4.49)))
+          (lead += 0.9 * v(c, 2.7, 3.59, 3.78, 4.49)))
         break
     }
-    return ((s.center.y = f.focusHeight(k) + b), (s.center.z = y + Z), (s.distance = T), s)
+    return ((s.center.y = f.focusHeight(k) + b), (s.center.z = y + lead), (s.distance = distance), s)
   }
 }
 function z1(e) {
-  let { key: o, beats: r } = e,
-    a = r.at(-1),
-    l = !e.details.cooldown ? 0.65 : o === 'throw' ? -0.41 : o === 'wave' ? 0.45 : 0.25,
+  let { key, beats } = e,
+    a = beats.at(-1),
+    l = !e.details.cooldown ? 0.65 : key === 'throw' ? -0.41 : key === 'wave' ? 0.45 : 0.25,
     h = {
       turn: 0,
       pitch: 0,
@@ -412,14 +413,14 @@ function z1(e) {
     let u = v(p, a - 0.76, a - 0.13, a + 0.03, a + 0.84),
       w = 0,
       s = 0
-    for (let n = 0; n < r.length; n++) {
-      let c = r[n],
-        f = p - c
+    for (let index = 0; index < beats.length; index++) {
+      let beat = beats[index],
+        f = p - beat
       if (f < 0 || f > 0.42) continue
-      let _ = e.hitStops[n] / 0.052,
+      let _ = e.hitStops[index] / 0.052,
         M = f / 0.054,
         k = _ * (M * M * Math.exp(2 - 2 * M) - 0.19 * v(f, 0.104, 0.184, 0.207, 0.42))
-      ;((w += k * W(f, 0.42, 0.31)), (s += k * (n % 2 ? -1 : 1) * W(f, 0.42, 0.31)))
+      ;((w += k * W(f, 0.42, 0.31)), (s += k * (index % 2 ? -1 : 1) * W(f, 0.42, 0.31)))
     }
     return (
       e.floorHit && (w += 0.65 * v(p, e.floorHit, e.floorHit + 0.045, e.floorHit + 0.057, e.floorHit + 0.21)),
@@ -433,15 +434,15 @@ function z1(e) {
 function F1(e, o, r) {
   let a = e.length,
     i = Math.ceil(0.24 / r),
-    l = e.map((h, p) => Math.max(h, o[p]))
-  for (let h = 0; h < a; h++) {
+    l = e.map((h, index) => Math.max(h, o[index]))
+  for (let index = 0; index < a; index++) {
     let p = 0,
       u = 0
-    for (let w = -i; w <= i; w++) {
-      let s = (1 - (w / (i + 1)) ** 2) ** 2
-      ;((p += l[clampRef(h + w, 0, a - 1)] * s), (u += s))
+    for (let index2 = -i; index2 <= i; index2++) {
+      let s = (1 - (index2 / (i + 1)) ** 2) ** 2
+      ;((p += l[clampRef(index + index2, 0, a - 1)] * s), (u += s))
     }
-    e[h] = (p / u) * 1.042
+    e[index] = (p / u) * 1.042
   }
 }
 var X1 = {
@@ -574,13 +575,13 @@ var X1 = {
   },
   a1 = {},
   J = {}
-for (let [e, [o, r, a, i, l]] of Object.entries(X1))
+for (let [e, [o, role, cooldown, range, description]] of Object.entries(X1))
   ((a1[e] = o),
     (J['hammer_lab_' + e] = {
-      role: r,
-      cooldown: a,
-      range: i,
-      description: l,
+      role,
+      cooldown,
+      range,
+      description,
     }))
 var N = ['#110921', '#741b21', '#ff6511', '#ffe36a'],
   s1 = ['#0d0922', '#721737', '#ff3a27', '#ffaf39'],
@@ -1198,17 +1199,17 @@ var B1 = {
     world: 0.66,
   }
 function D1(e) {
-  let { key: o, hits: r, contacts: a, charge: i, pauses: l, blockTimes: h } = e,
-    p = e.impactTimes ?? a ?? r,
+  let { key, hits, contacts, charge, pauses, blockTimes } = e,
+    p = e.impactTimes ?? contacts ?? hits,
     u = p.at(-1),
     w = []
-  function s(c, f, _, M = 1, k = 0, y) {
+  function s(c, f, level, rate = 1, pan = 0, y) {
     w.push({
       at: c,
       name: R1(f),
-      level: _,
-      rate: M,
-      pan: k,
+      level,
+      rate,
+      pan,
       offset: 0,
       ...y,
     })
@@ -1222,31 +1223,31 @@ function D1(e) {
       })
   }
   switch (
-    (i &&
-      (o === 'guard'
+    (charge &&
+      (key === 'guard'
         ? s(0.04, 'brace', 0.4)
-        : n(i, o === 'surge' ? 'implosion' : 'inward', o === 'surge' ? 0.84 : 0.61, 0.36),
-      s(i + 0.009, 'burst', o === 'world' ? 0.21 : 0.26, l1[o]),
-      s(i + 0.018, 'wake', 0.22, l1[o] * 1.12, -0.11)),
-    p.forEach((c, f) => {
-      let [_, M, k] = V1[o][f],
-        y = h?.includes(c),
-        b = f === p.length - 1,
-        Z = (f % 2 ? -1 : 1) * (o === 'parry' ? -1 : 1),
-        T = Math.max(l?.[f - 1] ?? 0, p[f - 1] ?? 0, i < c ? i : 0),
-        q = a ? r[f] : c,
+        : n(charge, key === 'surge' ? 'implosion' : 'inward', key === 'surge' ? 0.84 : 0.61, 0.36),
+      s(charge + 0.009, 'burst', key === 'world' ? 0.21 : 0.26, l1[key]),
+      s(charge + 0.018, 'wake', 0.22, l1[key] * 1.12, -0.11)),
+    p.forEach((c, index) => {
+      let [_, M, k] = V1[key][index],
+        y = blockTimes?.includes(c),
+        b = index === p.length - 1,
+        Z = (index % 2 ? -1 : 1) * (key === 'parry' ? -1 : 1),
+        T = Math.max(pauses?.[index - 1] ?? 0, p[index - 1] ?? 0, charge < c ? charge : 0),
+        q = contacts ? hits[index] : c,
         x = _ >= 4 ? 3 : _ === 2 ? 2 : 1,
         V = y ? 0.13 : b ? 0.235 : _ === 1 ? 0.15 : 0.19,
-        E = B1[o]?.[f] ?? (b ? 0.73 : 0.59)
+        E = B1[key]?.[index] ?? (b ? 0.73 : 0.59)
       if (
-        (n(q, 'arc-' + x, [0, 0.22, 0.27, 0.36][x], B1[o] ? E * 0.32 : V, Z * 0.22, T, k),
-        a &&
+        (n(q, 'arc-' + x, [0, 0.22, 0.27, 0.36][x], B1[key] ? E * 0.32 : V, Z * 0.22, T, k),
+        contacts &&
           (s(q, 'wave', 0.24, 0.42 / (c - q), Z * 0.14, {
             sync: !0,
           }),
-          s(q + 0.01, 'wake', 0.27, [0.84, 1, 1.26][f], Z * -0.18)),
+          s(q + 0.01, 'wake', 0.27, [0.84, 1, 1.26][index], Z * -0.18)),
         s(c, y ? 'deflect' : _ === 6 ? 'anvil' : 'blow-' + _, E, k, 0, {
-          beat: f,
+          beat: index,
           impact: !0,
           fallback: y ? 'shear' : 'depth',
         }),
@@ -1254,13 +1255,13 @@ function D1(e) {
       )
         s(e.floorHit, M, 0.52, 0.94, Z * -0.09)
       else if (M) {
-        let t1 = Math.min(b ? 0.028 : 0.018, ((l?.[f] ?? 1 / 0) - c) / 2)
+        let t1 = Math.min(b ? 0.028 : 0.018, ((pauses?.[index] ?? 1 / 0) - c) / 2)
         s(c + t1, M, b ? 0.44 : 0.26, k, Z * -0.09, {
-          beat: f,
+          beat: index,
         })
       }
     }),
-    o)
+    key)
   ) {
     case 'throw':
       ;(s(32 / 60, 'whirl', 0.32, 1.16 / (69 / 60), 0, {
@@ -1272,13 +1273,13 @@ function D1(e) {
         n(u, 'dive', 0.72, 0.24, 0.12, 101 / 60))
       break
     case 'launch':
-      ;(s(p[0] + 0.08, 'burst', 0.33, 0.84), n(u, 'dive', 0.72, 0.29, 0.06, l[0]))
+      ;(s(p[0] + 0.08, 'burst', 0.33, 0.84), n(u, 'dive', 0.72, 0.29, 0.06, pauses[0]))
       break
     case 'pursuit':
       s(0.035, 'burst', 0.31, 1.21, -0.24)
       break
     case 'break':
-      ;(n(p[0], 'dive', 0.72, 0.33, -0.13), n(u, 'dive', 0.72, 0.3, 0.11, l[0]))
+      ;(n(p[0], 'dive', 0.72, 0.33, -0.13), n(u, 'dive', 0.72, 0.3, 0.11, pauses[0]))
       break
     case 'skybreak':
       ;(s(0.07, 'whirl', 0.34, 1.09, 0, {
@@ -1288,7 +1289,7 @@ function D1(e) {
       break
     case 'spin':
     case 'surge':
-      s(i + 0.071, 'whirl', 0.28, o === 'spin' ? 0.79 : 1.07, 0, {
+      s(charge + 0.071, 'whirl', 0.28, key === 'spin' ? 0.79 : 1.07, 0, {
         sync: !0,
       })
       break
@@ -1302,7 +1303,7 @@ function D1(e) {
       s(u + 0.09, 'rain', 0.2, 1.26)
       break
     case 'world':
-      ;(s(i + 0.012, 'eclipse', 0.31, 3.67 / (u - i - 0.09), 0, {
+      ;(s(charge + 0.012, 'eclipse', 0.31, 3.67 / (u - charge - 0.09), 0, {
         sync: !0,
         atmosphere: !0,
       }),
@@ -1322,7 +1323,7 @@ function D1(e) {
         s(p[0] + 0.019, 'rain', 0.19, 1.33, 0.14),
         s(p[1] + 0.02, 'wake', 0.26, 1, -0.18),
         s(p[2] + 0.057, 'rain', 0.28, 1),
-        n(u, 'dive', 0.72, 0.32, -0.17, l.at(-1)),
+        n(u, 'dive', 0.72, 0.32, -0.17, pauses.at(-1)),
         s(u - 0.37, 'wake', 0.23, 1.5),
         s(u + 0.081, 'collapse', 0.33, 1.11),
         s(u + 0.12, 'bloom', 0.36, 1.12, 0, {
@@ -1334,9 +1335,9 @@ function D1(e) {
   }
   return {
     cues: w.sort((c, f) => c.at - f.at),
-    charge: i,
-    pitch: l1[o],
-    drone: i && R1('orbit'),
+    charge,
+    pitch: l1[key],
+    drone: charge && R1('orbit'),
   }
 }
 var o2 = {
@@ -1360,35 +1361,35 @@ var o2 = {
   comet: [1.79, 1.98],
 }
 function r2(e, o) {
-  let { key: r, hits: a } = e,
-    i = 'hammer_lab_' + r,
-    [l, h] = o2[r],
-    p = e.impactTimes ?? e.contacts ?? a,
-    u = !J[i].cooldown,
-    w = r === 'wave',
+  let { key, hits } = e,
+    clip = 'hammer_lab_' + key,
+    [lift, h] = o2[key],
+    p = e.impactTimes ?? e.contacts ?? hits,
+    u = !J[clip].cooldown,
+    w = key === 'wave',
     s = {
       ...e,
       order: o,
-      clip: i,
+      clip,
       weapon: 'hammer-unreal',
-      label: a1[r],
-      icon: P1[i],
-      details: J[i],
+      label: a1[key],
+      icon: P1[clip],
+      details: J[clip],
       score: D1,
       Layer: m1,
       customCharge: !0,
       beats: p,
       targetTimes: p,
       markers: p,
-      hitStops: j1(r),
-      lift: l,
+      hitStops: j1(key),
+      lift,
       push: h,
       spawnTargets: _1,
       targetPoint: (n, c) => g1(s, n, c),
       draw: (n, c, f) => M1(n, s, f),
       view: {
         turn: w ? -1.72 : -2.01,
-        pitch: r === 'quake' ? 0.28 : 0.12,
+        pitch: key === 'quake' ? 0.28 : 0.12,
         lead: w ? 2.54 : 0.74,
         distance: w ? 1.45 : u ? 1.2 : 1.06,
         fitHero: !0,
@@ -1396,9 +1397,9 @@ function r2(e, o) {
       framePath: I1,
       smoothLens: F1,
     }
-  return ((s.lens = z1(s)), [i, s])
+  return ((s.lens = z1(s)), [clip, s])
 }
-var Y = new Map(T1.map(r2))
+var map = new Map(T1.map(r2))
 var E1 = {
   name: '/app/motions/hammer-unreal/deflect.mp3',
   level: 0.17,
@@ -1406,53 +1407,53 @@ var E1 = {
   gate: 0.105,
 }
 function U1(e, o = [0]) {
-  let r = e.score(e),
+  let score = e.score(e),
     a = o.map(() => []),
     i = e.markers.map(() => [])
-  for (let s of r.cues)
-    if (s.beat != null)
-      i[s.beat].push(
-        s.impact
+  for (let cue of score.cues)
+    if (cue.beat != null)
+      i[cue.beat].push(
+        cue.impact
           ? {
-              ...s,
+              ...cue,
               contact: !0,
             }
-          : s,
+          : cue,
       )
     else {
-      let n = o.findLastIndex((c) => c <= s.at)
-      a[Math.max(0, n)].push(s)
+      let n = o.findLastIndex((c) => c <= cue.at)
+      a[Math.max(0, n)].push(cue)
     }
-  function l(s, n, c, f) {
-    let { section: _ = 0, cursor: M = 0 } = c,
-      k = a[_],
-      y = M
-    for (; y < k.length && k[y].at <= f;) y++
-    y !== M &&
-      ((c.cursor = y),
-      s.emit('skillAudio', n, n.x, n.y, n.z, {
+  function l(battle, position, c, f) {
+    let { section = 0, cursor = 0 } = c,
+      k = a[section],
+      cursor2 = cursor
+    for (; cursor2 < k.length && k[cursor2].at <= f;) cursor2++
+    cursor2 !== cursor &&
+      ((c.cursor = cursor2),
+      battle.emit('skillAudio', position, position.x, position.y, position.z, {
         technique: e.clip,
-        section: _,
-        from: M,
-        to: y,
+        section,
+        from: cursor,
+        to: cursor2,
       }))
   }
-  function h(s, { section: n, from: c, to: f }) {
-    for (let _ = c; _ < f; _++) s.play(a[n][_], 0)
+  function h(s, { section, from, to: f }) {
+    for (let index = from; index < f; index++) s.play(a[section][index], 0)
   }
-  function p(s, { impact: n, damage: c, index: f }) {
-    if (!(!n || !(c > 0))) for (let _ of i[f]) s.play(_, _.at - e.markers[f])
+  function p(s, { impact, damage, index }) {
+    if (!(!impact || !(damage > 0))) for (let _ of i[index]) s.play(_, _.at - e.markers[index])
   }
   let u = {
-      score: r,
+      score,
       play: h,
       contact: p,
     },
     w = {
       ...u,
       score: {
-        ...r,
-        cues: [...r.cues, E1],
+        ...score,
+        cues: [...score.cues, E1],
       },
       contact(s, n) {
         ;(p(s, n), n.impact?.armored && n.damage > 0 && s.play(E1, 0.009))
@@ -1466,50 +1467,50 @@ function U1(e, o = [0]) {
   }
 }
 function K1(e) {
-  let o = new WeakMap()
-  return function ({ hero: a, boss: i, trinity: l }, h, p) {
-    if (!l) return h
-    let u = o.get(l)
+  let weakMap = new WeakMap()
+  return function ({ hero, boss, trinity }, h, p) {
+    if (!trinity) return h
+    let u = weakMap.get(trinity)
     if (!u) {
-      let c = e.find((Z) => Z.skill.clip === l.technique)?.duration
-      if (!c) return h
-      let f = Math.atan2(a.z - i.z, a.x - i.x),
-        _ = angleDelta(h, f),
+      let duration = e.find((Z) => Z.skill.clip === trinity.technique)?.duration
+      if (!duration) return h
+      let angle = Math.atan2(hero.z - boss.z, hero.x - boss.x),
+        _ = angleDelta(h, angle),
         M = _ - Math.round(_ / Math.PI) * Math.PI,
-        k = M - clampRef(M, -0.38, 0.38),
-        y = (Z) => {
-          let T = i.x - 9.8 * Math.sin(Z),
-            q = i.z + 9.8 * Math.cos(Z)
+        arc = M - clampRef(M, -0.38, 0.38),
+        y = (angle2) => {
+          let T = boss.x - 9.8 * Math.sin(angle2),
+            q = boss.z + 9.8 * Math.cos(angle2)
           return p - Math.hypot(T, q)
         },
         b = M - Math.sign(M) * (Math.PI - 0.38)
-      ;(Math.abs(k) > 0.8 && y(h + k) < -1 && y(h + b) > 0 && (k = b),
+      ;(Math.abs(arc) > 0.8 && y(h + arc) < -1 && y(h + b) > 0 && (arc = b),
         (u = {
-          arc: k,
-          duration: c,
+          arc,
+          duration,
         }),
-        o.set(l, u))
+        weakMap.set(trinity, u))
     }
-    let { arc: w, duration: s } = u,
-      n = l.t
-    return h + w * smoothStep(n / 0.62) * smoothStep((s - n) / 0.58)
+    let { arc: arc2, duration: duration2 } = u,
+      n = trinity.t
+    return h + arc2 * smoothStep(n / 0.62) * smoothStep((duration2 - n) / 0.58)
   }
 }
-var a2 = new Set(['chain', 'crush', 'launch', 'skybreak', 'world', 'comet'])
+var set = new Set(['chain', 'crush', 'launch', 'skybreak', 'world', 'comet'])
 function W1(e) {
   let o = y1(e),
-    r = Y.get(e.technique),
-    a = r?.hitStops[e.index]
-  if (!o || !a || !(e.damage > 0)) return o
-  let i = e.actor?.previewClip?.effect
-  i?.skill?.clip === e.technique && i.contactTravel && (o.travel = i.contactTravel[e.index])
-  let l = Math.min(1, 0.22 + (0.58 * a) / 0.081 + 0.24 * o.weight),
-    h = r.key === 'quake' || r.key === 'plunge' || (a2.has(r.key) && e.index === r.markers.length - 1)
+    r = map.get(e.technique),
+    hitStop = r?.hitStops[e.index]
+  if (!o || !hitStop || !(e.damage > 0)) return o
+  let effect = e.actor?.previewClip?.effect
+  effect?.skill?.clip === e.technique && effect.contactTravel && (o.travel = effect.contactTravel[e.index])
+  let l = Math.min(1, 0.22 + (0.58 * hitStop) / 0.081 + 0.24 * o.weight),
+    overhead = r.key === 'quake' || r.key === 'plunge' || (set.has(r.key) && e.index === r.markers.length - 1)
   return {
     ...o,
     weight: l,
-    overhead: h,
-    hold: a,
+    overhead,
+    hold: hitStop,
     kick: l * l * (o.armored ? 0.55 : 1),
   }
 }
@@ -1552,9 +1553,9 @@ function s2(e) {
     },
     controls: {
       taps: o.length,
-      again(r, a) {
-        let i = a.action
-        return (i.taps < o.length && (i.length = o[i.taps++] + 0.06), !0)
+      again(r, fighter) {
+        let action = fighter.action
+        return (action.taps < o.length && (action.length = o[action.taps++] + 0.06), !0)
       },
       timing(r, a) {
         if (r.taps === o.length) return null
@@ -1569,48 +1570,48 @@ function s2(e) {
   }
 }
 function n2(e, o, r) {
-  let { skill: a, steps: i } = this,
-    l = A1(a.flight, e * 60, 0),
+  let { skill, steps } = this,
+    l = A1(skill.flight, e * 60, 0),
     h = e - (o.offset ?? 0),
     p = o.y + (l - o.y) * smoothStep01(h / 0.18)
-  return !a.flight.at(-1)[1] || (i?.[o.section + 1] && r.queue?.id === 'attack')
+  return !skill.flight.at(-1)[1] || (steps?.[o.section + 1] && r.queue?.id === 'attack')
     ? p
     : p * (1 - smoothStep01((h - o.length + 0.23) / 0.17))
 }
-function A(e, o, { basic: r, controls: a, air: i, ...l }) {
-  let h = {
-    ...Y.get('hammer_lab_' + e),
+function A(e, o, { basic, controls, air, ...l }) {
+  let skill = {
+    ...map.get('hammer_lab_' + e),
     aimAtTarget: !0,
-    skipReturn: !!r,
+    skipReturn: !!basic,
   }
-  if (h.markers.length !== o.length) throw new Error('Missing Hammer impact for ' + e)
-  let p = r ? [0, ...h.pauses] : void 0,
-    u = a?.(h)
+  if (skill.markers.length !== o.length) throw new Error('Missing Hammer impact for ' + e)
+  let steps = basic ? [0, ...skill.pauses] : void 0,
+    u = controls?.(skill)
   return {
-    id: h.clip,
-    clip: d1(h.clip),
-    skill: h,
-    air: i,
-    steps: p,
-    name: h.label.replace(/\b(?!and\b)\w/g, (w) => w.toUpperCase()),
-    role: h.details.role,
-    description: h.details.description,
-    cooldown: r ? 0 : h.details.cooldown,
-    hits: h.markers.map((w, s) => ({
-      at: w,
-      power: o[s],
-      hitStop: h.hitStops[s],
+    id: skill.clip,
+    clip: d1(skill.clip),
+    skill,
+    air,
+    steps,
+    name: skill.label.replace(/\b(?!and\b)\w/g, (w) => w.toUpperCase()),
+    role: skill.details.role,
+    description: skill.details.description,
+    cooldown: basic ? 0 : skill.details.cooldown,
+    hits: skill.markers.map((marker, index) => ({
+      at: marker,
+      power: o[index],
+      hitStop: skill.hitStops[index],
     })),
-    audio: U1(h, p),
+    audio: U1(skill, steps),
     impactAudio: (w) => w,
-    flight: h.flight && n2,
+    flight: skill.flight && n2,
     ...u,
     controls: {
       ...u?.controls,
-      iconUrl: h.icon,
-      airSkill: i && {
-        ...skillLabel(i),
-        iconUrl: i.skill.icon,
+      iconUrl: skill.icon,
+      airSkill: air && {
+        ...skillLabel(air),
+        iconUrl: air.skill.icon,
       },
     },
     ...l,

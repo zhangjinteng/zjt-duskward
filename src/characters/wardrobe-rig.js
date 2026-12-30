@@ -1,3 +1,4 @@
+// 将穿戴模型、武器和技能效果绑定到角色骨架。准备渲染管线时按设备能力选择可用效果。
 import {
   b as lt,
   c as ts,
@@ -77,155 +78,155 @@ import {
   y as Ie,
 } from '../vendor/three-webgpu.js'
 import { f as Pt, g as Ft } from '../animation/hammer.js'
-import { a as qe } from '../rendering/visibility.js'
+import { a as withWarmupVisibility } from '../rendering/visibility.js'
 import { k as Ot } from '../effects/particles.js'
 import { f as Et, h as At } from '../animation/skeleton.js'
 import { createWeaponTrail } from '../effects/weapon-trails.js'
 import { a as Ct } from '../skills/projectiles.js'
 import { E as Vt } from '../effects/brush-strokes.js'
 import {
-  Fd as Bt,
-  Gc as $,
-  Hc as Mt,
-  Ic as F,
+  Fd as DepthTexture,
+  Gc as Vector2,
+  Hc as Quaternion,
+  Ic as Vector3,
   Jb as St,
   Ka as Tt,
-  Mc as ke,
-  Nc as de,
-  Qc as ue,
+  Mc as Vector4,
+  Nc as RenderTarget,
+  Qc as Matrix4,
   _ as wt,
   ia as tt,
-  qd as zt,
-  se as Nt,
+  qd as DataTexture,
+  se as PerspectiveCamera,
   ya as _t,
   za as be,
 } from '../vendor/three-webgl.js'
-function ds(r, t, e, s) {
-  let { position: n, paletteIndex: o, skinIndex: l } = r.attributes,
-    d = o ?? l,
-    a = new F(),
+function ds(geometry, t, e, s) {
+  let { position, paletteIndex, skinIndex } = geometry.attributes,
+    d = paletteIndex ?? skinIndex,
+    vector3 = new Vector3(),
     c = [],
     g = 1 / 0,
     m = 1 / 0
-  for (let f = 0; f < n.count; f++) {
-    let x = d.getX(f)
+  for (let index = 0; index < position.count; index++) {
+    let x = d.getX(index)
     if (x !== t && x !== e) continue
-    ;(a.fromBufferAttribute(n, f), s && a.applyMatrix4(s))
-    let w = a.y + a.z * 0.22,
-      y = a.y - a.z * 0.22
-    ;(w < g && ((c[0] = f), (g = w)), y < m && ((c[1] = f), (m = y)))
+    ;(vector3.fromBufferAttribute(position, index), s && vector3.applyMatrix4(s))
+    let w = vector3.y + vector3.z * 0.22,
+      y = vector3.y - vector3.z * 0.22
+    ;(w < g && ((c[0] = index), (g = w)), y < m && ((c[1] = index), (m = y)))
   }
   return c
 }
 function zs(r) {
   let t = []
-  r.traverse((s) => {
-    if (!s.isSkinnedMesh || s.material.userData.kind !== 'outfit') return
-    let n = s.skeleton.bones
+  r.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh || mesh.material.userData.kind !== 'outfit') return
+    let bones = mesh.skeleton.bones
     for (let o of ['l', 'r']) {
-      let l = n.findIndex((a) => a.name === 'foot_' + o),
-        d = n.findIndex((a) => a.name === 'ball_' + o)
+      let l = bones.findIndex((bone) => bone.name === 'foot_' + o),
+        d = bones.findIndex((bone) => bone.name === 'ball_' + o)
       if (!(l < 0))
-        for (let a of ds(s.geometry, l, d, s.bindMatrix))
+        for (let a of ds(mesh.geometry, l, d, mesh.bindMatrix))
           t.push({
-            mesh: s,
+            mesh,
             index: a,
           })
     }
   })
-  let e = new F()
+  let vector3 = new Vector3()
   return function (n, o) {
     r.updateMatrixWorld(!0)
-    for (let l = 0; l < 4; l++) {
-      let d = t[l]
+    for (let index = 0; index < 4; index++) {
+      let d = t[index]
       if (!d || !r.visible) {
-        n[l].setScalar(0)
+        n[index].setScalar(0)
         continue
       }
-      let { mesh: a, index: c } = d
-      ;(a.getVertexPosition(c, e).applyMatrix4(a.matrixWorld), lt(n[l], e, o, 0.4))
+      let { mesh, index: index2 } = d
+      ;(mesh.getVertexPosition(index2, vector3).applyMatrix4(mesh.matrixWorld), lt(n[index], vector3, o, 0.4))
     }
   }
 }
 function us(r, t, e, s, n, o) {
   let l = zs(t),
     d = [n.foot_l, n.foot_r].flatMap(([T]) => ds(e.geometry, T, T)),
-    { position: a, paletteIndex: c, paletteWeight: g } = e.geometry.attributes,
-    m = new ue(),
-    f = new ue(),
-    x = new F(),
-    w = new F(),
+    { position, paletteIndex, paletteWeight } = e.geometry.attributes,
+    matrix4 = new Matrix4(),
+    matrix42 = new Matrix4(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
     y = o.primary === 'hammer' ? ts(r) : null
   return function (p) {
     let B = r.userData.groundOffset ?? 0
-    ;(l(p, B), y ? y(p, B) : (p[4].setScalar(0), p[5].setScalar(0)), e.getMatrixAt(0, m))
-    for (let N = 0; N < d.length; N++) {
-      let u = d[N]
-      x.setScalar(0)
-      for (let i = 0; i < 4; i++) {
-        let h = g.getComponent(u, i)
-        h &&
-          (Vt(f, s, c.getComponent(u, i) * 12),
-          x.addScaledVector(w.fromBufferAttribute(a, u).applyMatrix4(f), h))
+    ;(l(p, B), y ? y(p, B) : (p[4].setScalar(0), p[5].setScalar(0)), e.getMatrixAt(0, matrix4))
+    for (let index = 0; index < d.length; index++) {
+      let u = d[index]
+      vector3.setScalar(0)
+      for (let index2 = 0; index2 < 4; index2++) {
+        let component = paletteWeight.getComponent(u, index2)
+        component &&
+          (Vt(matrix42, s, paletteIndex.getComponent(u, index2) * 12),
+          vector3.addScaledVector(vector32.fromBufferAttribute(position, u).applyMatrix4(matrix42), component))
       }
-      lt(p[6 + N], x.applyMatrix4(m), B, 0.48)
+      lt(p[6 + index], vector3.applyMatrix4(matrix4), B, 0.48)
     }
   }
 }
 var te = new Me(),
-  Bs = new $(),
-  Ns = new $(1, 0),
-  Cs = new $(0, 1),
+  vector2 = new Vector2(),
+  vector22 = new Vector2(1, 0),
+  vector23 = new Vector2(0, 1),
   ct,
-  Ps = U(({ input: r, threshold: t, smoothWidth: e }) => {
-    let s = Zt(r.rgb),
-      n = He(t, t.add(e), s)
-    return Te(V(0), r, n)
+  highPassFn = U(({ input, threshold, smoothWidth }) => {
+    let s = Zt(input.rgb),
+      n = He(threshold, threshold.add(smoothWidth), s)
+    return Te(V(0), input, n)
   }),
   dt = class extends _e {
     static get type() {
       return 'BloomNode'
     }
-    constructor(t, e = 1, s = 0, n = 0) {
+    constructor(inputNode, e = 1, s = 0, n = 0) {
       ;(super('vec4'),
-        (this.inputNode = t),
+        (this.inputNode = inputNode),
         (this.strength = e.isNode ? e : v(e)),
         (this.radius = s.isNode ? s : v(s)),
         (this.threshold = n.isNode ? n : v(n)),
         (this.smoothWidth = v(0.01)),
         (this.bloomTintColors = [
-          new F(1, 1, 1),
-          new F(1, 1, 1),
-          new F(1, 1, 1),
-          new F(1, 1, 1),
-          new F(1, 1, 1),
+          new Vector3(1, 1, 1),
+          new Vector3(1, 1, 1),
+          new Vector3(1, 1, 1),
+          new Vector3(1, 1, 1),
+          new Vector3(1, 1, 1),
         ]),
         (this._resolutionScale = 0.5),
-        (this.highPassFn = Ps),
+        (this.highPassFn = highPassFn),
         (this._renderTargetsHorizontal = []),
         (this._renderTargetsVertical = []),
         (this._nMips = 5),
-        (this._renderTargetBright = new de(1, 1, {
+        (this._renderTargetBright = new RenderTarget(1, 1, {
           depthBuffer: !1,
           type: be,
         })),
         (this._renderTargetBright.texture.name = 'UnrealBloomPass.bright'),
         (this._renderTargetBright.texture.generateMipmaps = !1))
-      for (let o = 0; o < this._nMips; o++) {
-        let l = new de(1, 1, {
+      for (let index = 0; index < this._nMips; index++) {
+        let renderTarget = new RenderTarget(1, 1, {
           depthBuffer: !1,
           type: be,
         })
-        ;((l.texture.name = 'UnrealBloomPass.h' + o),
-          (l.texture.generateMipmaps = !1),
-          this._renderTargetsHorizontal.push(l))
-        let d = new de(1, 1, {
+        ;((renderTarget.texture.name = 'UnrealBloomPass.h' + index),
+          (renderTarget.texture.generateMipmaps = !1),
+          this._renderTargetsHorizontal.push(renderTarget))
+        let renderTarget2 = new RenderTarget(1, 1, {
           depthBuffer: !1,
           type: be,
         })
-        ;((d.texture.name = 'UnrealBloomPass.v' + o),
-          (d.texture.generateMipmaps = !1),
-          this._renderTargetsVertical.push(d))
+        ;((renderTarget2.texture.name = 'UnrealBloomPass.v' + index),
+          (renderTarget2.texture.generateMipmaps = !1),
+          this._renderTargetsVertical.push(renderTarget2))
       }
       ;((this._compositeMaterial = null),
         (this._highPassFilterMaterial = null),
@@ -242,8 +243,8 @@ var te = new Me(),
     getTextureNode() {
       return this._textureOutput
     }
-    setResolutionScale(t) {
-      return ((this._resolutionScale = t), this)
+    setResolutionScale(_resolutionScale) {
+      return ((this._resolutionScale = _resolutionScale), this)
     }
     getResolutionScale() {
       return this._resolutionScale
@@ -252,46 +253,46 @@ var te = new Me(),
       let s = Math.floor(t * this._resolutionScale),
         n = Math.floor(e * this._resolutionScale)
       this._renderTargetBright.setSize(s, n)
-      for (let o = 0; o < this._nMips; o++)
-        (this._renderTargetsHorizontal[o].setSize(s, n),
-          this._renderTargetsVertical[o].setSize(s, n),
-          this._separableBlurMaterials[o].invSize.value.set(1 / s, 1 / n),
+      for (let index = 0; index < this._nMips; index++)
+        (this._renderTargetsHorizontal[index].setSize(s, n),
+          this._renderTargetsVertical[index].setSize(s, n),
+          this._separableBlurMaterials[index].invSize.value.set(1 / s, 1 / n),
           (s = Math.floor(s / 2)),
           (n = Math.floor(n / 2)))
     }
     updateBefore(t) {
-      let { renderer: e } = t
-      ct = ze.resetRendererState(e, ct)
-      let s = e.getDrawingBufferSize(Bs)
-      ;(this.setSize(s.width, s.height),
-        e.setRenderTarget(this._renderTargetBright),
+      let { renderer } = t
+      ct = ze.resetRendererState(renderer, ct)
+      let drawingBufferSize = renderer.getDrawingBufferSize(vector2)
+      ;(this.setSize(drawingBufferSize.width, drawingBufferSize.height),
+        renderer.setRenderTarget(this._renderTargetBright),
         (te.material = this._highPassFilterMaterial),
         (te.name = 'Bloom [ High Pass ]'),
-        te.render(e))
-      let n = this._renderTargetBright
-      for (let o = 0; o < this._nMips; o++)
-        ((te.material = this._separableBlurMaterials[o]),
-          (this._separableBlurMaterials[o].colorTexture.value = n.texture),
-          (this._separableBlurMaterials[o].direction.value = Ns),
-          e.setRenderTarget(this._renderTargetsHorizontal[o]),
-          (te.name = `Bloom [ Blur Horizontal - ${o} ]`),
-          te.render(e),
-          (this._separableBlurMaterials[o].colorTexture.value = this._renderTargetsHorizontal[o].texture),
-          (this._separableBlurMaterials[o].direction.value = Cs),
-          e.setRenderTarget(this._renderTargetsVertical[o]),
-          (te.name = `Bloom [ Blur Vertical - ${o} ]`),
-          te.render(e),
-          (n = this._renderTargetsVertical[o]))
-      ;(e.setRenderTarget(this._renderTargetsHorizontal[0]),
+        te.render(renderer))
+      let _renderTargetBright = this._renderTargetBright
+      for (let index = 0; index < this._nMips; index++)
+        ((te.material = this._separableBlurMaterials[index]),
+          (this._separableBlurMaterials[index].colorTexture.value = _renderTargetBright.texture),
+          (this._separableBlurMaterials[index].direction.value = vector22),
+          renderer.setRenderTarget(this._renderTargetsHorizontal[index]),
+          (te.name = `Bloom [ Blur Horizontal - ${index} ]`),
+          te.render(renderer),
+          (this._separableBlurMaterials[index].colorTexture.value = this._renderTargetsHorizontal[index].texture),
+          (this._separableBlurMaterials[index].direction.value = vector23),
+          renderer.setRenderTarget(this._renderTargetsVertical[index]),
+          (te.name = `Bloom [ Blur Vertical - ${index} ]`),
+          te.render(renderer),
+          (_renderTargetBright = this._renderTargetsVertical[index]))
+      ;(renderer.setRenderTarget(this._renderTargetsHorizontal[0]),
         (te.material = this._compositeMaterial),
         (te.name = 'Bloom [ Composite ]'),
-        te.render(e),
-        ze.restoreRendererState(e, ct))
+        te.render(renderer),
+        ze.restoreRendererState(renderer, ct))
     }
     setup(t) {
-      let e = Ve(t.getSharedContext())
+      let contextNode = Ve(t.getSharedContext())
       ;((this._highPassFilterMaterial = this._highPassFilterMaterial || new oe()),
-        (this._highPassFilterMaterial.contextNode = e),
+        (this._highPassFilterMaterial.contextNode = contextNode),
         (this._highPassFilterMaterial.fragmentNode = this.highPassFn({
           input: this.inputNode,
           threshold: this.threshold,
@@ -300,8 +301,8 @@ var te = new Me(),
         (this._highPassFilterMaterial.name = 'Bloom_highPass'),
         (this._highPassFilterMaterial.needsUpdate = !0))
       let s = [6, 10, 14, 18, 22]
-      for (let d = 0; d < this._nMips; d++)
-        this._separableBlurMaterials.push(this._getSeparableBlurMaterial(e, s[d]))
+      for (let index = 0; index < this._nMips; index++)
+        this._separableBlurMaterials.push(this._getSeparableBlurMaterial(contextNode, s[index]))
       let n = De([1, 0.8, 0.6, 0.4, 0.2]),
         o = We(this.bloomTintColors),
         l = U(() => {
@@ -324,7 +325,7 @@ var te = new Me(),
         })
       return (
         (this._compositeMaterial = this._compositeMaterial || new oe()),
-        (this._compositeMaterial.contextNode = e),
+        (this._compositeMaterial.contextNode = contextNode),
         (this._compositeMaterial.fragmentNode = l()),
         (this._compositeMaterial.name = 'Bloom_comp'),
         (this._compositeMaterial.needsUpdate = !0),
@@ -333,18 +334,18 @@ var te = new Me(),
     }
     dispose() {
       super.dispose()
-      for (let t = 0; t < this._renderTargetsHorizontal.length; t++)
-        this._renderTargetsHorizontal[t].dispose()
-      for (let t = 0; t < this._renderTargetsVertical.length; t++) this._renderTargetsVertical[t].dispose()
+      for (let index = 0; index < this._renderTargetsHorizontal.length; index++)
+        this._renderTargetsHorizontal[index].dispose()
+      for (let index2 = 0; index2 < this._renderTargetsVertical.length; index2++) this._renderTargetsVertical[index2].dispose()
       ;(this._renderTargetBright.dispose(),
         this._highPassFilterMaterial !== null && this._highPassFilterMaterial.dispose(),
         this._compositeMaterial !== null && this._compositeMaterial.dispose())
-      for (let t = 0; t < this._separableBlurMaterials.length; t++) this._separableBlurMaterials[t].dispose()
+      for (let index3 = 0; index3 < this._separableBlurMaterials.length; index3++) this._separableBlurMaterials[index3].dispose()
     }
-    _getSeparableBlurMaterial(t, e) {
+    _getSeparableBlurMaterial(contextNode, e) {
       let s = [],
         n = e / 3
-      for (let p = 0; p < e; p++) s.push((0.39894 * Math.exp((-0.5 * p * p) / (n * n))) / n)
+      for (let index = 0; index < e; index++) s.push((0.39894 * Math.exp((-0.5 * index * index) / (n * n))) / n)
       let o = s[0],
         l = [],
         d = []
@@ -354,13 +355,13 @@ var te = new Me(),
           u = B + N
         ;(l.push((p * B + (p + 1) * N) / u), d.push(u))
       }
-      let a = j(null),
+      let colorTexture = j(null),
         c = De(l),
         g = De(d),
-        m = v(new $()),
-        f = v(new $(0.5, 0.5)),
+        invSize = v(new Vector2()),
+        direction = v(new Vector2(0.5, 0.5)),
         x = fe(),
-        w = (p) => a.sample(p),
+        w = (p) => colorTexture.sample(p),
         y = U(() => {
           let p = w(x).rgb.mul(o).toVar()
           return (
@@ -373,10 +374,10 @@ var te = new Me(),
               },
               ({ i: B }) => {
                 let N = g.element(B),
-                  u = f.mul(m).mul(c.element(B)),
-                  i = w(x.add(u)).rgb,
-                  h = w(x.sub(u)).rgb
-                p.addAssign(Dt(i, h).mul(N))
+                  u = direction.mul(invSize).mul(c.element(B)),
+                  rgb = w(x.add(u)).rgb,
+                  rgb2 = w(x.sub(u)).rgb
+                p.addAssign(Dt(rgb, rgb2).mul(N))
               },
             ),
             V(p, 1)
@@ -384,21 +385,21 @@ var te = new Me(),
         }),
         T = new oe()
       return (
-        (T.contextNode = t),
+        (T.contextNode = contextNode),
         (T.fragmentNode = y()),
         (T.name = 'Bloom_separable'),
         (T.needsUpdate = !0),
-        (T.colorTexture = a),
-        (T.direction = f),
-        (T.invSize = m),
+        (T.colorTexture = colorTexture),
+        (T.direction = direction),
+        (T.invSize = invSize),
         T
       )
     }
   },
   Ee = U(
-    ({ factor: r, radius: t }) => {
-      let e = M(1.2).sub(r)
-      return Te(r, e, t)
+    ({ factor, radius }) => {
+      let e = M(1.2).sub(factor)
+      return Te(factor, e, radius)
     },
     {
       factor: 'float',
@@ -411,8 +412,8 @@ var ut = class extends _e {
   static get type() {
     return 'FXAANode'
   }
-  constructor(t) {
-    ;(super('vec4'), (this.textureNode = t), (this.updateBeforeType = we.FRAME), (this._invSize = v(new $())))
+  constructor(textureNode) {
+    ;(super('vec4'), (this.textureNode = textureNode), (this.updateBeforeType = we.FRAME), (this._invSize = v(new Vector2())))
   }
   updateBefore() {
     let t = this.textureNode.value
@@ -447,9 +448,9 @@ var ut = class extends _e {
           P = m(u, i, -1, -1),
           L = m(u, i, 1, 1),
           X = m(u, i, -1, 1),
-          z = W(b, _, S, C, h),
-          Q = me(b, _, S, C, h),
-          D = z.sub(Q)
+          highest = W(b, _, S, C, h),
+          lowest = me(b, _, S, C, h),
+          contrast = highest.sub(lowest)
         return {
           m: h,
           n: S,
@@ -460,9 +461,9 @@ var ut = class extends _e {
           nw: P,
           se: L,
           sw: X,
-          highest: z,
-          lowest: Q,
-          contrast: D,
+          highest,
+          lowest,
+          contrast,
         }
       },
       w = (u) => {
@@ -474,47 +475,47 @@ var ut = class extends _e {
         let h = He(0, 1, i)
         return h.mul(h).mul(a)
       },
-      y = (u, i) => {
+      y = (position, i) => {
         let h = A(i.s.add(i.n).sub(i.m.mul(2)))
             .mul(2)
             .add(A(i.se.add(i.ne).sub(i.e.mul(2))).add(A(i.sw.add(i.nw).sub(i.w.mul(2))))),
           S = A(i.e.add(i.w).sub(i.m.mul(2)))
             .mul(2)
             .add(A(i.se.add(i.sw).sub(i.s.mul(2))).add(A(i.ne.add(i.nw).sub(i.n.mul(2))))),
-          _ = h.greaterThanEqual(S),
-          b = Ue(_, i.s, i.e),
-          C = Ue(_, i.n, i.w),
+          isHorizontal = h.greaterThanEqual(S),
+          b = Ue(isHorizontal, i.s, i.e),
+          C = Ue(isHorizontal, i.n, i.w),
           O = A(b.sub(i.m)),
           P = A(C.sub(i.m)),
-          L = Ue(_, u.y, u.x).toVar(),
-          X = M().toVar(),
-          z = M().toVar()
+          pixelStep = Ue(isHorizontal, position.y, position.x).toVar(),
+          oppositeLuminance = M().toVar(),
+          gradient = M().toVar()
         return (
           I(O.lessThan(P), () => {
-            ;(L.assign(L.negate()), X.assign(C), z.assign(P))
+            ;(pixelStep.assign(pixelStep.negate()), oppositeLuminance.assign(C), gradient.assign(P))
           }).Else(() => {
-            ;(X.assign(b), z.assign(O))
+            ;(oppositeLuminance.assign(b), gradient.assign(O))
           }),
           {
-            isHorizontal: _,
-            pixelStep: L,
-            oppositeLuminance: X,
-            gradient: z,
+            isHorizontal,
+            pixelStep,
+            oppositeLuminance,
+            gradient,
           }
         )
       },
-      T = (u, i, h, S) => {
-        let _ = S.toVar(),
+      T = (position, i, h, position2) => {
+        let position3 = position2.toVar(),
           b = J().toVar()
         I(h.isHorizontal, () => {
-          ;(_.y.addAssign(h.pixelStep.mul(0.5)), b.assign(J(u.x, 0)))
+          ;(position3.y.addAssign(h.pixelStep.mul(0.5)), b.assign(J(position.x, 0)))
         }).Else(() => {
-          ;(_.x.addAssign(h.pixelStep.mul(0.5)), b.assign(J(0, u.y)))
+          ;(position3.x.addAssign(h.pixelStep.mul(0.5)), b.assign(J(0, position.y)))
         })
         let C = i.m.add(h.oppositeLuminance).mul(0.5),
           O = h.gradient.mul(0.25),
-          P = _.add(b.mul(o.element(0))).toVar(),
-          L = g(P).sub(C).toVar(),
+          position4 = position3.add(b.mul(o.element(0))).toVar(),
+          L = g(position4).sub(C).toVar(),
           X = A(L).greaterThanEqual(O).toVar()
         ;(pe(
           {
@@ -525,15 +526,15 @@ var ut = class extends _e {
             ;(I(X, () => {
               ot()
             }),
-              P.addAssign(b.mul(o.element(H))),
-              L.assign(g(P).sub(C)),
+              position4.addAssign(b.mul(o.element(H))),
+              L.assign(g(position4).sub(C)),
               X.assign(A(L).greaterThanEqual(O)))
           },
         ),
           I(X.not(), () => {
-            P.addAssign(b.mul(n))
+            position4.addAssign(b.mul(n))
           }))
-        let z = _.sub(b.mul(o.element(0))).toVar(),
+        let z = position3.sub(b.mul(o.element(0))).toVar(),
           Q = g(z).sub(C).toVar(),
           D = A(Q).greaterThanEqual(O).toVar()
         ;(pe(
@@ -556,9 +557,9 @@ var ut = class extends _e {
         let re = M().toVar(),
           k = M().toVar()
         I(h.isHorizontal, () => {
-          ;(re.assign(P.x.sub(S.x)), k.assign(S.x.sub(z.x)))
+          ;(re.assign(position4.x.sub(position2.x)), k.assign(position2.x.sub(z.x)))
         }).Else(() => {
-          ;(re.assign(P.y.sub(S.y)), k.assign(S.y.sub(z.y)))
+          ;(re.assign(position4.y.sub(position2.y)), k.assign(position2.y.sub(z.y)))
         })
         let ie = M().toVar(),
           G = kt().toVar()
@@ -579,7 +580,7 @@ var ut = class extends _e {
       },
       p = U(([u, i]) => {
         let h = x(i, u),
-          S = J(u).toVar()
+          position = J(u).toVar()
         return (
           I(f(h).not(), () => {
             let _ = w(h),
@@ -587,12 +588,12 @@ var ut = class extends _e {
               C = T(i, h, b, u),
               O = W(_, C)
             I(b.isHorizontal, () => {
-              S.y.addAssign(b.pixelStep.mul(O))
+              position.y.addAssign(b.pixelStep.mul(O))
             }).Else(() => {
-              S.x.addAssign(b.pixelStep.mul(O))
+              position.x.addAssign(b.pixelStep.mul(O))
             })
           }),
-          c(S)
+          c(position)
         )
       })
     return U(() => p(e, this._invSize))()
@@ -600,7 +601,7 @@ var ut = class extends _e {
 }
 var ps = (r) => new ut($t(r))
 var mt = new Me(),
-  Fs = new $(),
+  vector24 = new Vector2(),
   Vs = [60, 300, 180, 240, 120, 0],
   js = [0, 0.5, 0.25, 0.75],
   pt,
@@ -608,13 +609,13 @@ var mt = new Me(),
     static get type() {
       return 'GTAONode'
     }
-    constructor(t, e, s) {
+    constructor(depthNode, normalNode, _camera) {
       ;(super('float'),
-        (this.depthNode = t),
-        (this.normalNode = e),
+        (this.depthNode = depthNode),
+        (this.normalNode = normalNode),
         (this.resolutionScale = 1),
         (this.updateBeforeType = we.FRAME),
-        (this._aoRenderTarget = new de(1, 1, {
+        (this._aoRenderTarget = new RenderTarget(1, 1, {
           depthBuffer: !1,
           format: Tt,
         })),
@@ -626,14 +627,14 @@ var mt = new Me(),
         (this.scale = v(1)),
         (this.samples = v(16)),
         (this.useTemporalFiltering = !1),
-        (this._resolution = v(new $())),
+        (this._resolution = v(new Vector2())),
         (this._noiseTexture = Es()),
         (this._noiseNode = j(this._noiseTexture)),
-        (this._cameraProjectionMatrix = v(s.projectionMatrix)),
-        (this._cameraProjectionMatrixInverse = v(s.projectionMatrixInverse)),
-        (this._cameraNear = at('near', 'float', s)),
-        (this._cameraFar = at('far', 'float', s)),
-        (this._camera = s),
+        (this._cameraProjectionMatrix = v(_camera.projectionMatrix)),
+        (this._cameraProjectionMatrixInverse = v(_camera.projectionMatrixInverse)),
+        (this._cameraNear = at('near', 'float', _camera)),
+        (this._cameraFar = at('far', 'float', _camera)),
+        (this._camera = _camera),
         (this._temporalDirection = v(0)),
         (this._temporalOffset = v(0)),
         (this._resolutionScale = v(0)),
@@ -655,34 +656,34 @@ var mt = new Me(),
         this._aoRenderTarget.setSize(t, e))
     }
     updateBefore(t) {
-      let { renderer: e } = t
-      if (((pt = ze.resetRendererState(e, pt)), this.useTemporalFiltering === !0)) {
-        let n = t.frameId
-        ;((this._temporalDirection.value = Vs[n % 6] / 360), (this._temporalOffset.value = js[n % 4]))
+      let { renderer } = t
+      if (((pt = ze.resetRendererState(renderer, pt)), this.useTemporalFiltering === !0)) {
+        let frameId = t.frameId
+        ;((this._temporalDirection.value = Vs[frameId % 6] / 360), (this._temporalOffset.value = js[frameId % 4]))
       } else ((this._temporalDirection.value = 0), (this._temporalOffset.value = 1))
       this.samples.value !== this._currentSamples &&
         ((this._currentSamples = this.samples.value),
         (this._material.contextNode = Ve(this._sharedContext)),
         (this._material.fragmentNode = this._ao()),
         (this._material.needsUpdate = !0))
-      let s = e.getDrawingBufferSize(Fs)
-      ;(this.setSize(s.width, s.height),
+      let drawingBufferSize = renderer.getDrawingBufferSize(vector24)
+      ;(this.setSize(drawingBufferSize.width, drawingBufferSize.height),
         (mt.material = this._material),
         (mt.name = 'AO'),
-        e.setClearColor(16777215, 1),
-        e.setRenderTarget(this._aoRenderTarget),
-        mt.render(e),
-        ze.restoreRendererState(e, pt))
+        renderer.setClearColor(16777215, 1),
+        renderer.setRenderTarget(this._aoRenderTarget),
+        mt.render(renderer),
+        ze.restoreRendererState(renderer, pt))
     }
-    setup(t) {
-      let e = fe(),
+    setup(graphics) {
+      let position = fe(),
         s = (a) => nt(this.depthNode.sample(a).r, this._cameraNear, this._cameraFar),
         n = (a) => {
-          let c = this.depthNode.gather().sample(a),
+          let position2 = this.depthNode.gather().sample(a),
             g =
-              t.renderer.reversedDepthBuffer === !0
-                ? W(W(c.x, c.y), W(c.z, c.w))
-                : me(me(c.x, c.y), me(c.z, c.w))
+              graphics.renderer.reversedDepthBuffer === !0
+                ? W(W(position2.x, position2.y), W(position2.z, position2.w))
+                : me(me(position2.x, position2.y), me(position2.z, position2.w))
           return nt(g, this._cameraNear, this._cameraFar)
         },
         o = (a) => this._noiseNode.sample(a),
@@ -691,14 +692,14 @@ var mt = new Me(),
             ? this.normalNode.sample(a).rgb.normalize()
             : Jt(a, this.depthNode.value, this._cameraProjectionMatrixInverse),
         d = U(
-          ([a, c, g]) => {
-            let m = a.mul(g).floor().toConst()
-            return a.x
+          ([position2, position3, g]) => {
+            let position4 = position2.mul(g).floor().toConst()
+            return position2.x
               .greaterThan(0)
-              .and(a.x.lessThan(1))
-              .and(a.y.greaterThan(0))
-              .and(a.y.lessThan(1))
-              .and(m.x.notEqual(c.x).or(m.y.notEqual(c.y)))
+              .and(position2.x.lessThan(1))
+              .and(position2.y.greaterThan(0))
+              .and(position2.y.lessThan(1))
+              .and(position4.x.notEqual(position3.x).or(position4.y.notEqual(position3.y)))
           },
           {
             uv: 'vec2',
@@ -709,30 +710,30 @@ var mt = new Me(),
         )
       return (
         (this._ao = U(() => {
-          let a = this._resolutionScale.lessThan(1).select(n(e), s(e)).toConst()
+          let a = this._resolutionScale.lessThan(1).select(n(position), s(position)).toConst()
           Qt(a).discard()
           let c = J(rt(this.depthNode, 0)).toConst(),
-            g = e.mul(c).floor().toConst(),
-            m = Ge(e, a, this._cameraProjectionMatrixInverse).toConst(),
-            f = l(e).toConst(),
-            x = this.radius,
-            w = x.reciprocal().toConst(),
+            g = position.mul(c).floor().toConst(),
+            m = Ge(position, a, this._cameraProjectionMatrixInverse).toConst(),
+            f = l(position).toConst(),
+            radius = this.radius,
+            w = radius.reciprocal().toConst(),
             y = this._camera.isPerspectiveCamera === !0 ? st(m.xyz.negate()).toConst() : K(0, 0, 1).toConst(),
             T = this._cameraProjectionMatrix.mul(V(m, 1)).toConst(),
             p = rt(this._noiseNode, 0),
-            B = J(e.x, e.y.oneMinus())
+            B = J(position.x, position.y.oneMinus())
           B = B.mul(this._resolution.div(p))
           let u = o(B).xyz.mul(2).sub(1),
-            i = K(u.xy, 0).normalize(),
-            h = K(i.y.mul(-1), i.x, 0),
-            S = qt(i, h, K(0, 0, 1)),
+            position2 = K(u.xy, 0).normalize(),
+            h = K(position2.y.mul(-1), position2.x, 0),
+            S = qt(position2, h, K(0, 0, 1)),
             _ = this.samples.value,
             b = _ < 30 ? 3 : 5,
             C = Math.ceil(_ / b),
             O = 1 / C,
             P = M(0).toVar(),
             L = this._temporalDirection.mul(0.02),
-            X = Kt(Xe.add(this._temporalOffset)).add(Ht(e.add(L).mul(2).sub(1)))
+            X = Kt(Xe.add(this._temporalOffset)).add(Ht(position.add(L).mul(2).sub(1)))
           return (
             pe(
               {
@@ -744,7 +745,7 @@ var mt = new Me(),
               ({ i: z }) => {
                 let Q = M(z).div(b).mul(Rt).add(this._temporalDirection).toConst(),
                   D = S.mul(K(Re(Q), It(Q), 0)).toConst(),
-                  re = this._cameraProjectionMatrix.mul(V(D, 0)).mul(x).toConst(),
+                  re = this._cameraProjectionMatrix.mul(V(D, 0)).mul(radius).toConst(),
                   k = st(Le(D, y)).toConst(),
                   ie = Le(k, y).toConst(),
                   G = f.sub(k.mul(ae(f, k))).toConst(),
@@ -755,7 +756,7 @@ var mt = new Me(),
                   he = le.greaterThanEqual(0).select(M(1), M(-1)).mul(Ie(ce)).toConst(),
                   Ae = Le(H, k).toConst(),
                   Be = ae(y, Ae).toConst(),
-                  se = J(Be, Be.negate()).toVar()
+                  position3 = J(Be, Be.negate()).toVar()
                 pe(
                   {
                     end: ge(C),
@@ -775,7 +776,7 @@ var mt = new Me(),
                       vt = me(xt.mul(w), 1),
                       _s = vt.mul(vt)
                     I(d(Je, g, c).and(A(Ke.z).lessThan(this.thickness)), () => {
-                      se.x.assign(Te(W(se.x, ws), se.x, _s))
+                      position3.x.assign(Te(W(position3.x, ws), position3.x, _s))
                     })
                     let Ze = it(T.sub(Ce)).toConst(),
                       Ts = s(Ze).toConst(),
@@ -785,12 +786,12 @@ var mt = new Me(),
                       bt = me(yt.mul(w), 1),
                       Ms = bt.mul(bt)
                     I(d(Ze, g, c).and(A(et.z).lessThan(this.thickness)), () => {
-                      se.y.assign(Te(W(se.y, Ss), se.y, Ms))
+                      position3.y.assign(Te(W(position3.y, Ss), position3.y, Ms))
                     })
                   },
                 )
-                let Ne = Ie(se.y).toConst(),
-                  Oe = Ie(se.x).negate().toConst(),
+                let Ne = Ie(position3.y).toConst(),
+                  Oe = Ie(position3.x).negate().toConst(),
                   q = Re(Ne.mul(2).sub(he)).negate().add(ce).add(Ne.mul(2).mul(le)),
                   ne = Re(Oe.mul(2).sub(he)).negate().add(ce).add(Oe.mul(2).mul(le)),
                   Y = q.add(ne).mul(0.25)
@@ -802,9 +803,9 @@ var mt = new Me(),
             P
           )
         })),
-        (this._sharedContext = t.getSharedContext()),
+        (this._sharedContext = graphics.getSharedContext()),
         (this._currentSamples = this.samples.value),
-        (this._material.contextNode = Ve(t.getSharedContext())),
+        (this._material.contextNode = Ve(graphics.getSharedContext())),
         (this._material.fragmentNode = this._ao()),
         (this._material.needsUpdate = !0),
         this._textureNode
@@ -821,18 +822,18 @@ function Es(r = 5) {
   let t = Math.floor(r) % 2 === 0 ? Math.floor(r) + 1 : Math.floor(r),
     e = As(t),
     s = e.length,
-    n = new Uint8Array(s * 4)
+    uint8Array = new Uint8Array(s * 4)
   for (let l = 0; l < s; ++l) {
     let d = e[l],
-      a = (2 * Math.PI * d) / s,
-      c = new F(Math.cos(a), Math.sin(a), 0).normalize()
-    ;((n[l * 4] = (c.x * 0.5 + 0.5) * 255),
-      (n[l * 4 + 1] = (c.y * 0.5 + 0.5) * 255),
-      (n[l * 4 + 2] = 127),
-      (n[l * 4 + 3] = 255))
+      angle = (2 * Math.PI * d) / s,
+      position = new Vector3(Math.cos(angle), Math.sin(angle), 0).normalize()
+    ;((uint8Array[l * 4] = (position.x * 0.5 + 0.5) * 255),
+      (uint8Array[l * 4 + 1] = (position.y * 0.5 + 0.5) * 255),
+      (uint8Array[l * 4 + 2] = 127),
+      (uint8Array[l * 4 + 3] = 255))
   }
-  let o = new zt(n, t, t)
-  return ((o.wrapS = tt), (o.wrapT = tt), (o.needsUpdate = !0), o)
+  let dataTexture = new DataTexture(uint8Array, t, t)
+  return ((dataTexture.wrapS = tt), (dataTexture.wrapT = tt), (dataTexture.needsUpdate = !0), dataTexture)
 }
 function As(r) {
   let t = Math.floor(r) % 2 === 0 ? Math.floor(r) + 1 : Math.floor(r),
@@ -854,7 +855,7 @@ function As(r) {
 }
 var fs = (r, t, e) => new ft(Pe(r), Pe(t), e)
 function hs(r, t, e) {
-  let s = e?.fields.map((d, a) => `field${a}`) ?? [],
+  let s = e?.fields.map((field, index) => `field${index}`) ?? [],
     n = s.map((d) => `, ${d}: vec4f`).join(''),
     o = [r, t]
   e && o.push(e.shader)
@@ -1001,27 +1002,27 @@ var xs = [
     [-3, 2],
   ],
   ht = (r) =>
-    new de(1, 1, {
+    new RenderTarget(1, 1, {
       type: be,
       ...r,
     })
-function qs(r, t, e) {
-  ;((t.coordinateSystem = r.coordinateSystem),
-    (t.near = r.near),
-    (t.far = r.far),
-    t.projectionMatrix.copy(r.projectionMatrix),
-    t.position.copy(r.position),
-    t.quaternion.copy(r.quaternion),
-    (t.position.y = 2 * e - r.position.y))
-  let s = t.quaternion
-  ;(s.set(-s.x, s.y, -s.z, s.w),
-    (t.projectionMatrix.elements[9] *= -1),
-    t.projectionMatrixInverse.copy(t.projectionMatrix).invert(),
-    t.updateMatrixWorld())
+function qs(camera, camera2, e) {
+  ;((camera2.coordinateSystem = camera.coordinateSystem),
+    (camera2.near = camera.near),
+    (camera2.far = camera.far),
+    camera2.projectionMatrix.copy(camera.projectionMatrix),
+    camera2.position.copy(camera.position),
+    camera2.quaternion.copy(camera.quaternion),
+    (camera2.position.y = 2 * e - camera.position.y))
+  let quaternion = camera2.quaternion
+  ;(quaternion.set(-quaternion.x, quaternion.y, -quaternion.z, quaternion.w),
+    (camera2.projectionMatrix.elements[9] *= -1),
+    camera2.projectionMatrixInverse.copy(camera2.projectionMatrix).invert(),
+    camera2.updateMatrixWorld())
 }
 function Ds() {
-  let r = new F(),
-    t = new Mt(),
+  let vector3 = new Vector3(),
+    quaternion = new Quaternion(),
     e = !1,
     s = 0,
     n = 0
@@ -1037,29 +1038,29 @@ function Ds() {
           d < 0.1 &&
           a >= 0 &&
           a < 0.12 &&
-          r.distanceToSquared(o.position) < 1 &&
-          t.angleTo(o.quaternion) < 0.2
+          vector3.distanceToSquared(o.position) < 1 &&
+          quaternion.angleTo(o.quaternion) < 0.2
       return (
         (e = !0),
-        r.copy(o.position),
-        t.copy(o.quaternion),
+        vector3.copy(o.position),
+        quaternion.copy(o.quaternion),
         (s = l),
         c ? xs[n++ % xs.length] : ((n = 0), null)
       )
     },
   }
 }
-function _o(r, t, e, s, n, o) {
-  let l = ss(t, e, n.illumination),
+function _o(renderer, t, camera, s, n, o) {
+  let l = ss(t, camera, n.illumination),
     d = s.finish ?? gs,
-    a = new $(),
-    c = new Nt(),
+    a = new Vector2(),
+    perspectiveCamera = new PerspectiveCamera(),
     g = () =>
       ht({
-        depthTexture: new Bt(1, 1, _t),
+        depthTexture: new DepthTexture(1, 1, _t),
       }),
-    m = g(),
-    f = g(),
+    renderer2 = g(),
+    renderer3 = g(),
     x = [
       ht({
         depthBuffer: !1,
@@ -1068,30 +1069,30 @@ function _o(r, t, e, s, n, o) {
         depthBuffer: !1,
       }),
     ],
-    w = j(m.depthTexture),
-    y = j(m.texture),
-    T = j(f.texture),
+    w = j(renderer2.depthTexture),
+    y = j(renderer2.texture),
+    T = j(renderer3.texture),
     p = Ds(),
     B = j(x[0].texture),
     N = j(x[1].texture),
-    u = v(new ue()),
-    i = v(new ue()),
-    h = new ue(),
-    S = new ue(),
-    _ = v(new ke()),
-    b = v(e.position),
-    { well: C, focus: O, light: P } = n.illumination,
-    L = v(O),
-    X = v(P),
-    z = fs(w, null, e)
-  ;((z.resolutionScale = 0.5), (z.samples.value = 12), (z.radius.value = 0.46), (z.scale.value = 1.34))
-  let Q = z.getTextureNode(),
+    u = v(new Matrix4()),
+    i = v(new Matrix4()),
+    matrix4 = new Matrix4(),
+    matrix42 = new Matrix4(),
+    _ = v(new Vector4()),
+    b = v(camera.position),
+    { well, focus, light } = n.illumination,
+    L = v(focus),
+    X = v(light),
+    renderer4 = fs(w, null, camera)
+  ;((renderer4.resolutionScale = 0.5), (renderer4.samples.value = 12), (renderer4.radius.value = 0.46), (renderer4.scale.value = 1.34))
+  let textureNode = renderer4.getTextureNode(),
     D = new oe()
   D.depthTest = D.depthWrite = !1
   let re = new Me(D),
-    k = new es(r)
+    k = new es(renderer)
   k.outputColorTransform = !1
-  let ie = n.refract(N).rgb,
+  let rgb = n.refract(N).rgb,
     G = 0,
     E,
     H,
@@ -1108,72 +1109,72 @@ function _o(r, t, e, s, n, o) {
       p.clear(),
       (H = o.aa && E.fxaa),
       (le = o.reflections && E.shadow >= 1024),
-      le || f.setSize(1, 1),
+      le || renderer3.setSize(1, 1),
       H || x[0].setSize(1, 1))
     let Y = !!(o.ao && E.shadow >= 1024)
     ce !== Y &&
       ((ce = Y),
-      ce || z.setSize(2, 2),
-      (D.fragmentNode = d(fe(), y, je(y), w.r, T, B, ce ? Q.r : 1, i, u, b, _, C, L, X)),
+      ce || renderer4.setSize(2, 2),
+      (D.fragmentNode = d(fe(), y, je(y), w.r, T, B, ce ? textureNode.r : 1, i, u, b, _, well, L, X)),
       (D.needsUpdate = !0))
     let R = !!(E.bloom && o.bloom),
       ee = !!(!o.aa && E.fxaa)
     if (!ne && R === !!ve && ee === !!he) return
     ;(Ae(), (ve = R ? ms(N, 0.37, 0.34, 1.19) : null))
-    let ye = ve ? ie.add(ve.rgb) : ie,
+    let ye = ve ? rgb.add(ve.rgb) : rgb,
       Ce = Ut(V(ye, 1), wt, St)
     ;((he = ee ? ps(Ce) : null), (k.outputNode = he ?? Ce), (k.needsUpdate = !0))
   }
   function se() {
-    ;(qs(e, c, t.userData.groundOffset),
-      f.setSize(Math.ceil(a.x * 0.45), Math.ceil(a.y * 0.45)),
-      r.setRenderTarget(f))
-    let q = r.getClearAlpha()
-    r.setClearAlpha(0)
+    ;(qs(camera, perspectiveCamera, t.userData.groundOffset),
+      renderer3.setSize(Math.ceil(a.x * 0.45), Math.ceil(a.y * 0.45)),
+      renderer.setRenderTarget(renderer3))
+    let clearAlpha = renderer.getClearAlpha()
+    renderer.setClearAlpha(0)
     try {
-      s.drawReflectedCast(c)
+      s.drawReflectedCast(perspectiveCamera)
     } finally {
-      r.setClearAlpha(q)
+      renderer.setClearAlpha(clearAlpha)
     }
   }
   function Ne(q, ne) {
-    ;(r.getDrawingBufferSize(a),
-      (m.width !== a.x || m.height !== a.y) && p.clear(),
-      m.setSize(a.x, a.y),
+    ;(renderer.getDrawingBufferSize(a),
+      (renderer2.width !== a.x || renderer2.height !== a.y) && p.clear(),
+      renderer2.setSize(a.x, a.y),
       H ? x[0].setSize(a.x, a.y) : (G = 0),
       x[1].setSize(a.x, a.y))
-    let Y = H && p.advance(e, q.clock, ne)
-    e.coordinateSystem !== r.coordinateSystem &&
-      ((e.coordinateSystem = r.coordinateSystem), e.updateProjectionMatrix())
-    let R = e.projectionMatrix.elements,
-      ee = R[8],
-      ye = R[9]
+    let Y = H && p.advance(camera, q.clock, ne)
+    camera.coordinateSystem !== renderer.coordinateSystem &&
+      ((camera.coordinateSystem = renderer.coordinateSystem), camera.updateProjectionMatrix())
+    let elements = camera.projectionMatrix.elements,
+      element = elements[8],
+      element2 = elements[9]
     Y &&
-      ((R[8] += Y[0] / (4 * a.x)),
-      (R[9] += Y[1] / (4 * a.y)),
-      e.projectionMatrixInverse.copy(e.projectionMatrix).invert())
+      ((elements[8] += Y[0] / (4 * a.x)),
+      (elements[9] += Y[1] / (4 * a.y)),
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert())
     try {
-      ;(r.setRenderTarget(m),
-        r.render(t, e),
+      ;(renderer.setRenderTarget(renderer2),
+        renderer.render(t, camera),
         le && se(),
-        i.value.multiplyMatrices(e.matrixWorld, e.projectionMatrixInverse),
-        Y && ((h.elements[8] += R[8] - ee), (h.elements[9] += R[9] - ye), u.value.multiplyMatrices(h, S)),
+        i.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse),
+        Y && ((matrix4.elements[8] += elements[8] - element), (matrix4.elements[9] += elements[9] - element2), u.value.multiplyMatrices(matrix4, matrix42)),
         _.value.set(Y ? 0.82 : 0, le ? 1 : 0, o.fog && E.bloom ? 1 : 0, q.visualTime),
         (B.value = x[G].texture),
         (G = 1 - G),
         (N.value = x[G].texture),
-        r.setRenderTarget(x[G]),
-        re.render(r))
+        renderer.setRenderTarget(x[G]),
+        re.render(renderer))
     } finally {
-      ;(r.setRenderTarget(null),
-        Y && ((R[8] = ee), (R[9] = ye), e.projectionMatrixInverse.copy(e.projectionMatrix).invert()))
+      ;(renderer.setRenderTarget(null),
+        Y && ((elements[8] = element), (elements[9] = element2), camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()))
     }
-    H && (h.copy(e.projectionMatrix), S.copy(e.matrixWorldInverse))
+    H && (matrix4.copy(camera.projectionMatrix), matrix42.copy(camera.matrixWorldInverse))
   }
   function Oe(q, ne, Y, R) {
     if ((l.update(q, o.lighting, n, Y), R && H)) {
       p.clear()
-      for (let ee = 0; ee < 4; ee++) Ne(q, 1 / 60)
+      for (let index = 0; index < 4; index++) Ne(q, 1 / 60)
     } else Ne(q, ne)
     k.render()
   }
@@ -1186,7 +1187,7 @@ function _o(r, t, e, s, n, o) {
     },
     dispose() {
       ;(l.dispose(), Ae())
-      for (let q of [k, z, D, m, f, ...x]) q.dispose()
+      for (let q of [k, renderer4, D, renderer2, renderer3, ...x]) q.dispose()
     },
   }
 }
@@ -1201,15 +1202,15 @@ var Rs = {
   particles: 'Impact FX',
 }
 function So(r) {
-  let t = new Set(r.get('off')?.split(','))
-  return Object.fromEntries(Object.keys(Rs).map((e) => [e, !t.has(e)]))
+  let set = new Set(r.get('off')?.split(','))
+  return Object.fromEntries(Object.keys(Rs).map((e) => [e, !set.has(e)]))
 }
 function Is(r, t) {
   if (!r || r.visible || r.count) return t()
-  qe([r], t)
+  withWarmupVisibility([r], t)
 }
-async function Eo(r, t, e, s, n, o, l) {
-  let d = await Promise.allSettled([Et(t, e, s, { standaloneBoss: true }), Pt(), e, l]),
+async function Eo(r, t, e, bossFinish, n, o, l) {
+  let d = await Promise.allSettled([Et(t, e, bossFinish, { standaloneBoss: true }), Pt(), e, l]),
     [a, c, g] = d.map((i) => i.value)
   function m() {
     g?.dispose()
@@ -1217,7 +1218,7 @@ async function Eo(r, t, e, s, n, o, l) {
   }
   let f = d.find((i) => i.status === 'rejected')
   if (f) throw (a?.shell?.dispose(), m(), f.reason)
-  let x = rs(s),
+  let x = rs(bossFinish),
     w = n.kit.afterImages || n.reserve?.afterImages,
     y = v(0),
     T,
@@ -1225,13 +1226,13 @@ async function Eo(r, t, e, s, n, o, l) {
     B,
     N = At(r, {
       ...a,
-      bossFinish: s,
+      bossFinish,
       bossDeform: c(n, o),
       propModel: is(t.model, y),
-      nodeMaterial(i, h, { maps: S, mannequin: _, atlas: b, skinMap: C }) {
+      nodeMaterial(i, h, { maps, mannequin, atlas, skinMap }) {
         return i === 'boss'
-          ? ((T = h.image.data), x.material(h, S))
-          : (i === 'echo' && w && (h.needsUpdate = !0), _ ? os(i, h, b, C) : as(h, y, n))
+          ? ((T = h.image.data), x.material(h, maps))
+          : (i === 'echo' && w && (h.needsUpdate = !0), mannequin ? os(i, h, atlas, skinMap) : as(h, y, n))
       },
     }),
     u = w && r.getObjectByName('echo-batch-hero')
@@ -1241,9 +1242,9 @@ async function Eo(r, t, e, s, n, o, l) {
     },
     update(i, h, S = 1) {
       if ((N.update(i, h, S), !p)) {
-        let _ = r.getObjectByName('fighter-body')
-        ;((p = ns(_, n.primary)),
-          (B = us(r, _, r.getObjectByName('boss-batch-boss'), T, a.meta.boss.bind, n)))
+        let objectByName = r.getObjectByName('fighter-body')
+        ;((p = ns(objectByName, n.primary)),
+          (B = us(r, objectByName, r.getObjectByName('boss-batch-boss'), T, a.meta.boss.bind, n)))
       }
       ;((y.value = n.visualTime), x.update(n.visualTime, S), p.update(n.hero))
     },
@@ -1447,18 +1448,18 @@ fn crust(p: vec3f) -> f32 {
   return min(abs(diagonal)*.57735,min(face.x,min(face.y,face.z)));
 }
 `)
-function gt(r, t, e) {
-  let { side: s, transparent: n, depthWrite: o, forceSinglePass: l } = r.material
+function gt(r, vertexNode, fragmentNode) {
+  let { side, transparent, depthWrite, forceSinglePass } = r.material
   ;(r.material.dispose(),
     (r.material = Object.assign(new oe(), {
       name: r.name,
-      side: s,
-      transparent: n,
-      depthWrite: o,
-      forceSinglePass: l,
+      side,
+      transparent,
+      depthWrite,
+      forceSinglePass,
       fog: !1,
-      vertexNode: t,
-      fragmentNode: e,
+      vertexNode,
+      fragmentNode,
     })))
 }
 function ys(r, t) {
@@ -1466,29 +1467,29 @@ function ys(r, t) {
     s = (N) => Xt.mul(V(N, 1)),
     n = (N) => Wt.mul(N),
     o = Se('origin', 'vec4'),
-    l = Se('shape', 'vec4'),
+    position = Se('shape', 'vec4'),
     d = Se('state', 'vec4'),
-    a = Yt,
-    c = a.xy.mul(l.xy),
-    g = o.xz.add(J(l.w, l.z.negate()).mul(c.x)).add(l.zw.mul(c.y))
+    position2 = Yt,
+    position3 = position2.xy.mul(position.xy),
+    position4 = o.xz.add(J(position.w, position.z.negate()).mul(position3.x)).add(position.zw.mul(position3.y))
   gt(
     r.getObjectByName('Ors \u2022 Cooling fractures'),
-    n(s(K(g.x, 0.003, g.y))),
-    Hs(e, je(e), xe(V(c, l.xy)), d, xe(K(g, o.w))),
+    n(s(K(position4.x, 0.003, position4.y))),
+    Hs(e, je(e), xe(V(position3, position.xy)), d, xe(K(position4, o.w))),
   )
-  let m = a.y.mul(0.5).add(0.5),
-    f = s(o.xyz.add(l.zyw.mul(m))),
-    x = V(a.x, m, o.w, f.z.negate().smoothstep(1.2, 4.7))
+  let m = position2.y.mul(0.5).add(0.5),
+    f = s(o.xyz.add(position.zyw.mul(m))),
+    x = V(position2.x, m, o.w, f.z.negate().smoothstep(1.2, 4.7))
   gt(
     r.getObjectByName('Ors \u2022 Flame and ash'),
-    n(f.add(V(a.x.mul(l.x), 0, 0, 0))),
+    n(f.add(V(position2.x.mul(position.x), 0, 0, 0))),
     Us(e, je(e), xe(x), d),
   )
   let w = Se('fragmentCenter', 'vec4'),
     y = Se('tumble', 'vec4'),
-    T = Ws(a, w, y),
+    T = Ws(position2, w, y),
     p = s(T),
-    B = K(a.x, y.w.lessThan(0).select(a.y, a.y.greaterThanEqual(0).select(1, 0)), a.z)
+    B = K(position2.x, y.w.lessThan(0).select(position2.y, position2.y.greaterThanEqual(0).select(1, 0)), position2.z)
   gt(
     r.getObjectByName('Ors \u2022 Basalt shards'),
     n(p),
@@ -1498,44 +1499,44 @@ function ys(r, t) {
 function Jo(r, t, e) {
   let s = e.primary === 'hammer' || e.alternate === 'hammer' ? ls(r, t) : null
   if (s && !e.alternate) return s
-  let n = s?.illumination ?? {
-      focus: new F(),
-      light: new F(),
-      well: v(new ke(0, 0, 0, 0)),
+  let illumination = s?.illumination ?? {
+      focus: new Vector3(),
+      light: new Vector3(),
+      well: v(new Vector4(0, 0, 0, 0)),
     },
-    { focus: o, light: l } = n,
+    { focus, light } = illumination,
     d
   return {
-    illumination: n,
+    illumination,
     prepare: s?.prepare,
     fields: s?.fields,
     refract: s?.refract ?? ((a, c) => (c ? a.sample(c) : a)),
     update(a, c, g, m, f, x) {
       let w = c.weapon === 'hammer'
       if (!(s && (s.update(a, c, g, m && w, f, x), w))) {
-        if (((d ??= r.getObjectByName('Impact')), l.setScalar(0), m && d?.intensity > 0.001)) {
-          o.copy(d.position)
+        if (((d ??= r.getObjectByName('Impact')), light.setScalar(0), m && d?.intensity > 0.001)) {
+          focus.copy(d.position)
           let { r: y, g: T, b: p } = d.color
-          l.set(y, T, p)
+          light.set(y, T, p)
             .multiplyScalar(0.52 * d.intensity)
             .clampLength(0, 3.5)
         }
-        t.setLight(o, l)
+        t.setLight(focus, light)
       }
     },
     reset() {
-      ;(s?.reset(), l.setScalar(0), t.setLight(o, l))
+      ;(s?.reset(), light.setScalar(0), t.setLight(focus, light))
     },
     dispose() {
       s?.dispose()
     },
   }
 }
-function Ko(r, t, e, s, n, { impact: o, noise: l, impulse: d }) {
-  let a = Gs(r, t, e, s, n, o, {
-    bossFX: (c) => Ft(t, c, l, d),
+function Ko(r, t, e, s, n, { impact, noise, impulse }) {
+  let a = Gs(r, t, e, s, n, impact, {
+    bossFX: (c) => Ft(t, c, noise, impulse),
   })
-  return (ys(r, l), a)
+  return (ys(r, noise), a)
 }
 function Gs(r, t, e, s, n, o, l) {
   let d = t.primary === 'hammer' && !t.alternate ? null : cs,
@@ -1550,19 +1551,19 @@ function Gs(r, t, e, s, n, o, l) {
       prepare(c, g = !0) {
         ;(o.fields && (a.resolveWeapon('hammer').prepare(createWeaponTrail), $e(r, Qe, d)),
           (a.prepare ?? ((f) => f()))(() => {
-            let f = r.getObjectByName('Combat skills')
-            if (!f) return c()
-            let x = f.visible
-            f.visible = !0
+            let objectByName = r.getObjectByName('Combat skills')
+            if (!objectByName) return c()
+            let visible = objectByName.visible
+            objectByName.visible = !0
             try {
               let w = [
-                ...f.children,
+                ...objectByName.children,
                 r.getObjectByName('Duskward \u2022 Combat light'),
                 g && r.getObjectByName('Hammer particle trails'),
               ].filter(Boolean)
-              qe(w, c)
+              withWarmupVisibility(w, c)
             } finally {
-              f.visible = x
+              objectByName.visible = visible
             }
           }))
       },
@@ -1575,18 +1576,18 @@ function Gs(r, t, e, s, n, o, l) {
     }
   )
 }
-function er({ renderer: r, device: t, pipeline: e, impact: s, reduced: n, flags: o }, l) {
-  let d = !n && o.particles,
-    a = d ? s.prepare?.(r) : null
+function er({ renderer, device, pipeline, impact, reduced, flags }, l) {
+  let d = !reduced && flags.particles,
+    a = d ? impact.prepare?.(renderer) : null
   return (
     a?.catch(() => {}),
     {
       render(c, g) {
-        if (!l) return e.render(c, g, !n, !1)
-        ;(l(() => e.render(c, g, !n, !1), d), (l = null), o.aa && e.render(c, 0, !n, !1))
+        if (!l) return pipeline.render(c, g, !reduced, !1)
+        ;(l(() => pipeline.render(c, g, !reduced, !1), d), (l = null), flags.aa && pipeline.render(c, 0, !reduced, !1))
       },
       async prepare() {
-        ;(await a, await t.queue.onSubmittedWorkDone(), e.reset())
+        ;(await a, await device.queue.onSubmittedWorkDone(), pipeline.reset())
       },
     }
   )

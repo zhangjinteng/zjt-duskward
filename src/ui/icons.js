@@ -1,3 +1,4 @@
+// 按当前绑定生成图标与按键说明。切换武器或副手时同步更新操作指引中的对应节点。
 import { paintEmblem, createSkillIcon, tierIcon } from './armory.js'
 import { skillShortcut } from './skill-description.js'
 import { a as h, b as u, f as d } from '../skills/fusion.js'
@@ -29,18 +30,18 @@ var g = {
 function icon(e) {
   let t = C[e.replace(/^other_/, '')]
   if (!t && !g[e]) return null
-  let o = document.createElement('template')
+  let templateElement = document.createElement('template')
   return (
-    (o.innerHTML = t
+    (templateElement.innerHTML = t
       ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${t}"/></svg>`
       : tierIcon(g[e])),
-    o.content.firstElementChild
+    templateElement.content.firstElementChild
   )
 }
 function E(e) {
   if (e.weapon) {
-    let t = document.createElement('i')
-    return (paintEmblem(t, e), t)
+    let element = document.createElement('i')
+    return (paintEmblem(element, e), element)
   }
   return icon(e.binding) ?? createSkillIcon(e.binding)
 }
@@ -95,20 +96,20 @@ function y(e, t, o) {
   let c = []
   for (let r of j(t, o)) {
     if (r.heading) {
-      let n = document.createElement('h4')
-      ;((n.textContent = r.heading), e.append(n))
+      let element = document.createElement('h4')
+      ;((element.textContent = r.heading), e.append(element))
       continue
     }
-    let i = document.createElement('div'),
-      s = document.createElement('span'),
-      m = document.createElement('div'),
-      a = E(r)
-    ;(a.setAttribute('aria-hidden', 'true'),
-      (s.textContent = r.name),
-      i.append(a, s, m),
-      e.append(i),
+    let divElement = document.createElement('div'),
+      spanElement = document.createElement('span'),
+      divElement2 = document.createElement('div'),
+      geometry = E(r)
+    ;(geometry.setAttribute('aria-hidden', 'true'),
+      (spanElement.textContent = r.name),
+      divElement.append(geometry, spanElement, divElement2),
+      e.append(divElement),
       c.push({
-        keys: m,
+        keys: divElement2,
         binding: r.reserveBinding ?? r.binding,
       }))
   }
@@ -119,14 +120,14 @@ function updateGuide(e, t, o) {
     r = document.querySelector('#retry kbd'),
     i,
     s
-  return (m, a, { weapon: n, secondary: k }) => {
+  return (m, a, { weapon, secondary }) => {
     if (((r.textContent = m ? '' : (skillShortcut(t, 'restart')[0] ?? '')), !!a)) {
-      ;(i !== n && ((s = y(e, n, k)), (i = n)), (c.textContent = m ? o.labelFor('menu', m) : 'Esc'))
-      for (let { keys: w, binding: q } of s)
-        w.replaceChildren(
-          ...bindingLabels(q, t, o, m).map((x) => {
-            let p = document.createElement('kbd')
-            return ((p.textContent = x), p)
+      ;(i !== weapon && ((s = y(e, weapon, secondary)), (i = weapon)), (c.textContent = m ? o.labelFor('menu', m) : 'Esc'))
+      for (let { keys, binding } of s)
+        keys.replaceChildren(
+          ...bindingLabels(binding, t, o, m).map((textContent) => {
+            let kbdElement = document.createElement('kbd')
+            return ((kbdElement.textContent = textContent), kbdElement)
           }),
         )
     }

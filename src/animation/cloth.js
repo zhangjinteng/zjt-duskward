@@ -1,14 +1,15 @@
-import { Ic as w } from '../vendor/three-webgl.js'
-var t = 16,
-  x = 7,
-  h = x * t,
+// 布料各点沿骨架运动后受距离约束，偏移量在蒙皮之后叠加到顶点。
+import { Ic as Vector3 } from '../vendor/three-webgl.js'
+var columns = 16,
+  rows = 7,
+  h = rows * columns,
   M = 1 / 120,
-  q = 0.95,
+  belt = 0.95,
   K = 0.73,
   _ = {
-    columns: t,
-    rows: x,
-    belt: q,
+    columns,
+    rows,
+    belt,
     length: K,
   },
   y = Array.from(
@@ -16,134 +17,134 @@ var t = 16,
       length: h,
     },
     (i, p) => {
-      let a = ((p % t) * Math.PI * 2) / t,
-        m = Math.floor(p / t) / (x - 1)
-      return new w(Math.sin(a) * (0.227 + 0.15 * m), q - m * K, 0.04 + Math.cos(a) * (0.19 + 0.054 * m))
+      let angle = ((p % columns) * Math.PI * 2) / columns,
+        m = Math.floor(p / columns) / (rows - 1)
+      return new Vector3(Math.sin(angle) * (0.227 + 0.15 * m), belt - m * K, 0.04 + Math.cos(angle) * (0.19 + 0.054 * m))
     },
   ),
   j = []
-for (let i = t; i < h; i++) {
-  let p = i % t === t - 1 ? i + 1 - t : i + 1
-  for (let [a, m] of [
-    [i - t, 0.93],
+for (let index = columns; index < h; index++) {
+  let p = index % columns === columns - 1 ? index + 1 - columns : index + 1
+  for (let [a, stiffness] of [
+    [index - columns, 0.93],
     [p, 0.68],
-    [p - t, 0.24],
-    [i - t * 2, 0.18],
+    [p - columns, 0.24],
+    [index - columns * 2, 0.18],
   ])
     a >= 0 &&
       j.push({
-        i,
+        i: index,
         j: a,
-        rest: y[i].distanceTo(y[a]),
-        stiffness: m,
+        rest: y[index].distanceTo(y[a]),
+        stiffness,
       })
 }
-var L = `
+var vertexHeader = `
 uniform vec3 tabardOffset[${h}];
 uniform float tabardFloor;
 vec3 drapeRow(int row, int column, float part) {
-  int start = row * ${t};
-  return mix(tabardOffset[start+column],tabardOffset[start+(column+1)%${t}],part);
+  int start = row * ${columns};
+  return mix(tabardOffset[start+column],tabardOffset[start+(column+1)%${columns}],part);
 }
 `,
-  P = `
+  afterSkin = `
 if (section < -1.5) {
-  float u = fract(atan(position.x*.84,position.z-.04)/6.2831853)*${t}.;
-  float v = clamp((${q}-position.y)/${K},0.,1.)*${x - 1}.;
-  int row = min(int(v),${x - 2});
-  int column = int(u)%${t};
+  float u = fract(atan(position.x*.84,position.z-.04)/6.2831853)*${columns}.;
+  float v = clamp((${belt}-position.y)/${K},0.,1.)*${rows - 1}.;
+  int row = min(int(v),${rows - 2});
+  int column = int(u)%${columns};
   transformed += mix(drapeRow(row,column,fract(u)),drapeRow(row+1,column,fract(u)),v-float(row));
   transformed.y = max(tabardFloor,transformed.y);
 }
 `
 function B() {
-  let i = new Float32Array(h * 3),
-    p = {
+  let float32Array = new Float32Array(h * 3),
+    uniforms = {
       tabardOffset: {
-        value: i,
+        value: float32Array,
       },
       tabardFloor: {
         value: 0,
       },
     },
-    a = y.map(() => new w()),
-    m = y.map(() => new w()),
-    S = y.map(() => new w()),
-    e = new w(),
-    g = new w(),
-    O = new w(),
-    f = new Float32Array(12),
+    a = y.map(() => new Vector3()),
+    m = y.map(() => new Vector3()),
+    S = y.map(() => new Vector3()),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    float32Array2 = new Float32Array(12),
     R,
     v = 0
   function V(o, d, s) {
-    g.subVectors(d, o)
-    let r = 1 / Math.max(1e-6, g.lengthSq())
-    for (let c = t; c < h; c++) {
-      e.subVectors(a[c], o)
-      let l = Math.max(0, Math.min(1, e.dot(g) * r))
-      e.addScaledVector(g, -l)
-      let u = e.lengthSq()
-      u < s * s && a[c].addScaledVector(e, s / Math.sqrt(u + 1e-9) - 1)
+    vector32.subVectors(d, o)
+    let r = 1 / Math.max(1e-6, vector32.lengthSq())
+    for (let index2 = columns; index2 < h; index2++) {
+      vector3.subVectors(a[index2], o)
+      let l = Math.max(0, Math.min(1, vector3.dot(vector32) * r))
+      vector3.addScaledVector(vector32, -l)
+      let u = vector3.lengthSq()
+      u < s * s && a[index2].addScaledVector(vector3, s / Math.sqrt(u + 1e-9) - 1)
     }
   }
   function G(o, d) {
-    for (let s = t; s < h; s++) {
-      let r = a[s]
-      ;(e.subVectors(r, m[s]).multiplyScalar(0.958).clampLength(0, 0.17),
-        m[s].copy(r),
-        r.add(e),
+    for (let index2 = columns; index2 < h; index2++) {
+      let r = a[index2]
+      ;(vector3.subVectors(r, m[index2]).multiplyScalar(0.958).clampLength(0, 0.17),
+        m[index2].copy(r),
+        r.add(vector3),
         (r.y -= 12 * M * M))
     }
-    for (let s = 0; s < 4; s++) {
-      for (let { i: r, j: c, rest: l, stiffness: u } of j) {
-        e.subVectors(a[r], a[c])
-        let b = u * (1 - (l * d) / Math.max(1e-6, e.length()))
-        ;(a[r].addScaledVector(e, c < t ? -b : -0.5 * b), c >= t && a[c].addScaledVector(e, 0.5 * b))
+    for (let index3 = 0; index3 < 4; index3++) {
+      for (let { i: r, j: c, rest, stiffness: stiffness2 } of j) {
+        vector3.subVectors(a[r], a[c])
+        let b = stiffness2 * (1 - (rest * d) / Math.max(1e-6, vector3.length()))
+        ;(a[r].addScaledVector(vector3, c < columns ? -b : -0.5 * b), c >= columns && a[c].addScaledVector(vector3, 0.5 * b))
       }
-      s % 2 &&
+      index3 % 2 &&
         (V(o.hips, o.leftKnee, 0.15 * d),
         V(o.hips, o.rightKnee, 0.15 * d),
         V(o.leftKnee, o.leftFoot, 0.113 * d),
         V(o.rightKnee, o.rightFoot, 0.113 * d))
-      for (let r = t; r < h; r++) {
-        let c = Math.floor(r / t) / (x - 1),
-          l = a[r]
-        e.subVectors(S[r], l)
+      for (let index4 = columns; index4 < h; index4++) {
+        let c = Math.floor(index4 / columns) / (rows - 1),
+          l = a[index4]
+        vector3.subVectors(S[index4], l)
         let u = (0.065 + 0.42 * c) * d
-        ;(l.addScaledVector(e, Math.max(0.002 + 0.027 * (1 - c) ** 2, 1 - u / Math.max(1e-6, e.length()))),
+        ;(l.addScaledVector(vector3, Math.max(0.002 + 0.027 * (1 - c) ** 2, 1 - u / Math.max(1e-6, vector3.length()))),
           (l.y = Math.max(0.055, l.y)))
       }
     }
   }
-  function H(o, d, s) {
-    let r = o.displayYaw ?? o.yaw,
-      c = Math.cos(r),
-      l = Math.sin(r),
-      u = R !== o || d > 0.15 || O.distanceToSquared(o.hips) > 4
-    ;((R = o), O.copy(o.hips), (p.tabardFloor.value = 0.025 - o.y))
-    for (let n = 0; n < 12; n++) f[n] = 0.8 * s[12 + n] + 0.1 * (s[1032 + n] + s[1080 + n])
-    let b = Math.hypot(s[12], s[16], s[20])
-    for (let n = 0; n < h; n++) {
-      let { x: $, y: F, z } = y[n],
-        k = $ * f[0] + F * f[1] + z * f[2] + f[3],
-        I = $ * f[4] + F * f[5] + z * f[6] + f[7],
-        A = $ * f[8] + F * f[9] + z * f[10] + f[11],
-        T = S[n].set(o.x + c * k + l * A, o.y + I, o.z + c * A - l * k)
-      ;(u || n < t) && (m[n].copy(T), a[n].copy(T))
+  function H(position, d, s) {
+    let angle = position.displayYaw ?? position.yaw,
+      cosine = Math.cos(angle),
+      sine = Math.sin(angle),
+      u = R !== position || d > 0.15 || vector33.distanceToSquared(position.hips) > 4
+    ;((R = position), vector33.copy(position.hips), (uniforms.tabardFloor.value = 0.025 - position.y))
+    for (let index2 = 0; index2 < 12; index2++) float32Array2[index2] = 0.8 * s[12 + index2] + 0.1 * (s[1032 + index2] + s[1080 + index2])
+    let magnitude = Math.hypot(s[12], s[16], s[20])
+    for (let index3 = 0; index3 < h; index3++) {
+      let { x: $, y: F, z } = y[index3],
+        k = $ * float32Array2[0] + F * float32Array2[1] + z * float32Array2[2] + float32Array2[3],
+        I = $ * float32Array2[4] + F * float32Array2[5] + z * float32Array2[6] + float32Array2[7],
+        A = $ * float32Array2[8] + F * float32Array2[9] + z * float32Array2[10] + float32Array2[11],
+        T = S[index3].set(position.x + cosine * k + sine * A, position.y + I, position.z + cosine * A - sine * k)
+      ;(u || index3 < columns) && (m[index3].copy(T), a[index3].copy(T))
     }
-    for (v = u ? 6 * M : Math.min(0.067, v + d); v >= M;) (G(o, b), (v -= M))
-    for (let n = t; n < h; n++)
-      (e.subVectors(a[n], S[n]),
-        (i[3 * n] = c * e.x - l * e.z),
-        (i[3 * n + 1] = e.y),
-        (i[3 * n + 2] = l * e.x + c * e.z))
+    for (v = u ? 6 * M : Math.min(0.067, v + d); v >= M;) (G(position, magnitude), (v -= M))
+    for (let index4 = columns; index4 < h; index4++)
+      (vector3.subVectors(a[index4], S[index4]),
+        (float32Array[3 * index4] = cosine * vector3.x - sine * vector3.z),
+        (float32Array[3 * index4 + 1] = vector3.y),
+        (float32Array[3 * index4 + 2] = sine * vector3.x + cosine * vector3.z))
   }
   return {
     key: 'forge.tabard',
-    uniforms: p,
-    vertexHeader: L,
-    afterSkin: P,
-    offsets: i,
+    uniforms,
+    vertexHeader,
+    afterSkin,
+    offsets: float32Array,
     update: H,
   }
 }

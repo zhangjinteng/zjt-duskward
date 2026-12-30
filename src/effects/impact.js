@@ -1,4 +1,5 @@
-import { dd as s, fd as i, nd as a, ve as o } from '../vendor/three-webgl.js'
+// 冲击强度由招式类型和命中力度决定。预编译离屏效果后需恢复原渲染目标及其层级。
+import { dd as s, fd as BufferGeometry, nd as Mesh, ve as OrthographicCamera } from '../vendor/three-webgl.js'
 function g(e) {
   if (!e.technique || !(e.impactPower > 0)) return 0
   let t = Math.min(1, e.impactPower / 135)
@@ -8,14 +9,14 @@ function g(e) {
       ? 0.18 + 0.26 * t
       : 0
 }
-async function y(e, t, h, m) {
-  let p = e.getRenderTarget(),
-    u = e.getActiveCubeFace(),
-    f = e.getActiveMipmapLevel()
+async function y(renderer, t, h, m) {
+  let renderTarget = renderer.getRenderTarget(),
+    activeCubeFace = renderer.getActiveCubeFace(),
+    activeMipmapLevel = renderer.getActiveMipmapLevel()
   try {
-    return (e.setRenderTarget(m), await e.compileAsync(t, h))
+    return (renderer.setRenderTarget(m), await renderer.compileAsync(t, h))
   } finally {
-    e.setRenderTarget(p, u, f)
+    renderer.setRenderTarget(renderTarget, activeCubeFace, activeMipmapLevel)
   }
 }
 var n = class {
@@ -32,8 +33,8 @@ var n = class {
     }
     dispose() {}
   },
-  l = new o(-1, 1, 1, -1, 0, 1),
-  r = class extends i {
+  orthographicCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1),
+  r = class extends BufferGeometry {
     constructor() {
       ;(super(),
         this.setAttribute('position', new s([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)),
@@ -43,19 +44,19 @@ var n = class {
   d = new r(),
   c = class {
     constructor(t) {
-      this._mesh = new a(d, t)
+      this._mesh = new Mesh(d, t)
     }
     dispose() {
       this._mesh.geometry.dispose()
     }
     render(t) {
-      t.render(this._mesh, l)
+      t.render(this._mesh, orthographicCamera)
     }
     get material() {
       return this._mesh.material
     }
-    set material(t) {
-      this._mesh.material = t
+    set material(material2) {
+      this._mesh.material = material2
     }
   }
 export { n as a, c as b, g as c, y as d }

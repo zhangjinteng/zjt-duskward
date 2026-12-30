@@ -1,29 +1,30 @@
+// 重复场景物件共享几何与材质，位置等差异由实例属性携带。提交时按实际实例数限制绘制范围。
 import { a as W, b as j, g as $e } from '../shaders/forge-glsl.js'
 import { seededRandom } from '../core/random.ts'
 import {
-  Be as X,
+  Be as InstancedBufferGeometry,
   Fc as se,
-  Ic as B,
+  Ic as Vector3,
   Id as Ae,
   Jb as ke,
   Ld as Fe,
-  Md as qe,
-  Qc as Me,
+  Md as CatmullRomCurve3,
+  Qc as Matrix4,
   Sd as me,
-  Tc as pe,
+  Tc as Group,
   Td as Be,
   Vd as Pe,
-  _d as _,
+  _d as ShaderMaterial,
   dd as A,
-  ed as te,
-  fd as oe,
+  ed as Sphere,
+  fd as BufferGeometry,
   i as Te,
   ia as ze,
   j as R,
   m as Se,
-  nd as $,
-  sd as U,
-  td as We,
+  nd as Mesh,
+  sd as InstancedBufferAttribute,
+  td as InstancedMesh,
 } from '../vendor/three-webgl.js'
 var ie = `
   uniform sampler2D uRock, uRockNormal;
@@ -203,41 +204,41 @@ function _e() {
   let v = [],
     t = [],
     a = [],
-    e = []
+    faces = []
   function s(l, o, i) {
     return (t.push(...o), a.push(...i), v.push(...l) / 3 - 1)
   }
   function c(l, o) {
     let i = s([-1, -1, 0], l, o)
-    ;(s([1, -1, 0], l, o), s([1, 1, 0], l, o), s([-1, 1, 0], l, o), e.push(i, i + 1, i + 2, i, i + 2, i + 3))
+    ;(s([1, -1, 0], l, o), s([1, 1, 0], l, o), s([-1, 1, 0], l, o), faces.push(i, i + 1, i + 2, i, i + 2, i + 3))
   }
-  function f(l, o, i) {
-    let n = new X()
-    ;(n.setAttribute('position', new A(v, 3)),
-      n.setAttribute('source', new A(t, 4)),
-      n.setAttribute('motion', new A(a, 4)))
+  function f(uniforms, o, i) {
+    let instancedBufferGeometry = new InstancedBufferGeometry()
+    ;(instancedBufferGeometry.setAttribute('position', new A(v, 3)),
+      instancedBufferGeometry.setAttribute('source', new A(t, 4)),
+      instancedBufferGeometry.setAttribute('motion', new A(a, 4)))
     let r = Float32Array.from(
       {
         length: 4,
       },
       (h, u) => u,
     )
-    ;(n.setAttribute('slot', new U(r, 1)), (n.instanceCount = 4), n.setIndex(e))
-    let m = new $(
-      n,
+    ;(instancedBufferGeometry.setAttribute('slot', new InstancedBufferAttribute(r, 1)), (instancedBufferGeometry.instanceCount = 4), instancedBufferGeometry.setIndex(faces))
+    let mesh = new Mesh(
+      instancedBufferGeometry,
       i ??
-        new _({
+        new ShaderMaterial({
           ...o,
-          uniforms: l,
+          uniforms,
         }),
     )
-    return ((m.frustumCulled = !1), m)
+    return ((mesh.frustumCulled = !1), mesh)
   }
   return {
     vertex: s,
     card: c,
     mesh: f,
-    faces: e,
+    faces,
   }
 }
 function De(v, t, a) {
@@ -253,20 +254,20 @@ function De(v, t, a) {
       g = 0.8 * e() - 0.4,
       x = c.vertex([0, p, 0], o, i),
       y = c.vertex([0, d, 0], o, i)
-    for (let w = 0; w < u; w++) {
-      let S = (-s * (w + 0.29 * e())) / u,
-        b = Math.sin(S) * r * (0.79 + 0.32 * e()),
-        T = Math.cos(S) * n * (0.81 + 0.38 * e()) + b * g,
+    for (let index = 0; index < u; index++) {
+      let angle = (-s * (index + 0.29 * e())) / u,
+        b = Math.sin(angle) * r * (0.79 + 0.32 * e()),
+        T = Math.cos(angle) * n * (0.81 + 0.38 * e()) + b * g,
         k = 0.69 + 0.24 * e(),
         z = c.vertex([T * k, p - 0.09 * m * e(), b * k], o, i)
       ;(c.vertex([T, p - m * (0.16 + 0.23 * e()), b], o, i), c.vertex([T * 0.8, d, b * 0.84], o, i))
-      let C = x + 2 + ((w + 1) % u) * 3
+      let C = x + 2 + ((index + 1) % u) * 3
       c.faces.push(x, z, C, y, C + 2, z + 2)
-      for (let F = 0; F < 2; F++) c.faces.push(z + F, z + F + 1, C + F, C + F, z + F + 1, C + F + 1)
+      for (let index2 = 0; index2 < 2; index2++) c.faces.push(z + index2, z + index2 + 1, C + index2, C + index2, z + index2 + 1, C + index2 + 1)
     }
   }
-  for (let o = 0; o < 25; o++) {
-    let i = (s * (o + 0.48 * e())) / 25,
+  for (let index = 0; index < 25; index++) {
+    let i = (s * (index + 0.48 * e())) / 25,
       n = 0.5 + 0.5 * Math.sin(4 * i + 0.7),
       r = 1.05 + 0.29 * e() + 0.14 * n,
       m = 0.14 + 0.18 * e() + 0.072 * n,
@@ -283,10 +284,10 @@ function De(v, t, a) {
         ),
       f.card([i, r * 0.7, u, 2], [0.37 + 0.43 * e(), 0.38 + 0.38 * e(), 0.48 + 1.14 * e(), 128 * e()]))
   }
-  for (let o = 0; o < 54; o++) {
+  for (let index2 = 0; index2 < 54; index2++) {
     let i = 0.021 + 0.094 * e() ** 2,
       n = [s * e(), 0.29 + 1.14 * e(), 0.12 + 0.87 * e(), 1],
-      r = [i, 0.31 + 0.46 * e(), 0.79 + 2.25 * e(), (o % 2 ? 1 : -1) * (1 + (o % 3))]
+      r = [i, 0.31 + 0.46 * e(), 0.79 + 2.25 * e(), (index2 % 2 ? 1 : -1) * (1 + (index2 % 3))]
     ;(l(n, r, i * 1.35, i, i * (0.49 + 0.77 * e())), f.card(n, r))
   }
   v.add(c.mesh(t, Ke, a?.rubble), f.mesh(t, et, a?.dust))
@@ -349,8 +350,8 @@ var tt = {
   blending: Se,
   transparent: !0,
 }
-function ot(v) {
-  let t = new X().copy(new me()),
+function ot(uniforms) {
+  let geometry = new InstancedBufferGeometry().copy(new me()),
     a = [
       [12.1, -6.4, 8.1, 0.119],
       [11.68, -6.7, 1.5, 0.139],
@@ -366,17 +367,17 @@ function ot(v) {
       [4.73, 15.11, 1.81, 0.094],
       [6.74, 15.5, 1.12, 0.083],
     ]
-  ;((t.instanceCount = a.length),
-    t.setAttribute('shaft', new U(new Float32Array(a.flat()), 4)),
-    (t.boundingSphere = new te(new B(11, 7, -4), 28)))
-  let e = new $(
-    t,
-    new _({
-      uniforms: v,
+  ;((geometry.instanceCount = a.length),
+    geometry.setAttribute('shaft', new InstancedBufferAttribute(new Float32Array(a.flat()), 4)),
+    (geometry.boundingSphere = new Sphere(new Vector3(11, 7, -4), 28)))
+  let mesh = new Mesh(
+    geometry,
+    new ShaderMaterial({
+      uniforms,
       ...tt,
     }),
   )
-  return ((e.renderOrder = -3), e)
+  return ((mesh.renderOrder = -3), mesh)
 }
 var at = {
   name: 'Blowing leaves',
@@ -431,20 +432,20 @@ var at = {
     }
   `,
 }
-function nt(v) {
+function nt(uniforms) {
   let t = seededRandom(558234),
-    a = new X(),
+    instancedBufferGeometry = new InstancedBufferGeometry(),
     e = []
-  for (let s = 0; s < 248; s++) {
-    let c = t() * Math.PI * 2,
-      f = s < 133 ? 1.7 + 7 * t() : 7.5 + 7.9 * t(),
-      l = s < 133 ? t() * 0.61 : 0.62 + t() * 0.38
-    e.push(Math.sin(c) * f, Math.cos(c) * f, t() * 97, l)
+  for (let index = 0; index < 248; index++) {
+    let angle = t() * Math.PI * 2,
+      f = index < 133 ? 1.7 + 7 * t() : 7.5 + 7.9 * t(),
+      l = index < 133 ? t() * 0.61 : 0.62 + t() * 0.38
+    e.push(Math.sin(angle) * f, Math.cos(angle) * f, t() * 97, l)
   }
   return (
-    (a.instanceCount = e.length / 4),
-    a.setAttribute('seed', new U(new Float32Array(e), 4)),
-    a.setAttribute(
+    (instancedBufferGeometry.instanceCount = e.length / 4),
+    instancedBufferGeometry.setAttribute('seed', new InstancedBufferAttribute(new Float32Array(e), 4)),
+    instancedBufferGeometry.setAttribute(
       'position',
       new A(
         [
@@ -454,16 +455,16 @@ function nt(v) {
         3,
       ),
     ),
-    a.setAttribute(
+    instancedBufferGeometry.setAttribute(
       'uv',
       new A([0, 0.41, 0, 0.86, 0, 1.27, 0, 1.12, 0, 0.75, 0, 1.13, 0, 0.72, 0, 0.48, 0, 0.43], 2),
     ),
-    a.setIndex([0, 1, 3, 3, 1, 5, 1, 2, 5, 0, 1, 4, 4, 1, 6, 1, 2, 6, 0, 7, 8]),
-    (a.boundingSphere = new te(new B(0, 5, 0), 23)),
-    new $(
-      a,
-      new _({
-        uniforms: v,
+    instancedBufferGeometry.setIndex([0, 1, 3, 3, 1, 5, 1, 2, 5, 0, 1, 4, 4, 1, 6, 1, 2, 6, 0, 7, 8]),
+    (instancedBufferGeometry.boundingSphere = new Sphere(new Vector3(0, 5, 0), 23)),
+    new Mesh(
+      instancedBufferGeometry,
+      new ShaderMaterial({
+        uniforms,
         ...at,
       }),
     )
@@ -472,7 +473,7 @@ function nt(v) {
 function Ce(v, t) {
   v.add(ot(t), nt(t))
 }
-var { sin: Q, cos: J, PI: rt } = Math,
+var { sin, cos, PI: rt } = Math,
   we = 2 * rt,
   Ne = {
     name: 'Tree bark',
@@ -541,75 +542,75 @@ var { sin: Q, cos: J, PI: rt } = Math,
   }
 function je() {
   let v = [],
-    t = [],
+    faces = [],
     a = []
-  function e(c, f, l) {
-    return (a.push(f, l), v.push(c.x, c.y, c.z) / 3 - 1)
+  function e(position, f, l) {
+    return (a.push(f, l), v.push(position.x, position.y, position.z) / 3 - 1)
   }
-  function s(c, f) {
-    let l = new oe()
+  function s(c, uniforms) {
+    let bufferGeometry = new BufferGeometry()
     return (
-      l.setAttribute('position', new A(v, 3)),
-      l.setAttribute('uv', new A(a, 2)),
-      l.setIndex(t),
-      c === Ne && l.computeVertexNormals(),
-      new $(
-        l,
-        new _({
+      bufferGeometry.setAttribute('position', new A(v, 3)),
+      bufferGeometry.setAttribute('uv', new A(a, 2)),
+      bufferGeometry.setIndex(faces),
+      c === Ne && bufferGeometry.computeVertexNormals(),
+      new Mesh(
+        bufferGeometry,
+        new ShaderMaterial({
           ...c,
-          uniforms: f,
+          uniforms,
         }),
       )
     )
   }
   return {
     add: e,
-    faces: t,
+    faces,
     mesh: s,
   }
 }
 function he(v, t, a, e, s) {
-  let c = new qe(t),
+  let catmullRomCurve3 = new CatmullRomCurve3(t),
     f = (t.length - 1) * 2
-  c.arcLengthDivisions = f * 4
-  let l = c.computeFrenetFrames(f, !1),
-    o = c.getLength(),
-    i = new B()
-  for (let n = 0; n <= f; n++) {
-    let r = n / f,
-      m = c.getPointAt(r),
+  catmullRomCurve3.arcLengthDivisions = f * 4
+  let l = catmullRomCurve3.computeFrenetFrames(f, !1),
+    length = catmullRomCurve3.getLength(),
+    vector3 = new Vector3()
+  for (let index = 0; index <= f; index++) {
+    let r = index / f,
+      pointAt = catmullRomCurve3.getPointAt(r),
       h = Math.min(a.length - 2, Math.floor(r * (a.length - 1))),
       u = se.lerp(a[h], a[h + 1], r * (a.length - 1) - h)
-    for (let p = 0; p <= e; p++) {
-      let d = (p * we) / e + s + 0.98 * r,
-        g = 0.117 * Q(5 * d + s + 2 * r) + 0.08 * J(9 * d + 5 * r) + 0.032 * Q(12 * d - 7 * r),
+    for (let index2 = 0; index2 <= e; index2++) {
+      let d = (index2 * we) / e + s + 0.98 * r,
+        g = 0.117 * sin(5 * d + s + 2 * r) + 0.08 * cos(9 * d + 5 * r) + 0.032 * sin(12 * d - 7 * r),
         x = u * (1 + g)
-      i.copy(m)
-        .addScaledVector(l.normals[n], J(d) * x)
-        .addScaledVector(l.binormals[n], Q(d) * x)
-      let y = v.add(i, (p / e) * Math.max(1, Math.round(a[0] * 4)), r * o)
-      n && p && v.faces.push(y - e - 2, y - e - 1, y, y, y - 1, y - e - 2)
+      vector3.copy(pointAt)
+        .addScaledVector(l.normals[index], cos(d) * x)
+        .addScaledVector(l.binormals[index], sin(d) * x)
+      let y = v.add(vector3, (index2 / e) * Math.max(1, Math.round(a[0] * 4)), r * length)
+      index && index2 && v.faces.push(y - e - 2, y - e - 1, y, y, y - 1, y - e - 2)
     }
   }
-  return c
+  return catmullRomCurve3
 }
-function it(v, t, a, e) {
-  let s = new B(),
+function it(v, position, a, e) {
+  let vector3 = new Vector3(),
     c = 0.045 + 0.68 * e() ** 2
-  for (let f = 0; f < 48; f++) {
+  for (let index = 0; index < 48; index++) {
     let d = function (w, S, b, T) {
         return (
-          s.set(i + m * (J(u) * w - Q(u) * S), n + m * (w * p + b), r + m * (Q(u) * w + J(u) * S)),
-          v.add(s, h * T, w)
+          vector3.set(i + m * (cos(u) * w - sin(u) * S), n + m * (w * p + b), r + m * (sin(u) * w + cos(u) * S)),
+          v.add(vector3, h * T, w)
         )
       },
-      l = f * 2.4,
-      o = Math.sqrt(e()),
-      i = t.x + a * o * J(l),
-      n = t.y + a * (0.42 - 0.61 * o + e() * 0.44),
-      r = t.z + a * o * Q(l),
+      l = index * 2.4,
+      root = Math.sqrt(e()),
+      i = position.x + a * root * cos(l),
+      n = position.y + a * (0.42 - 0.61 * root + e() * 0.44),
+      r = position.z + a * root * sin(l),
       m = 0.14 + 0.19 * e(),
-      h = c * (0.38 + e() ** 2) * (0.64 + 0.44 * o),
+      h = c * (0.38 + e() ** 2) * (0.64 + 0.44 * root),
       u = l + e() * 1.22,
       p = e() * 0.92 - 0.62,
       g = d(0, 0, 0, 0.48),
@@ -625,14 +626,14 @@ function* Ve(v, t, a) {
   let e = je(),
     s = je(),
     c = seededRandom(38205)
-  for (let { angle: f, height: l } of a) {
+  for (let { angle, height } of a) {
     let r = function (u, p, d) {
         let g = 18.65 - d
-        return new B(g * Q(f) + u * J(f), p, -g * J(f) + u * Q(f))
+        return new Vector3(g * sin(angle) + u * cos(angle), p, -g * cos(angle) + u * sin(angle))
       },
-      o = f < 0 ? -1 : 1,
-      i = Q(4.11 * f),
-      n = l * 0.65,
+      o = angle < 0 ? -1 : 1,
+      i = sin(4.11 * angle),
+      n = height * 0.65,
       m = [
         [0, 0, 0],
         [0.31, 1.42, 0.25],
@@ -650,11 +651,11 @@ function* Ve(v, t, a) {
       32,
       c() * we,
     )
-    for (let u = 0; u < 13; u++) {
-      let p = (we * (u + c() * 0.66)) / 13,
+    for (let index = 0; index < 13; index++) {
+      let p = (we * (index + c() * 0.66)) / 13,
         d = 2.51 + c() * 0.94,
         g = 2.51 + c() * 1.81,
-        x = (w, S, b) => r(0.21 * o + w * Q(p + b), S, w * J(p + b)),
+        x = (w, S, b) => r(0.21 * o + w * sin(p + b), S, w * cos(p + b)),
         y = [
           x(0.25, g, 0.61),
           x(0.99 * n, 2.26, 0.39),
@@ -670,9 +671,9 @@ function* Ve(v, t, a) {
         p,
       )
     }
-    for (let u = 0; u < 5; u++) {
-      let p = u % 2 ? o : -o,
-        d = u === 0 ? 3 : u < 3 ? 4 : 5,
+    for (let index2 = 0; index2 < 5; index2++) {
+      let p = index2 % 2 ? o : -o,
+        d = index2 === 0 ? 3 : index2 < 3 ? 4 : 5,
         g = h[d].y + c() * 1.24,
         x = 1.84 * c() - 0.49,
         y = (4.71 + c() * 3.22) * p,
@@ -688,13 +689,13 @@ function* Ve(v, t, a) {
           w,
           [0.53, 0.4, 0.245, 0.147, 0.029].map((b) => b * n),
           14,
-          u,
+          index2,
         )
-      for (let b = 0; b < 9; b++) {
-        let T = S.getPointAt(0.29 + c() * 0.7),
-          k = T.clone().add(new B(3 * c() - 1.5, c() * 1.52 - 0.49, c() * 3 - 1.5)),
-          z = T.clone().lerp(k, 0.56)
-        ;((z.y += 0.23), he(e, [T, z, k], [0.073, 0.049, 0.011], 4, b), it(s, k, 0.74 + c() * 0.94, c))
+      for (let index3 = 0; index3 < 9; index3++) {
+        let pointAt = S.getPointAt(0.29 + c() * 0.7),
+          from = pointAt.clone().add(new Vector3(3 * c() - 1.5, c() * 1.52 - 0.49, c() * 3 - 1.5)),
+          z = pointAt.clone().lerp(from, 0.56)
+        ;((z.y += 0.23), he(e, [pointAt, z, from], [0.073, 0.049, 0.011], 4, index3), it(s, from, 0.74 + c() * 0.94, c))
       }
     }
     yield
@@ -751,7 +752,7 @@ var ct = {
     }
   `,
 }
-function lt(v, t, a, e, s, c) {
+function lt(uniforms, t, a, e, s, c) {
   let f = (41 - e) / a,
     l = [
       [-0.17, 0.22, -0.17, 0.38],
@@ -782,26 +783,26 @@ function lt(v, t, a, e, s, c) {
     r = [],
     m = 112,
     h = s() * 6.28,
-    { smoothstep: u, lerp: p } = se
-  for (let [b, [T, k, z, C]] of l.entries())
-    for (let F = 0; F <= m; F++) {
-      let M = (F / m - 0.5) * 2.88,
-        O = c ? 0 : u(M, 0.017, 0.145),
-        I = p(T, z, O),
-        V = p(k, C, O),
-        L = u(Math.abs(M), c ? 0.44 : 0.34, 1.08),
-        K = u(Math.abs(M), 0.86, 1.42),
-        de = u(-V, 0.18, f),
-        xe = u(Math.abs(M + 0.184), 0.177, 0.263),
-        H = u(Math.abs(M - 0.236), 0.112, 0.184),
-        N = c ? u(Math.abs(M), 0.374, 0.48) : Math.min(xe, H),
-        E = p(N, 1, u(-V, 0.16, 0.51)),
+    { smoothstep, lerp } = se
+  for (let [b, [from, from2, to, to2]] of l.entries())
+    for (let index = 0; index <= m; index++) {
+      let M = (index / m - 0.5) * 2.88,
+        fraction = c ? 0 : smoothstep(M, 0.017, 0.145),
+        I = lerp(from, to, fraction),
+        V = lerp(from2, to2, fraction),
+        L = smoothstep(Math.abs(M), c ? 0.44 : 0.34, 1.08),
+        fraction2 = smoothstep(Math.abs(M), 0.86, 1.42),
+        de = smoothstep(-V, 0.18, f),
+        xe = smoothstep(Math.abs(M + 0.184), 0.177, 0.263),
+        H = smoothstep(Math.abs(M - 0.236), 0.112, 0.184),
+        from3 = c ? smoothstep(Math.abs(M), 0.374, 0.48) : Math.min(xe, H),
+        E = lerp(from3, 1, smoothstep(-V, 0.16, 0.51)),
         Y = Math.sin(17 * M + h + 0.8 * I) + 0.36 * Math.sin(41 * M + 4 * I - h),
         Z = 0.64 * (s() - 0.5) + 0.28 * Math.sin(56 * M + 7 * I),
         ee = 0.78 - 0.22 * Math.sin(7 * M + h) - 0.058 * Y,
-        ve = (1 - u(I, 0.02, 0.46)) * L,
-        re = p(I * (1 - L * ee * (1 - 0.64 * de)), -0.17, K),
-        fe = V + E * (0.065 * Y + 0.04 * Z + 0.17 * ve) - L * (0.11 + 0.48 * K),
+        ve = (1 - smoothstep(I, 0.02, 0.46)) * L,
+        re = lerp(I * (1 - L * ee * (1 - 0.64 * de)), -0.17, fraction2),
+        fe = V + E * (0.065 * Y + 0.04 * Z + 0.17 * ve) - L * (0.11 + 0.48 * fraction2),
         ue = o.length / 3
       if (
         (o.push(
@@ -810,27 +811,27 @@ function lt(v, t, a, e, s, c) {
           (fe + 0.012 * Z) * a,
         ),
         n.push(0.74 + 0.12 * Y + 0.13 * Z),
-        N > 0.96 && b > 0 && b < 16 && K < 0.42 && r.push(ue),
-        b < l.length - 1 && F < m)
+        from3 > 0.96 && b > 0 && b < 16 && fraction2 < 0.42 && r.push(ue),
+        b < l.length - 1 && index < m)
       ) {
         let ye = ue + m + 1
         i.push(ue, ue + 1, ye, ye, ue + 1, ye + 1)
       }
     }
-  let d = [],
+  let shrubs = [],
     g = seededRandom(Math.floor(a * 4786))
-  for (let b = 21; b < m - 20; b++) {
-    let k = ((b % 4 === 0 ? 17 : 15) * (m + 1) + b) * 3,
+  for (let index2 = 21; index2 < m - 20; index2++) {
+    let k = ((index2 % 4 === 0 ? 17 : 15) * (m + 1) + index2) * 3,
       z = 0.31 + 1.04 * g() ** 2
-    d.push({
-      point: new B(o[k], o[k + 1] - 0.153 * z, o[k + 2]),
+    shrubs.push({
+      point: new Vector3(o[k], o[k + 1] - 0.153 * z, o[k + 2]),
       size: z,
     })
   }
-  let x = new Fe(),
-    y = x.attributes.position,
+  let geometry = new Fe(),
+    position = geometry.attributes.position,
     w = t * (c ? 0.51 : 0.44)
-  for (let b = 0; b < 78; b++) {
+  for (let index3 = 0; index3 < 78; index3++) {
     let T = r[Math.floor(s() * r.length)] * 3,
       k = (Math.abs(o[T]) - w) / 1.42,
       z = Math.min(k, a * (0.066 + 0.124 * s() ** 2))
@@ -839,15 +840,15 @@ function lt(v, t, a, e, s, c) {
       F = s() * 0.34 - 0.17
     if (z > 0.42 && o[T + 1] > 0.42) {
       let M = o[T + 1] + z * (C * 0.69 - 0.31)
-      d.push({
-        point: new B(o[T], M, o[T + 2] - z * 0.09),
+      shrubs.push({
+        point: new Vector3(o[T], M, o[T + 2] - z * 0.09),
         size: 0.49 + g() * 0.86,
       })
     }
-    for (let M = 0; M < y.count; M++) {
-      let O = y.getX(M),
-        I = y.getY(M),
-        V = y.getZ(M),
+    for (let index4 = 0; index4 < position.count; index4++) {
+      let O = position.getX(index4),
+        I = position.getY(index4),
+        V = position.getZ(index4),
         L = z * (1 + 0.09 * Math.sin(O * 7 + I * 11 + V * 9 + T))
       ;(i.push(o.length / 3),
         o.push(
@@ -855,25 +856,25 @@ function lt(v, t, a, e, s, c) {
           o[T + 1] + L * (I * C - O * F - 0.23 + 0.67 * Math.min(I, 0)),
           o[T + 2] + L * (1.09 * V + 0.21 * I - 0.31),
         ),
-        n.push(0.69 + 0.26 * u(I, -0.9, 0.46)))
+        n.push(0.69 + 0.26 * smoothstep(I, -0.9, 0.46)))
     }
   }
-  x.dispose()
-  let S = new oe()
+  geometry.dispose()
+  let bufferGeometry = new BufferGeometry()
   return (
-    S.setAttribute('position', new A(o, 3)),
-    S.setAttribute('exposure', new A(n, 1)),
-    S.setIndex(i),
-    S.computeVertexNormals(),
+    bufferGeometry.setAttribute('position', new A(o, 3)),
+    bufferGeometry.setAttribute('exposure', new A(n, 1)),
+    bufferGeometry.setIndex(i),
+    bufferGeometry.computeVertexNormals(),
     {
-      mesh: new $(
-        S,
-        new _({
-          uniforms: v,
+      mesh: new Mesh(
+        bufferGeometry,
+        new ShaderMaterial({
+          uniforms,
           ...ct,
         }),
       ),
-      shrubs: d,
+      shrubs,
     }
   )
 }
@@ -975,26 +976,26 @@ var vt = {
     }
   `,
   }
-function Le(v, t, a, e) {
-  let s = new $(
+function Le(uniforms, t, a, renderOrder) {
+  let mesh = new Mesh(
     t,
-    new _({
+    new ShaderMaterial({
       ...a,
-      uniforms: v,
+      uniforms,
       transparent: !0,
       depthWrite: !1,
       side: R,
       forceSinglePass: !0,
     }),
   )
-  return ((s.renderOrder = e), s)
+  return ((mesh.renderOrder = renderOrder), mesh)
 }
-function ge(v, t, a, e, s, c, f = 'split') {
+function ge(v, t, angle, e, s, c, f = 'split') {
   let l = f === 'cascade',
     o = l ? c * 0.71 : c,
-    i = seededRandom(Math.round(a * 19345) + 7),
-    n = new pe()
-  ;(n.position.set(Math.sin(a) * e, -0.42, -Math.cos(a) * e), (n.rotation.y = -a))
+    i = seededRandom(Math.round(angle * 19345) + 7),
+    group = new Group()
+  ;(group.position.set(Math.sin(angle) * e, -0.42, -Math.cos(angle) * e), (group.rotation.y = -angle))
   let r = [],
     m = [],
     h = [],
@@ -1003,16 +1004,16 @@ function ge(v, t, a, e, s, c, f = 'split') {
     d = []
   function g(S, b, T, k, z, C, F) {
     let M = (b - z) * o,
-      O = Math.sqrt(M / 4.905),
+      root = Math.sqrt(M / 4.905),
       I = (S + F) * s,
       V = Math.ceil(k * s * 7) + 5,
       L = 28,
       K = i() * 30
-    for (let H = 0; H <= L; H++) {
-      let N = H / L,
-        E = N * O
-      for (let Y = 0; Y <= V; Y++) {
-        let Z = Y / V,
+    for (let index = 0; index <= L; index++) {
+      let N = index / L,
+        E = N * root
+      for (let index2 = 0; index2 <= V; index2++) {
+        let Z = index2 / V,
           ee = (Z - 0.5) * k * s,
           ve = Math.sin(K + ee * 8.7) + 0.48 * Math.sin(ee * 17),
           re = r.length / 3
@@ -1024,17 +1025,17 @@ function ge(v, t, a, e, s, c, f = 'split') {
           ),
           m.push(Z, N),
           h.push(K + ee, E),
-          H < L && Y < V)
+          index < L && index2 < V)
         ) {
           let fe = re + V + 1
           u.push(re, fe, re + 1, re + 1, fe, fe + 1)
         }
       }
     }
-    let de = T * o + C * O
+    let de = T * o + C * root
     z === 0 && (p.push(I, 0.014, de, k * s * 0.73 + 0.76), d.push(0, 0, K, 1.82))
     let xe = V * (l ? 4 : 2)
-    for (let H = 0; H < xe; H++) {
+    for (let index3 = 0; index3 < xe; index3++) {
       let N = (0.24 + 0.85 * i() ** 2) * (l ? 1.08 : Math.min(1, M / 5))
       ;(p.push(I + (i() - 0.5) * 1.55 * k * s, z * o + 0.03, de + i() * 0.54, N),
         d.push(0.24 + 0.43 * i(), (i() - 0.5) * 0.95, i() * 79, 0))
@@ -1046,22 +1047,22 @@ function ge(v, t, a, e, s, c, f = 'split') {
       g(-0.302, 0.99, -0.05, 0.091, 0, 1.61, -0.066),
       g(0.19, 1.13, -0.166, 0.157, 0.64, 1.91, 0.039),
       g(0.225, 0.65, 0.111, 0.206, 0, 1.93, 0.048))
-  let x = new oe()
-  ;(x.setAttribute('position', new A(r, 3)),
-    x.setAttribute('uv', new A(m, 2)),
-    x.setAttribute('stream', new A(h, 2)),
-    x.setIndex(u))
-  let y = new X().copy(new me(2, 2))
-  ;((y.instanceCount = p.length / 4),
-    y.setAttribute('source', new U(new Float32Array(p), 4)),
-    y.setAttribute('motion', new U(new Float32Array(d), 4)),
-    (y.boundingSphere = new te(new B(0, o * 0.33, 1), Math.hypot(s * 0.5, o * 0.45) + 3)))
+  let bufferGeometry = new BufferGeometry()
+  ;(bufferGeometry.setAttribute('position', new A(r, 3)),
+    bufferGeometry.setAttribute('uv', new A(m, 2)),
+    bufferGeometry.setAttribute('stream', new A(h, 2)),
+    bufferGeometry.setIndex(u))
+  let geometry = new InstancedBufferGeometry().copy(new me(2, 2))
+  ;((geometry.instanceCount = p.length / 4),
+    geometry.setAttribute('source', new InstancedBufferAttribute(new Float32Array(p), 4)),
+    geometry.setAttribute('motion', new InstancedBufferAttribute(new Float32Array(d), 4)),
+    (geometry.boundingSphere = new Sphere(new Vector3(0, o * 0.33, 1), Math.hypot(s * 0.5, o * 0.45) + 3)))
   let w = lt(t, s, o, e, i, l)
-  ;(n.add(w.mesh, Le(t, x, vt, -5), Le(t, y, ft, -4)), v.add(n), n.updateMatrix())
-  for (let { point: S } of w.shrubs) S.applyMatrix4(n.matrix)
+  ;(group.add(w.mesh, Le(t, bufferGeometry, vt, -5), Le(t, geometry, ft, -4)), v.add(group), group.updateMatrix())
+  for (let { point } of w.shrubs) point.applyMatrix4(group.matrix)
   return w.shrubs
 }
-var Re = {
+var floor = {
   vertexShader: $e.vertexShader,
   fragmentShader: `
     #include <common>
@@ -1173,7 +1174,7 @@ var Re = {
   `,
 }
 var ne = Math.PI * 2,
-  { cos: D, sin: P } = Math,
+  { cos: cos2, sin: sin2 } = Math,
   Oe = `
   uniform vec3 uSun;
   varying vec3 vWorld;
@@ -1267,103 +1268,103 @@ var ne = Math.PI * 2,
 function be() {
   let v = [],
     t = [],
-    a = []
+    faces = []
   function e(f, l, o, i, n = i, r = i) {
     return (t.push(i, n, r), v.push(f, l, o) / 3 - 1)
   }
   function s(f, l, o, i) {
-    a.push(f, l, o, o, i, f)
+    faces.push(f, l, o, o, i, f)
   }
-  function c(f, l, o) {
-    let i = new oe()
-    ;(i.setAttribute('position', new A(v, 3)),
-      i.setAttribute('tint', new A(t, 3)),
-      i.setIndex(a),
-      f === He && i.computeVertexNormals())
-    let n = new _({
+  function c(f, uniforms, o) {
+    let bufferGeometry = new BufferGeometry()
+    ;(bufferGeometry.setAttribute('position', new A(v, 3)),
+      bufferGeometry.setAttribute('tint', new A(t, 3)),
+      bufferGeometry.setIndex(faces),
+      f === He && bufferGeometry.computeVertexNormals())
+    let shaderMaterial = new ShaderMaterial({
       ...f,
-      uniforms: l,
+      uniforms,
     })
-    if (!o) return new $(i, n)
-    let r = new We(i, n, o.length)
-    return (o.forEach((m, h) => r.setMatrixAt(h, m)), r.computeBoundingSphere(), r)
+    if (!o) return new Mesh(bufferGeometry, shaderMaterial)
+    let instancedMesh = new InstancedMesh(bufferGeometry, shaderMaterial, o.length)
+    return (o.forEach((m, index) => instancedMesh.setMatrixAt(index, m)), instancedMesh.computeBoundingSphere(), instancedMesh)
   }
   return {
     vertex: e,
     quad: s,
-    faces: a,
+    faces,
     mesh: c,
   }
 }
 function ut(v, t) {
-  for (let e = 0; e < 296; e++) {
-    let s = (ne * e) / 296,
-      c = 0.19 * P(s * 13) + 0.11 * D(s * 23) + 0.13 * t(),
+  for (let index = 0; index < 296; index++) {
+    let s = (ne * index) / 296,
+      c = 0.19 * sin2(s * 13) + 0.11 * cos2(s * 23) + 0.13 * t(),
       f = 15.07 + c,
       l = 0.034 + 0.068 * t(),
-      o = (r, m, h) => v.vertex(P(s) * r, m, -D(s) * r, h),
+      o = (r, m, h) => v.vertex(sin2(s) * r, m, -cos2(s) * r, h),
       i = o(14.18 + c, -0.052, 0.34)
     ;(o(14.62 + c * 0.28, 0.011, 0.85),
       o(f, l, 1),
       o(f + 0.13, l - 0.17, 0.83),
       o(f + 0.21 + t() * 0.3, -0.68, 0.48))
-    let n = ((e + 1) % 296) * 5
-    for (let r = 0; r < 4; r++) v.quad(i + r, n + r, n + r + 1, i + r + 1)
+    let n = ((index + 1) % 296) * 5
+    for (let index2 = 0; index2 < 4; index2++) v.quad(i + index2, n + index2, n + index2 + 1, i + index2 + 1)
   }
 }
 function le(v, t, a, e, s, c, f = !1) {
   let l = s > 2 ? 17 : s > 0.45 ? 10 : 7,
     o = 0.4 * t() - 0.2,
     i = s * (s > 2 ? 0.95 : 0.64 + 0.25 * t()),
-    n = P(a),
-    r = D(a),
+    n = sin2(a),
+    r = cos2(a),
     m = (u, p, d, g) => v.vertex(u, p, d, g, f ? g * 1.24 : g, g),
     h = m(n * e, c, -r * e, 1.13)
-  for (let u = 0; u < l; u++) {
+  for (let index = 0; index < l; index++) {
     let w = function (T, k, z) {
         m(n * e + T * (r * g - n * x), k, -r * e + T * (n * g + r * x), z)
       },
-      p = (ne * (u + 0.48 * t())) / l,
+      p = (ne * (index + 0.48 * t())) / l,
       d = 0.86 + t() * 0.22,
-      g = D(p) * s * d,
-      x = P(p) * i * d,
-      y = c * (0.84 + 0.12 * t() + o * D(p))
+      g = cos2(p) * s * d,
+      x = sin2(p) * i * d,
+      y = c * (0.84 + 0.12 * t() + o * cos2(p))
     ;(w(1.08, e > 14.65 ? -0.59 : -0.06, 0.25),
       w(1, y * (0.28 + 0.38 * t()), 0.66),
       w(0.84, y * 0.92, 0.97),
       w(0.42 + 0.27 * t(), y, 1.06))
-    let S = h + 1 + u * 4,
-      b = h + 1 + ((u + 1) % l) * 4
-    for (let T = 0; T < 3; T++) v.quad(S + T, S + T + 1, b + T + 1, b + T)
+    let S = h + 1 + index * 4,
+      b = h + 1 + ((index + 1) % l) * 4
+    for (let index2 = 0; index2 < 3; index2++) v.quad(S + index2, S + index2 + 1, b + index2 + 1, b + index2)
     v.faces.push(h, b + 3, S + 3)
   }
 }
 function dt(v, t, a, e, s) {
   let c = t() * ne
-  for (let f = 0; f < 7; f++) {
+  for (let index = 0; index < 7; index++) {
     let h = function (d, g, x, y) {
         let w = g * s,
           S = n * d,
           b = r * d * (2.05 - 1.49 * d) + x * s
         return v.vertex(a + o * S - i * w, b, e + i * S + o * w, m * y, y * 0.29, 0.026 * y)
       },
-      l = c + f * 2.4,
-      o = D(l),
-      i = P(l),
+      l = c + index * 2.4,
+      o = cos2(l),
+      i = sin2(l),
       n = s * (0.44 + 0.38 * t()),
-      r = s * (1.21 - 0.105 * f),
+      r = s * (1.21 - 0.105 * index),
       m = 0.054 + 0.134 * t(),
       u = h(0, -0.017, 0, 0.14),
       p = h(0, 0.017, 0, 0.14)
-    for (let d = 1; d <= 5; d++) {
-      let g = d / 6,
+    for (let index2 = 1; index2 <= 5; index2++) {
+      let g = index2 / 6,
         x = 0.19 + 0.95 * g,
         y = 0.016 * (1.2 - g),
         w = h(g, -y, 0, x),
         S = h(g, y, 0, x)
-      if ((v.quad(u, p, S, w), d > 1))
+      if ((v.quad(u, p, S, w), index2 > 1))
         for (let b of [-1, 1]) {
-          let T = b * 0.18 * P(g * 3.08),
+          let T = b * 0.18 * sin2(g * 3.08),
             k = b === 1 ? S : w,
             z = h(g - 0.06, T * 0.63, 0.024, x),
             C = h(g + 0.16, T, 0.012, x * 1.4),
@@ -1376,10 +1377,10 @@ function dt(v, t, a, e, s) {
   }
 }
 function Ge(v, t, a, e, s) {
-  for (let c = 0; c < 12; c++) {
-    let f = c * 2.4 + t() * 0.6,
-      l = D(f),
-      o = P(f),
+  for (let index = 0; index < 12; index++) {
+    let f = index * 2.4 + t() * 0.6,
+      l = cos2(f),
+      o = sin2(f),
       i = s * (0.28 + 0.72 * t()),
       n = s * (0.42 + 0.6 * t()),
       r = s * (0.065 + 0.074 * t()),
@@ -1399,23 +1400,23 @@ function Ge(v, t, a, e, s) {
 }
 function pt(v, t, a, e, s) {
   let c = t() < 0.34
-  for (let f = 0; f < 5; f++) {
-    let l = f * 2.4,
+  for (let index = 0; index < 5; index++) {
+    let l = index * 2.4,
       o = s * (0.16 + 0.58 * t()),
-      i = a + o * D(l),
-      n = e + o * P(l),
+      i = a + o * cos2(l),
+      n = e + o * sin2(l),
       r = s * (1.07 + t() * 0.68),
       m = s * (0.124 + t() * 0.061),
       h = v.vertex(i, r, n, 1, 0.32, 0.009),
-      u = (p, d) => v.vertex((d ? i : a) + p * D(l), d || -0.02, (d ? n : e) + p * P(l), 0.053, 0.137, 0.009)
+      u = (p, d) => v.vertex((d ? i : a) + p * cos2(l), d || -0.02, (d ? n : e) + p * sin2(l), 0.053, 0.137, 0.009)
     v.quad(u(-0.013, 0), u(0.013, 0), u(0.007, r), u(-0.007, r))
-    for (let p = 0; p < 7; p++) {
-      let d = (p * ne) / 7,
+    for (let index2 = 0; index2 < 7; index2++) {
+      let d = (index2 * ne) / 7,
         g = (x, y) =>
           v.vertex(
-            i + y * m * D(d + x),
-            r + m * (0.21 + 0.78 * P(d + l)),
-            n + y * m * P(d + x),
+            i + y * m * cos2(d + x),
+            r + m * (0.21 + 0.78 * sin2(d + l)),
+            n + y * m * sin2(d + x),
             1.2,
             c ? 0.62 : 1.09,
             c ? 0.03 : 0.81,
@@ -1426,12 +1427,12 @@ function pt(v, t, a, e, s) {
 }
 function Qe(v, t, a, e) {
   let s = 4 + t() * 13
-  for (let c = 0; c < s; c++) {
+  for (let index = 0; index < s; index++) {
     let u = function (x, y, w, S) {
         return v.vertex(
-          o + r * (D(n) * x - P(n) * y),
+          o + r * (cos2(n) * x - sin2(n) * y),
           -0.006 + w * r,
-          i + r * (P(n) * x + D(n) * y),
+          i + r * (sin2(n) * x + cos2(n) * y),
           0.85 * h * S,
           m * h * S,
           0.018 * S,
@@ -1439,8 +1440,8 @@ function Qe(v, t, a, e) {
       },
       f = a + 0.16 * (t() - 0.5),
       l = e + (t() - 0.5) * 1.62,
-      o = l * P(f),
-      i = -l * D(f),
+      o = l * sin2(f),
+      i = -l * cos2(f),
       n = f + 3.1 * t(),
       r = 0.087 + t() * 0.122,
       m = 0.19 + t() * 0.29,
@@ -1455,27 +1456,27 @@ function Qe(v, t, a, e) {
   }
 }
 function mt(v) {
-  let t = []
+  let instances = []
   function a(e, s, c, f) {
     let l = Math.min(f, (s - 13.57) / 0.88),
-      o = new Me().makeRotationY(ne * v())
-    ;(o.scale(new B(l, f, l)), o.setPosition(s * P(e), c - 0.045, -s * D(e)), t.push(o))
+      rotationY = new Matrix4().makeRotationY(ne * v())
+    ;(rotationY.scale(new Vector3(l, f, l)), rotationY.setPosition(s * sin2(e), c - 0.045, -s * cos2(e)), instances.push(rotationY))
   }
   return {
     place: a,
-    instances: t,
+    instances,
   }
 }
 function ht(v, t, a, e, s) {
   let c = 0.37 + 0.38 * s
   le(v, a, e, 18.65, 3.18, c)
-  for (let f = 0; f < 14; f++) {
-    let l = (ne * (f + a() * 0.47)) / 14,
-      o = 18.65 + 2.49 * P(l),
-      i = e + 0.141 * D(l),
+  for (let index = 0; index < 14; index++) {
+    let l = (ne * (index + a() * 0.47)) / 14,
+      o = 18.65 + 2.49 * sin2(l),
+      i = e + 0.141 * cos2(l),
       n = 0.45 + 0.67 * a(),
       r = n * (0.42 + 0.84 * a())
-    ;(le(v, a, i, o, n, r), P(l) < 0.25 && t.place(i, o, r, 0.75 + a() * 0.72))
+    ;(le(v, a, i, o, n, r), sin2(l) < 0.25 && t.place(i, o, r, 0.75 + a() * 0.72))
   }
 }
 function* Ye(v, t, a) {
@@ -1504,36 +1505,36 @@ function* Ye(v, t, a) {
     [-1.79, 0.31],
     [-1.51, 0.72],
   ]
-  for (let [n, r] of o) {
+  for (let [angle, height] of o) {
     ;(yield,
-      le(s, e, n, 15.44, 0.56 + r * 0.8, r),
-      r >= 1 &&
-        (ht(s, f, e, n, r),
+      le(s, e, angle, 15.44, 0.56 + height * 0.8, height),
+      height >= 1 &&
+        (ht(s, f, e, angle, height),
         l.push({
-          angle: n,
-          height: r,
+          angle,
+          height,
         })))
-    for (let m = 0; m < 8; m++) {
-      let h = m % 2 ? 1 : -1,
-        u = n + h * (0.028 + 0.075 * e()),
+    for (let index = 0; index < 8; index++) {
+      let h = index % 2 ? 1 : -1,
+        u = angle + h * (0.028 + 0.075 * e()),
         p = 14.68 + 1.09 * e(),
-        d = 0.08 + (0.25 + r * 0.42) * e(),
+        d = 0.08 + (0.25 + height * 0.42) * e(),
         g = d * (0.48 + 0.5 * e())
-      ;(le(s, e, u, p, d, g), m < 2 && d > 0.29 && f.place(u, p, g, 0.43 + 0.74 * d))
+      ;(le(s, e, u, p, d, g), index < 2 && d > 0.29 && f.place(u, p, g, 0.43 + 0.74 * d))
     }
     for (let m of [-1, 1]) {
-      let h = n + m * (0.044 + 0.06 * e())
+      let h = angle + m * (0.044 + 0.06 * e())
       f.place(h, 14.35, 0.01, 0.79 + 0.45 * e())
-      for (let p = 0; p < 12; p++) {
+      for (let index2 = 0; index2 < 12; index2++) {
         let d = h + 0.088 * (e() - 0.5),
           g = 13.92 + 0.37 * e(),
           x = Math.min(0.22 + e() * 0.32, g - 13.55),
-          y = g * P(d),
-          w = -g * D(d)
-        ;(Ge(c, e, y, w, x), (p === 0 || (p < 4 && e() < 0.28)) && pt(c, e, y, w, x))
+          y = g * sin2(d),
+          w = -g * cos2(d)
+        ;(Ge(c, e, y, w, x), (index2 === 0 || (index2 < 4 && e() < 0.28)) && pt(c, e, y, w, x))
       }
       let u = 0.4 + 0.96 * e()
-      for (let p = 0; p < 7; p++) {
+      for (let index3 = 0; index3 < 7; index3++) {
         let d = h + 0.054 * (e() - 0.5),
           g = 14.21 - u * e(),
           x = 0.09 + 0.24 * e()
@@ -1542,12 +1543,12 @@ function* Ye(v, t, a) {
       Qe(c, e, h, 12.95 - e() * 3.9)
     }
   }
-  for (let n = 0; n < 74; n++) {
+  for (let index4 = 0; index4 < 74; index4++) {
     let r = ne * e(),
       m = 0.033 + 0.23 * e() ** 2
-    ;(le(s, e, r, 14.18 + e() * 0.49, m, m * 0.53), n < 15 && Qe(c, e, r, 6.9 + 5.2 * e()))
+    ;(le(s, e, r, 14.18 + e() * 0.49, m, m * 0.53), index4 < 15 && Qe(c, e, r, 6.9 + 5.2 * e()))
   }
-  for (let { point: n, size: r } of a) f.place(Math.atan2(n.x, -n.z), Math.hypot(n.x, n.z), n.y, r)
+  for (let { point, size } of a) f.place(Math.atan2(point.x, -point.z), Math.hypot(point.x, point.z), point.y, size)
   let i = be()
   return (
     dt(i, e, 0, 0, 1),
@@ -1556,7 +1557,7 @@ function* Ye(v, t, a) {
     l
   )
 }
-var Xe = `
+var vertexShader = `
   varying vec3 vWorld;
   varying vec2 vSky;
   void main() {
@@ -1565,7 +1566,7 @@ var Xe = `
     gl_Position = projectionMatrix * viewMatrix * vec4(vWorld,1.);
   }
 `,
-  gt = `
+  fragmentShader = `
   varying vec3 vWorld;
   varying vec2 vSky;
   uniform sampler2D uShore, uShrine;
@@ -1586,7 +1587,7 @@ var Xe = `
     ${W}
   }
 `,
-  xt = `
+  fragmentShader2 = `
   ${j}
   varying vec3 vWorld;
   uniform vec3 uSun;
@@ -1627,36 +1628,36 @@ var Xe = `
   }
 `
 function yt() {
-  let v = new Pe(40, 96, 32, Math.PI / 2, Math.PI * 2, 0, Math.PI * 0.52),
-    { uv: t } = v.attributes
-  for (let a = 0; a < t.count; a++) {
-    let e = (1 - 2 * t.getX(a)) * Math.PI,
-      s = se.clamp(Math.PI * (0.52 * t.getY(a) - 0.02), -0.048, 0.54)
-    t.setXY(a, e, 0.109 + s * (2 - 0.73 * s))
+  let geometry = new Pe(40, 96, 32, Math.PI / 2, Math.PI * 2, 0, Math.PI * 0.52),
+    { uv: t } = geometry.attributes
+  for (let index = 0; index < t.count; index++) {
+    let e = (1 - 2 * t.getX(index)) * Math.PI,
+      fraction = se.clamp(Math.PI * (0.52 * t.getY(index) - 0.02), -0.048, 0.54)
+    t.setXY(index, e, 0.109 + fraction * (2 - 0.73 * fraction))
   }
-  return v.translate(0, -0.42, 0)
+  return geometry.translate(0, -0.42, 0)
 }
-function Ee(v, t) {
-  let a = new _({
+function Ee(v, uniforms) {
+  let shaderMaterial = new ShaderMaterial({
     name: 'Far bank',
-    vertexShader: Xe,
-    fragmentShader: gt,
-    uniforms: t,
+    vertexShader,
+    fragmentShader,
+    uniforms,
     side: Te,
   })
-  v.add(new $(yt(), a))
+  v.add(new Mesh(yt(), shaderMaterial))
 }
-function Ze(v, t) {
-  let a = new $(
+function Ze(v, uniforms) {
+  let mesh = new Mesh(
     new Be(13.85, 41, 160).rotateX(-Math.PI / 2),
-    new _({
+    new ShaderMaterial({
       name: 'Lake',
-      vertexShader: Xe,
-      fragmentShader: xt,
-      uniforms: t,
+      vertexShader,
+      fragmentShader: fragmentShader2,
+      uniforms,
     }),
   )
-  ;((a.position.y = -0.42), v.add(a))
+  ;((mesh.position.y = -0.42), v.add(mesh))
 }
 function wt() {
   let v = [],
@@ -1673,11 +1674,11 @@ function wt() {
     [-0.14, 0.084],
   ]) {
     let i = a.length
-    for (let n = 0; n < 6; n++) {
-      let r = (Math.PI * n) / 3,
-        m = Math.cos(r),
-        h = e(Math.sin(r) * o, m * o, l, m < 0 && l > 0.2 ? 4.9 : 1 - 0.37 * m),
-        u = i + ((n + 1) % 6)
+    for (let index = 0; index < 6; index++) {
+      let angle = (Math.PI * index) / 3,
+        cosine = Math.cos(angle),
+        h = e(Math.sin(angle) * o, cosine * o, l, cosine < 0 && l > 0.2 ? 4.9 : 1 - 0.37 * cosine),
+        u = i + ((index + 1) % 6)
       ;(i === 2 ? t.push(s, h, u) : t.push(h - 6, h, u, u, u - 6, h - 6), l < 0 && t.push(h, c, u))
     }
   }
@@ -1699,10 +1700,10 @@ function wt() {
     }
     t.push(r, e(l, -0.018, -0.285, 1.13), r + 1)
   }
-  let f = new X()
-  return (f.setAttribute('position', new A(v, 3)), f.setAttribute('plumage', new A(a, 1)), f.setIndex(t), f)
+  let instancedBufferGeometry = new InstancedBufferGeometry()
+  return (instancedBufferGeometry.setAttribute('position', new A(v, 3)), instancedBufferGeometry.setAttribute('plumage', new A(a, 1)), instancedBufferGeometry.setIndex(t), instancedBufferGeometry)
 }
-var bt = `
+var vertexShader2 = `
   uniform float uTime;
   uniform vec4 uQuakes[${4}];
   attribute vec4 route;
@@ -1775,7 +1776,7 @@ var bt = `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(vWorld, 1.);
   }
 `,
-  Tt = `
+  fragmentShader3 = `
   uniform vec3 uSun;
   varying vec3 vWorld;
   varying float vShade;
@@ -1789,8 +1790,8 @@ var bt = `
     ${W}
   }
 `
-function Je(v, t) {
-  let a = wt(),
+function Je(v, uniforms) {
+  let geometry = wt(),
     e = [],
     s = []
   function c(f, l, o, i, n) {
@@ -1816,24 +1817,24 @@ function Je(v, t) {
       [0, 2.17, 0.37, -0.46, 0.254],
       [0.295, 0.27, -0.8, 0.15, 0.271],
     ]),
-    (a.instanceCount = s.length / 4),
-    a.setAttribute('route', new U(new Float32Array(e), 4)),
-    a.setAttribute('bird', new U(new Float32Array(s), 4)),
-    (a.boundingSphere = new te(new B(0, 7, 0), 29)),
+    (geometry.instanceCount = s.length / 4),
+    geometry.setAttribute('route', new InstancedBufferAttribute(new Float32Array(e), 4)),
+    geometry.setAttribute('bird', new InstancedBufferAttribute(new Float32Array(s), 4)),
+    (geometry.boundingSphere = new Sphere(new Vector3(0, 7, 0), 29)),
     v.add(
-      new $(
-        a,
-        new _({
+      new Mesh(
+        geometry,
+        new ShaderMaterial({
           name: 'Swifts',
-          uniforms: t,
-          vertexShader: bt,
-          fragmentShader: Tt,
+          uniforms,
+          vertexShader: vertexShader2,
+          fragmentShader: fragmentShader3,
           side: R,
         }),
       ),
     ))
 }
-var St = new B(-0.14, 0.85, -0.87).normalize()
+var St = new Vector3(-0.14, 0.85, -0.87).normalize()
 async function zt(v) {
   let [t, a, e, s] = await Promise.all([
     v('/app/motions/forest/shore.webp'),
@@ -1841,8 +1842,8 @@ async function zt(v) {
     v('/app/haven/terrain/rock.webp'),
     v('/app/haven/terrain/rock-normal.webp'),
   ])
-  for (let c of [t, a, e]) c.colorSpace = ke
-  for (let c of [e, s]) ((c.wrapS = c.wrapT = ze), (c.anisotropy = 4))
+  for (let texture of [t, a, e]) texture.colorSpace = ke
+  for (let texture2 of [e, s]) ((texture2.wrapS = texture2.wrapT = ze), (texture2.anisotropy = 4))
   return {
     uSun: {
       value: St,
@@ -1874,15 +1875,15 @@ function* kt(v, t) {
 }
 function Mt(v, t) {
   ;(Ze(v, t), Ce(v, t), Je(v, t))
-  let a = new pe()
-  return (De(a, t), v.add(a), a)
+  let group = new Group()
+  return (De(group, t), v.add(group), group)
 }
 var yo = {
   textures: zt,
   exterior: kt,
   foreground: Mt,
   impactCapacity: 4,
-  floor: Re,
+  floor,
   ground: () => new Ae(14.6, 160),
 }
 export { De as a, Ce as b, Ze as c, Je as d, yo as e }

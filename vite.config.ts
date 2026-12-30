@@ -16,7 +16,7 @@ const layers: Record<string, string[]> = {
   'three-webgpu': ['vendor/three-webgpu.js'],
   skills: ['characters/solo.js', 'skills/configure.js'],
   wardrobe: [
-    'characters/wardrobe.js', 'config/resolution.js', 'rendering/visibility.js', 'animation/cloth.js',
+    'characters/wardrobe.js', 'config/resolution.ts', 'rendering/visibility.js', 'animation/cloth.js',
   ],
   match: ['core/session.js'],
   arena: [
@@ -74,7 +74,7 @@ export default defineConfig({
       },
     },
   ],
-  server: { fs: { deny: ['**/.git/**', '**/.work/**', '**/.env*', '**/*.{crt,pem}'] } },
+  server: { fs: { deny: ['**/.git/**', '**/.work/**', '**/authoring/output/**', '**/.env*', '**/*.{crt,pem}'] } },
   build: {
     target: 'es2022',
     assetsDir: 'play',

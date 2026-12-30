@@ -1,3 +1,4 @@
+// 同步视口和画质后再绘制场景与特效。首领贴图还需满足当前设备支持的最大纹理尺寸。
 import { c as nt, d as lt, f as ct, g as ft, h as mt, j as pt } from '../characters/wardrobe-rig.js'
 import {
   a as et,
@@ -41,7 +42,7 @@ import { a as Ae, b as Re, c as De, e as Ue, f as je, g as _e } from '../effects
 import '../animation/hammer.js'
 import '../animation/cloth.js'
 import '../combat/hazards.js'
-import { bossTexture } from '../config/quality.js'
+import { bossTexture } from '../config/quality.ts'
 import '../effects/impact.js'
 import './visibility.js'
 import { a as Ne, b as We, c as Ie, d as Oe, e as Ve } from '../scenes/citadel.js'
@@ -54,8 +55,8 @@ import '../skills/projectiles.js'
 import '../skills/techniques.js'
 import '../config/paired-combos.js'
 import '../combat/moves.js'
-import '../combat/actions.js'
-import { graphicsSettings } from '../config/graphics.js'
+import '../combat/actions.ts'
+import { graphicsSettings } from '../config/graphics.ts'
 import { observeViewport } from './viewport.js'
 import '../config/outfits.js'
 import '../skills/get-skills.js'
@@ -63,68 +64,68 @@ import '../effects/hammer.js'
 import '../skills/attack-preview.js'
 import '../effects/brush-strokes.js'
 import {
-  Be as Me,
+  Be as InstancedBufferGeometry,
   De as qe,
   Fc as ie,
   Hd as Se,
-  Ic as K,
+  Ic as Vector3,
   Id as Fe,
   Jb as we,
-  Mc as Q,
+  Mc as Vector4,
   Sd as le,
-  Tc as re,
+  Tc as Group,
   Td as Le,
-  Vc as ze,
-  Xc as ae,
+  Vc as Color,
+  Xc as Scene,
   dd as Te,
   i as ge,
   ia as be,
   j,
   m as oe,
   nc as ke,
-  nd as Ce,
+  nd as Mesh,
   qa as xe,
   qe as Pe,
-  sd as ne,
+  sd as InstancedBufferAttribute,
   za as ye,
 } from '../vendor/three-webgl.js'
 import '../combat/unit.js'
-import '../animation/idle.js'
+import '../animation/idle.ts'
 import { loadTexture, texturePath } from '../core/assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
-import '../core/exports.js'
+import '../core/exports.ts'
 var ut = {
   transparent: !0,
   depthWrite: !1,
   blending: oe,
 }
-function D(e, a, o, l = {}) {
+function D(e, a, fragmentNode, l = {}) {
   let s = Object.assign(
       new $(),
       {
         name: e,
         fog: !1,
-        fragmentNode: o,
+        fragmentNode,
       },
       l,
     ),
-    r = new Ce(a, s)
-  return ((r.name = e), r)
+    mesh = new Mesh(a, s)
+  return ((mesh.name = e), mesh)
 }
-function Ct(e, a, o) {
-  ;(e.setAttribute('firelight', new Te(e.attributes.firelight.array, 1)),
-    (e.attributes.finishData.normalized = !0))
+function Ct(geometry, a, o) {
+  ;(geometry.setAttribute('firelight', new Te(geometry.attributes.firelight.array, 1)),
+    (geometry.attributes.finishData.normalized = !0))
   let l = S('surface', 'vec4'),
     s = S('finishData', 'vec4'),
     r = s.w.mul(255),
     n = S('firelight', 'float').pow(2).div(1024),
-    i = q,
-    c = o.mul(3).add(i.y.mul(3)).add(i.x).add(i.z),
+    position = q,
+    c = o.mul(3).add(position.y.mul(3)).add(position.x).add(position.z),
     f = r.round().equal(3).select(c.sin().mul(l.w), 0)
-  return D('Citadel', e, ot(...a, Z, J, C(l.xyz), C(s.rgb.max(0.001).pow(2.2)), C(r), C(n)), {
+  return D('Citadel', geometry, ot(...a, Z, J, C(l.xyz), C(s.rgb.max(0.001).pow(2.2)), C(r), C(n)), {
     side: j,
-    positionNode: i.add(P(0.09, 0, 0.077).mul(f)),
+    positionNode: position.add(P(0.09, 0, 0.077).mul(f)),
   })
 }
 function St(e, a, o, l, s) {
@@ -138,8 +139,8 @@ function St(e, a, o, l, s) {
   ;((i.frustumCulled = !1), (i.renderOrder = 1))
   let c = (s.wall ?? Ct)(e, r, l),
     f = q,
-    u = Ee.element(0),
-    v = P(u.x.add(1e-5), 0, u.z)
+    position = Ee.element(0),
+    v = P(position.x.add(1e-5), 0, position.z)
       .normalize()
       .mul(O().x.mul(0.55))
       .add(P(0, O().y.sub(0.023), 0)),
@@ -149,32 +150,32 @@ function St(e, a, o, l, s) {
       forceSinglePass: !0,
       positionNode: f.add(v.mul(S('flameSize', 'float'))),
     }),
-    p = new re().add(c, i, b)
+    p = new Group().add(c, i, b)
   return (s.decorate?.(p, r), p)
 }
-function fe(e) {
-  let a = new le(1, 1),
-    o = new Me()
+function fe(geometry) {
+  let geometry2 = new le(1, 1),
+    instancedBufferGeometry = new InstancedBufferGeometry()
   return (
-    o.setIndex(a.index),
-    o.setAttribute('position', a.attributes.position),
-    o.setAttribute('center', new ne(e.attributes.position.array, 3)),
-    o.setAttribute('spark', new ne(e.attributes.spark.array, e.attributes.spark.itemSize)),
-    (o.instanceCount = e.attributes.position.count),
-    o
+    instancedBufferGeometry.setIndex(geometry2.index),
+    instancedBufferGeometry.setAttribute('position', geometry2.attributes.position),
+    instancedBufferGeometry.setAttribute('center', new InstancedBufferAttribute(geometry.attributes.position.array, 3)),
+    instancedBufferGeometry.setAttribute('spark', new InstancedBufferAttribute(geometry.attributes.spark.array, geometry.attributes.spark.itemSize)),
+    (instancedBufferGeometry.instanceCount = geometry.attributes.position.count),
+    instancedBufferGeometry
   )
 }
 function Ft(e, a) {
   let o = fe(Oe(e)),
-    l = S('spark', 'vec4'),
-    s = a.mul(l.x).add(l.y).fract(),
-    r = s.mul(4).add(l.y.mul(31)),
+    position = S('spark', 'vec4'),
+    s = a.mul(position.x).add(position.y).fract(),
+    r = s.mul(4).add(position.y.mul(31)),
     n = s.mul(0.56).add(0.3),
-    i = P(r.sin().mul(n), s.mul(l.z), r.cos().mul(n)),
+    i = P(r.sin().mul(n), s.mul(position.z), r.cos().mul(n)),
     c = Y.mul(M(S('center', 'vec3').add(i), 1)),
     f = c.z.negate(),
     u = I.mul(c),
-    m = l.w.mul(E.y).mul(I.element(1).y).div(f.max(0.5)).clamp(1, 9),
+    fraction = position.w.mul(E.y).mul(I.element(1).y).div(f.max(0.5)).clamp(1, 9),
     v = r.mul(6).add(a.mul(9)).sin().mul(0.26).add(0.74),
     b = C(s.mul(Math.PI).sin().mul(v).mul(f.smoothstep(0.3, 3.7))),
     p = q.xy.mul(2),
@@ -182,59 +183,59 @@ function Ft(e, a) {
     w = g.dot(g).oneMinus().max(0).pow(2),
     h = D('Embers', o, M(P(4.8, 1.03, 0.094).mul(w).mul(b), 1), {
       ...ut,
-      vertexNode: M(u.xy.add(p.mul(m).mul(u.w).div(E)), u.zw),
+      vertexNode: M(u.xy.add(p.mul(fraction).mul(u.w).div(E)), u.zw),
     })
   return ((h.frustumCulled = !1), h)
 }
 async function ht(e, a, o = {}) {
-  let [{ walls: l, fires: s }, r] = await Promise.all([
+  let [{ walls, fires }, texture] = await Promise.all([
     (o.build ?? Ne)(),
     loadTexture(new Pe(), texturePath('basalt')),
   ])
-  ;((r.colorSpace = we),
-    (r.flipY = !1),
-    (r.wrapS = r.wrapT = be),
-    (r.anisotropy = Math.min(8, a.getMaxAnisotropy())))
+  ;((texture.colorSpace = we),
+    (texture.flipY = !1),
+    (texture.wrapS = texture.wrapT = be),
+    (texture.anisotropy = Math.min(8, a.getMaxAnisotropy())))
   let n = y(0),
-    i = ce(We()),
-    c = St(l, s, i, n, o),
+    noise = ce(We()),
+    c = St(walls, fires, noise, n, o),
     f = new Ze(256, {
       type: ye,
       generateMipmaps: !0,
       minFilter: xe,
     }),
-    { environment: u, environmentIntensity: m, fog: v } = e,
-    { groundOffset: b } = e.userData,
+    { environment, environmentIntensity, fog } = e,
+    { groundOffset } = e.userData,
     p = Ve(e),
-    g = y(new K(100, 0, 100)),
-    w = y(new K(100, 0, 100)),
-    h = y(new K()),
-    x = y(new K()),
+    g = y(new Vector3(100, 0, 100)),
+    w = y(new Vector3(100, 0, 100)),
+    h = y(new Vector3()),
+    x = y(new Vector3()),
     z = Array.from(
       {
         length: 3,
       },
-      () => y(new Q(0, 0, 0, 0)),
+      () => y(new Vector4(0, 0, 0, 0)),
     ),
     F = y(0),
     k = Array.from(
       {
         length: o.contacts ?? 6,
       },
-      () => new Q(0, 0, 0, 0),
+      () => new Vector4(0, 0, 0, 0),
     ),
     L = 0,
-    A = ce(r),
+    A = ce(texture),
     H = Ke(f.texture),
-    V = Qe(p.moon)
-  p.moon.shadow.shadowNode = V
+    shadowNode = Qe(p.moon)
+  p.moon.shadow.shadowNode = shadowNode
   let te = o.ground ?? new le(50, 50).rotateX(-Math.PI / 2),
     B = D(
       'Basalt',
       te,
       (o.floor ?? it)(
-        i,
-        _(i),
+        noise,
+        _(noise),
         n,
         A,
         _(A),
@@ -242,7 +243,7 @@ async function ht(e, a, o = {}) {
         _(H),
         Z,
         J,
-        a.shadowMap.enabled ? V.r : 1,
+        a.shadowMap.enabled ? shadowNode.r : 1,
         g,
         w,
         h,
@@ -253,30 +254,30 @@ async function ht(e, a, o = {}) {
       ),
     )
   ;((B.receiveShadow = !0), (e.userData.groundOffset = B.position.y = -0.009))
-  let G = Ft(s, n)
+  let G = Ft(fires, n)
   function U() {
     for (let d of [c, B, G])
       (d.removeFromParent(),
-        d.traverse((t) => {
-          ;(t.geometry?.dispose(), t.material?.dispose())
+        d.traverse((mesh) => {
+          ;(mesh.geometry?.dispose(), mesh.material?.dispose())
         }))
     ;(e.remove(...p.lights),
       Object.assign(e, {
-        environment: u,
-        environmentIntensity: m,
-        fog: v,
+        environment,
+        environmentIntensity,
+        fog,
       }),
-      b === void 0 ? delete e.userData.groundOffset : (e.userData.groundOffset = b),
-      V.dispose(),
+      groundOffset === void 0 ? delete e.userData.groundOffset : (e.userData.groundOffset = groundOffset),
+      shadowNode.dispose(),
       f.dispose(),
-      r.dispose(),
-      i.value.dispose())
+      texture.dispose(),
+      noise.value.dispose())
   }
   try {
-    let d = new ae()
-    ;((d.background = new ze(1517110)), d.add(c))
+    let scene = new Scene()
+    ;((scene.background = new Color(1517110)), scene.add(c))
     let t = new qe(0.1, 92, f)
-    ;((t.position.y = 1), t.update(a, d))
+    ;((t.position.y = 1), t.update(a, scene))
   } catch (d) {
     throw (U(), d)
   }
@@ -286,7 +287,7 @@ async function ht(e, a, o = {}) {
     e.add(c, B, G),
     {
       dispose: U,
-      noise: i,
+      noise,
       setShadowSize(d) {
         p.moon.shadow.mapSize.set(d, d)
       },
@@ -294,13 +295,13 @@ async function ht(e, a, o = {}) {
         ;(h.value.copy(d), x.value.copy(t))
       },
       drawReflectedCast(d) {
-        let t = p.moon.shadow,
-          T = t.autoUpdate
-        ;((t.autoUpdate = !1), (c.visible = B.visible = G.visible = !1))
+        let shadow = p.moon.shadow,
+          autoUpdate = shadow.autoUpdate
+        ;((shadow.autoUpdate = !1), (c.visible = B.visible = G.visible = !1))
         try {
           a.render(e, d)
         } finally {
-          ;((c.visible = B.visible = G.visible = !0), (t.autoUpdate = T))
+          ;((c.visible = B.visible = G.visible = !0), (shadow.autoUpdate = autoUpdate))
         }
       },
       update(d, t, T, N, W, se, pe) {
@@ -330,14 +331,14 @@ var vt = {
     return vec4f(alloy + vec3f(1.,.049,.003)*vein*(.24+.59*heat)*glow,1.);
   }`)
 function Pt(e, a, o, l) {
-  let s = q,
-    n = X(0.62, 0.78, s.xy.length()).mul(0.21).add(0.13).mul(a).add(1)
+  let position = q,
+    n = X(0.62, 0.78, position.xy.length()).mul(0.21).add(0.13).mul(a).add(1)
   ;(e.material.dispose(),
     (e.material = Object.assign(new $(), {
       fog: !1,
       side: j,
-      positionNode: P(s.xy.mul(n), s.z),
-      fragmentNode: Lt(S('facet', 'float'), C(s.y), Xe.xy, a, o, l),
+      positionNode: P(position.xy.mul(n), position.z),
+      fragmentNode: Lt(S('facet', 'float'), C(position.y), Xe.xy, a, o, l),
     })))
 }
 var Mt = R(
@@ -357,12 +358,12 @@ var Mt = R(
   [et],
 )
 function qt(e, a, o, l, s) {
-  let { uLeft: r, uRight: n, uFacing: i } = e.material.uniforms,
-    c = y(r.value),
-    f = y(n.value),
-    u = y(i.value),
-    m = q,
-    v = m.z.sub(2).mul(0.5),
+  let { uLeft, uRight, uFacing } = e.material.uniforms,
+    c = y(uLeft.value),
+    f = y(uRight.value),
+    u = y(uFacing.value),
+    position = q,
+    v = position.z.sub(2).mul(0.5),
     b = X(0.2, 0.94, a),
     p = He(f, c, v.mul(0.74).add(0.5)).sub(u.mul(0.29)),
     g = c
@@ -371,27 +372,27 @@ function qt(e, a, o, l, s) {
       .mul(b.mul(0.18).add(0.25))
       .sub(u.mul(0.24))
       .add(P(0, b.mul(0.54).add(0.76), 0)),
-    w = Y.mul(M(p.add(g.mul(m.y)), 1)),
-    h = M(m.x.mul(b.mul(0.12).add(0.17)), 0, 0, 0)
+    w = Y.mul(M(p.add(g.mul(position.y)), 1)),
+    h = M(position.x.mul(b.mul(0.12).add(0.17)), 0, 0, 0)
   ;(e.material.dispose(),
     (e.material = Object.assign(new $(), vt, {
       vertexNode: I.mul(w.add(h)),
-      fragmentNode: Mt(s, _(s), C(m), a, o, l),
+      fragmentNode: Mt(s, _(s), C(position), a, o, l),
     })))
 }
-function At(e, a, o, l) {
-  let s = fe(e.geometry),
-    r = s.attributes.center.setUsage(ke),
-    n = S('spark', 'vec3'),
-    i = o.mul(1.34).add(n.x).fract(),
+function At(mesh, a, o, l) {
+  let geometry = fe(mesh.geometry),
+    r = geometry.attributes.center.setUsage(ke),
+    position = S('spark', 'vec3'),
+    i = o.mul(1.34).add(position.x).fract(),
     c = a.mul(0.69).add(0.31),
     f = S('center', 'vec3').add(
-      i.mul(P(n.y.mul(64).add(i).sin().mul(0.32), n.y.add(0.41).mul(c), n.z.mul(54).add(i).cos().mul(0.32))),
+      i.mul(P(position.y.mul(64).add(i).sin().mul(0.32), position.y.add(0.41).mul(c), position.z.mul(54).add(i).cos().mul(0.32))),
     ),
     u = Y.mul(M(f, 1)),
     m = u.z.negate(),
     v = I.mul(u),
-    b = E.y.mul(0.026).mul(n.z.add(0.31)).mul(I.element(1).y).div(m.max(0.5)).clamp(1, 12),
+    fraction = E.y.mul(0.026).mul(position.z.add(0.31)).mul(I.element(1).y).div(m.max(0.5)).clamp(1, 12),
     p = C(
       i
         .mul(Math.PI)
@@ -403,43 +404,43 @@ function At(e, a, o, l) {
     g = q.xy.mul(2),
     w = C(g),
     h = w.dot(w).oneMinus().max(0).pow(2),
-    x = D(e.name, s, M(P(1.65, 0.13, 0.008).mul(p).mul(h), 1), {
+    x = D(mesh.name, geometry, M(P(1.65, 0.13, 0.008).mul(p).mul(h), 1), {
       ...vt,
-      vertexNode: M(v.xy.add(g.mul(b).mul(v.w).div(E)), v.zw),
+      vertexNode: M(v.xy.add(g.mul(fraction).mul(v.w).div(E)), v.zw),
     })
-  ;((x.frustumCulled = !1), e.parent.add(x), e.removeFromParent(), e.material.dispose(), e.geometry.dispose())
-  let z = e.geometry.attributes.position,
+  ;((x.frustumCulled = !1), mesh.parent.add(x), mesh.removeFromParent(), mesh.material.dispose(), mesh.geometry.dispose())
+  let position2 = mesh.geometry.attributes.position,
     F = -1
   return () => {
-    ;((x.visible = e.visible), F !== z.version && (r.needsUpdate = !0), (F = z.version))
+    ;((x.visible = mesh.visible), F !== position2.version && (r.needsUpdate = !0), (F = position2.version))
   }
 }
-function gt(e, a, o, l, s, r) {
-  let n = new re(),
+function gt(e, uHeat, uPulse, uShown, uNoise, r) {
+  let group = new Group(),
     i = De(
-      n,
+      group,
       {
-        uHeat: a,
-        uPulse: o,
-        uShown: l,
-        uNoise: s,
+        uHeat,
+        uPulse,
+        uShown,
+        uNoise,
       },
       r,
     )
-  Pt(n.getObjectByName('Warden crown'), a, o, l)
+  Pt(group.getObjectByName('Warden crown'), uHeat, uPulse, uShown)
   let c
   return (
     r ||
-      (qt(n.getObjectByName('Warden mantle fire'), a, o, l, s),
-      (c = At(n.getObjectByName('Warden sparks'), a, o, l))),
-    e.add(n),
+      (qt(group.getObjectByName('Warden mantle fire'), uHeat, uPulse, uShown, uNoise),
+      (c = At(group.getObjectByName('Warden sparks'), uHeat, uPulse, uShown))),
+    e.add(group),
     {
       update(f, u) {
         ;(i(f, u), c?.())
       },
       dispose() {
-        n.removeFromParent()
-        for (let f of n.children) (f.material.dispose(), f.geometry.dispose())
+        group.removeFromParent()
+        for (let childrenItem of group.children) (childrenItem.material.dispose(), childrenItem.geometry.dispose())
       },
     }
   )
@@ -691,11 +692,11 @@ function Bt(e, a) {
         n = q,
         i = O().x.mul(4.6).add(O().y.mul(1.35)).add(s.mul(2.4)).sin(),
         c = r.w.equal(3).select(i.mul(0.13).mul(X(2.2, 8.8, n.y).oneMinus()), 0),
-        f = n.xz.mul(c).div(n.xz.length().max(0.01)),
+        position = n.xz.mul(c).div(n.xz.length().max(0.01)),
         u = C(Je).mul(Ye)
       return D('Forge vault', o, yt(...l, Z, J, u, r, O(), e, a), {
         side: j,
-        positionNode: n.add(P(f.x, 0, f.y)),
+        positionNode: n.add(P(position.x, 0, position.y)),
       })
     },
     decorate(o, l) {
@@ -710,30 +711,30 @@ function de(e) {
     o = e.backend?.device?.limits?.maxTextureDimension2D ?? 0
   return ((a.albedo = bossTexture(o, graphicsSettings.value)), a)
 }
-async function kt(e, a, o, l = de(a)) {
-  let s = l.uniforms.uHeat,
+async function kt(e, a, o, bossFinish = de(a)) {
+  let uHeat = bossFinish.uniforms.uHeat,
     r = y(0),
     n = y(1),
-    i = new Q(0, 0, 0, 0),
-    c = await ht(e, a, Bt(s, y(i))),
-    f = gt(e, s, r, n, c.noise, o),
+    vector4 = new Vector4(0, 0, 0, 0),
+    c = await ht(e, a, Bt(uHeat, y(vector4))),
+    f = gt(e, uHeat, r, n, c.noise, o),
     u,
     m = 1
   return {
     ...c,
-    bossFinish: l,
-    impulse: i,
+    bossFinish,
+    impulse: vector4,
     update(v, b, p, g, w, h, x, z, F = 1) {
-      let k = z.boss,
-        L = u !== k || v < r.value
-      u = k
-      let A = ((k.phase ?? 1) - 1) * 0.5
+      let boss = z.boss,
+        L = u !== boss || v < r.value
+      u = boss
+      let A = ((boss.phase ?? 1) - 1) * 0.5
       ;(L
-        ? ((s.value = A), (m = 1), (i.w = 0))
-        : ((s.value = ie.damp(s.value, A, 3.7, b)), (m = ie.damp(m, k.hp <= 0 ? 0 : 1, 6.3, b))),
+        ? ((uHeat.value = A), (m = 1), (vector4.w = 0))
+        : ((uHeat.value = ie.damp(uHeat.value, A, 3.7, b)), (m = ie.damp(m, boss.hp <= 0 ? 0 : 1, 6.3, b))),
         (r.value = v),
-        (n.value = m * F * (k.opacity ?? 1)),
-        f.update(k, L),
+        (n.value = m * F * (boss.opacity ?? 1)),
+        f.update(boss, L),
         c.update(v, b, p, g, w, h, x))
     },
     dispose() {
@@ -742,107 +743,107 @@ async function kt(e, a, o, l = de(a)) {
   }
 }
 async function createCombatView(e, a, o, l, s) {
-  let { battle: r, library: n, graphics: i, body: c, accents: f, weaponFX: u } = l,
-    { renderer: m, device: v, detach: b } = await $e(e, s),
-    { camera: p, reduced: g } = a,
-    w = new ae(),
-    h = lt(o),
+  let { battle, library, graphics, body, accents, weaponFX } = l,
+    { renderer, device, detach } = await $e(e, s),
+    { camera, reduced } = a,
+    scene = new Scene(),
+    flags = lt(o),
     x,
     z,
     F,
-    k,
-    L,
+    impact,
+    pipeline,
     A,
     H,
     V
   function te() {
-    ;(b(), A?.dispose(), L?.dispose(), F?.dispose(), k?.dispose(), z?.dispose(), x?.dispose(), H?.dispose())
+    ;(detach(), A?.dispose(), pipeline?.dispose(), F?.dispose(), impact?.dispose(), z?.dispose(), x?.dispose(), H?.dispose())
   }
   function B(t) {
-    ;(A.setPixelLimit(t.pixels), x.setShadowSize(t.shadow), L.configure(t))
+    ;(A.setPixelLimit(t.pixels), x.setShadowSize(t.shadow), pipeline.configure(t))
   }
   try {
-    let t = de(m),
-      T = c(m, o),
-      N = kt(w, m, g, t).then((W) => {
+    let t = de(renderer),
+      T = body(renderer, o),
+      N = kt(scene, renderer, reduced, t).then((W) => {
         x = W
       })
-    ;((z = await ct(w, n, T, t, r, g, N)),
-      (k = ft(w, x, r)),
-      (F = mt(w, r, f, u, g, {
-        impact: k,
+    ;((z = await ct(scene, library, T, t, battle, reduced, N)),
+      (impact = ft(scene, x, battle)),
+      (F = mt(scene, battle, accents, weaponFX, reduced, {
+        impact,
         impulse: x.impulse,
         noise: x.noise,
       })),
-      (L = nt(m, w, p, x, k, h)),
-      i.connect(m, void 0, {
-        name: 'WebGPU Ultra/' + v.adapterInfo?.architecture,
-        timer: dt(v, o.get('profile') === '1' ? 12 : 1),
+      (pipeline = nt(renderer, scene, camera, x, impact, flags)),
+      graphics.connect(renderer, void 0, {
+        name: 'WebGPU Ultra/' + device.adapterInfo?.architecture,
+        timer: dt(device, o.get('profile') === '1' ? 12 : 1),
       }),
       (A = observeViewport(
         e,
-        p,
-        m,
+        camera,
+        renderer,
         {
           setSize() {},
         },
-        i.tier.pixels,
+        graphics.tier.pixels,
       )),
-      B(i.tier),
+      B(graphics.tier),
       A.sync(),
       (H = Ue(e)),
       (V = pt(
         {
-          renderer: m,
-          device: v,
-          pipeline: L,
-          impact: k,
-          reduced: g,
-          flags: h,
+          renderer,
+          device,
+          pipeline,
+          impact,
+          reduced,
+          flags,
         },
         (W, se) => {
           F.prepare(() => z.prepare(W), se)
         },
       )))
   } catch (t) {
-    throw (i.renderer && i.dispose(), te(), await m.dispose(), t)
+    throw (graphics.renderer && graphics.dispose(), te(), await renderer.dispose(), t)
   }
   let G = [],
     U = []
   function d(t) {
-    ;(k.update(m, r, i.tier, !g, p, h.particles), V.render(r, t))
+    ;(impact.update(renderer, battle, graphics.tier, !reduced, camera, flags.particles), V.render(battle, t))
   }
   return {
     dispose: te,
     readTargets() {
-      let t = i.tier
+      let tier = graphics.tier
       return {
         renderer: 'webgpu-ultra',
         width: e.width,
         height: e.height,
         hdr: !0,
         samples: 0,
-        taa: h.aa && t.fxaa,
-        fxaa: !h.aa && t.fxaa,
-        reflections: h.reflections && t.shadow >= 1024,
-        ao: h.ao && t.shadow >= 1024,
-        bloom: h.bloom && t.bloom,
-        fog: h.fog && t.bloom,
-        particles: h.particles && !g && !!k.fields,
+        taa: flags.aa && tier.fxaa,
+        fxaa: !flags.aa && tier.fxaa,
+        reflections: flags.reflections && tier.shadow >= 1024,
+        ao: flags.ao && tier.shadow >= 1024,
+        bloom: flags.bloom && tier.bloom,
+        fog: flags.fog && tier.bloom,
+        particles: flags.particles && !reduced && !!impact.fields,
       }
     },
     prepare: V.prepare,
     sync() {
-      let t = i.sample()
+      let t = graphics.sample()
       t && B(t)
       let T = A.sync()
-      return (T && (i.reset(), L.reset()), T || !!t)
+      return (T && (graphics.reset(), pipeline.reset()), T || !!t)
     },
     redraw() {
       d(0)
     },
     reset() {
-      ;(F.reset(), L.reset())
+      ;(F.reset(), pipeline.reset())
     },
     render(t, T, N) {
       let W = je(t, T, a, z, null, N)
@@ -853,9 +854,9 @@ async function createCombatView(e, a, o, l, s) {
         (U[0] = t.boss.x),
         (U[1] = t.boss.y),
         (U[2] = t.boss.z),
-        x.update(t.visualTime, T, p, G, U, z, h.contacts, t, W),
-        F.update(t.actors, t.events, T, p, t.clock, t.dangers),
-        H.update(p, t.lock),
+        x.update(t.visualTime, T, camera, G, U, z, flags.contacts, t, W),
+        F.update(t.actors, t.events, T, camera, t.clock, t.dangers),
+        H.update(camera, t.lock),
         d(T))
     },
   }

@@ -1,3 +1,4 @@
+// 注册可用职业后再启用动作来源。武器切换会影响步态、技能效果和预览片段。
 import { a as qe, b as X } from '../combat/combos.js'
 import { f as be, g as xe, h as Me } from '../animation/moves.js'
 import { clipOverrides, setClipSource } from '../animation/clips.js'
@@ -7,7 +8,7 @@ import { a as V } from '../skills/projectiles.js'
 import { L as ye } from '../skills/techniques.js'
 import '../config/paired-combos.js'
 import '../combat/moves.js'
-import { validateMove } from '../combat/actions.js'
+import { validateMove } from '../combat/actions.ts'
 import { a as N, b as Q, c as ke } from '../skills/hammer.js'
 import '../effects/hammer.js'
 import { a as _e, c as Se } from '../effects/skills.js'
@@ -35,13 +36,13 @@ import {
   distanceXZ,
   yawTo,
 } from '../combat/unit.js'
-import { a as O } from '../config/clip-names.js'
+import { a as airUltimateClip } from '../config/clip-names.js'
 import { skillLabel } from '../skills/labels.js'
-import '../animation/idle.js'
+import '../animation/idle.ts'
 import '../core/assets.ts'
 import '../combat/mobility.ts'
-import { k as me, weaponRegistry, weaponLook } from '../config/rules.js'
-import '../core/exports.js'
+import { k as parry, weaponRegistry, weaponLook } from '../config/rules.js'
+import '../core/exports.ts'
 var De = {
     dash: {
       name: '冲刺',
@@ -83,34 +84,34 @@ function G(e, a) {
     ...De[e.id],
     ...Ie[a]?.[e.id],
     protection: s ? Be : void 0,
-    begin(r, t, o) {
-      ;(s || (t.immune = t.clock), e.begin(r, t, o), s && (t.action.length = 0.46))
+    begin(r, fighter, o) {
+      ;(s || (fighter.immune = fighter.clock), e.begin(r, fighter, o), s && (fighter.action.length = 0.46))
     },
   })
 }
 function Ce(e, a) {
-  return (s, r, t, o, n) => {
-    if ((turnTowards(r, aimPoint(s, r), t * 26), (r.stride = null), hasMovement(o))) {
-      let i = directionYaw(o),
-        l = Math.abs(shortestAngleDelta(r.yaw, i)) < PI / 3 ? e.speed : e.speed * 0.82
-      moveWithinArena(s, r, i, l * t * clamp(lengthXZ(o.x, o.z)))
+  return (battle, unit, delta, position, n) => {
+    if ((turnTowards(unit, aimPoint(battle, unit), delta * 26), (unit.stride = null), hasMovement(position))) {
+      let yaw = directionYaw(position),
+        l = Math.abs(shortestAngleDelta(unit.yaw, yaw)) < PI / 3 ? e.speed : e.speed * 0.82
+      moveWithinArena(battle, unit, yaw, l * delta * clamp(lengthXZ(position.x, position.z)))
     }
-    n ? setAnimationClip(r, a.jump, (1 - n) * 0.86, !0) : advanceLoopingClip(r, a.idle, t)
+    n ? setAnimationClip(unit, a.jump, (1 - n) * 0.86, !0) : advanceLoopingClip(unit, a.idle, delta)
   }
 }
-function Z(e, a, s, r) {
+function Z(battle, fighter, s, r) {
   return (
-    (a.stride = null),
-    (a.combo = 0),
-    (a.action = {
+    (fighter.stride = null),
+    (fighter.combo = 0),
+    (fighter.action = {
       id: s,
       length: r,
-      start: a.clock,
+      start: fighter.clock,
       last: 0,
       next: 0,
     }),
-    e.emit(s, a, a.x, a.y + 0.05, a.z),
-    a.action
+    battle.emit(s, fighter, fighter.x, fighter.y + 0.05, fighter.z),
+    fighter.action
   )
 }
 function $(e, a) {
@@ -120,26 +121,26 @@ function $(e, a) {
     id: a,
     cooldown: s ? 1.05 : 0.74,
     shared: !0,
-    begin(t, o, { input: n, air: i }) {
-      let l = o.action
-      l && equippedWeapon(t, o).moves.get(l.id).onEvade?.(t, o, l)
-      let c = aimPoint(t, o),
-        f = yawTo(o, c),
-        p = Z(t, o, a, r + 0.1),
-        d = hasMovement(n)
-      ;((p.dir = d ? directionYaw(n) : f + (s ? PI : 0)),
-        (p.reach = s ? 4.2 : d ? 5.8 : clamp(distanceXZ(o, c) - 1.85, 0, 6.7)))
-      let y = (4 + Math.round((shortestAngleDelta(f, p.dir) * 2) / PI)) % 4
-      p.clip = (i && e.evade ? e.evade : e[a])[y]
+    begin(battle, unit, { input, air }) {
+      let action = unit.action
+      action && equippedWeapon(battle, unit).moves.get(action.id).onEvade?.(battle, unit, action)
+      let target = aimPoint(battle, unit),
+        yaw = yawTo(unit, target),
+        p = Z(battle, unit, a, r + 0.1),
+        d = hasMovement(input)
+      ;((p.dir = d ? directionYaw(input) : yaw + (s ? PI : 0)),
+        (p.reach = s ? 4.2 : d ? 5.8 : clamp(distanceXZ(unit, target) - 1.85, 0, 6.7)))
+      let y = (4 + Math.round((shortestAngleDelta(yaw, p.dir) * 2) / PI)) % 4
+      p.clip = (air && e.evade ? e.evade : e[a])[y]
     },
-    step(t, o, n, i) {
-      let l = o.clock - n.start,
-        c = smoothStep01(l / r)
-      ;(moveWithinArena(t, o, n.dir, n.reach * (c - n.last)),
-        (n.last = c),
-        (o.dashing = l < r),
-        turnTowards(o, aimPoint(t, o), i * 25),
-        setAnimationClip(o, n.clip, l))
+    step(battle, unit, n, i) {
+      let time = unit.clock - n.start,
+        fraction = smoothStep01(time / r)
+      ;(moveWithinArena(battle, unit, n.dir, n.reach * (fraction - n.last)),
+        (n.last = fraction),
+        (unit.dashing = time < r),
+        turnTowards(unit, aimPoint(battle, unit), i * 25),
+        setAnimationClip(unit, n.clip, time))
     },
   })
 }
@@ -149,17 +150,17 @@ function Oe(e) {
     name: '反击',
     role: '格挡反击',
     description: 'Parry an incoming strike and counterattack.',
-    parry: me,
+    parry,
     perfect: 0.12,
     cooldown: 2.4,
     reserve: !0,
     shared: !0,
-    begin(a, s, { air: r }) {
+    begin(a, s, { air }) {
       let t = Z(a, s, 'guard', 0.56)
-      t.clip = r && e.airGuard ? e.airGuard : e.guard
+      t.clip = air && e.airGuard ? e.airGuard : e.guard
     },
-    step(a, s, r, t) {
-      ;(turnTowards(s, aimPoint(a, s), t * 29), setAnimationClip(s, r.clip, s.clock - r.start))
+    step(a, actor, r, t) {
+      ;(turnTowards(actor, aimPoint(a, actor), t * 29), setAnimationClip(actor, r.clip, actor.clock - r.start))
     },
   })
 }
@@ -167,24 +168,24 @@ function je(e, a) {
   return validateMove({
     id: 'counter',
     reaction: !0,
-    begin(s, r, { perfect: t }) {
-      let o = aimPoint(s, r),
-        n = Z(s, r, 'counter', 0.79)
-      ;((n.dir = yawTo(r, o)),
-        (n.reach = e.ranged ? -2.4 : clamp(distanceXZ(r, o) - 1.65, 0, 4.1)),
-        (n.power = t ? 96 : 62))
+    begin(s, origin, { perfect }) {
+      let target = aimPoint(s, origin),
+        n = Z(s, origin, 'counter', 0.79)
+      ;((n.dir = yawTo(origin, target)),
+        (n.reach = e.ranged ? -2.4 : clamp(distanceXZ(origin, target) - 1.65, 0, 4.1)),
+        (n.power = perfect ? 96 : 62))
     },
-    step(s, r, t, o) {
-      let n = r.clock - t.start,
-        i = easeOutCubic(n / 0.34)
-      ;(moveWithinArena(s, r, t.dir, t.reach * (i - t.last)),
-        (t.last = i),
-        turnTowards(r, aimPoint(s, r), o * 25),
-        setAnimationClip(r, a.counter, n),
+    step(battle, unit, t, o) {
+      let time = unit.clock - t.start,
+        fraction = easeOutCubic(time / 0.34)
+      ;(moveWithinArena(battle, unit, t.dir, t.reach * (fraction - t.last)),
+        (t.last = fraction),
+        turnTowards(unit, aimPoint(battle, unit), o * 25),
+        setAnimationClip(unit, a.counter, time),
         !t.next &&
-          n >= 0.35 &&
+          time >= 0.35 &&
           (t.next++,
-          landedStrike(s, r, t.power, e.range, 'heavy', 1.46, {
+          landedStrike(battle, unit, t.power, e.range, 'heavy', 1.46, {
             weapon: e.id,
           })))
     },
@@ -192,29 +193,29 @@ function je(e, a) {
 }
 var Ue = 28,
   We = (e) => e + '_big'
-function ee({ hit: e, airHit: a = e }, { landing: s, turnToTarget: r = !1 } = {}) {
-  let t = We(e)
+function ee({ hit, airHit = hit }, { landing, turnToTarget = !1 } = {}) {
+  let t = We(hit)
   return validateMove({
     id: 'hurt',
     reaction: !0,
-    begin(o, n, { power: i }) {
-      let l = n.action
-      if (!l.knockback) return
-      let c = n.air > n.clock || l.y > 0.06
-      ;((l.clip = c ? a : i >= Ue ? t : e),
-        (n.stride = null),
-        (n.trail = 0),
-        (n.dashing = !1),
-        setAnimationClip(n, l.clip, 0))
+    begin(o, actor, { power }) {
+      let action = actor.action
+      if (!action.knockback) return
+      let c = actor.air > actor.clock || action.y > 0.06
+      ;((action.clip = c ? airHit : power >= Ue ? t : hit),
+        (actor.stride = null),
+        (actor.trail = 0),
+        (actor.dashing = !1),
+        setAnimationClip(actor, action.clip, 0))
     },
-    step(o, n, i, l) {
-      r && turnTowards(n, aimPoint(o, n), l * 26)
-      let c = n.clock - i.start,
-        f = 1 - c / i.length,
-        d = n.air > n.clock ? square(f) : 1 - smoothStep01(c / (s ?? i.length))
-      ;((n.y += i.y * d),
-        moveWithinArena(o, n, n.yaw, -l * i.knockback * f),
-        setAnimationClip(n, i.clip ?? e, c))
+    step(battle, unit, i, l) {
+      turnToTarget && turnTowards(unit, aimPoint(battle, unit), l * 26)
+      let time = unit.clock - i.start,
+        f = 1 - time / i.length,
+        d = unit.air > unit.clock ? square(f) : 1 - smoothStep01(time / (landing ?? i.length))
+      ;((unit.y += i.y * d),
+        moveWithinArena(battle, unit, unit.yaw, -l * i.knockback * f),
+        setAnimationClip(unit, i.clip ?? hit, time))
     },
   })
 }
@@ -224,23 +225,23 @@ var oe = ['strike-1.mp3', 'strike-2.mp3', 'strike-3.mp3', 'strike-4.mp3'],
   Le = [0.15, 0.17, 0.19, 0.39],
   Ae = 'armor_ring_2.mp3',
   te = ['block_1.mp3', 'block_2.mp3'],
-  v = {
+  edge = {
     name: 'sk_trinity_cut_3.mp3',
     offset: 0.038,
     gate: 0.075,
     level: 0.16,
   },
-  ae = {
+  edge2 = {
     name: 'bk_slam_3.mp3',
     gate: 0.29,
     level: 0.25,
   },
-  Fe = {
+  edge3 = {
     name: 'sk_trinity_split_1.mp3',
     gate: 0.14,
     level: 0.23,
   },
-  He = {
+  edge4 = {
     name: 'hit_hero_3.mp3',
     offset: 0.14,
     gate: 0.105,
@@ -249,43 +250,43 @@ var oe = ['strike-1.mp3', 'strike-2.mp3', 'strike-3.mp3', 'strike-4.mp3'],
   Je = {
     hammer: {
       pitch: 0.78,
-      edge: ae,
+      edge: edge2,
       fracture: !0,
     },
     greatsword: {
       pitch: 0.84,
-      edge: v,
+      edge,
       fracture: !0,
     },
     scythe: {
       pitch: 0.92,
-      edge: v,
+      edge,
     },
     staff: {
       pitch: 0.88,
-      edge: Fe,
+      edge: edge3,
       dive: !0,
     },
     nodachi: {
       pitch: 0.96,
-      edge: v,
+      edge,
     },
     'sword-shield': {
       pitch: 1.02,
-      edge: v,
+      edge,
     },
     'gun-sword': {
       pitch: 1.07,
-      edge: v,
+      edge,
       shot: !0,
     },
     spear: {
       pitch: 1.14,
-      edge: v,
+      edge,
     },
     'dual-swords': {
       pitch: 1.19,
-      edge: v,
+      edge,
     },
     gunner: {
       pitch: 1.21,
@@ -293,7 +294,7 @@ var oe = ['strike-1.mp3', 'strike-2.mp3', 'strike-3.mp3', 'strike-4.mp3'],
     },
     bow: {
       pitch: 1.12,
-      edge: He,
+      edge: edge4,
       dive: !0,
     },
   }
@@ -311,18 +312,18 @@ function Ee(e) {
         }
       : e
 }
-function ne(e, a, s = Ee) {
+function ne(e, a, windup = Ee) {
   let r = e === 'plate',
     t = Je[a] ?? {
       pitch: 1,
     },
     o = [...oe, 'depth']
   ;(t.edge && o.push(t.edge.name),
-    t.dive && o.push(ae.name),
+    t.dive && o.push(edge2.name),
     (t.dive || t.fracture) && o.push(re),
     t.shot && o.push('pulse'),
     r && o.push(Ae, ...te))
-  let n = {
+  let score = {
       cues: o.map((p) => ({
         name: p,
       })),
@@ -342,58 +343,58 @@ function ne(e, a, s = Ee) {
       return
     }
     if (t.shot && d.kind === 'bolt' && !d.technique) {
-      let w = d.hand === 'left' ? -0.13 : 0.13
+      let pan = d.hand === 'left' ? -0.13 : 0.13
       ;(p.play({
         name: 'pulse',
-        pan: w,
+        pan,
         level: y - c < 0.125 ? 0.14 : 0.27,
         rate: t.pitch,
         gate: 0.15,
       }),
         (c = y))
     }
-    let se = d.impact
-    if (!se) return
-    let { side: Re, weight: h, armored: _, overhead: z } = se,
+    let impact = d.impact
+    if (!impact) return
+    let { side, weight, armored, overhead } = impact,
       T = d.kind === 'finish',
-      P = !T && (d.kind === 'cut' || y - l < 0.32) && h < 0.71,
+      P = !T && (d.kind === 'cut' || y - l < 0.32) && weight < 0.71,
       M = P && y - l < 0.125
     l = y
     let R = T ? 3 : i % 3
     i++
-    let D = Re * 0.1,
-      I = (1.23 - 0.34 * h + (R - 1) * 0.035) * t.pitch,
-      B = (0.37 + 0.26 * h) * (M ? 0.53 : P ? 0.76 : 1) * (_ ? 0.78 : 1)
+    let pan2 = side * 0.1,
+      rate = (1.23 - 0.34 * weight + (R - 1) * 0.035) * t.pitch,
+      level = (0.37 + 0.26 * weight) * (M ? 0.53 : P ? 0.76 : 1) * (armored ? 0.78 : 1)
     if (
       (p.play({
         name: oe[R],
         gate: M ? 0.095 : Le[R],
-        rate: I,
-        level: B,
-        pan: D,
+        rate,
+        level,
+        pan: pan2,
         contact: !0,
         impact: !0,
       }),
       r && (!M || a === 'fists'))
     ) {
-      let w = _ ? te[i % te.length] : Ae
+      let w = armored ? te[i % te.length] : Ae
       p.play(
         {
           name: w,
-          offset: _ ? 0 : 0.01,
-          gate: _ ? 0.075 : 0.055 + 0.022 * h,
-          level: B * (_ ? 0.49 : 0.33),
-          rate: I * 1.08,
-          pan: D,
+          offset: armored ? 0 : 0.01,
+          gate: armored ? 0.075 : 0.055 + 0.022 * weight,
+          level: level * (armored ? 0.49 : 0.33),
+          rate: rate * 1.08,
+          pan: pan2,
           impact: !0,
         },
         0.009,
       )
     }
-    if (z && t.dive)
+    if (overhead && t.dive)
       p.play(
         {
-          ...ae,
+          ...edge2,
           level: 0.39,
           rate: 0.94,
           gate: 0.41,
@@ -406,32 +407,32 @@ function ne(e, a, s = Ee) {
       p.play(
         {
           ...w,
-          rate: I,
-          pan: D,
-          level: w.level * B * 1.6,
+          rate,
+          pan: pan2,
+          level: w.level * level * 1.6,
           impact: !0,
         },
         0.004,
       )
     }
     ;(!P &&
-      h >= 0.42 &&
+      weight >= 0.42 &&
       p.play(
         {
           name: 'depth',
-          rate: 1.15 - 0.34 * h,
-          gate: 0.12 + 0.13 * h,
-          level: h * (r ? 0.31 : 0.38),
+          rate: 1.15 - 0.34 * weight,
+          gate: 0.12 + 0.13 * weight,
+          level: weight * (r ? 0.31 : 0.38),
           impact: !0,
         },
         0.012,
       ),
       T &&
-        (z || t.fracture) &&
+        (overhead || t.fracture) &&
         p.play(
           {
             name: re,
-            rate: z ? 0.96 : 0.84,
+            rate: overhead ? 0.96 : 0.84,
             level: 0.33,
             gate: 0.83,
           },
@@ -439,9 +440,9 @@ function ne(e, a, s = Ee) {
         ))
   }
   return {
-    score: n,
+    score,
     play: f,
-    windup: s,
+    windup,
   }
 }
 var Ge = {
@@ -459,13 +460,13 @@ var Ge = {
       'Tap for a quick shot or hold to build power. Release in the gold window to break more stance. Dash or roll to cancel.',
   }
 function x(e, a) {
-  let { name: s, description: r, cooldown: t = 0, protection: o } = e.moves[a],
+  let { name, description, cooldown = 0, protection } = e.moves[a],
     n = {
       id: a,
-      name: s,
-      description: r,
-      cooldown: t,
-      protection: o,
+      name,
+      description,
+      cooldown,
+      protection,
       role: a === 'attack' ? Ge.attack : (e.moves[a].role ?? Ge[a]),
       airSkill: skillLabel(e.moves[a].air),
       technique: e.moves[a].skill.clip,
@@ -478,14 +479,14 @@ function x(e, a) {
   return a === 'ult' ? validateMove(n) : qe(e, n)
 }
 function playable(e) {
-  let { id: a, name: s, ranged: r = !1 } = e,
+  let { id: a, name, ranged = !1 } = e,
     t = be(e),
-    o = xe(e, t),
-    n = r ? 8.5 : 2.8
+    motion = xe(e, t),
+    gap = ranged ? 8.5 : 2.8
   return ye({
     id: a,
-    name: s,
-    ranged: r,
+    name,
+    ranged,
     impact: e.impact ?? Y,
     impactAudio: e.impactAudio ?? ((i) => ne(i, a)),
     moves: [
@@ -514,7 +515,7 @@ function playable(e) {
       airLeadIn: Math.max(0, (e.moves.attack.air?.hits[0]?.at ?? 0) - 0.24),
     },
     stock: {
-      run: o.gait.tracks[o.gait.sprint].clip,
+      run: motion.gait.tracks[motion.gait.sprint].clip,
       guard: t.guard,
       dodge: t.dash[0],
       attack: e.moves.attack.clip,
@@ -526,18 +527,18 @@ function playable(e) {
       duration: 0.9,
       burst: 0.28,
       travel: 4.9,
-      lateral: r,
+      lateral: ranged,
     },
-    motion: o,
+    motion,
     roam: Ce(e, t),
-    airPose: (i, l, c) => setAnimationClip(i, t.double, c),
-    victory: (i, l) => setAnimationClip(i, t.idle, l, !0),
-    ultimate: X(e.moves.ult, r),
+    airPose: (actor, l, time) => setAnimationClip(actor, t.double, time),
+    victory: (actor, time) => setAnimationClip(actor, t.idle, time, !0),
+    ultimate: X(e.moves.ult, ranged),
     frameUltimate: e.frameUltimate,
     demo: {
-      gap: n,
+      gap,
       combo: {
-        gap: n,
+        gap,
         cues: [
           [0.25, 'attack'],
           [1.1, 'arc'],
@@ -555,99 +556,99 @@ function playable(e) {
 }
 function Ke(e) {
   let a = playable(e),
-    { id: s, name: r, skills: t, ranged: o } = a,
-    n = s === 'sword-shield',
+    { id: link, name, skills, ranged } = a,
+    n = link === 'sword-shield',
     i = Me(e),
-    l = Object.freeze({
+    look = Object.freeze({
       ...weaponLook('gun-sword'),
       shield: n,
-      bladeShine: n || s === 'greatsword',
-      gripBlend: !i.requiresGrips && s !== 'fists',
+      bladeShine: n || link === 'greatsword',
+      gripBlend: !i.requiresGrips && link !== 'fists',
       poseGrip: !i.requiresGrips,
       offhand: i.requiresGrips,
       handGrips: !0,
-      cold: o,
+      cold: ranged,
       warm: n,
     })
   ;(weaponRegistry.set(
-    s,
+    link,
     Object.freeze({
-      id: s,
-      name: r,
-      skills: t,
-      ranged: o,
-      look: l,
-      link: s,
+      id: link,
+      name,
+      skills,
+      ranged,
+      look,
+      link,
       partner: 'nodachi',
       theme: null,
       deferred: !0,
       sheet: weaponRegistry.get('nodachi').sheet,
       lobby: null,
-      secondJump: o ? 'Jump again to evade sideways.' : 'Jump again to vault toward the target.',
+      secondJump: ranged ? 'Jump again to evade sideways.' : 'Jump again to vault toward the target.',
       effects: V,
     }),
   ),
-    clipOverrides.set(s, i),
+    clipOverrides.set(link, i),
     ve(a))
 }
 function Ne() {
-  let e = A.weapons.get('nodachi'),
+  let weapon = A.weapons.get('nodachi'),
     a = {
       begin(r, t, o) {
-        let n = e.ultimate.begin(r, t, o)
-        return (t.y > 0.15 && ((n.aerial = !0), (n.technique = O), (n.from.y -= E(0))), n)
+        let n = weapon.ultimate.begin(r, t, o)
+        return (t.y > 0.15 && ((n.aerial = !0), (n.technique = airUltimateClip), (n.from.y -= E(0))), n)
       },
       advance(r, t, o, n, i) {
-        let l = e.ultimate.advance(r, t, o, n, i)
+        let l = weapon.ultimate.advance(r, t, o, n, i)
         if (o.aerial) {
           let c = E(o.t)
           t.y += c
-          for (let f of o.echoes) f.y += c
+          for (let echoe of o.echoes) echoe.y += c
         }
         return l
       },
     },
-    s = {
+    airSkill = {
       name: 'Air Trinity',
-      labClip: O,
-      description: _e[O].description,
+      labClip: airUltimateClip,
+      description: _e[airUltimateClip].description,
     }
-  Pe(e, a, {
-    airSkill: s,
+  Pe(weapon, a, {
+    airSkill,
   })
 }
-function Pe(e, a, s) {
+function Pe(e, ultimate, s) {
   let { id: r } = e,
     t = validateMove({
       ...e.moves.get('ult'),
       ...s,
     }),
-    o = new Map(e.moves).set('ult', t)
-  for (let i of ['dash', 'roll']) o.set(i, G(e.moves.get(i), r))
-  for (let [i, l] of Object.entries(Ve))
-    o.has(i) &&
-      o.set(
+    moves = new Map(e.moves).set('ult', t)
+  for (let i of ['dash', 'roll']) moves.set(i, G(e.moves.get(i), r))
+  for (let [i, description] of Object.entries(Ve))
+    moves.has(i) &&
+      moves.set(
         i,
         validateMove({
-          ...o.get(i),
-          description: l,
+          ...moves.get(i),
+          description,
         }),
       )
-  o.set(
+  moves.set(
     'hurt',
     ee(e, {
       landing: 0.24,
       turnToTarget: r === 'gun-sword',
     }),
   )
-  let n = Object.freeze(e.skills.map((i) => o.get(i.id)))
+  let skills = Object.freeze(e.skills.map((skill) => moves.get(skill.id)))
   ;(A.weapons.set(
     r,
     Object.freeze({
       ...e,
-      moves: o,
-      skills: n,
-      ultimate: a,
+      moves,
+      skills,
+      ultimate,
       impact: Y,
       impactAudio: r === 'gunner' ? we : (i) => ne(i, r),
     }),
@@ -656,15 +657,15 @@ function Pe(e, a, s) {
       r,
       Object.freeze({
         ...weaponRegistry.get(r),
-        skills: n,
+        skills,
         effects: V,
       }),
     ))
 }
 function ze(e, a) {
-  let s = A.weapons.get(e)
-  s.ultimate.clip !== a.clip &&
-    Pe(s, X(a, s.ranged, !0), {
+  let weapon = A.weapons.get(e)
+  weapon.ultimate.clip !== a.clip &&
+    Pe(weapon, X(a, weapon.ranged, !0), {
       technique: a.skill.clip,
       description: a.description,
       airSkill: skillLabel(a.air),
@@ -676,11 +677,11 @@ function registerSoloClasses() {
     ;(Ne(), ze('gunner', N), ze('gun-sword', Q))
     for (let e of ke) weaponRegistry.has(e.id) || Ke(e)
     for (let [e, a] of Object.entries(Se)) {
-      let { air: s, gait: r } = j(e)
+      let { air, gait } = j(e)
       for (let t of a)
-        (!t.fullBody && (t.strafe || t.sidestep) && r.upper.add(t.clip),
-          t.air && s.add(t.air.clip),
-          (t.lift || t.poseHeight || t.fullBody) && s.add(t.clip))
+        (!t.fullBody && (t.strafe || t.sidestep) && gait.upper.add(t.clip),
+          t.air && air.add(t.air.clip),
+          (t.lift || t.poseHeight || t.fullBody) && air.add(t.clip))
     }
     ;(j('gunner').air.add(N.air.clip), j('gun-sword').air.add(Q.air.clip), (Te = !0))
   }

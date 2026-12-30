@@ -1,3 +1,4 @@
+// 先用前景初始化共享参数，再将石材纹理传给地面。材质预编译期间暂时关闭视锥裁剪，结束后恢复。
 import { a as H, b as I, c as E, d as Q, e as Y } from '../effects/instancing.js'
 import { a as k, b as y, g as O } from '../shaders/forge-wgsl.js'
 import {
@@ -27,8 +28,8 @@ import {
 } from '../vendor/three-webgpu.js'
 import '../shaders/forge-glsl.js'
 import '../core/random.ts'
-import { Ic as R, Tc as P } from '../vendor/three-webgl.js'
-import '../core/exports.js'
+import { Ic as Vector3, Tc as Group } from '../vendor/three-webgl.js'
+import '../core/exports.ts'
 var q = l(`
 fn sampleStone(p: vec3f, weights: vec3f, rock: texture_2d<f32>, r: sampler,
                normal: texture_2d<f32>, m: sampler) -> mat2x3f {
@@ -159,23 +160,23 @@ var j = l(`
   }`,
     [y],
   )
-function J({ hits: e, clock: r, noise: t, rocks: s, sun: a }) {
+function J({ hits, clock, noise, rocks, sun }) {
   let o = n('source', 'vec4'),
-    i = [o, n('motion', 'vec4'), n('slot', 'float'), e, r],
-    m = new F()
-  ;((m.name = 'Fractured stone'),
-    (m.positionNode = xe(d, ...i)),
-    (m.fragmentNode = ge(c, u(d.add(o.xyx.mul(p(1, 1, 0.47)))), u(o), a, ...t, ...s)))
-  let v = new F()
+    i = [o, n('motion', 'vec4'), n('slot', 'float'), hits, clock],
+    rubble = new F()
+  ;((rubble.name = 'Fractured stone'),
+    (rubble.positionNode = xe(d, ...i)),
+    (rubble.fragmentNode = ge(c, u(d.add(o.xyx.mul(p(1, 1, 0.47)))), u(o), sun, ...noise, ...rocks)))
+  let dust = new F()
   return (
-    (v.name = 'Forest dust'),
-    (v.transparent = !0),
-    (v.depthWrite = !1),
-    (v.vertexNode = ye(d, ...i, U, N)),
-    (v.fragmentNode = be(u(d.xy), u(we(...i)), ...t)),
+    (dust.name = 'Forest dust'),
+    (dust.transparent = !0),
+    (dust.depthWrite = !1),
+    (dust.vertexNode = ye(d, ...i, U, N)),
+    (dust.fragmentNode = be(u(d.xy), u(we(...i)), ...noise)),
     {
-      rubble: m,
-      dust: v,
+      rubble,
+      dust,
     }
   )
 }
@@ -255,21 +256,21 @@ fn leafTint(seed: vec4f, time: f32, shade: f32) -> vec3f {
   return mix(vec3f(.41,.17,.014),vec3f(1.31,.92,.084),seed.w)*sun*shade;
 }
 `)
-function K({ sun: e, time: r, noise: t }) {
-  let s = n('shaft', 'vec4'),
-    a = p(s.x, 0, s.y),
-    o = p(s.y.negate(), 0, s.x).normalize(),
-    i = s.z.mul(f().x.sub(0.5)).mul(f().y.mul(-0.58).add(1.28))
+function K({ sun, time, noise }) {
+  let position = n('shaft', 'vec4'),
+    a = p(position.x, 0, position.y),
+    o = p(position.y.negate(), 0, position.x).normalize(),
+    i = position.z.mul(f().x.sub(0.5)).mul(f().y.mul(-0.58).add(1.28))
   return {
-    positionNode: a.add(e.mul(f().y.mul(15)).div(e.y)).add(o.mul(i)),
-    fragmentNode: ze(f(), c, s.w, r, ...t),
+    positionNode: a.add(sun.mul(f().y.mul(15)).div(sun.y)).add(o.mul(i)),
+    fragmentNode: ze(f(), c, position.w, time, ...noise),
   }
 }
-function X({ time: e, hits: r }) {
+function X({ time, hits }) {
   let t = n('seed', 'vec4')
   return {
-    positionNode: Fe(d, t, h, e, r),
-    fragmentNode: w(u(Se(t, e, f().y)), 1),
+    positionNode: Fe(d, t, h, time, hits),
+    fragmentNode: w(u(Se(t, time, f().y)), 1),
   }
 }
 var qe = l(`
@@ -351,10 +352,10 @@ fn feathers(world: vec3f, shade: f32, sun: vec3f, eye: vec3f) -> vec4f {
   return vec4f(mix(dark*shade,vec3f(.118,.167,.16),mist),1.);
 }
 `)
-function Z({ time: e, hits: r, sun: t }) {
+function Z({ time, hits, sun }) {
   return {
-    positionNode: Ne(d, n('route', 'vec4'), n('bird', 'vec4'), e, r),
-    fragmentNode: Ce(c, n('plumage', 'float'), t, h),
+    positionNode: Ne(d, n('route', 'vec4'), n('bird', 'vec4'), time, hits),
+    fragmentNode: Ce(c, n('plumage', 'float'), sun, h),
   }
 }
 var Le = l(
@@ -437,39 +438,39 @@ fn spindrift(local: vec2f, seed: f32, alpha: f32, foam: f32, time: f32, n: textu
 `,
     [k],
   )
-function ee({ sun: e, noise: r, rocks: t }) {
-  let s = D.mul(w(n('normal', 'vec3'), 0)).xyz
+function ee({ sun, noise, rocks }) {
+  let xyz = D.mul(w(n('normal', 'vec3'), 0)).xyz
   return {
-    fragmentNode: Re(c, u(s), n('exposure', 'float'), e, ...r, ...t),
+    fragmentNode: Re(c, u(xyz), n('exposure', 'float'), sun, ...noise, ...rocks),
   }
 }
-function te({ time: e, noise: r }) {
-  let t = n('stream', 'vec2').sub(M(0, e)),
-    s = t.y.mul(16).add(t.x.mul(6.4)).sin(),
-    a = f().y.mul(s.mul(0.065).add(t.y.mul(8).add(t.x).sin().mul(0.075))),
+function te({ time, noise }) {
+  let position = n('stream', 'vec2').sub(M(0, time)),
+    s = position.y.mul(16).add(position.x.mul(6.4)).sin(),
+    a = f().y.mul(s.mul(0.065).add(position.y.mul(8).add(position.x).sin().mul(0.075))),
     o = f()
       .y.mul(0.073)
       .add(0.017)
-      .mul(t.x.mul(18).add(t.y.mul(11)).add(s).sin())
+      .mul(position.x.mul(18).add(position.y.mul(11)).add(s).sin())
   return {
     positionNode: d.add(p(a, 0, o)),
-    fragmentNode: Me(f(), u(t), ...r),
+    fragmentNode: Me(f(), u(position), ...noise),
   }
 }
-function oe({ time: e, noise: r }) {
+function oe({ time, noise }) {
   let t = n('source', 'vec4'),
-    s = n('motion', 'vec4'),
-    a = d.xy,
-    o = e.mul(s.x).add(s.z).fract(),
+    position = n('motion', 'vec4'),
+    position2 = d.xy,
+    o = time.mul(position.x).add(position.z).fract(),
     i = t.w.mul(o.add(0.6)),
-    m = p(s.y, t.w.mul(s.y.add(0.76)), t.w.mul(0.54)).mul(o),
-    C = W.mul(w(t.xyz.add(m), 1)).add(w(a.mul(i).mul(M(1.45, 1)), 0, 0)),
-    L = t.xyz.add(p(a.x.mul(t.w), 0, a.y.mul(s.w))),
-    S = s.w.greaterThan(0),
+    m = p(position.y, t.w.mul(position.y.add(0.76)), t.w.mul(0.54)).mul(o),
+    C = W.mul(w(t.xyz.add(m), 1)).add(w(position2.mul(i).mul(M(1.45, 1)), 0, 0)),
+    L = t.xyz.add(p(position2.x.mul(t.w), 0, position2.y.mul(position.w))),
+    S = position.w.greaterThan(0),
     ve = o.smoothstep(0, 0.28).mul(o.smoothstep(0.38, 1).oneMinus())
   return {
     vertexNode: N.mul(S.select(W.mul(w(L, 1)), C)),
-    fragmentNode: We(u(a), s.z, u(S.select(1, ve)), s.w, e, ...r),
+    fragmentNode: We(u(position2), position.z, u(S.select(1, ve)), position.w, time, ...noise),
   }
 }
 var je = l(`
@@ -527,17 +528,17 @@ fn pool(world: vec3f, camera: vec3f, sun: vec3f, time: f32, hits: mat4x4f,
 `,
     [y],
   )
-function re({ uniforms: e }) {
-  let r = b(e.uShore.value),
-    t = b(e.uShrine.value)
+function re({ uniforms }) {
+  let r = b(uniforms.uShore.value),
+    t = b(uniforms.uShrine.value)
   return {
     fragmentNode: je(c, f(), r, g(r), t, g(t)),
   }
 }
-function se({ uniforms: e, sun: r, time: t, hits: s, noise: a }) {
-  let o = $(e.uReflections.value)
+function se({ uniforms, sun, time, hits, noise }) {
+  let o = $(uniforms.uReflections.value)
   return {
-    fragmentNode: Be(c, h, r, t, s, ...a, o, g(o)),
+    fragmentNode: Be(c, h, sun, time, hits, ...noise, o, g(o)),
   }
 }
 var Pe = l(
@@ -625,40 +626,40 @@ fn foliage(world: vec3f, tint: vec3f, camera: vec3f, sun: vec3f, time: f32,
 `,
     [le, ae],
   )
-function ie({ sun: e, noise: r, rocks: t }) {
+function ie({ sun, noise, rocks }) {
   return {
-    fragmentNode: Pe(c, n('normal', 'vec3'), f(), h, e, ...r, ...t),
+    fragmentNode: Pe(c, n('normal', 'vec3'), f(), h, sun, ...noise, ...rocks),
   }
 }
-function ne({ time: e, hits: r }) {
+function ne({ time, hits }) {
   let t = d,
-    s = t.add(_(t, e, r).mul(f().y.mul(0.32).add(0.48))),
-    a = e.mul(4.1).add(s.z.mul(4.6)).add(s.x.mul(2)).sin(),
+    position = t.add(_(t, time, hits).mul(f().y.mul(0.32).add(0.48))),
+    a = time.mul(4.1).add(position.z.mul(4.6)).add(position.x.mul(2)).sin(),
     o = G(p(0.012, 0.045, 0.009), p(0.88, 0.93, 0.067), f().x).mul(f().y.mul(0.54).add(0.61))
   return {
-    positionNode: s.add(p(0, f().y.mul(0.036).mul(a), 0)),
+    positionNode: position.add(p(0, f().y.mul(0.036).mul(a), 0)),
     fragmentNode: w(u(o), 1),
   }
 }
-function fe({ sun: e, time: r, noise: t, rocks: s }) {
+function fe({ sun, time, noise, rocks }) {
   let a = n('normal', 'vec3'),
     o = n('tint', 'vec3')
   return {
-    fragmentNode: Te(c, a, o, h, e, r, ...t, ...s),
+    fragmentNode: Te(c, a, o, h, sun, time, ...noise, ...rocks),
   }
 }
-function ce({ time: e, hits: r, sun: t, noise: s }) {
+function ce({ time, hits, sun, noise }) {
   let a = V,
-    o = a.z.mul(5.3).sub(e.mul(2.8)).sin(),
-    i = _(a, e, r)
+    o = a.z.mul(5.3).sub(time.mul(2.8)).sin(),
+    i = _(a, time, hits)
       .mul(0.44)
       .add(p(0.018, -0.007, 0.01).mul(o))
   return {
     positionNode: a.add(i.mul(d.y.max(0))),
-    fragmentNode: Ge(c, n('tint', 'vec3'), h, t, e, ...s),
+    fragmentNode: Ge(c, n('tint', 'vec3'), h, sun, time, ...noise),
   }
 }
-var Ue = new Map([
+var map = new Map([
   ['Far bank', re],
   ['Mossy ledges', ee],
   ['Waterfall', te],
@@ -672,16 +673,16 @@ var Ue = new Map([
   ['Blowing leaves', X],
   ['Swifts', Z],
 ])
-function B(e) {
-  let r = b(e.uNoise.value),
-    t = b(e.uRock.value),
-    s = b(e.uRockNormal.value),
-    { uTime: a } = e
+function B(uniforms) {
+  let r = b(uniforms.uNoise.value),
+    t = b(uniforms.uRock.value),
+    s = b(uniforms.uRockNormal.value),
+    { uTime } = uniforms
   return {
-    uniforms: e,
-    time: a.isNode ? a : x(0).onRenderUpdate(() => a.value),
-    hits: T(...e.uQuakes.value.map((o) => x(o))),
-    sun: x(e.uSun.value),
+    uniforms,
+    time: uTime.isNode ? uTime : x(0).onRenderUpdate(() => uTime.value),
+    hits: T(...uniforms.uQuakes.value.map((o) => x(o))),
+    sun: x(uniforms.uSun.value),
     noise: [r, g(r)],
     rocks: [t, g(t), s, g(s)],
   }
@@ -690,17 +691,17 @@ function me(e, r, t) {
   let s = B(t)
   function a(o) {
     if (!o.isMesh) return
-    let i = o.material,
-      m = Ue.get(i.name)
-    if (!m) throw new Error('Missing forest material ' + i.name)
-    let v = new F().copy(i)
-    ;(Object.assign(v, m(s), {
+    let material = o.material,
+      m = map.get(material.name)
+    if (!m) throw new Error('Missing forest material ' + material.name)
+    let material2 = new F().copy(material)
+    ;(Object.assign(material2, m(s), {
       fog: !1,
     }),
-      (o.material = v),
-      i.dispose())
+      (o.material = material2),
+      material.dispose())
   }
-  for (let o = r; o < e.children.length; o++) e.children[o].traverse(a)
+  for (let index = r; index < e.children.length; index++) e.children[index].traverse(a)
 }
 function* de(e, r) {
   let t = e.children.length
@@ -802,11 +803,11 @@ var De = l(`
     [Ve, De, $e, O],
   )
 function ue(e, r, t, s, a) {
-  let { sun: o, clock: i, hits: m, noise: v, stone: C, rocks: L } = r,
+  let { sun, clock, hits, noise, stone, rocks } = r,
     S = new F()
   return (
     (S.name = 'Forest stone'),
-    (S.fragmentNode = Ae(c, h, o, t.r, x(e.uHero.value), x(e.uBoss.value), i, m, s, a, ...v, ...C, ...L)),
+    (S.fragmentNode = Ae(c, h, sun, t.r, x(e.uHero.value), x(e.uBoss.value), clock, hits, s, a, ...noise, ...stone, ...rocks)),
     S
   )
 }
@@ -822,12 +823,12 @@ async function Oe(e, r, t, s) {
   }
 }
 function forestView(e) {
-  let r = x(new R()),
-    t = x(new R()),
-    s = x(0),
+  let r = x(new Vector3()),
+    t = x(new Vector3()),
+    clock = x(0),
     a
   return {
-    clock: s,
+    clock,
     exterior: de,
     prepare: Oe,
     CubeTarget: A,
@@ -835,10 +836,10 @@ function forestView(e) {
       ;(pe(o, i),
         (a = {
           ...B(i),
-          clock: s,
+          clock,
         }))
-      let m = new P()
-      return (H(m, i, J(a)), o.add(m), m)
+      let group = new Group()
+      return (H(group, i, J(a)), o.add(group), group)
     },
     floor(o) {
       let i = b(o.uStone.value)

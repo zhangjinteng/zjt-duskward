@@ -1,3 +1,4 @@
+// 战斗入口统一导出音效控制器。采样库、技能提示与混音由下层模块分别管理。
 import { createCombatAudio } from './skill-cues.js'
 import './sample-bank.js'
 import '../input/keyboard.js'
@@ -13,9 +14,9 @@ import '../combat/unit.js'
 import './mixer.js'
 import '../config/clip-names.js'
 import '../skills/labels.js'
-import '../animation/idle.js'
+import '../animation/idle.ts'
 import '../core/assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
-import '../core/exports.js'
+import '../core/exports.ts'
 export { createCombatAudio }

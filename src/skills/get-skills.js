@@ -1,3 +1,4 @@
+// 仅在省略武器时使用默认值。显式传入未注册的武器会抛错，便于及早定位配置问题。
 import { weaponRegistry, defaultWeapon } from '../config/rules.js'
 function skillsFor(e = defaultWeapon) {
   let r = weaponRegistry.get(e)

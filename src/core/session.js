@@ -1,5 +1,6 @@
+// 会话协调输入、模拟、绘制和结算。暂停、后台与重开时要同步处理帧时钟、监听器和渲染资源。
 import { createFrameLoop } from './frame-loop.ts'
-import { createFrameLimiter } from '../config/resolution.js'
+import { createFrameLimiter } from '../config/resolution.ts'
 import { createController, createInputBuffer } from '../input/controller.js'
 import {
   canChallengeMorrow,
@@ -14,7 +15,7 @@ import { createGamepadBindings } from '../input/gamepad-bindings.js'
 import { tierIcon } from '../ui/armory.js'
 import { skillShortcut } from '../ui/skill-description.js'
 import '../skills/fusion.js'
-import { b as se } from '../skills/target.js'
+import { b as clearSkillTarget } from '../skills/target.js'
 import { f as le, g as ue } from '../input/pointer.js'
 import { disposeGraphics } from '../rendering/dispose.js'
 import { sameLoadout } from './loadout.ts'
@@ -35,11 +36,11 @@ import '../combat/unit.js'
 import '../audio/mixer.js'
 import '../config/clip-names.js'
 import '../skills/labels.js'
-import { clamp } from '../animation/idle.js'
+import { clamp } from '../animation/idle.ts'
 import './assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
-import './exports.js'
+import './exports.ts'
 var vibrationPatterns = {
   hit: {
     duration: 45,
@@ -68,89 +69,89 @@ var vibrationPatterns = {
   },
 }
 function createTouchControls({
-  rig: t,
-  actions: n,
-  running: o,
-  press: a,
-  finish: u,
-  browser: v = globalThis,
+  rig,
+  actions,
+  running,
+  press,
+  finish,
+  browser = globalThis,
 }) {
-  let d =
-      n.padLayout ??
+  let layout =
+      actions.padLayout ??
       createGamepadBindings({
-        browser: v,
+        browser,
       }),
-    s = t.actionMode,
-    i = new Map(),
+    actionMode = rig.actionMode,
+    map = new Map(),
     h = 0,
     w = 0,
     E = !1,
-    L = createController({
-      layout: d,
-      browser: v,
-      onDisconnect: n.disconnected,
-      blockReconnect: !!n.disconnected,
+    controller = createController({
+      layout,
+      browser,
+      onDisconnect: actions.disconnected,
+      blockReconnect: !!actions.disconnected,
       onChange(m) {
-        ;((t.actionMode = s || !!m), n.controllerChanged?.(m, d))
+        ;((rig.actionMode = actionMode || !!m), actions.controllerChanged?.(m, layout))
       },
       onCancel() {
         h = w = 0
-        for (let m of i.values()) u(m, !0)
-        i.clear()
+        for (let m of map.values()) finish(m, !0)
+        map.clear()
       },
     })
-  L.reset()
+  controller.reset()
   function y(m, p) {
-    let l = L.poll(m)
-    if (!l || p?.(l)) return
-    if (l.pressed.includes(9) && !n.configuring?.()) return n.menu?.()
-    if (!o()) return
-    ;((h = l.x), (w = -l.y))
-    let O = !!t.locked
-    t.high || ((l.dx || l.dy) && le(t.look, O ? 0 : l.dx, l.dy), l.zoom && t.dolly(l.zoom))
-    let C = O && Math.abs(l.look) > 0.6 ? Math.sign(l.look) : 0
-    ;(C && !E && a(C > 0 ? 'nextTarget' : 'previousTarget'), (E = O && Math.abs(l.look) > (E ? 0.3 : 0.6)))
-    for (let I of l.released) {
-      let x = i.get(I)
-      x && (i.delete(I), u(x))
+    let position = controller.poll(m)
+    if (!position || p?.(position)) return
+    if (position.pressed.includes(9) && !actions.configuring?.()) return actions.menu?.()
+    if (!running()) return
+    ;((h = position.x), (w = -position.y))
+    let O = !!rig.locked
+    rig.high || ((position.dx || position.dy) && le(rig.look, O ? 0 : position.dx, position.dy), position.zoom && rig.dolly(position.zoom))
+    let C = O && Math.abs(position.look) > 0.6 ? Math.sign(position.look) : 0
+    ;(C && !E && press(C > 0 ? 'nextTarget' : 'previousTarget'), (E = O && Math.abs(position.look) > (E ? 0.3 : 0.6)))
+    for (let releasedItem of position.released) {
+      let x = map.get(releasedItem)
+      x && (map.delete(releasedItem), finish(x))
     }
-    for (let I of l.pressed) {
-      let x = d.actionFor(I, l.modifiers)
-      if (!x || x === 'settings' || x === 'zoomIn' || x === 'zoomOut') continue
-      if (x === 'orbit') {
-        ;(t.high || n.centerCamera?.(), a('lock'))
+    for (let pressedItem of position.pressed) {
+      let action = layout.actionFor(pressedItem, position.modifiers)
+      if (!action || action === 'settings' || action === 'zoomIn' || action === 'zoomOut') continue
+      if (action === 'orbit') {
+        ;(rig.high || actions.centerCamera?.(), press('lock'))
         continue
       }
       let D = {
-        action: x,
+        action,
       }
-      ;(i.set(I, D), a(x, D))
+      ;(map.set(pressedItem, D), press(action, D))
     }
   }
   function g(m) {
-    if (!L.family || !o()) return
+    if (!controller.family || !running()) return
     let p
-    for (let { actor: l, kind: O, impact: C } of m.events) {
-      if (l !== m.hero || C === null) continue
+    for (let { actor, kind, impact } of m.events) {
+      if (actor !== m.hero || impact === null) continue
       let I =
-        C && O !== 'finish'
+        impact && kind !== 'finish'
           ? {
-              duration: 28 + 54 * C.kick,
-              strongMagnitude: 0.47 * C.kick,
-              weakMagnitude: 0.12 + 0.36 * C.weight,
+              duration: 28 + 54 * impact.kick,
+              strongMagnitude: 0.47 * impact.kick,
+              weakMagnitude: 0.12 + 0.36 * impact.weight,
             }
-          : vibrationPatterns[O]
+          : vibrationPatterns[kind]
       I && (!p || I.strongMagnitude > p.strongMagnitude) && (p = I)
     }
-    p && L.rumble(p)
+    p && controller.rumble(p)
   }
   return {
-    layout: d,
+    layout,
     poll: y,
     feedback: g,
-    reset: L.reset,
+    reset: controller.reset,
     get active() {
-      return !!L.family
+      return !!controller.family
     },
     get x() {
       return h
@@ -159,54 +160,55 @@ function createTouchControls({
       return w
     },
     get attacking() {
-      for (let { action: m } of i.values()) if (m === 'attack') return !0
+      for (let { action } of map.values()) if (action === 'attack') return !0
       return !1
     },
   }
 }
-var je = () => !0,
-  _ = Object.freeze({
+var acceptAction = () => !0,
+  targetKeys = Object.freeze({
     lock: 'lock',
     nextTarget: 'next',
     previousTarget: 'previous',
   })
-function Ie(t = je) {
-  let n = new Map(),
-    o = new Set(),
-    a = [],
-    u = null,
-    v = 0
-  function d(s) {
-    if (o.has(s)) return !0
-    for (let i of n.values()) if (i === s) return !0
+// 按物理键跟踪长按，短按保留按下与抬起两条记录，交给模拟步按序消费。
+function createActionBuffer(accept = acceptAction) {
+  let held = new Map(),
+    pressed = new Set(),
+    pending = [],
+    command = null,
+    tapIndex = 0
+  function isPressed(s) {
+    if (pressed.has(s)) return !0
+    for (let i of held.values()) if (i === s) return !0
     return !1
   }
   return {
-    on: d,
-    holds: (s) => n.has(s),
-    press(s, i) {
-      return n.has(s)
+    on: isPressed,
+    holds: (s) => held.has(s),
+    press(s, action) {
+      return held.has(s)
         ? !1
-        : (n.set(s, i),
-          o.add(i),
-          t(i) &&
-            a.push({
+        : (held.set(s, action),
+          pressed.add(action),
+          accept(action) &&
+            pending.push({
               key: s,
-              action: i,
+              action,
             }),
           !0)
     },
-    release(s, i = !1) {
-      let h = n.get(s)
+    release(s, cancel = !1) {
+      let h = held.get(s)
       h !== void 0 &&
-        (n.delete(s),
-        t(h) &&
-          a.push(
-            i
+        (held.delete(s),
+        accept(h) &&
+          pending.push(
+            cancel
               ? {
                   key: s,
                   up: !0,
-                  cancel: i,
+                  cancel,
                 }
               : {
                   key: s,
@@ -215,15 +217,15 @@ function Ie(t = je) {
           ))
     },
     order(s) {
-      u = s
+      command = s
     },
-    tap(s) {
-      let i = 'tap' + v++
-      ;(o.add(s),
-        a.push(
+    tap(action) {
+      let i = 'tap' + tapIndex++
+      ;(pressed.add(action),
+        pending.push(
           {
             key: i,
-            action: s,
+            action,
           },
           {
             key: i,
@@ -232,34 +234,34 @@ function Ie(t = je) {
         ))
     },
     clear() {
-      a = a.filter((s) => s.up)
-      for (let [s, i] of n)
-        t(i) &&
-          a.push({
+      pending = pending.filter((s) => s.up)
+      for (let [s, i] of held)
+        accept(i) &&
+          pending.push({
             key: s,
             up: !0,
             cancel: !0,
           })
-      ;(n.clear(), o.clear(), (u = null))
+      ;(held.clear(), pressed.clear(), (command = null))
     },
     drop() {
-      ;((a = []), (u = null), n.clear(), o.clear())
+      ;((pending = []), (command = null), held.clear(), pressed.clear())
     },
     read(s) {
       let i = {
         ...s,
-        guard: d('guard'),
-        attack: d('attack'),
-        jump: o.has('jump'),
-        dodge: o.has('dash') || o.has('roll'),
-        skills: a,
+        guard: isPressed('guard'),
+        attack: isPressed('attack'),
+        jump: pressed.has('jump'),
+        dodge: pressed.has('dash') || pressed.has('roll'),
+        skills: pending,
       }
-      return (u && (i.target = u), (a = []), (u = null), o.clear(), i)
+      return (command && (i.target = command), (pending = []), (command = null), pressed.clear(), i)
     },
   }
 }
-var $ = new Set(['audio', 'perspective', 'menu', 'restart']),
-  Ke = new Set(['forward', 'back', 'left', 'right', 'orbit']),
+var set = new Set(['audio', 'perspective', 'menu', 'restart']),
+  set2 = new Set(['forward', 'back', 'left', 'right', 'orbit']),
   q = {
     Mouse0: 1,
     Mouse1: 4,
@@ -268,163 +270,163 @@ var $ = new Set(['audio', 'perspective', 'menu', 'restart']),
     Mouse4: 16,
   },
   ee = Object.keys(q),
-  qe = new Set(['Space', 'Enter', 'NumpadEnter'])
-function preventDefault(t) {
-  t.cancelable && t.preventDefault()
+  set3 = new Set(['Space', 'Enter', 'NumpadEnter'])
+function preventDefault(event) {
+  event.cancelable && event.preventDefault()
 }
-function bindControls(t, n, o, a = createKeyboardBindings()) {
-  let u = new Set(),
-    v = Ie(),
-    d = document.getElementById('stick'),
-    s = document.getElementById('dock'),
+function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings()) {
+  let set4 = new Set(),
+    actionBuffer = createActionBuffer(),
+    stickElement = document.getElementById('stick'),
+    dockElement = document.getElementById('dock'),
     i = null,
     h = null,
     w = 0,
-    E = null,
+    position = null,
     L = 0,
     y = 0,
-    g = () => !o.configuring?.() && o.running(),
-    m = () => !!p && !n.high && g(),
-    p = n.actionMode ? ue(t, n.look, m, P) : null,
-    l = createTouchControls({
-      rig: n,
-      actions: o,
-      running: g,
+    running = () => !actions.configuring?.() && actions.running(),
+    m = () => !!p && !rig.high && running(),
+    p = rig.actionMode ? ue(t, rig.look, m, P) : null,
+    touchControls = createTouchControls({
+      rig,
+      actions,
+      running,
       press: S,
       finish: x,
     }),
-    O = (e) => u.has(e) || (w !== 0 && (w & q[e]) !== 0)
+    O = (e) => set4.has(e) || (w !== 0 && (w & q[e]) !== 0)
   function C(e) {
-    let r = a.keysFor(e)
+    let r = keyboardBindings.keysFor(e)
     return O(r[0]) || O(r[1])
   }
   let I = (e, r) => Number(C(e)) - Number(C(r))
   function x(e, r = !1) {
-    v.release(e, r)
+    actionBuffer.release(e, r)
   }
   function D(e, r) {
-    ;(o.unlock(), r == null ? v.tap(e) : v.press(r, e))
+    ;(actions.unlock(), r == null ? actionBuffer.tap(e) : actionBuffer.press(r, e))
   }
   function S(e, r) {
-    $.has(e)
-      ? o[e]?.()
-      : Object.hasOwn(_, e)
-        ? v.order(_[e])
+    set.has(e)
+      ? actions[e]?.()
+      : Object.hasOwn(targetKeys, e)
+        ? actionBuffer.order(targetKeys[e])
         : e === 'orbit' && m()
-          ? (p.stopPan(), o.centerCamera())
-          : Ke.has(e)
-            ? o.unlock()
+          ? (p.stopPan(), actions.centerCamera())
+          : set2.has(e)
+            ? actions.unlock()
             : D(e, r)
   }
   function M() {
     ;((L = y = 0),
-      (E = null),
-      (d.firstElementChild.style.transform = 'none'),
-      d.classList.remove('active'),
-      (d.style.left = d.style.top = ''))
+      (position = null),
+      (stickElement.firstElementChild.style.transform = 'none'),
+      stickElement.classList.remove('active'),
+      (stickElement.style.left = stickElement.style.top = ''))
   }
   function T() {
-    i !== null && ((i = null), delete s.dataset.reserve)
+    i !== null && ((i = null), delete dockElement.dataset.reserve)
   }
   function P() {
-    ;(p?.stopPan(), T(), l.reset(), v.clear(), u.clear(), (h = null), (w = 0), M())
+    ;(p?.stopPan(), T(), touchControls.reset(), actionBuffer.clear(), set4.clear(), (h = null), (w = 0), M())
   }
   function B() {
     p?.active ? p.release() : P()
   }
-  ;(window.addEventListener('keydown', (e) => {
-    if (o.configuring?.() || e.defaultPrevented || e.isComposing) return
-    let { code: r } = e
-    if (qe.has(r) && e.target.closest?.('button, a')) return
-    let b = a.actionFor(r)
+  ;(window.addEventListener('keydown', (event) => {
+    if (actions.configuring?.() || event.defaultPrevented || event.isComposing) return
+    let { code } = event
+    if (set3.has(code) && event.target.closest?.('button, a')) return
+    let b = keyboardBindings.actionFor(code)
     if (m()) {
-      if (!b && (r === 'AltLeft' || r === 'AltRight')) {
-        ;(e.preventDefault(), e.repeat || (p.active ? p.release() : p.capture()))
+      if (!b && (code === 'AltLeft' || code === 'AltRight')) {
+        ;(event.preventDefault(), event.repeat || (p.active ? p.release() : p.capture()))
         return
       }
-      if (r === 'Tab' && !b) return B()
-      if (r === 'Escape' && p.active) return p.release()
+      if (code === 'Tab' && !b) return B()
+      if (code === 'Escape' && p.active) return p.release()
     }
     if (
-      e.metaKey ||
-      (e.altKey && !(b && r.startsWith('Alt'))) ||
-      (e.ctrlKey && !(b && r.startsWith('Control')))
+      event.metaKey ||
+      (event.altKey && !(b && code.startsWith('Alt'))) ||
+      (event.ctrlKey && !(b && code.startsWith('Control')))
     ) {
-      for (let F of u) x(F, !0)
-      u.clear()
+      for (let set4Item of set4) x(set4Item, !0)
+      set4.clear()
       return
     }
     !b ||
-      (!$.has(b) && !o.running()) ||
-      (e.preventDefault(), !e.repeat && ($.has(b) || p?.engage('keyboard'), u.add(r), S(b, r)))
+      (!set.has(b) && !actions.running()) ||
+      (event.preventDefault(), !event.repeat && (set.has(b) || p?.engage('keyboard'), set4.add(code), S(b, code)))
   }),
     window.addEventListener(
       'keyup',
-      (e) => {
-        ;(u.delete(e.code), x(e.code))
+      (event) => {
+        ;(set4.delete(event.code), x(event.code))
       },
       !0,
     ),
     window.addEventListener(
       'wheel',
-      (e) => {
-        if (e.defaultPrevented || !(o.cameraActive?.() ?? g()) || (preventDefault(e), e.ctrlKey || e.metaKey))
+      (event) => {
+        if (event.defaultPrevented || !(actions.cameraActive?.() ?? running()) || (preventDefault(event), event.ctrlKey || event.metaKey))
           return
-        let r = e.deltaMode ? (m() ? 20 : e.deltaMode === 1 ? 32 : 128) : 1
-        n.dolly(e.deltaY * r, m())
+        let r = event.deltaMode ? (m() ? 20 : event.deltaMode === 1 ? 32 : 128) : 1
+        rig.dolly(event.deltaY * r, m())
       },
       {
         passive: !1,
       },
     ))
-  function j(e) {
-    if (e.pointerId !== E?.id) return
-    let r = e.clientX - E.x,
-      b = E.y - e.clientY,
-      F = Math.hypot(r, b),
-      K = clamp((F / E.travel - 0.12) / 0.88)
-    ;((L = (r / Math.max(1, F)) * K),
-      (y = (b / Math.max(1, F)) * K),
-      (d.firstElementChild.style.transform = 'translate(' + L * E.travel + 'px,' + -y * E.travel + 'px)'))
+  function j(event) {
+    if (event.pointerId !== position?.id) return
+    let r = event.clientX - position.x,
+      b = position.y - event.clientY,
+      magnitude = Math.hypot(r, b),
+      fraction = clamp((magnitude / position.travel - 0.12) / 0.88)
+    ;((L = (r / Math.max(1, magnitude)) * fraction),
+      (y = (b / Math.max(1, magnitude)) * fraction),
+      (stickElement.firstElementChild.style.transform = 'translate(' + L * position.travel + 'px,' + -y * position.travel + 'px)'))
   }
-  function W(e, r) {
-    if (E || e.button !== 0 || !g()) return
-    ;(e.preventDefault(),
-      e.currentTarget.setPointerCapture(e.pointerId),
-      o.unlock(),
-      r && ((d.style.left = e.clientX + 'px'), (d.style.top = e.clientY + 'px')),
-      d.classList.add('active'))
-    let b = d.getBoundingClientRect()
-    ;((E = {
-      id: e.pointerId,
-      x: b.left + b.width / 2,
-      y: b.top + b.height / 2,
-      travel: Math.max(24, b.width * 0.32),
+  function W(event, r) {
+    if (position || event.button !== 0 || !running()) return
+    ;(event.preventDefault(),
+      event.currentTarget.setPointerCapture(event.pointerId),
+      actions.unlock(),
+      r && ((stickElement.style.left = event.clientX + 'px'), (stickElement.style.top = event.clientY + 'px')),
+      stickElement.classList.add('active'))
+    let boundingClientRect = stickElement.getBoundingClientRect()
+    ;((position = {
+      id: event.pointerId,
+      x: boundingClientRect.left + boundingClientRect.width / 2,
+      y: boundingClientRect.top + boundingClientRect.height / 2,
+      travel: Math.max(24, boundingClientRect.width * 0.32),
     }),
-      j(e))
+      j(event))
   }
-  d.addEventListener('pointerdown', (e) => W(e, !1))
+  stickElement.addEventListener('pointerdown', (event) => W(event, !1))
   function z(e, r) {
-    let b = e?.dataset.skill
-    !b || !g() || (i !== null && b !== 'swap' && T(), D(b, r))
+    let skill = e?.dataset.skill
+    !skill || !running() || (i !== null && skill !== 'swap' && T(), D(skill, r))
   }
-  ;(s.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !g()) return
-    let r = e.target.closest('[data-skill]')
+  ;(dockElement.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || !running()) return
+    let r = event.target.closest('[data-skill]')
     if (!r || r.disabled) return
-    e.preventDefault()
+    event.preventDefault()
     let b = r.dataset.skill === 'swap'
     if (
-      ((i !== null && !b ? s : r).setPointerCapture(e.pointerId),
-      b && e.pointerType !== 'mouse' && 'chaining' in r.dataset)
+      ((i !== null && !b ? dockElement : r).setPointerCapture(event.pointerId),
+      b && event.pointerType !== 'mouse' && 'chaining' in r.dataset)
     ) {
-      i === null && (o.unlock(), (i = e.pointerId), (s.dataset.reserve = ''))
+      i === null && (actions.unlock(), (i = event.pointerId), (dockElement.dataset.reserve = ''))
       return
     }
-    z(r, e.pointerId)
+    z(r, event.pointerId)
   }),
-    s.addEventListener('click', (e) => {
-      e.detail === 0 && z(e.target.closest('[data-skill]'))
+    dockElement.addEventListener('click', (event) => {
+      event.detail === 0 && z(event.target.closest('[data-skill]'))
     }))
   function f(e) {
     let r = e & ~w,
@@ -433,78 +435,78 @@ function bindControls(t, n, o, a = createKeyboardBindings()) {
     if (((w = e), !!r))
       for (let F of ee) {
         if (!(r & q[F])) continue
-        let K = a.actionFor(F)
+        let K = keyboardBindings.actionFor(F)
         if ((K && S(K, F), h === null)) return
       }
   }
   if (
-    (t.addEventListener('auxclick', (e) => {
-      a.actionFor('Mouse' + e.button) && e.preventDefault()
+    (t.addEventListener('auxclick', (event) => {
+      keyboardBindings.actionFor('Mouse' + event.button) && event.preventDefault()
     }),
     p)
   ) {
     let e = Symbol()
-    ;(t.addEventListener('mousedown', (r) => {
-      if (!(!m() || r.button > 4 || r.sourceCapabilities?.firesTouchEvents)) {
-        if ((r.preventDefault(), !p.active)) return p.capture()
-        ;(p.engage('mouse'), (h = e), f(r.buttons || q['Mouse' + r.button]))
+    ;(t.addEventListener('mousedown', (event) => {
+      if (!(!m() || event.button > 4 || event.sourceCapabilities?.firesTouchEvents)) {
+        if ((event.preventDefault(), !p.active)) return p.capture()
+        ;(p.engage('mouse'), (h = e), f(event.buttons || q['Mouse' + event.button]))
       }
     }),
-      window.addEventListener('mouseup', (r) => {
-        h === e && (f(r.buttons & w), w || (h = null))
+      window.addEventListener('mouseup', (event) => {
+        h === e && (f(event.buttons & w), w || (h = null))
       }))
   }
-  t.addEventListener('pointerdown', (e) => {
-    if (!(!g() || e.button > 4) && !(e.pointerType === 'mouse' && m())) {
-      if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.42) {
-        W(e, !0)
+  t.addEventListener('pointerdown', (event) => {
+    if (!(!running() || event.button > 4) && !(event.pointerType === 'mouse' && m())) {
+      if (event.pointerType === 'touch' && event.clientX < innerWidth * 0.42) {
+        W(event, !0)
         return
       }
-      ;(e.preventDefault(),
+      ;(event.preventDefault(),
         t.focus({
           preventScroll: !0,
         }),
-        t.setPointerCapture(e.pointerId),
-        e.pointerType === 'mouse'
-          ? ((h = e.pointerId), f(e.buttons || q['Mouse' + e.button]))
-          : D('attack', e.pointerId))
+        t.setPointerCapture(event.pointerId),
+        event.pointerType === 'mouse'
+          ? ((h = event.pointerId), f(event.buttons || q['Mouse' + event.button]))
+          : D('attack', event.pointerId))
     }
   })
-  function A(e) {
-    let r = e.type !== 'pointerup' && e.type !== 'pointermove'
-    if (e.pointerId === i) {
-      let b = !r && g() && 'reserve' in s.dataset
+  function A(event) {
+    let r = event.type !== 'pointerup' && event.type !== 'pointermove'
+    if (event.pointerId === i) {
+      let b = !r && running() && 'reserve' in dockElement.dataset
       ;(T(), b && D('swap'))
     }
-    if ((x(e.pointerId, r), e.pointerId === h)) {
+    if ((x(event.pointerId, r), event.pointerId === h)) {
       for (let b of ee) x(b, r)
       ;((h = null), (w = 0))
     }
-    e.pointerId === E?.id && M()
+    event.pointerId === position?.id && M()
   }
-  function X(e) {
-    if (!g()) return
-    let r = e.pointerId
-    if (e.pointerType === 'mouse') {
+  function X(event) {
+    if (!running()) return
+    let pointerId = event.pointerId
+    if (event.pointerType === 'mouse') {
       if (m()) {
-        w && f(w & e.buttons)
+        w && f(w & event.buttons)
         return
       }
-      ;((!e.buttons || (r !== h && !(e.buttons & q.Mouse0))) && A(e),
-        e.currentTarget === t && (r === h && f(e.buttons), C('orbit') && n.orbit(e.movementX, e.movementY)))
+      ;((!event.buttons || (pointerId !== h && !(event.buttons & q.Mouse0))) && A(event),
+        event.currentTarget === t && (pointerId === h && f(event.buttons), C('orbit') && rig.orbit(event.movementX, event.movementY)))
     }
-    j(e)
+    j(event)
   }
   for (let e of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture'])
     window.addEventListener(e, A, !0)
-  for (let e of [t, d, s]) {
+  for (let e of [t, stickElement, dockElement]) {
     e.addEventListener('pointermove', X)
     for (let r of ['touchstart', 'touchend', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'])
       e.addEventListener(r, preventDefault, {
         passive: !1,
         capture: !0,
       })
-    e.addEventListener('touchend', () => g() && o.unlock(), {
+    e.addEventListener('touchend', () => running() && actions.unlock(), {
       passive: !0,
     })
   }
@@ -514,116 +516,116 @@ function bindControls(t, n, o, a = createKeyboardBindings()) {
     window.addEventListener('orientationchange', B),
     {
       clear: P,
-      layout: l.layout,
+      layout: touchControls.layout,
       poll(e, r) {
-        ;(l.poll(e, r), p?.pan(e, l.active || n.locked))
+        ;(touchControls.poll(e, r), p?.pan(e, touchControls.active || rig.locked))
       },
-      feedback: l.feedback,
+      feedback: touchControls.feedback,
       capture() {
-        l.active || p?.capture()
+        touchControls.active || p?.capture()
       },
       release: B,
       get dragging() {
         return C('orbit')
       },
       read() {
-        return v.read(n.movement(L + l.x + I('right', 'left'), y + l.y + I('forward', 'back')))
+        return actionBuffer.read(rig.movement(L + touchControls.x + I('right', 'left'), y + touchControls.y + I('forward', 'back')))
       },
     }
   )
 }
-var Ge = '(orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 700px)'
+var portraitQuery = '(orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 700px)'
 function observeScreen(t, n, o) {
-  let a = matchMedia(Ge)
+  let a = matchMedia(portraitQuery)
   function u() {
     let v = a.matches && n()
     return (!t.hidden !== v && ((t.hidden = !v), o(v)), v)
   }
   return (a.addEventListener('change', u), u)
 }
-async function We(t, n, o) {
+async function submitRecord(platform, choice, elapsed) {
   try {
-    await t.submit(n, o)
-  } catch (a) {
-    console.warn('排行榜提交失败', a)
+    await platform.submit(choice, elapsed)
+  } catch (error) {
+    console.warn('排行榜提交失败', error)
   }
 }
-function saveResult({ battle: t, elapsed: n, flawless: o, choice: a, records: u, platform: v }) {
-  let d = {
-      won: t.result === '胜利',
-      time: n,
-      health: t.boss.hp,
-      flawless: o,
+function saveResult({ battle, elapsed, flawless, choice, records, platform }) {
+  let summary = {
+      won: battle.result === '胜利',
+      time: elapsed,
+      health: battle.boss.hp,
+      flawless,
     },
-    s = !!(t.combat?.rules?.tier && t.combat.rules.tier !== a.tier)
+    changedTier = !!(battle.combat?.rules?.tier && battle.combat.rules.tier !== choice.tier)
   if (
-    (a.boss.id === 'morrow' &&
-      (!t.arrived || t.practiceDrill || t.foe?.mind?.focus || s || !canChallengeMorrow(u, a.tier))) ||
-    !d.won ||
-    !Number.isFinite(n) ||
-    n <= 0
+    (choice.boss.id === 'morrow' &&
+      (!battle.arrived || battle.practiceDrill || battle.foe?.mind?.focus || changedTier || !canChallengeMorrow(records, choice.tier))) ||
+    !summary.won ||
+    !Number.isFinite(elapsed) ||
+    elapsed <= 0
   )
     return {
-      ...d,
+      ...summary,
       record: {
-        best: u.best(a),
+        best: records.best(choice),
         improved: !1,
       },
     }
-  let i = a.boss.id === 'morrow' ? morrowTrial(a.tier) : null
-  if (u.guestUntil)
+  let trial = choice.boss.id === 'morrow' ? morrowTrial(choice.tier) : null
+  if (records.guestUntil)
     return {
-      ...d,
-      trial: i,
+      ...summary,
+      trial,
       record: {
         best: null,
         improved: !1,
       },
     }
-  let h = u.finish(a, d)
+  let record = records.finish(choice, summary)
   return (
-    We(v, a, n),
-    i
+    submitRecord(platform, choice, elapsed),
+    trial
       ? {
-          ...d,
-          record: h,
-          trial: i,
+          ...summary,
+          record,
+          trial,
         }
       : {
-          ...d,
-          record: h,
+          ...summary,
+          record,
         }
   )
 }
-function Oe(t, n, o) {
-  let a = t.ownerDocument,
-    u = a.createElement('button'),
-    v = a.createElement('kbd'),
-    d = a.createElement('span')
-  ;((d.className = 'tap'), (d.innerHTML = tierIcon('tap')))
-  let s = a.createElement('span')
-  ;((u.type = 'button'),
-    (u.className = 'target-prompt'),
-    (u.hidden = !0),
-    u.setAttribute('aria-live', 'polite'),
-    u.append(v, d, s),
-    t.append(u))
-  let i, h, w, E
+function createTargetPrompt(container, shortcuts, layout) {
+  let owner = container.ownerDocument,
+    button = owner.createElement('button'),
+    keyboard = owner.createElement('kbd'),
+    tapIcon = owner.createElement('span')
+  ;((tapIcon.className = 'tap'), (tapIcon.innerHTML = tierIcon('tap')))
+  let label = owner.createElement('span')
+  ;((button.type = 'button'),
+    (button.className = 'target-prompt'),
+    (button.hidden = !0),
+    button.setAttribute('aria-live', 'polite'),
+    button.append(keyboard, tapIcon, label),
+    container.append(button))
+  let prompt, h, w, edge
   function L() {
-    if (!i) return
-    let { gamepad: g } = a.documentElement.dataset,
-      m = i.binding,
-      p = g ? o.labelFor(m, g) : skillShortcut(n, m)[0]
-    ;((v.textContent = p ?? ''), (v.hidden = !v.textContent))
+    if (!prompt) return
+    let { gamepad } = owner.documentElement.dataset,
+      binding = prompt.binding,
+      p = gamepad ? layout.labelFor(binding, gamepad) : skillShortcut(shortcuts, binding)[0]
+    ;((keyboard.textContent = p ?? ''), (keyboard.hidden = !keyboard.textContent))
   }
   function y(g) {
     if (
-      (i !== g &&
-        ((i = g),
-        (u.hidden = !g),
+      (prompt !== g &&
+        ((prompt = g),
+        (button.hidden = !g),
         g
-          ? ((u.dataset.skill = g.binding), (t.dataset.prompt = g.binding), (s.textContent = g.label), L())
-          : (delete t.dataset.prompt, delete u.dataset.skill)),
+          ? ((button.dataset.skill = g.binding), (container.dataset.prompt = g.binding), (label.textContent = g.label), L())
+          : (delete container.dataset.prompt, delete button.dataset.skill)),
       !g)
     )
       return
@@ -633,74 +635,74 @@ function Oe(t, n, o) {
       I = C ? (m < 0 ? 'left' : 'right') : p > l ? 'up' : '',
       x = C ? (m < 0 ? 0 : 100) : Math.round((1 + m / l) * 500) / 10,
       D = O ? 44 : Math.round((1 - Math.max(-1, Math.min(1, p / l))) * 500) / 10
-    ;(I !== E && ((E = I), (u.dataset.edge = E)),
-      x !== h && ((h = x), u.style.setProperty('--x', x + 'vw')),
-      D !== w && ((w = D), u.style.setProperty('--y', D + 'dvh')))
+    ;(I !== edge && ((edge = I), (button.dataset.edge = edge)),
+      x !== h && ((h = x), button.style.setProperty('--x', x + 'vw')),
+      D !== w && ((w = D), button.style.setProperty('--y', D + 'dvh')))
   }
   return {
     update: y,
     relabel: L,
   }
 }
-var G = (t) => document.getElementById(t)
+var elementById = (id) => document.getElementById(id)
 function start({
-  canvas: t,
-  encounter: n,
-  choice: o,
-  records: a,
-  platform: u,
-  settings: v,
-  overlay: d,
-  armory: s,
-  profile: i,
-  music: h,
-  measure: w,
-  startPaused: E = !1,
+  canvas,
+  encounter,
+  choice,
+  records,
+  platform,
+  settings,
+  overlay,
+  armory,
+  profile,
+  music,
+  measure,
+  startPaused = !1,
 }) {
-  let { rig: L, audio: y, graphics: g } = n,
-    { bindings: m } = v
-  v.attach(y)
-  let p = createCombatAudio(y, o.boss.surface ?? 'body', n.bossScore),
-    l = createHud(m),
-    { dock: O, skills: C } = l,
-    I = Oe(O, m, v.layout),
-    x = updateGuide(G('controls'), m, v.layout),
-    D = createInputBuffer(),
-    S = G('hud'),
-    M = G('rotate'),
+  let { rig, audio, graphics } = encounter,
+    { bindings } = settings
+  settings.attach(audio)
+  let combatAudio = createCombatAudio(audio, choice.boss.surface ?? 'body', encounter.bossScore),
+    hud = createHud(bindings),
+    { dock, skills } = hud,
+    targetPrompt = createTargetPrompt(dock, bindings, settings.layout),
+    x = updateGuide(elementById('controls'), bindings, settings.layout),
+    inputBuffer = createInputBuffer(),
+    S = elementById('hud'),
+    M = elementById('rotate'),
     T,
     P,
-    B,
-    j,
+    elapsed,
+    flawless,
     W,
     z,
     f = 'loading',
     A = !1,
-    X = !1,
-    e = () => !M.hidden || v.active || s.active
+    enabled = !1,
+    configuring = () => !M.hidden || settings.active || armory.active
   function r() {
     let c = !A && !document.hidden
-    w?.playing(c && !R.paused && f === 'fight')
-    let k = X && c,
-      Q = k && !R.paused,
-      Ne = f === 'result' && y.streams?.ending
-    ;((y.enabled = X), y.run(Q || (k && !!Ne)), Q && p.warm(), n.audible?.(Q))
+    measure?.playing(c && !frameLoop.paused && f === 'fight')
+    let k = enabled && c,
+      Q = k && !frameLoop.paused,
+      Ne = f === 'result' && audio.streams?.ending
+    ;((audio.enabled = enabled), audio.run(Q || (k && !!Ne)), Q && combatAudio.warm(), encounter.audible?.(Q))
   }
   function b() {
     ;(f === 'paused' || f === 'result') &&
-      x(document.documentElement.dataset.gamepad, f === 'paused', n.battle)
+      x(document.documentElement.dataset.gamepad, f === 'paused', encounter.battle)
   }
   function F() {
     f === 'fight' &&
       ((f = 'paused'),
-      l.clear(),
-      R.pause(!0),
+      hud.clear(),
+      frameLoop.pause(!0),
       b(),
-      d.paused(B, n.battle.boss.hp, a.best(o), z),
+      overlay.paused(elapsed, encounter.battle.boss.hp, records.best(choice), z),
       (S.inert = !0))
   }
   function K() {
-    ;(t.focus({
+    ;(canvas.focus({
       preventScroll: !0,
     }),
       N.capture())
@@ -709,77 +711,77 @@ function start({
     A ||
       document.hidden ||
       f !== 'paused' ||
-      e() ||
+      configuring() ||
       J() ||
-      ((f = 'fight'), (S.inert = !1), d.hide(), R.pause(!1), K())
+      ((f = 'fight'), (S.inert = !1), overlay.hide(), frameLoop.pause(!1), K())
   }
   function H() {
-    if (!(A || document.hidden || e())) {
+    if (!(A || document.hidden || configuring())) {
       if (
-        (w?.reset(o),
+        (measure?.reset(choice),
         N.release(),
-        l.clear(),
+        hud.clear(),
         f !== 'loading' &&
-          n.reset({
+          encounter.reset({
             retry: !0,
           }),
         (f = 'fight'),
-        (B = W = 0),
+        (elapsed = W = 0),
         (P = null),
         (z = void 0),
-        (j = !0),
-        y.reset(),
-        p.prepare(n.battle.kit, void 0, n.battle.reserve),
+        (flawless = !0),
+        audio.reset(),
+        combatAudio.prepare(encounter.battle.kit, void 0, encounter.battle.reserve),
         (S.hidden = S.inert = !1),
-        d.hide(),
-        R.reset(),
-        R.sync(),
+        overlay.hide(),
+        frameLoop.reset(),
+        frameLoop.sync(),
         J())
       )
-        return h.leave()
-      ;(R.pause(!1), h.leave(y.streams?.starting), K())
+        return music.leave()
+      ;(frameLoop.pause(!1), music.leave(audio.streams?.starting), K())
     }
   }
   function Se() {
     f !== 'result' ||
       A ||
-      e() ||
-      (y.run(!1),
-      h.select('classes'),
-      s.open(o, o.loadout, {
-        cancel: () => h.leave(),
+      configuring() ||
+      (audio.run(!1),
+      music.select('classes'),
+      armory.open(choice, choice.loadout, {
+        cancel: () => music.leave(),
         fight(c, k) {
-          if ((a.equip(o, c), !k && sameLoadout(c, o.loadout))) return H()
-          ;(h.leave(), location.replace(makeRematchUrl(location.href, o, c)))
+          if ((records.equip(choice, c), !k && sameLoadout(c, choice.loadout))) return H()
+          ;(music.leave(), location.replace(makeRematchUrl(location.href, choice, c)))
         },
       }))
   }
-  function ze(c) {
-    if (f !== 'result' || A || e() || !P?.won || P.trial?.next !== c) return
-    let k = createFight(
+  function ze(tier) {
+    if (f !== 'result' || A || configuring() || !P?.won || P.trial?.next !== tier) return
+    let fight = createFight(
       {
-        boss: o.boss,
-        tier: c,
+        boss: choice.boss,
+        tier,
       },
-      o.loadout,
-      a,
+      choice.loadout,
+      records,
     )
-    k && (a.equip(k, o.loadout), h.leave(), location.replace(makeRematchUrl(location.href, k, o.loadout)))
+    fight && (records.equip(fight, choice.loadout), music.leave(), location.replace(makeRematchUrl(location.href, fight, choice.loadout)))
   }
-  function Ae(c) {
+  function Ae(battle) {
     ;((f = 'ending'),
       N.release(),
       (P = saveResult({
-        battle: c,
-        elapsed: B,
-        flawless: j,
-        choice: o,
-        records: a,
-        platform: u,
+        battle,
+        elapsed,
+        flawless,
+        choice,
+        records,
+        platform,
       })),
-      w?.finish(P.won),
-      y.finishMusic(P.won, () => {
-        f === 'result' && y.running && y.run(!1)
+      measure?.finish(P.won),
+      audio.finishMusic(P.won, () => {
+        f === 'result' && audio.running && audio.run(!1)
       }))
   }
   function Be(c) {
@@ -788,156 +790,156 @@ function start({
     return (
       k && c.pressed.includes(9)
         ? Y()
-        : D.update(c, {
-            root: G('overlay'),
-            initial: d.initialFocus?.(k) ?? G(k ? 'resume' : 'retry'),
+        : inputBuffer.update(c, {
+            root: elementById('overlay'),
+            initial: overlay.initialFocus?.(k) ?? elementById(k ? 'resume' : 'retry'),
             back: k ? Y : void 0,
           }),
       !0
     )
   }
   let N = bindControls(
-      t,
-      L,
+      canvas,
+      rig,
       {
         running: () => f === 'fight',
-        configuring: e,
-        unlock: () => y.unlock(),
+        configuring,
+        unlock: () => audio.unlock(),
         controllerChanged(c, k) {
-          ;(C.controllerChanged(c, k), I.relabel(), b(), n.controllerChanged?.(c, k))
+          ;(skills.controllerChanged(c, k), targetPrompt.relabel(), b(), encounter.controllerChanged?.(c, k))
         },
-        padLayout: v.layout,
+        padLayout: settings.layout,
         disconnected: F,
         restart() {
           ;(f === 'paused' || f === 'result') && H()
         },
-        audio: u.toggle,
+        audio: platform.toggle,
         menu: () => (f === 'paused' ? Y() : F()),
-        centerCamera: () => (n.centerCamera ? n.centerCamera() : L.center(n.battle.hero, n.battle.boss)),
+        centerCamera: () => (encounter.centerCamera ? encounter.centerCamera() : rig.center(encounter.battle.hero, encounter.battle.boss)),
       },
-      m,
+      bindings,
     ),
-    U = createFrameLimiter(),
-    R = createFrameLoop({
-      ceiling: U.ceiling,
-      canvas: t,
+    frameLimiter = createFrameLimiter(),
+    frameLoop = createFrameLoop({
+      ceiling: frameLimiter.ceiling,
+      canvas,
       step: 1 / 120,
       longest: 0.083,
       failed(c) {
-        ;((f = 'failed'), l.clear(), w?.leave(), h.leave(), J(), R.pause(!0), (S.hidden = !0), d.failed(c))
+        ;((f = 'failed'), hud.clear(), measure?.leave(), music.leave(), J(), frameLoop.pause(!0), (S.hidden = !0), overlay.failed(c))
       },
       paused(c) {
-        ;(U.reset(), c && (N.release(), l.clear()), D.reset(), g?.reset(), i?.reset(), r())
+        ;(frameLimiter.reset(), c && (N.release(), hud.clear()), inputBuffer.reset(), graphics?.reset(), profile?.reset(), r())
       },
       frozen: () => A,
       poll(c) {
         let k = (f === 'fight' || f === 'ending') && !A && !document.hidden
-        ;(U.observe(c, k, g?.frameRate),
-          !(A || document.hidden || s.active) &&
-            (e() || N.poll(Math.min(0.08, c), Be), n.sync?.() && R.invalidate()))
+        ;(frameLimiter.observe(c, k, graphics?.frameRate),
+          !(A || document.hidden || armory.active) &&
+            (configuring() || N.poll(Math.min(0.08, c), Be), encounter.sync?.() && frameLoop.invalidate()))
       },
       begin() {
-        ;(g?.begin(U.nativeMs), i?.begin(performance.now()), (T = null))
+        ;(graphics?.begin(frameLimiter.nativeMs), profile?.begin(performance.now()), (T = null))
       },
-      update(c) {
-        ;((T = T ? se(T) : N.read()), n.step(c, T))
-        let { battle: k } = n
+      update(delta) {
+        ;((T = T ? clearSkillTarget(T) : N.read()), encounter.step(delta, T))
+        let { battle } = encounter
         if (P) {
-          W += c
+          W += delta
           return
         }
-        ;(n.presenting || (B += c), k.hero.hp < 1 && (j = !1), k.result && !n.presenting && Ae(k))
+        ;(encounter.presenting || (elapsed += delta), battle.hero.hp < 1 && (flawless = !1), battle.result && !encounter.presenting && Ae(battle))
       },
       render(c) {
-        let { battle: k } = n
-        ;(l.capture(k),
-          (z = n.draw(c, N.dragging)),
-          (z.name = o.boss.name),
-          l.update(k, z, B, o.tier, z.disabled, {
+        let { battle } = encounter
+        ;(hud.capture(battle),
+          (z = encounter.draw(c, N.dragging)),
+          (z.name = choice.boss.name),
+          hud.update(battle, z, elapsed, choice.tier, z.disabled, {
             dt: c,
-            camera: L?.camera,
-            reduced: L?.reduced || void 0,
+            camera: rig?.camera,
+            reduced: rig?.reduced || void 0,
             cinematic: !!z.cinematic || !!z.approach,
             paused: f === 'paused',
             ended: f === 'result' || f === 'failed',
           }),
           S.classList.toggle('trial-cinematic', !!z.cinematic),
           S.classList.toggle('trial-approach', !!z.approach),
-          I.update(z.prompt),
-          p.update(k),
-          k.events.length && (N.feedback(k), (k.events.length = 0)),
-          g?.end(i?.gpuSample),
-          i?.end(),
+          targetPrompt.update(z.prompt),
+          combatAudio.update(battle),
+          battle.events.length && (N.feedback(battle), (battle.events.length = 0)),
+          graphics?.end(profile?.gpuSample),
+          profile?.end(),
           P &&
             W > (P.won ? 2.4 : 1.15) &&
             ((f = 'result'),
-            l.clear(),
-            p.stop(),
-            y.stopShots(),
-            R.pause(!0),
+            hud.clear(),
+            combatAudio.stop(),
+            audio.stopShots(),
+            frameLoop.pause(!0),
             (S.hidden = !0),
             b(),
-            d.end(P, z)))
+            overlay.end(P, z)))
       },
-      redraw: n.redraw,
+      redraw: encounter.redraw,
     }),
     J = observeScreen(
       M,
       () => f === 'fight' || f === 'paused',
-      (c) => {
-        if (((t.inert = G('overlay').inert = c), !c)) {
+      (inert) => {
+        if (((canvas.inert = elementById('overlay').inert = inert), !inert)) {
           f === 'paused' &&
-            !e() &&
-            G('resume').focus({
+            !configuring() &&
+            elementById('resume').focus({
               preventScroll: !0,
             })
           return
         }
-        ;(n.battle.forget(), n.battle.spent(), f === 'fight' ? F() : N.release())
+        ;(encounter.battle.forget(), encounter.battle.spent(), f === 'fight' ? F() : N.release())
       },
     ),
-    V = () => R.invalidate()
+    V = () => frameLoop.invalidate()
   window.addEventListener('resize', V)
   function te(c) {
     c.persisted ||
       (window.removeEventListener('pagehide', te),
       window.removeEventListener('resize', V),
-      t.removeEventListener('webglcontextrestored', V),
+      canvas.removeEventListener('webglcontextrestored', V),
       document.removeEventListener('visibilitychange', re),
-      l.dispose(),
-      p.dispose(),
-      y.stopShots(),
-      y.streams?.dispose(),
-      y.ctx?.close().catch(() => {}),
-      disposeGraphics(g))
+      hud.dispose(),
+      combatAudio.dispose(),
+      audio.stopShots(),
+      audio.streams?.dispose(),
+      audio.ctx?.close().catch(() => {}),
+      disposeGraphics(graphics))
   }
-  ;(window.addEventListener('pagehide', te), t.addEventListener('webglcontextrestored', V))
+  ;(window.addEventListener('pagehide', te), canvas.addEventListener('webglcontextrestored', V))
   function ne() {
-    f === 'loading' && !A && !document.hidden ? (H(), E && F()) : r()
+    f === 'loading' && !A && !document.hidden ? (H(), startPaused && F()) : r()
   }
   function re() {
-    ;(i?.reset(), document.hidden && F(), ne())
+    ;(profile?.reset(), document.hidden && F(), ne())
   }
   ;(document.addEventListener('visibilitychange', re),
-    d.bind({
+    overlay.bind({
       pause: F,
       resume: Y,
       retry: H,
       changeClass: Se,
       advance: ze,
-      waitlist: (c) => v.openWaitlist?.(c),
+      waitlist: (c) => settings.openWaitlist?.(c),
     }))
   function ie() {
-    ;(N.clear(), C.relabel(), I.relabel(), b(), n.relabel?.(m))
+    ;(N.clear(), skills.relabel(), targetPrompt.relabel(), b(), encounter.relabel?.(bindings))
   }
-  ;(v.onOpen(() => {
-    ;(N.clear(), D.reset())
+  ;(settings.onOpen(() => {
+    ;(N.clear(), inputBuffer.reset())
   }),
-    v.onChange(ie),
+    settings.onChange(ie),
     ie(),
-    u.listen((c, k) => {
-      ;(A !== c && g?.reset(), (A = c), (X = k), A && (i?.reset(), N.release()), ne())
+    platform.listen((c, k) => {
+      ;(A !== c && graphics?.reset(), (A = c), (enabled = k), A && (profile?.reset(), N.release()), ne())
     }),
-    R.start())
+    frameLoop.start())
 }
 export { start }

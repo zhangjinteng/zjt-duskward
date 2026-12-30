@@ -1,3 +1,4 @@
+// 地面着色结合接触位置、阴影和环境反射。调整坐标约定时同时核对对应的 WGSL 实现。
 var e = `
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

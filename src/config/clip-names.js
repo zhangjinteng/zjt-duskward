@@ -1,5 +1,6 @@
-var _ = 'nodachi_ultimate_attack_air_all',
-  l = {
+// 同一技能槽在不同武器下可指向不同片段。查找动作时同时保留武器和技能标识。
+var airUltimateClip = 'nodachi_ultimate_attack_air_all',
+  weaponClips = {
     nodachi: {
       attack: 'nodachi_combo_attack_01_all',
       arc: 'nodachi_skill_04',
@@ -19,4 +20,4 @@ var _ = 'nodachi_ultimate_attack_air_all',
       ult: 'gun_sword_combo_attack_03_all',
     },
   }
-export { _ as a, l as b }
+export { airUltimateClip as a, weaponClips as b }

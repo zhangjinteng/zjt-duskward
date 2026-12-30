@@ -1,3 +1,4 @@
+// 试听跟随预览动作的播放计划。切换武器和搭档时要同步更新按键与音效绑定。
 import { h as dt } from './playback.js'
 import { outfits } from '../config/outfits.js'
 import { SampleBank } from './sample-bank.js'
@@ -42,14 +43,14 @@ var previewClips = {
       let r = voiceClips.has(t)
       if (r ? !this.speech || !this.levels.voices : !this.levels.effects) return
       let o = i ?? this.indices.get(t) ?? 0,
-        l = this.fighter.bank,
-        a = r ? l + '/' + t : t
+        bank = this.fighter.bank,
+        a = r ? bank + '/' + t : t
       this.files.has(a) || (this.files.set(a, this.filesFor(t)), this.bankCues.add(t))
-      let s = this.files.get(a),
-        c = s[o]
+      let file = this.files.get(a),
+        c = file[o]
       if (c)
         return (
-          n && i == null && this.indices.set(t, (o + 1) % s.length),
+          n && i == null && this.indices.set(t, (o + 1) % file.length),
           this.sampleFile(c, this.controller.signal)
         )
     }
@@ -63,11 +64,11 @@ var previewClips = {
       if (!cueCounts[t]) return super.play(t, i, n, !1, o, l)
       let a = this.sample(t, l?.take, !0)
       if (!a) return
-      let s = this.generation,
+      let generation = this.generation,
         c = performance.now() + 100
       a.then((u) => {
         !u ||
-          this.generation !== s ||
+          this.generation !== generation ||
           performance.now() > c ||
           (this.clips.set(t, [u]),
           super.play(
@@ -97,7 +98,7 @@ var previewClips = {
   }
 
 function createPreviewAudio(e, t) {
-  let i = new SampleBank(),
+  let sampleBank = new SampleBank(),
     n,
     r,
     o,
@@ -107,35 +108,35 @@ function createPreviewAudio(e, t) {
     c,
     u,
     f
-  function h(d) {
-    !a || a.playing === d || ((a.playing = d), f?.(d))
+  function h(playing) {
+    !a || a.playing === playing || ((a.playing = playing), f?.(playing))
   }
   function b() {
     if (!a) return
-    let d = e.enabled('effects') ? e.level('effects') : 0,
-      g = e.speech ? e.level('voices') : 0
-    if (!u || document.hidden || !e.volume || !(d || g)) {
+    let effects = e.enabled('effects') ? e.level('effects') : 0,
+      voices = e.speech ? e.level('voices') : 0
+    if (!u || document.hidden || !e.volume || !(effects || voices)) {
       ;(h(!1), s?.silence(), o?.silence())
       return
     }
     if (!o) {
       if (!window.AudioContext) return
       try {
-        o = new MenuAudio(l, i)
+        o = new MenuAudio(l, sampleBank)
       } catch {
         return
       }
     }
     if (
-      (d || h(!1),
+      (effects || h(!1),
       (o.enabled = !0),
       (o.volume = e.volume),
       (o.speech = e.speech),
       o.applyVolume(),
       o.setLevels({
         music: 0,
-        effects: d,
-        voices: g,
+        effects,
+        voices,
       }),
       o.ctx.resume().catch(() => {}),
       a.ready)
@@ -143,8 +144,8 @@ function createPreviewAudio(e, t) {
       return s?.warm()
     let v = a
     ;(o.prime(v.plan.id, v.bindings),
-      (v.ready = import('../audio/combat.js').then(({ createCombatAudio: E }) => {
-        if (a === v) return ((s ??= E(o)), s.prepare(v.plan, v.bindings, v.partner))
+      (v.ready = import('../audio/combat.js').then(({ createCombatAudio }) => {
+        if (a === v) return ((s ??= createCombatAudio(o)), s.prepare(v.plan, v.bindings, v.partner))
       })))
   }
   function m() {
@@ -156,12 +157,12 @@ function createPreviewAudio(e, t) {
       document.removeEventListener('visibilitychange', b),
       s?.dispose(),
       o?.dispose(),
-      l && i.clear(),
+      l && sampleBank.clear(),
       (s = c = o = null))
   }
   return {
     attach(d) {
-      ;((o || a || c) && p(), (l = d), i.stage(d))
+      ;((o || a || c) && p(), (l = d), sampleBank.stage(d))
     },
     onPlayback(d) {
       return (
@@ -171,15 +172,15 @@ function createPreviewAudio(e, t) {
         }
       )
     },
-    prepare(d, g, v) {
+    prepare(plan, bindings, partner) {
       return (
         m(),
-        (n !== d.id || r !== v?.id) &&
-          (s?.dispose(), (s = null), o?.resetSamples(), i.clear(), (n = d.id), (r = v?.id)),
+        (n !== plan.id || r !== partner?.id) &&
+          (s?.dispose(), (s = null), o?.resetSamples(), sampleBank.clear(), (n = plan.id), (r = partner?.id)),
         (a = {
-          plan: d,
-          bindings: g,
-          partner: v,
+          plan,
+          bindings,
+          partner,
           playing: !1,
         }),
         c

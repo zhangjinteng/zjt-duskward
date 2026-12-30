@@ -1,4 +1,5 @@
-var p = Object.freeze({
+// 难度规则决定格挡窗口、能量和硬直，武器表提供技能与衔接配置。改动时间参数后同步检查提示和战斗判定。
+var hard = Object.freeze({
     tier: 'hard',
     parryWindow: 0.23,
     jumpCancel: !0,
@@ -17,9 +18,9 @@ var p = Object.freeze({
       breakStun: 1.03,
       ultimateStun: 2.57,
     }),
-    hard: p,
+    hard,
     nightmare: Object.freeze({
-      ...p,
+      ...hard,
       tier: 'nightmare',
     }),
   })
@@ -151,7 +152,7 @@ var crossfire = Object.freeze({
     range: 7.4,
     description: '向首领突进，每次旋身向前斩出月牙剑气。最多长按三圈，松开即收招近斩。',
   }),
-  m = Object.freeze(Object.fromEntries(Object.entries(difficultyRules).map(([e, t]) => [e, t.parryWindow]))),
+  parry = Object.freeze(Object.fromEntries(Object.entries(difficultyRules).map(([e, t]) => [e, t.parryWindow]))),
   g = {
     attack: {
       reserve: !0,
@@ -165,7 +166,7 @@ var crossfire = Object.freeze({
     guard: {
       reserve: !0,
       shared: !0,
-      parry: m,
+      parry,
     },
     dash: {
       shared: !0,
@@ -334,7 +335,7 @@ var nodachiSkills = b(
     ...T,
     name: '逆转',
     icon: 'reversal',
-    perfect: m.hard,
+    perfect: parry.hard,
     description: '弹反挥击后以重斩反击；挥击落下时后拉方向则改为射击后撤。极限弹反伤害更高。',
   },
   B = {
@@ -347,9 +348,9 @@ var nodachiSkills = b(
     icon: 'eventide',
     description: '打断首领，交织空中斩击与射击，最终俯冲突袭。',
   },
-  h = Object.freeze([J, crossfire, W, L, B, A, M, lastLight, undertow].map(Object.freeze)),
+  skills = Object.freeze([J, crossfire, W, L, B, A, M, lastLight, undertow].map(Object.freeze)),
   reserveSkills = Object.freeze([
-    ...new Set([...nodachiSkills, ...gunnerSkills, ...h].filter((e) => e.reserve).map((e) => e.id)),
+    ...new Set([...nodachiSkills, ...gunnerSkills, ...skills].filter((e) => e.reserve).map((e) => e.id)),
   ]),
   fusionFinisher = Object.freeze({
     name: '蚀日安魂曲',
@@ -373,7 +374,7 @@ var i = Object.freeze({
     crest: 2.02,
     scores: Object.freeze([]),
   }),
-  F = Object.freeze(['*']),
+  scores = Object.freeze(['*']),
   k = (e) => '/assets/' + e + '.webp',
   s = {
     blade: k('skills'),
@@ -422,7 +423,7 @@ var i = Object.freeze({
         dense: !0,
         cold: !0,
         shade: 2,
-        scores: F,
+        scores,
       }),
       secondJump: '空中再按可向侧方翻滚。',
     },
@@ -431,7 +432,7 @@ var i = Object.freeze({
       name: '枪与剑',
       link: 'gun-sword',
       partner: 'nodachi',
-      skills: h,
+      skills,
       theme: 'hybrid',
       deferred: !0,
       ranged: !1,
@@ -453,19 +454,19 @@ var i = Object.freeze({
   defaultWeapon = S[0].id,
   isDeferredWeapon = (e) => !!weaponRegistry.get(e)?.deferred,
   weaponLook = (e) => weaponRegistry.get(e)?.look ?? i,
-  supportsScore = (e, t) => weaponLook(e).scores.some((r) => r === '*' || r === t)
+  supportsScore = (e, t) => weaponLook(e).scores.some((score) => score === '*' || score === t)
 var y = (e) => weaponRegistry.get(e).name,
   d = (e, t) => [e, t].sort().join('+'),
-  v = (e, t, r) =>
+  v = (e, accent, description) =>
     Object.freeze({
       ...fusionFinisher,
       name: e,
-      description: r,
-      accent: t,
+      description,
+      accent,
       emblem: 'eventide',
-      sheet: weaponRegistry.get(t).sheet,
+      sheet: weaponRegistry.get(accent).sheet,
     }),
-  I = new Map([
+  map = new Map([
     [
       d('gunner', 'nodachi'),
       {
@@ -499,7 +500,7 @@ var y = (e) => weaponRegistry.get(e).name,
       },
     ],
   ]),
-  X = (e, t) => (t && I.get(d(e, t))) || null
+  X = (e, t) => (t && map.get(d(e, t))) || null
 export {
   difficultyRules,
   tempest,
@@ -511,10 +512,10 @@ export {
   W as h,
   lastLight,
   undertow,
-  m as k,
+  parry as k,
   nodachiSkills,
   gunnerSkills,
-  h as n,
+  skills as n,
   reserveSkills,
   fusionFinisher,
   weaponRegistry,

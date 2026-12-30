@@ -1,3 +1,7 @@
+// 根据招式阶段与当前姿态计算特效位置。切换武器或重绘时保持动作时间与挂点采样一致。
+import {
+  hammerSkillInfoData,
+} from './hammer-descriptions.ts'
 import {
   E as at,
   F as It,
@@ -46,9 +50,9 @@ import {
   w as we,
   x as be,
 } from '../skills/weapon-motions.js'
-import { a as ht, c as vt, d as V, e as y, f as w, h as st } from './brush-strokes.js'
-import { createActor, setClip, clamp, easeOutCubic, q as TAU } from '../animation/idle.js'
-import { defineGetters } from '../core/exports.js'
+import { a as ht, c as vt, d as V, e as y, f as vector3, h as st } from './brush-strokes.js'
+import { createActor, setClip, clamp, easeOutCubic, q as TAU } from '../animation/idle.ts'
+import { defineGetters } from '../core/exports.ts'
 var Qe = {
   nodachi_skill_01: {
     role: 'Rising combo',
@@ -158,61 +162,61 @@ defineGetters(ee, {
   voice: () => We,
 })
 function Mt(d, t, i) {
-  let { fx: e, charge: a, windup: o, forward: s, size: l, index: c } = d
-  if (!a) return
-  let { base: n, tip: p } = e.current,
-    g = et(d, t + (c % 2 ? Math.PI : 0)),
+  let { fx: e, charge, windup, forward, size, index } = d
+  if (!charge) return
+  let { base, tip } = e.current,
+    g = et(d, t + (index % 2 ? Math.PI : 0)),
     u = et(d, t + 1.57),
-    r = i * l * (1.1 - 0.85 * o)
-  zt(d, a * 0.86, 34, (h, m, _, f) => {
-    let b = 3.75 * _ + o
+    r = i * size * (1.1 - 0.85 * windup)
+  zt(d, charge * 0.86, 34, (h, m, _, f) => {
+    let angle = 3.75 * _ + windup
     ;(h
-      .lerpVectors(n, p, _)
-      .addScaledVector(g, r * Math.cos(b))
-      .addScaledVector(u, r * Math.sin(b))
-      .addScaledVector(s, -0.43 * f),
+      .lerpVectors(base, tip, _)
+      .addScaledVector(g, r * Math.cos(angle))
+      .addScaledVector(u, r * Math.sin(angle))
+      .addScaledVector(forward, -0.43 * f),
       m
         .copy(h)
-        .lerp(n, 0.24 * f)
+        .lerp(base, 0.24 * f)
         .addScaledVector(g, -0.26 * r * f))
   })
 }
 function xt(d, t, i) {
   return (e) => {
-    let { age: a, size: o, fx: s, swing: l, point: c, last: n, side: p, forward: g } = e
-    if ((Mt(e, d, i), a <= 0 || a > 0.81)) return
-    let u = s.offset(c, l, -0.71 * o),
-      r = n ? 7 : 3
-    for (let h = 0; h < r; h++) {
-      let m = a - h * 0.023,
-        _ = h / (r - 1) - 0.5,
+    let { age, size, fx: s, swing, point, last, side, forward } = e
+    if ((Mt(e, d, i), age <= 0 || age > 0.81)) return
+    let u = s.offset(point, swing, -0.71 * size),
+      r = last ? 7 : 3
+    for (let index = 0; index < r; index++) {
+      let m = age - index * 0.023,
+        _ = index / (r - 1) - 0.5,
         f = et(e, d + _ * i * 1.91),
-        b = s.offset(c, l, o * 1.56).addScaledVector(p, _ * 2.45),
+        b = s.offset(point, swing, size * 1.56).addScaledVector(side, _ * 2.45),
         k = s
-          .offset(c, f, o * (1.17 + i))
-          .addScaledVector(w, t * o)
-          .addScaledVector(g, 0.86 + _ * o)
-      ot(e, u, b, k, m / 0.39, o * (0.19 + _ * 0.13), 0.89)
+          .offset(point, f, size * (1.17 + i))
+          .addScaledVector(vector3, t * size)
+          .addScaledVector(forward, 0.86 + _ * size)
+      ot(e, u, b, k, m / 0.39, size * (0.19 + _ * 0.13), 0.89)
     }
   }
 }
 function Et(d, t) {
   return (i) => {
-    let { fx: e, age: a, power: o, size: s, point: l, forward: c, side: n, tint: p, last: g } = i,
-      u = e.floor(l, 0.045)
+    let { fx: e, age, power, size, point, forward, side, tint, last } = i,
+      u = e.floor(point, 0.045)
     Mt(i, -1.32, t * 0.23)
     for (let r of [-1, 1]) {
-      let h = e.offset(u, n, r * d * s),
-        m = e.offset(h, w, 0.81 * s).addScaledVector(c, -0.47)
-      if ((ot(i, h, m, e.current.tip, i.windup * 1.44, 0.126, 0.78), !(a <= 0)))
-        for (let _ = 0; _ < (g ? 4 : 1); _++) {
-          let f = a - 0.068 * _,
-            b = e.offset(h, c, (_ + 1) * t * 0.24 * s),
-            k = e.offset(b, w, (0.67 + 0.24 * _) * s).addScaledVector(n, r * (0.63 - _ * 0.09))
-          ;(pt(i, _ ? h : l, b, n, f, 0.12, 0.028),
-            ot(i, b, k, e.offset(k, c, 1.48), f / 0.37, 0.25, 0.84),
-            e.burst(b, f, p, 9, 3.6 * o, {
-              axis: w,
+      let h = e.offset(u, side, r * d * size),
+        m = e.offset(h, vector3, 0.81 * size).addScaledVector(forward, -0.47)
+      if ((ot(i, h, m, e.current.tip, i.windup * 1.44, 0.126, 0.78), !(age <= 0)))
+        for (let index = 0; index < (last ? 4 : 1); index++) {
+          let f = age - 0.068 * index,
+            b = e.offset(h, forward, (index + 1) * t * 0.24 * size),
+            k = e.offset(b, vector3, (0.67 + 0.24 * index) * size).addScaledVector(side, r * (0.63 - index * 0.09))
+          ;(pt(i, index ? h : point, b, side, f, 0.12, 0.028),
+            ot(i, b, k, e.offset(k, forward, 1.48), f / 0.37, 0.25, 0.84),
+            e.burst(b, f, tint, 9, 3.6 * power, {
+              axis: vector3,
               spread: 0.81,
               life: 0.54,
             }))
@@ -224,76 +228,76 @@ function Yt(d, t) {
   return (i) => {
     let {
         fx: e,
-        point: a,
-        charge: o,
-        side: s,
-        age: l,
-        forward: c,
-        size: n,
-        time: p,
-        swing: g,
-        tint: u,
-        power: r,
+        point,
+        charge,
+        side,
+        age,
+        forward,
+        size,
+        time,
+        swing,
+        tint,
+        power,
       } = i,
-      h = e.at(p - 0.18).base,
-      m = e.offset(a, c, d * n),
-      _ = e.offset(a, s, t * n).addScaledVector(w, 0.78)
-    if (o) {
-      let f = e.offset(e.current.tip, c, d * o)
-      e.light.line(e.current.tip, f, 0.021, u, r * o * 1.67)
+      base = e.at(time - 0.18).base,
+      m = e.offset(point, forward, d * size),
+      _ = e.offset(point, side, t * size).addScaledVector(vector3, 0.78)
+    if (charge) {
+      let f = e.offset(e.current.tip, forward, d * charge)
+      e.light.line(e.current.tip, f, 0.021, tint, power * charge * 1.67)
     }
-    ;(ot(i, h, _, m, (l + 0.16) / 0.31, 0.23 * n, 0.94),
-      ot(i, m, e.offset(_, g, -t), a, (l - 0.097) / 0.27, -0.16, 0.91),
-      pt(i, m, a, s, l - 0.28, 0.17, 0.023))
+    ;(ot(i, base, _, m, (age + 0.16) / 0.31, 0.23 * size, 0.94),
+      ot(i, m, e.offset(_, swing, -t), point, (age - 0.097) / 0.27, -0.16, 0.91),
+      pt(i, m, point, side, age - 0.28, 0.17, 0.023))
   }
 }
 function qt(d, t, i) {
   return (e) => {
-    let { fx: a, age: o, frame: s, side: l, size: c, charge: n, forward: p, last: g, power: u, accent: r } = e
+    let { fx: a, age, frame, side, size, charge, forward, last, power, accent } = e
     Mt(e, i, 0.91)
-    let h = easeOutCubic(o / 0.78),
-      m = a.offset(s.root, w, 0.47),
-      _ = y(o, -0.117, 0.057, 0.24, 0.93)
-    if (!_ && !n) return
-    let f = g ? d : 3
-    for (let b = 0; b < f; b++) {
-      let k = (b * TAU) / f + i * (a.reduced ? 0.31 : h),
-        v = a.v().copy(l).multiplyScalar(Math.cos(k)).addScaledVector(p, Math.sin(k)),
-        M = a.v().crossVectors(w, v),
-        P = c * (0.76 + 1.81 * h),
-        U = a.offset(m, v, P).addScaledVector(w, t * h + 0.34 * Math.cos(3 * k))
-      if ((me(e, U, M, w, 0.29 + c * 0.82 * h, 0.133, _ + 0.47 * n), _)) {
-        let K = a.offset(U, M, 0.81 * c).addScaledVector(w, -t * 0.29)
-        a.light.line(K, U, 0.027, r, u * _)
+    let fraction = easeOutCubic(age / 0.78),
+      m = a.offset(frame.root, vector3, 0.47),
+      _ = y(age, -0.117, 0.057, 0.24, 0.93)
+    if (!_ && !charge) return
+    let f = last ? d : 3
+    for (let index = 0; index < f; index++) {
+      let angle = (index * TAU) / f + i * (a.reduced ? 0.31 : fraction),
+        v = a.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(forward, Math.sin(angle)),
+        M = a.v().crossVectors(vector3, v),
+        P = size * (0.76 + 1.81 * fraction),
+        U = a.offset(m, v, P).addScaledVector(vector3, t * fraction + 0.34 * Math.cos(3 * angle))
+      if ((me(e, U, M, vector3, 0.29 + size * 0.82 * fraction, 0.133, _ + 0.47 * charge), _)) {
+        let K = a.offset(U, M, 0.81 * size).addScaledVector(vector3, -t * 0.29)
+        a.light.line(K, U, 0.027, accent, power * _)
       }
     }
   }
 }
 function Ce(d) {
-  let { last: t, fx: i, point: e, side: a, age: o, size: s } = d
+  let { last, fx: i, point, side, age, size } = d
   Mt(d, 0.52, 1.84)
-  let l = i.offset(e, w, t ? 4.93 : 1.41).addScaledVector(a, 0.76)
-  if ((pt(d, l, e, a, o, 0.41 * s, 0.044 * s), !!t))
+  let l = i.offset(point, vector3, last ? 4.93 : 1.41).addScaledVector(side, 0.76)
+  if ((pt(d, l, point, side, age, 0.41 * size, 0.044 * size), !!last))
     for (let c of [-1, 1]) {
-      let n = i.offset(i.floor(e), a, c * 2.21)
-      ;(pt(d, e, n, d.forward, o - 0.086, 0.24, 0.037), pt(d, l, n, a, o - 0.16, 0.35, 0.033))
+      let n = i.offset(i.floor(point), side, c * 2.21)
+      ;(pt(d, point, n, d.forward, age - 0.086, 0.24, 0.037), pt(d, l, n, side, age - 0.16, 0.35, 0.033))
     }
 }
 function Jt(d, t) {
   return (i) => {
-    let { fx: e, point: a, age: o, index: s, forward: l, last: c, size: n, accent: p, power: g } = i,
-      u = d * (s % 2 ? -1 : 1)
+    let { fx: e, point, age, index, forward, last, size, accent, power } = i,
+      u = d * (index % 2 ? -1 : 1)
     Mt(i, u, 1.19)
-    let r = e.offset(a, l, (c ? 3.26 : 2.31) * n)
+    let r = e.offset(point, forward, (last ? 3.26 : 2.31) * size)
     r.y = Math.max(0.11, r.y - t)
     for (let h of [-1, 1]) {
       let m = et(i, u),
-        _ = e.offset(a, m, h * 2.39 * n).addScaledVector(l, 1.9)
-      ot(i, a, _, r, o / 0.33, 0.193 * h, 0.97)
+        _ = e.offset(point, m, h * 2.39 * size).addScaledVector(forward, 1.9)
+      ot(i, point, _, r, age / 0.33, 0.193 * h, 0.97)
       let f = e.offset(r, m, 1.52 * h)
-      ot(i, r, f, e.offset(f, l, 0.82), (o - 0.304) / 0.22, 0.146, 0.86)
+      ot(i, r, f, e.offset(f, forward, 0.82), (age - 0.304) / 0.22, 0.146, 0.86)
     }
-    e.glint(r, 0.28 * n, p, g * y(o, 0.234, 0.31, 0.359, 0.58))
+    e.glint(r, 0.28 * size, accent, power * y(age, 0.234, 0.31, 0.359, 0.58))
   }
 }
 var Nt = [
@@ -318,63 +322,63 @@ var Nt = [
   ]
 function Lt(d, t, i, e) {
   return (a) => {
-    let { fx: o, point: s, forward: l, size: c, age: n, power: p, accent: g } = a,
-      u = y(n, -0.12, 0.056, 0.22, 0.82)
+    let { fx: o, point, forward, size, age, power, accent } = a,
+      u = y(age, -0.12, 0.056, 0.22, 0.82)
     if (!u) return
-    let r = easeOutCubic((n + 0.12) / 0.86),
-      h = o.offset(s, l, r * 0.41),
-      m = t * c * (0.12 + r),
-      _ = i * r * (o.reduced ? 0.28 : 1),
+    let fraction = easeOutCubic((age + 0.12) / 0.86),
+      from = o.offset(point, forward, fraction * 0.41),
+      m = t * size * (0.12 + fraction),
+      _ = i * fraction * (o.reduced ? 0.28 : 1),
       f = et(a, e),
       b = et(a, e + Math.PI / 2)
-    for (let k = 0; k < d; k++) {
-      let v = _ + (k * TAU) / d
+    for (let index = 0; index < d; index++) {
+      let v = _ + (index * TAU) / d
       zt(a, u * 0.84, 26, (U, K, tt, yt) => {
-        let Ct = v + ((tt * TAU) / d) * 1.18,
-          ne = m * (0.54 + 0.46 * tt + 0.24 * r * tt * tt)
-        ;(U.copy(h)
-          .addScaledVector(f, ne * Math.cos(Ct))
-          .addScaledVector(b, ne * Math.sin(Ct))
-          .addScaledVector(l, m * (0.27 - 0.58 * tt)),
+        let angle = v + ((tt * TAU) / d) * 1.18,
+          ne = m * (0.54 + 0.46 * tt + 0.24 * fraction * tt * tt)
+        ;(U.copy(from)
+          .addScaledVector(f, ne * Math.cos(angle))
+          .addScaledVector(b, ne * Math.sin(angle))
+          .addScaledVector(forward, m * (0.27 - 0.58 * tt)),
           K.copy(U)
-            .lerp(h, 0.43 * yt)
-            .addScaledVector(l, -0.18 * yt))
+            .lerp(from, 0.43 * yt)
+            .addScaledVector(forward, -0.18 * yt))
       })
-      let M = v + (0.59 * TAU) / d,
-        P = o.offset(h, f, m * 0.86 * Math.cos(M)).addScaledVector(b, m * 0.86 * Math.sin(M))
-      o.glint(P, 0.098 * c, g, p * u)
+      let angle = v + (0.59 * TAU) / d,
+        P = o.offset(from, f, m * 0.86 * Math.cos(angle)).addScaledVector(b, m * 0.86 * Math.sin(angle))
+      o.glint(P, 0.098 * size, accent, power * u)
     }
   }
 }
 function mt(d, t) {
   return (i) => {
-    let { fx: e, point: a, size: o, power: s, forward: l, side: c, tint: n, accent: p, age: g } = i,
-      u = y(g, -0.083, 0.024, 0.158, 0.58)
+    let { fx: e, point, size, power, forward, side, tint, accent, age } = i,
+      u = y(age, -0.083, 0.024, 0.158, 0.58)
     if (!u) return
-    let r = easeOutCubic((g + 0.083) / 0.42),
-      h = e.offset(a, l, -0.41 * o)
+    let fraction = easeOutCubic((age + 0.083) / 0.42),
+      h = e.offset(point, forward, -0.41 * size)
     for (let m of [-1, 1]) {
-      let _ = e.offset(a, l, d * r * o).addScaledVector(c, t * r * m * o)
+      let _ = e.offset(point, forward, d * fraction * size).addScaledVector(side, t * fraction * m * size)
       _.y = 0.056
       let f = e.floor(h, 0.045)
       ;(zt(i, 0.86 * u, 32, (b, k, v, M) => {
-        ;(b.lerpVectors(f, _, v).addScaledVector(c, 0.14 * m * M),
-          k.copy(b).addScaledVector(w, o * (0.18 + 0.21 * Math.sin(9 * v + g * 4) ** 2) * M))
+        ;(b.lerpVectors(f, _, v).addScaledVector(side, 0.14 * m * M),
+          k.copy(b).addScaledVector(vector3, size * (0.18 + 0.21 * Math.sin(9 * v + age * 4) ** 2) * M))
       }),
-        e.light.line(h, _, 0.074 * o, n, 0.47 * s * u),
-        e.glint(_, 0.21 * o, p, s * u))
+        e.light.line(h, _, 0.074 * size, tint, 0.47 * power * u),
+        e.glint(_, 0.21 * size, accent, power * u))
     }
   }
 }
 function Ke(d) {
-  let { fx: t, age: i, frame: e, size: a, accent: o, tint: s } = d,
-    l = y(i, -0.5, -0.22, 0.015, 0.38)
+  let { fx: t, age, frame, size, accent, tint } = d,
+    l = y(age, -0.5, -0.22, 0.015, 0.38)
   if (!l) return
-  let c = V(i, -0.19, 0.28),
-    n = t.offset(e.root, w, 0.24 + c * 0.5)
-  for (let p = 0; p < 3; p++) {
-    let g = (p * TAU) / 3 + i * (t.reduced ? 1 : 7)
-    pe(d, n, a * (1.42 + c), g, 3.14, 1.16 - 0.73 * c, 0.38, l * 0.76, p ? s : o)
+  let c = V(age, -0.19, 0.28),
+    n = t.offset(frame.root, vector3, 0.24 + c * 0.5)
+  for (let index = 0; index < 3; index++) {
+    let g = (index * TAU) / 3 + age * (t.reduced ? 1 : 7)
+    pe(d, n, size * (1.42 + c), g, 3.14, 1.16 - 0.73 * c, 0.38, l * 0.76, index ? tint : accent)
   }
 }
 var gt = B(1.09, 1.66, 0.76, -0.59),
@@ -775,7 +779,7 @@ var We = {
   ])
 var ie = {}
 defineGetters(ie, {
-  details: () => Ge,
+  details: () => hammerSkillInfo,
   icons: () => Ie,
   skills: () => ho,
   voice: () => co,
@@ -788,38 +792,38 @@ var Rt = [
   ],
   At = [0.12, 0.071, 0.17]
 function oe(d, t, i, e, a, o) {
-  let { fx: s, tint: l, power: c, size: n } = d,
+  let { fx: s, tint, power, size } = d,
     p = 0.55 + 0.093 * (o % 4),
-    g = e * (p - e) * a * n,
+    g = e * (p - e) * a * size,
     u = y(e, 0, 0.068, p - 0.11, p)
   if (!u) return
-  let r = s.offset(t, i, n * easeOutCubic(e / p)).addScaledVector(w, g),
-    h = n * (0.39 + 0.21 * (o % 3))
-  ;(N(s, r, i, Rt, 5, h * u, o + e * 5, At, l, u * c),
-    s.veil.flare(r, 0.49 * h, 0.51 * h, l, c * u * 0.81, vt.mist, o))
+  let r = s.offset(t, i, size * easeOutCubic(e / p)).addScaledVector(vector3, g),
+    h = size * (0.39 + 0.21 * (o % 3))
+  ;(N(s, r, i, Rt, 5, h * u, o + e * 5, At, tint, u * power),
+    s.veil.flare(r, 0.49 * h, 0.51 * h, tint, power * u * 0.81, vt.mist, o))
 }
 function $(d, t, i, e, a = 0) {
   return (o) => {
-    let { age: s, fx: l, ground: c, tint: n, size: p, last: g, index: u, wind: r, power: h } = o,
-      m = g ? d : 3 + u,
-      _ = y(s, -r, -0.073, -0.024, 0.17)
+    let { age, fx: l, ground, tint, size, last, index, wind, power } = o,
+      m = last ? d : 3 + index,
+      _ = y(age, -wind, -0.073, -0.024, 0.17)
     for (let f = 0; f < m; f += l.reduced ? 2 : 1) {
       let b = a + ((f - (m - 1) / 2) * t) / m,
         k = Y(l, b),
-        v = l.v().crossVectors(w, k),
-        M = s - f * 0.027,
-        P = l.offset(c, k, i * p * (f % 2 ? 0.86 : 1)),
-        U = l.v().lerpVectors(c, P, 0.59)
+        v = l.v().crossVectors(vector3, k),
+        M = age - f * 0.027,
+        P = l.offset(ground, k, i * size * (f % 2 ? 0.86 : 1)),
+        U = l.v().lerpVectors(ground, P, 0.59)
       if (_) {
-        let K = l.offset(U, w, 0.37 * _)
-        N(l, K, v, Rt, 4, 0.38 * _, s * 2.4, At, n, h * _)
+        let K = l.offset(U, vector3, 0.37 * _)
+        N(l, K, v, Rt, 4, 0.38 * _, age * 2.4, At, tint, power * _)
       }
-      ;(ut(o, c, P, v, M, 0.043 * p, 0.22 * (f % 2 ? 1 : -1), 0.78),
+      ;(ut(o, ground, P, v, M, 0.043 * size, 0.22 * (f % 2 ? 1 : -1), 0.78),
         oe(o, U, k, M - 0.09, e, f),
-        g &&
+        last &&
           f % 2 &&
-          l.burst(P, M - 0.18, n, 11, 3.8, {
-            axis: w,
+          l.burst(P, M - 0.18, tint, 11, 3.8, {
+            axis: vector3,
             spread: 0.51,
             life: 0.54,
             gravity: 8,
@@ -829,19 +833,19 @@ function $(d, t, i, e, a = 0) {
 }
 function Zt(d, t, i) {
   return (e) => {
-    let { fx: a, age: o, ground: s, point: l, last: c, index: n, side: p, wind: g, tint: u } = e,
-      r = a.current.tip,
-      h = a.offset(r, w, 2.71)
-    if ((ut(e, h, r, p, o + g, 0.037, t * 0.36, g + 0.064), !c)) return oe(e, s, p, o, 4.9 + n, n)
-    for (let m = 0; m < d; m++) {
-      let _ = m % 2 ? -1 : 1,
-        f = t * (m * 2.39 - 0.5),
+    let { fx: a, age, ground, point, last, index, side, wind, tint } = e,
+      tip = a.current.tip,
+      h = a.offset(tip, vector3, 2.71)
+    if ((ut(e, h, tip, side, age + wind, 0.037, t * 0.36, wind + 0.064), !last)) return oe(e, ground, side, age, 4.9 + index, index)
+    for (let index2 = 0; index2 < d; index2++) {
+      let _ = index2 % 2 ? -1 : 1,
+        f = t * (index2 * 2.39 - 0.5),
         b = Y(a, f),
-        k = o - 0.106 * m,
-        v = a.offset(s, b, (i * m) / d)
-      ;(Se(e, v, k, 3.91 - m * 0.27, 1.08, _),
-        ut(e, l, v, p, k, 0.046, 0.29 * _, 0.52),
-        a.mist(v, k, 0.87, u, 5))
+        k = age - 0.106 * index2,
+        v = a.offset(ground, b, (i * index2) / d)
+      ;(Se(e, v, k, 3.91 - index2 * 0.27, 1.08, _),
+        ut(e, point, v, side, k, 0.046, 0.29 * _, 0.52),
+        a.mist(v, k, 0.87, tint, 5))
     }
   }
 }
@@ -849,103 +853,103 @@ function bt(d, t, i, e = !1) {
   return (a) => {
     let {
       fx: o,
-      age: s,
-      velocity: l,
-      side: c,
-      point: n,
-      ground: p,
-      last: g,
-      index: u,
-      power: r,
-      size: h,
-      accent: m,
-      wind: _,
+      age,
+      velocity,
+      side,
+      point,
+      ground,
+      last,
+      index,
+      power,
+      size,
+      accent,
+      wind,
     } = a
     ze(a, 2, d * 0.21, 0.51, 0.31)
-    let f = g ? 8 : 3,
-      b = y(s, -_, -0.087, 0.13, 0.71)
-    for (let k = 0; k < f; k++) {
-      let v = (k * TAU) / f + u + d * V(s, -_, 0.61),
-        M = Y(o, v),
-        P = o.offset(n, M, (0.41 + easeOutCubic(s / 0.77)) * i * h)
-      P.y = Math.max(0.19, n.y + t * Math.sin(v) + easeOutCubic(s / 0.63) * Math.abs(t))
-      let U = o.offset(o.current.tip, c, 0.27 * Math.sin(v))
-      if (e && g) {
-        let K = o.offset(p, M, i)
-        ;(Wt(a, K, n, l, 1.34, s + 0.38, 0.52, 0.26), oe(a, K, M, s - k * 0.039, t * 4.71, k))
-      } else (N(o, P, c, Rt, 5, 0.47 * b * h, v, At, m, r * b), Wt(a, U, P, M, t, s + 0.19, 0.77, 0.22))
+    let f = last ? 8 : 3,
+      b = y(age, -wind, -0.087, 0.13, 0.71)
+    for (let index2 = 0; index2 < f; index2++) {
+      let angle = (index2 * TAU) / f + index + d * V(age, -wind, 0.61),
+        M = Y(o, angle),
+        P = o.offset(point, M, (0.41 + easeOutCubic(age / 0.77)) * i * size)
+      P.y = Math.max(0.19, point.y + t * Math.sin(angle) + easeOutCubic(age / 0.63) * Math.abs(t))
+      let U = o.offset(o.current.tip, side, 0.27 * Math.sin(angle))
+      if (e && last) {
+        let K = o.offset(ground, M, i)
+        ;(Wt(a, K, point, velocity, 1.34, age + 0.38, 0.52, 0.26), oe(a, K, M, age - index2 * 0.039, t * 4.71, index2))
+      } else (N(o, P, side, Rt, 5, 0.47 * b * size, angle, At, accent, power * b), Wt(a, U, P, M, t, age + 0.19, 0.77, 0.22))
     }
   }
 }
 function je(d) {
-  let { fx: t, point: i, side: e, forward: a, tint: o, age: s, power: l } = d
-  for (let c = -2; c <= 2; c++) {
-    let n = y(s, -0.48, -0.12 + 0.04 * Math.abs(c), 0.28, 0.79),
-      p = t.offset(i, e, c * 0.46).addScaledVector(a, -0.092 * c * c),
-      g = t.offset(w, e, c * 0.09).normalize(),
-      u = t.offset(t.floor(p), g, n * (2.12 - c * c * 0.21)),
-      r = t.offset(e, a, -0.32 * c).normalize(),
+  let { fx: t, point, side, forward, tint, age, power } = d
+  for (let index = -2; index <= 2; index++) {
+    let n = y(age, -0.48, -0.12 + 0.04 * Math.abs(index), 0.28, 0.79),
+      p = t.offset(point, side, index * 0.46).addScaledVector(forward, -0.092 * index * index),
+      g = t.offset(vector3, side, index * 0.09).normalize(),
+      u = t.offset(t.floor(p), g, n * (2.12 - index * index * 0.21)),
+      r = t.offset(side, forward, -0.32 * index).normalize(),
       h = t.v().lerpVectors(u, t.floor(p), 0.5)
-    ;(t.veil.plane(h, r, g, 0.27, u.y * 0.52, o, n * l, vt.glass, s),
-      N(t, u, r, Rt, 5, 0.73 * n, 0.31, At, o, n * l))
+    ;(t.veil.plane(h, r, g, 0.27, u.y * 0.52, tint, n * power, vt.glass, age),
+      N(t, u, r, Rt, 5, 0.73 * n, 0.31, At, tint, n * power))
   }
 }
 var Ht = [0.72, 0.96, 1],
   Je = [0.18, 0.22, 0.33]
 function Re(d) {
-  let { fx: t, point: i, age: e, size: a, power: o, ground: s, tint: l, accent: c } = d,
-    n = V(e, -0.31, 0.012),
-    p = y(e, -0.48, -0.22, -0.047, 0.09)
+  let { fx: t, point, age, size, power, ground, tint, accent } = d,
+    n = V(age, -0.31, 0.012),
+    p = y(age, -0.48, -0.22, -0.047, 0.09)
   if (p) {
-    let r = t.current.tip,
-      h = t.v().subVectors(r, t.current.base).normalize()
-    for (let m = 0; m < 3; m++) t.arc(r, h, (0.39 + 0.31 * m) * a, e * 9 + 2.1 * m, 4.85, 0.031, c, o * p, 31)
-    ;(t.glint(r, 0.32 + 0.33 * n, Ht, p * o), t.light.disc(s, 1.68 * a, l, p * o * 0.71))
+    let tip = t.current.tip,
+      h = t.v().subVectors(tip, t.current.base).normalize()
+    for (let index = 0; index < 3; index++) t.arc(tip, h, (0.39 + 0.31 * index) * size, age * 9 + 2.1 * index, 4.85, 0.031, accent, power * p, 31)
+    ;(t.glint(tip, 0.32 + 0.33 * n, Ht, p * power), t.light.disc(ground, 1.68 * size, tint, p * power * 0.71))
   }
-  let g = y(e, -0.08, 0.024, 0.14, 0.56)
+  let g = y(age, -0.08, 0.024, 0.14, 0.56)
   if (g) {
-    let r = t.offset(s, w, 6.33)
-    ;(t.light.line(s, r, 0.92 * g * a, l, g * o * 1.27, ht.shaft, 0, 1),
-      t.light.line(s, r, 0.14 * g * a, Ht, g * o))
-    for (let h = 0; h < 3; h++)
+    let r = t.offset(ground, vector3, 6.33)
+    ;(t.light.line(ground, r, 0.92 * g * size, tint, g * power * 1.27, ht.shaft, 0, 1),
+      t.light.line(ground, r, 0.14 * g * size, Ht, g * power))
+    for (let index2 = 0; index2 < 3; index2++)
       _t(
         d,
         g,
-        0.35 * a,
+        0.35 * size,
         (m, _, f) => {
-          let b = (TAU * h) / 3 - f * 6.4 + e * 9
-          ;(_.set(Math.sin(b), 0, Math.cos(b)),
-            m.lerpVectors(s, r, f).addScaledVector(_, (0.23 + f * 1.32) * g),
-            _.multiplyScalar(-1).addScaledVector(w, -0.42))
+          let angle = (TAU * index2) / 3 - f * 6.4 + age * 9
+          ;(_.set(Math.sin(angle), 0, Math.cos(angle)),
+            m.lerpVectors(ground, r, f).addScaledVector(_, (0.23 + f * 1.32) * g),
+            _.multiplyScalar(-1).addScaledVector(vector3, -0.42))
         },
         32,
       )
   }
-  if (e <= 0) return
-  let u = easeOutCubic(e / 0.74)
+  if (age <= 0) return
+  let fraction = easeOutCubic(age / 0.74)
   for (let r = 0; r < 8; r += t.reduced ? 2 : 1) {
-    let h = e - 0.06 - (r % 3) * 0.04,
+    let h = age - 0.06 - (r % 3) * 0.04,
       m = y(h, 0, 0.18, 0.29, 0.81)
     if (!m) continue
     let _ = (r * TAU) / 8 + 0.31,
       f = Y(t, _),
-      b = t.v().crossVectors(w, f),
-      k = t.offset(s, f, a * (1.24 + 0.97 * u)),
-      v = t.offset(k, w, a * m * (r % 2 ? 0.89 : 1.43)).addScaledVector(f, a * m * 0.68)
-    ;(rt(d, k, v, 0.21 * a * m, m, _),
-      ut(d, s, v, b, h, 0.043, 0.31, 0.73),
+      b = t.v().crossVectors(vector3, f),
+      k = t.offset(ground, f, size * (1.24 + 0.97 * fraction)),
+      v = t.offset(k, vector3, size * m * (r % 2 ? 0.89 : 1.43)).addScaledVector(f, size * m * 0.68)
+    ;(rt(d, k, v, 0.21 * size * m, m, _),
+      ut(d, ground, v, b, h, 0.043, 0.31, 0.73),
       t.burst(k, h - 0.17, Ht, 12, 6.7, {
-        axis: w,
+        axis: vector3,
         spread: 0.67,
         gravity: 8.3,
         seed: 23 * r,
         life: 0.71,
       }))
   }
-  ;(t.flash(i, e, a * 1.19, Ht),
-    t.wave(s, e, 4.21 * a, 0.69, c, o * 1.29),
-    t.wave(s, e - 0.14, 3.21 * a, 1.07, l, o),
-    t.mist(s, e, a * 2.91, Je, 18))
+  ;(t.flash(point, age, size * 1.19, Ht),
+    t.wave(ground, age, 4.21 * size, 0.69, accent, power * 1.29),
+    t.wave(ground, age - 0.14, 3.21 * size, 1.07, tint, power),
+    t.mist(ground, age, size * 2.91, Je, 18))
 }
 var Ae = [
     [-0.54, 0.39, 0.87],
@@ -979,240 +983,240 @@ var Ae = [
   Pt = [0.18, 0.023, 0.017],
   $e = [1, 0.81, 0.39]
 function He(d, t) {
-  let { hits: i } = t,
-    e = i.at(-1),
-    a = d.sample(e).tip,
-    o = d.sample(i[0]).tip,
-    s = [createActor(112, 'hero', o.x, o.z, 0.17), createActor(113, 'hero', a.x, a.z, -2.1)]
+  let { hits } = t,
+    e = hits.at(-1),
+    tip = d.sample(e).tip,
+    tip2 = d.sample(hits[0]).tip,
+    s = [createActor(112, 'hero', tip2.x, tip2.z, 0.17), createActor(113, 'hero', tip.x, tip.z, -2.1)]
   return (l, c) => {
-    let n = l.clock,
+    let clock = l.clock,
       p = c ? 0.33 : 1,
       g = Math.min(
-        i.findLastIndex((r) => r <= n),
-        i.length - 2,
+        hits.findLastIndex((r) => r <= clock),
+        hits.length - 2,
       ),
-      u = g < 0 ? -1 : n - i[g]
-    for (let r = 0; r < s.length; r++) {
-      let h = s[r],
-        m = r ? a : o,
-        _ = n - e - (r ? 0 : 0.07),
-        f = r || _ >= 0 ? _ : u,
-        b = g >= 0 && !r && _ < 0 ? y(f, 0, 0.058, 0.089, 0.295) : 0,
-        k = clamp(_ / (r ? 0.69 : 0.58)),
-        v = k * (1.38 - 0.38 * k) * p
-      ;((h.x = m.x + (r ? 1.34 : -0.73) * v - 0.14 * p * b),
-        (h.y = p * (k * (1 - k) * (r ? 6.57 : 4.44) + 0.085 * b)),
-        (h.z = m.z + (r ? 0.96 : -1.31) * v - 0.12 * p * b),
-        (h.opacity = 0.4 * y(n, 0.44 + 0.53 * r, 0.78 + 0.49 * r, e + 0.77, e + 1.18)),
-        (h.flash = 0.53 * y(f, 0, 0.027, 0.049, 0.146)),
-        f >= 0 ? setClip(h, 'hit_combat_f', f) : setClip(h, 'idle_combat', n, !0),
-        (l.actors[r + 1] = h))
+      u = g < 0 ? -1 : clock - hits[g]
+    for (let index = 0; index < s.length; index++) {
+      let actor = s[index],
+        position = index ? tip : tip2,
+        _ = clock - e - (index ? 0 : 0.07),
+        time = index || _ >= 0 ? _ : u,
+        b = g >= 0 && !index && _ < 0 ? y(time, 0, 0.058, 0.089, 0.295) : 0,
+        fraction = clamp(_ / (index ? 0.69 : 0.58)),
+        v = fraction * (1.38 - 0.38 * fraction) * p
+      ;((actor.x = position.x + (index ? 1.34 : -0.73) * v - 0.14 * p * b),
+        (actor.y = p * (fraction * (1 - fraction) * (index ? 6.57 : 4.44) + 0.085 * b)),
+        (actor.z = position.z + (index ? 0.96 : -1.31) * v - 0.12 * p * b),
+        (actor.opacity = 0.4 * y(clock, 0.44 + 0.53 * index, 0.78 + 0.49 * index, e + 0.77, e + 1.18)),
+        (actor.flash = 0.53 * y(time, 0, 0.027, 0.049, 0.146)),
+        time >= 0 ? setClip(actor, 'hit_combat_f', time) : setClip(actor, 'idle_combat', clock, !0),
+        (l.actors[index + 1] = actor))
     }
   }
 }
 function Pe(d) {
-  let { fx: t, age: i, point: e, index: a, power: o, last: s, ground: l } = d
-  if (s) {
-    t.flash(t.offset(l, w, 0.37), i, 1.76, $e)
+  let { fx: t, age, point, index, power, last, ground } = d
+  if (last) {
+    t.flash(t.offset(ground, vector3, 0.37), age, 1.76, $e)
     return
   }
-  let c = y(i, -0.14, -0.018, 0.031, 0.29)
+  let c = y(age, -0.14, -0.018, 0.031, 0.29)
   if (!c) return
-  let n = 0.56 + a * 0.23
-  ;(t.arc(e, w, n * (0.37 + d.phase), -0.87 + d.phase, 4.12, 0.061, O, c * o),
-    t.burst(e, i, O, 19, 5.76, {
+  let n = 0.56 + index * 0.23
+  ;(t.arc(point, vector3, n * (0.37 + d.phase), -0.87 + d.phase, 4.12, 0.061, O, c * power),
+    t.burst(point, age, O, 19, 5.76, {
       axis: d.velocity,
       spread: 0.53,
       life: 0.29,
-      seed: 64 * a,
+      seed: 64 * index,
     }))
 }
 function to(d) {
-  let { fx: t, age: i, skill: e, power: a } = d,
+  let { fx: t, age, skill, power } = d,
     o = t.t,
     s = y(o, 0.43, 0.81, 1.97, 2.41)
   if (!s) return
-  let l = V(o, 0.51, e.hits[3]),
-    c = V(i, -0.63, -0.23),
+  let l = V(o, 0.51, skill.hits[3]),
+    c = V(age, -0.63, -0.23),
     n = t.v(),
     p = t.v(),
-    g = t.offset(d.ground, w, 2.93)
-  for (let u = 0; u < (t.reduced ? 1 : 3); u++) {
-    let r = u ? 0.17 + 0.12 * l : 0.43 + 0.28 * l
+    from = t.offset(d.ground, vector3, 2.93)
+  for (let index = 0; index < (t.reduced ? 1 : 3); index++) {
+    let r = index ? 0.17 + 0.12 * l : 0.43 + 0.28 * l
     _t(
       d,
-      s * (u ? 0.82 : 1.38),
+      s * (index ? 0.82 : 1.38),
       r,
       (h, m, _) => {
-        let f = o - (0.26 + 0.075 * l) * (1 - _) - 0.036 * u
+        let f = o - (0.26 + 0.075 * l) * (1 - _) - 0.036 * index
         ;(t.point(f, 'tip', n),
           t.point(f, 'root', p),
           m.subVectors(n, p).setY(0).normalize(),
-          h.copy(n).addScaledVector(m, (1 - 0.98 * _ ** 4) * (0.52 + 0.63 * l + u * 0.21)),
-          (h.y += (u - 1) * (0.18 + 0.48 * l) * Math.sin(Math.PI * _)),
-          h.lerp(g, c * (0.57 + 0.43 * _)),
-          m.multiplyScalar(-1).addScaledVector(w, 0.59 * Math.cos(_ * 6 + u)))
+          h.copy(n).addScaledVector(m, (1 - 0.98 * _ ** 4) * (0.52 + 0.63 * l + index * 0.21)),
+          (h.y += (index - 1) * (0.18 + 0.48 * l) * Math.sin(Math.PI * _)),
+          h.lerp(from, c * (0.57 + 0.43 * _)),
+          m.multiplyScalar(-1).addScaledVector(vector3, 0.59 * Math.cos(_ * 6 + index)))
       },
       60,
     )
   }
-  t.illuminate(t.current.tip, F, a * s * (1.4 + l))
+  t.illuminate(t.current.tip, F, power * s * (1.4 + l))
 }
 function eo(d) {
-  let { fx: t, age: i, ground: e, power: a, skill: o, tint: s, accent: l } = d,
-    c = V(i, -0.71, -0.29)
+  let { fx: t, age, ground, power, skill, tint, accent } = d,
+    c = V(age, -0.71, -0.29)
   for (let n = 0; n < 12; n += t.reduced ? 2 : 1) {
-    let p = o.hits[Math.floor(n / 3)],
-      g = t.t - p,
-      u = V(g, 0, 0.156) * V(i, -0.23, -0.41)
+    let hit = skill.hits[Math.floor(n / 3)],
+      g = t.t - hit,
+      u = V(g, 0, 0.156) * V(age, -0.23, -0.41)
     if (!u) continue
-    let r = Y(t, 0.24 * n + i * 4.15 + (n * TAU) / 3),
-      h = t.floor(t.at(p).tip, 0.07),
-      m = easeOutCubic(g / 0.65),
-      _ = t.offset(e, r, (1.72 + 0.43 * (n % 2)) * (1 - c))
+    let r = Y(t, 0.24 * n + age * 4.15 + (n * TAU) / 3),
+      h = t.floor(t.at(hit).tip, 0.07),
+      fraction = easeOutCubic(g / 0.65),
+      _ = t.offset(ground, r, (1.72 + 0.43 * (n % 2)) * (1 - c))
     _.y += 0.57 + 0.39 * (n % 4) + c * 1.99
-    let f = t.v().lerpVectors(h, _, m)
-    N(t, f, r, Ae, 4, 0.19 + 0.094 * (n % 3), g * 2 + n, s, O, u * a)
-    let b = t.offset(f, w, -0.47).addScaledVector(r, -0.37)
-    t.light.line(f, b, 0.08, l, u * a * 0.46)
+    let f = t.v().lerpVectors(h, _, fraction)
+    N(t, f, r, Ae, 4, 0.19 + 0.094 * (n % 3), g * 2 + n, tint, O, u * power)
+    let b = t.offset(f, vector3, -0.47).addScaledVector(r, -0.37)
+    t.light.line(f, b, 0.08, accent, u * power * 0.46)
   }
 }
 function oo(d) {
-  let { fx: t, age: i, ground: e, power: a } = d,
-    o = y(i, -0.68, -0.32, 0.109, 0.48)
+  let { fx: t, age, ground, power } = d,
+    o = y(age, -0.68, -0.32, 0.109, 0.48)
   if (!o) return
-  let s = V(i, -0.31, 0.018),
-    l = 2.93 - 2.28 * s + 0.17 * y(i, 0.021, 0.089, 0.1, 0.24),
-    c = 0.54 + 0.77 * V(i, -0.7, -0.16),
-    n = t.offset(e, w, l),
+  let s = V(age, -0.31, 0.018),
+    l = 2.93 - 2.28 * s + 0.17 * y(age, 0.021, 0.089, 0.1, 0.24),
+    c = 0.54 + 0.77 * V(age, -0.7, -0.16),
+    n = t.offset(ground, vector3, l),
     p = Y(t, -0.32 + 0.73 * s),
-    g = 2.08 - 1.49 * s,
-    u = t.v().crossVectors(p, w).multiplyScalar(Math.sin(g)).addScaledVector(w, Math.cos(g)),
-    r = a * o
+    angle = 2.08 - 1.49 * s,
+    u = t.v().crossVectors(p, vector3).multiplyScalar(Math.sin(angle)).addScaledVector(vector3, Math.cos(angle)),
+    r = power * o
   ;(N(t, n, p, Ne, 8, c, Math.PI / 8, F, O, r), N(t, n, u, Xe, 6, c, 0.12, Pt, O, r))
   let h = t.offset(n, u, c * 2.63)
   t.light.line(n, h, 0.085, O, r * 0.81)
   for (let m of [-1, 1]) {
     let _ = t.offset(n, p, m * 1.13 * c),
-      f = t.offset(_, w, 0.48 + 2.28 * s)
-    ;(t.arc(_, p, 0.81 * c, i * 3, 5.94, 0.036, O, r * 1.48, 32),
+      f = t.offset(_, vector3, 0.48 + 2.28 * s)
+    ;(t.arc(_, p, 0.81 * c, age * 3, 5.94, 0.036, O, r * 1.48, 32),
       t.light.line(_, f, 0.49, F, r * s, ht.shaft, 0, 1),
       t.glint(_, 0.28, O, r * 1.21))
   }
   t.illuminate(n, F, r * 2.12)
 }
 function ao(d, t, i, e, a) {
-  let { fx: o, ground: s, power: l } = d,
-    c = y(i, 0, 0.064, 0.54, 1.37) * l
+  let { fx: o, ground, power } = d,
+    c = y(i, 0, 0.064, 0.54, 1.37) * power
   if (!c) return
-  let n = o.v().crossVectors(w, t),
-    p = o.v().copy(s),
+  let n = o.v().crossVectors(vector3, t),
+    p = o.v().copy(ground),
     g = o.v(),
     u = o.v(),
-    r = easeOutCubic(i / 0.49),
+    fraction = easeOutCubic(i / 0.49),
     h = o.reduced ? 6 : 13
-  for (let m = 1; m <= h; m++) {
-    let _ = m / h,
-      f = (st(a * 91 + m) - 0.5) * (0.36 + _ * 0.33)
-    g.copy(s)
-      .addScaledVector(t, e * _ * r)
-      .addScaledVector(n, f * r)
+  for (let index = 1; index <= h; index++) {
+    let _ = index / h,
+      f = (st(a * 91 + index) - 0.5) * (0.36 + _ * 0.33)
+    g.copy(ground)
+      .addScaledVector(t, e * _ * fraction)
+      .addScaledVector(n, f * fraction)
     let b = (0.061 - 0.05 * _) * (1 - 0.55 * V(i, 0.28, 1.32))
     ;(o.line(p, g, b * 3.6, F, c * 1.47),
       o.line(p, g, b, O, c * 2.57),
-      m % 4 === 1 &&
+      index % 4 === 1 &&
         !o.reduced &&
         (u
           .copy(p)
-          .addScaledVector(n, -0.51 * Math.sign(f) * r)
-          .addScaledVector(t, r * 0.62),
+          .addScaledVector(n, -0.51 * Math.sign(f) * fraction)
+          .addScaledVector(t, fraction * 0.62),
         o.line(p, u, b * 0.63, F, c * 1.81)),
       p.copy(g))
   }
 }
 function ro(d) {
-  let { fx: t, age: i, ground: e, power: a } = d,
-    o = y(i, 0, 0.096, 0.48, 1.27)
+  let { fx: t, age, ground, power } = d,
+    o = y(age, 0, 0.096, 0.48, 1.27)
   if (!o) return
-  let s = easeOutCubic(i / 0.72),
-    l = 0.43 + s * 3.62,
-    c = 0.53 * s + i * 0.47
-  for (let n = 0; n < 4; n++) {
-    let p = c + (n * Math.PI) / 2
+  let fraction = easeOutCubic(age / 0.72),
+    l = 0.43 + fraction * 3.62,
+    c = 0.53 * fraction + age * 0.47
+  for (let index = 0; index < 4; index++) {
+    let p = c + (index * Math.PI) / 2
     ;(_t(
       d,
       o * 1.17,
-      0.83 * s,
+      0.83 * fraction,
       (g, u, r) => {
-        let h = p + r * 2.18,
-          m = 0.29 + 0.19 * Math.sin(16 * h - 5 * i) + 0.11 * Math.sin(h * 29 + i * 6)
-        ;(u.set(Math.sin(h), 0, Math.cos(h)),
+        let angle = p + r * 2.18,
+          m = 0.29 + 0.19 * Math.sin(16 * angle - 5 * age) + 0.11 * Math.sin(angle * 29 + age * 6)
+        ;(u.set(Math.sin(angle), 0, Math.cos(angle)),
           g
-            .copy(e)
+            .copy(ground)
             .addScaledVector(u, l + 0.24 * r)
-            .addScaledVector(w, 0.09 + m * o),
-          u.multiplyScalar(-0.85).addScaledVector(w, -0.59))
+            .addScaledVector(vector3, 0.09 + m * o),
+          u.multiplyScalar(-0.85).addScaledVector(vector3, -0.59))
       },
       32,
     ),
-      t.arc(e, w, l - 0.51 * s, -p, 1.94, 0.044, O, o * a * 1.72, 32))
+      t.arc(ground, vector3, l - 0.51 * fraction, -p, 1.94, 0.044, O, o * power * 1.72, 32))
   }
 }
 function so(d, t, i, e, a) {
-  let { fx: o, power: s } = d
+  let { fx: o, power } = d
   if (o.reduced) return
   let l = 0.71 + 0.49 * st(a + 86),
     c = y(e, 0, 0.076, l - 0.17, l)
   if (!c) return
   let n = 10.4 * e * (l - e),
     p = 1.4 + 2.17 * st(a + 127),
-    g = o.offset(i, t, p * e).addScaledVector(w, n),
+    g = o.offset(i, t, p * e).addScaledVector(vector3, n),
     u = a + e * 10,
     r = Y(o, u, Math.sin(u * 1.28)),
     h = (0.1 + 0.16 * st(a + 45)) * c,
     m = o.offset(g, r, h * 1.61),
-    _ = o.offset(g, t, -0.18 * p).addScaledVector(w, -1.72 * (l - 2 * e))
+    _ = o.offset(g, t, -0.18 * p).addScaledVector(vector3, -1.72 * (l - 2 * e))
   ;(rt(d, o.offset(g, r, -h), m, h, c, u),
-    o.light.line(_, g, h * 0.93, F, s * c * 0.91, ht.shaft, 0, 1),
-    o.glint(m, h * 0.69, O, s * c))
+    o.light.line(_, g, h * 0.93, F, power * c * 0.91, ht.shaft, 0, 1),
+    o.glint(m, h * 0.69, O, power * c))
 }
 function io(d) {
-  let { fx: t, age: i, ground: e, power: a } = d
-  if (i < 0 || i > 1.47) return
+  let { fx: t, age, ground, power } = d
+  if (age < 0 || age > 1.47) return
   ro(d)
-  let o = t.v().subVectors(t.light.eye, e).setY(0).normalize()
+  let o = t.v().subVectors(t.light.eye, ground).setY(0).normalize()
   for (let s = 0; s < 12; s += t.reduced ? 2 : 1) {
     let l = (s * TAU) / 12 + 0.19,
       c = Y(t, l),
-      n = i - 0.038 * (s % 4)
+      n = age - 0.038 * (s % 4)
     ao(d, c, n, 3.91 + 1.13 * st(s), s)
-    let p = t.offset(e, c, 1.43 + (s % 3) * 0.46)
+    let p = t.offset(ground, c, 1.43 + (s % 3) * 0.46)
     so(d, c, p, n - 0.132, s)
     let g = V(c.dot(o), 0.87, -0.18),
       u = y(n, 0.03, 0.14, 0.37, 0.96) * (0.19 + 0.81 * g)
     if (!u) continue
     let r = y(n, 0.05, 0.22 + 0.05 * (s % 3), 0.39, 0.91),
       h = r * (0.18 + 0.82 * g) * (1.49 + st(s + 11) * 2.92),
-      m = t.offset(p, w, h).addScaledVector(c, h * 0.39),
-      _ = t.offset(p, c, 0.31 * r).addScaledVector(w, 0.59 * r),
-      f = t.offset(w, c, 0.43 * r).normalize()
-    ;(N(t, _, f, Ae, 4, r * (0.69 + (s % 3) * 0.27), l, Pt, F, u * a),
-      t.light.line(p, m, 0.48 * r, F, u * a * 0.92, ht.shaft, 0, 1),
-      t.light.line(p, m, 0.052 * r, O, u * a * 1.28),
+      m = t.offset(p, vector3, h).addScaledVector(c, h * 0.39),
+      _ = t.offset(p, c, 0.31 * r).addScaledVector(vector3, 0.59 * r),
+      f = t.offset(vector3, c, 0.43 * r).normalize()
+    ;(N(t, _, f, Ae, 4, r * (0.69 + (s % 3) * 0.27), l, Pt, F, u * power),
+      t.light.line(p, m, 0.48 * r, F, u * power * 0.92, ht.shaft, 0, 1),
+      t.light.line(p, m, 0.052 * r, O, u * power * 1.28),
       _t(
         d,
         u * 0.63,
         0.47 * r,
         (b, k, v) => {
-          let M = l + v * 4.83 - i * 7
-          ;(k.set(Math.sin(M), 0, Math.cos(M)),
+          let angle = l + v * 4.83 - age * 7
+          ;(k.set(Math.sin(angle), 0, Math.cos(angle)),
             b.lerpVectors(p, m, v).addScaledVector(k, 0.45 * r * Math.sin(Math.PI * v)),
             k.negate())
         },
         13,
       ),
       t.burst(p, n - 0.143, F, 8, 8.43, {
-        axis: w,
+        axis: vector3,
         spread: 0.49,
         gravity: 7.8,
         seed: s * 19,
@@ -1220,94 +1224,94 @@ function io(d) {
         size: 0.37 + 0.64 * g,
       }))
   }
-  ;(t.mist(e, i, 4.24, Pt, 26),
-    t.mist(e, i - 0.32, 2.16, Pt, 11),
-    t.wave(e, i, 6.71, 0.79, O, a * 0.95),
-    t.wave(e, i - 0.21, 4.36, 1.03, F, a * 1.2),
-    t.burst(e, i, F, 76, 11, {
-      axis: w,
+  ;(t.mist(ground, age, 4.24, Pt, 26),
+    t.mist(ground, age - 0.32, 2.16, Pt, 11),
+    t.wave(ground, age, 6.71, 0.79, O, power * 0.95),
+    t.wave(ground, age - 0.21, 4.36, 1.03, F, power * 1.2),
+    t.burst(ground, age, F, 76, 11, {
+      axis: vector3,
       gravity: 8,
       lift: 0.24,
       spread: 1.31,
       life: 1.11,
     }),
-    t.illuminate(t.offset(e, w, 0.58), F, a * 3.47 * y(i, 0, 0.041, 0.16, 0.82)))
+    t.illuminate(t.offset(ground, vector3, 0.58), F, power * 3.47 * y(age, 0, 0.041, 0.16, 0.82)))
 }
 function De(d, t, i) {
   let e = ve(d, i),
-    { age: a, ground: o, power: s } = e,
-    l = y(a, -1.61, -0.69, 0.34, 1.33),
-    c = 1.27 + easeOutCubic((a + 1.61) / 1.23) + 0.29 * easeOutCubic(a / 0.79)
-  ;(d.veil.disc(o, c, F, s * l * 0.74, vt.seal, a * 0.44), to(e), eo(e), oo(e), io(e))
+    { age, ground, power } = e,
+    l = y(age, -1.61, -0.69, 0.34, 1.33),
+    c = 1.27 + easeOutCubic((age + 1.61) / 1.23) + 0.29 * easeOutCubic(age / 0.79)
+  ;(d.veil.disc(ground, c, F, power * l * 0.74, vt.seal, age * 0.44), to(e), eo(e), oo(e), io(e))
 }
 function C(d, t, i, e, a = !1) {
   return (o) => {
-    let { fx: s, age: l, ground: c, forward: n, side: p, tint: g, accent: u, size: r, power: h, index: m } = o
+    let { fx: s, age, ground, forward, side, tint, accent, size, power, index } = o
     for (let _ = 0; _ < d; _ += s.reduced ? 2 : 1) {
       let f = _ / d - 0.5 + 0.5 / d,
-        b = f * t + (a ? Math.PI : 0),
-        k = s.v().copy(n).multiplyScalar(Math.cos(b)).addScaledVector(p, Math.sin(b)),
-        v = l - 0.028 - Math.abs(f) * 0.19,
+        angle = f * t + (a ? Math.PI : 0),
+        k = s.v().copy(forward).multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)),
+        v = age - 0.028 - Math.abs(f) * 0.19,
         M = y(v, 0, 0.076, 0.31, 0.87)
       if (!M) continue
-      let P = r * i * (1 - 0.54 * f * f),
-        U = s.offset(c, k, P * easeOutCubic(v / 0.23))
-      s.light.line(c, U, 0.064 * r, g, 0.89 * h * M)
-      let K = s.offset(c, k, P * 0.75),
+      let P = size * i * (1 - 0.54 * f * f),
+        U = s.offset(ground, k, P * easeOutCubic(v / 0.23))
+      s.light.line(ground, U, 0.064 * size, tint, 0.89 * power * M)
+      let K = s.offset(ground, k, P * 0.75),
         tt = y(v, 0.059, 0.223, 0.34, 0.82),
-        yt = tt * e * r * (1 - 0.77 * Math.abs(f)) * (_ % 2 ? 0.74 : 1),
-        Ct = s.offset(K, k, yt * 0.39).addScaledVector(w, yt)
-      ;(rt(o, K, Ct, 0.16 * r * tt, M, _ + v),
+        yt = tt * e * size * (1 - 0.77 * Math.abs(f)) * (_ % 2 ? 0.74 : 1),
+        Ct = s.offset(K, k, yt * 0.39).addScaledVector(vector3, yt)
+      ;(rt(o, K, Ct, 0.16 * size * tt, M, _ + v),
         !s.reduced &&
-          s.burst(K, v - 0.08, u, 7, 2.8 * e, {
-            axis: w,
+          s.burst(K, v - 0.08, accent, 7, 2.8 * e, {
+            axis: vector3,
             spread: 0.62,
             gravity: 7,
             life: 0.54,
-            seed: _ + m * 91,
+            seed: _ + index * 91,
           }))
     }
   }
 }
 function G(d, t, i) {
   return (e) => {
-    let { fx: a, age: o, ground: s, size: l, index: c, tint: n, power: p } = e
-    for (let g = 0; g < d; g++) {
-      let u = o - 0.031 * g,
+    let { fx: a, age, ground, size, index, tint, power } = e
+    for (let index2 = 0; index2 < d; index2++) {
+      let u = age - 0.031 * index2,
         r = y(u, -0.32, -0.05, 0.06, 0.63)
       if (!r) continue
-      let h = (g * TAU) / d + c * 0.56,
-        m = a.v(Math.cos(h), 0, Math.sin(h)),
-        _ = a.offset(s, m, t * l),
+      let angle = (index2 * TAU) / d + index * 0.56,
+        m = a.v(Math.cos(angle), 0, Math.sin(angle)),
+        _ = a.offset(ground, m, t * size),
         f = V(u, -0.24, 0),
-        b = a.offset(_, w, i * (1 - f)).addScaledVector(m, 0.46 * (1 - f)),
-        k = a.offset(b, w, 0.97 * l * V(u, 0.6, 0.05)).addScaledVector(m, 0.32)
-      ;(rt(e, k, b, 0.166 * l * r, r, h - u * 5), a.wave(_, u, 0.74 * l, 0.48, n, 0.71 * p))
+        b = a.offset(_, vector3, i * (1 - f)).addScaledVector(m, 0.46 * (1 - f)),
+        k = a.offset(b, vector3, 0.97 * size * V(u, 0.6, 0.05)).addScaledVector(m, 0.32)
+      ;(rt(e, k, b, 0.166 * size * r, r, angle - u * 5), a.wave(_, u, 0.74 * size, 0.48, tint, 0.71 * power))
     }
   }
 }
-function x(d, t, i, e = 0) {
+function x(angle, t, i, e = 0) {
   return (a) => {
-    let { fx: o, point: s, side: l, age: c, size: n, phase: p, hand: g } = a,
-      u = y(c, -0.158, 0.016, 0.123, 0.58),
-      r = o.v().copy(w).multiplyScalar(Math.cos(d)).addScaledVector(l, Math.sin(d)),
-      h = o.offset(s, w, e * p * n),
-      m = t * n * (0.33 + p * 0.84),
-      _ = g * i * (0.22 + p)
-    ;(Ot(a, h, r, u, _, i, 0.26 * n, m * 0.26, m, 0.31 * n),
-      Ot(a, h, r, u * 0.72, _ + Math.PI, i, -0.24 * n, m * 0.43, m, 0.19 * n))
+    let { fx: o, point, side, age, size, phase, hand } = a,
+      u = y(age, -0.158, 0.016, 0.123, 0.58),
+      r = o.v().copy(vector3).multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)),
+      h = o.offset(point, vector3, e * phase * size),
+      m = t * size * (0.33 + phase * 0.84),
+      _ = hand * i * (0.22 + phase)
+    ;(Ot(a, h, r, u, _, i, 0.26 * size, m * 0.26, m, 0.31 * size),
+      Ot(a, h, r, u * 0.72, _ + Math.PI, i, -0.24 * size, m * 0.43, m, 0.19 * size))
   }
 }
 function no(d) {
-  let { fx: t, age: i, frame: e, side: a, forward: o, size: s } = d,
-    l = y(i, -0.36, -0.065, 0.18, 0.83),
-    c = t.offset(e.root, o, 0.78).addScaledVector(w, 1.07)
-  for (let n = 0; n < 6; n++) {
-    let p = (n * TAU) / 6 + V(i, -0.35, 0.02) * 0.86,
-      g = t.v().copy(w).multiplyScalar(Math.cos(p)).addScaledVector(a, Math.sin(p)),
-      u = t.offset(c, g, s * (0.37 + l * 0.46)),
-      r = t.offset(u, g, 0.52 * l).addScaledVector(o, -0.18)
-    rt(d, u, r, 0.19 * l, l, p + i)
+  let { fx: t, age, frame, side, forward, size } = d,
+    l = y(age, -0.36, -0.065, 0.18, 0.83),
+    c = t.offset(frame.root, forward, 0.78).addScaledVector(vector3, 1.07)
+  for (let index = 0; index < 6; index++) {
+    let angle = (index * TAU) / 6 + V(age, -0.35, 0.02) * 0.86,
+      g = t.v().copy(vector3).multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)),
+      u = t.offset(c, g, size * (0.37 + l * 0.46)),
+      r = t.offset(u, g, 0.52 * l).addScaledVector(forward, -0.18)
+    rt(d, u, r, 0.19 * l, l, angle + age)
   }
 }
 var Dt = [0.43, 0.068, 1],
@@ -1430,136 +1434,7 @@ var Dt = [0.43, 0.068, 1],
       C(10, TAU, 2, 1.22),
     ),
   }
-var Ge = {
-  hammer_grz_skill_a_longrange: {
-    role: 'Charged leap',
-    cooldown: 6.2,
-    range: 6,
-    description:
-      'Hold to prepare a long leap. Release to slam down in a burst of lightning as a distant group gathers.',
-  },
-  hammer_grz_skill_a_shortrange: {
-    role: 'Leaping slam',
-    cooldown: 4.6,
-    range: 4.5,
-    description:
-      'Hop into close range and split the ground on landing. Use it when a target backs out of reach.',
-  },
-  hammer_grz_skill_b: {
-    role: 'Ground burst',
-    cooldown: 3.8,
-    range: 3.5,
-    description: 'Crack the floor with one fast slam. Catch nearby enemies before they can spread out.',
-  },
-  hammer_grz_skill_c: {
-    role: 'Wide sweep',
-    cooldown: 3.2,
-    range: 3,
-    description: 'Swing across your front to clear space when enemies close in from both sides.',
-  },
-  hammer_grz_skill_d: {
-    role: 'Two-hit combo',
-    cooldown: 4.4,
-    range: 3.5,
-    description:
-      'Lead with a swing, then tap again to crush the ground in a burst. Save the second blow for a group.',
-  },
-  hammer_grz_skill_e: {
-    role: 'Delayed combo',
-    cooldown: 6.7,
-    range: 5.5,
-    description:
-      'Send out three tremors, then bring lightning down with a delayed fourth blow. Use the pause to time the finish.',
-  },
-  hammer_grz_skill_f: {
-    role: 'Close burst',
-    cooldown: 3.6,
-    range: 3,
-    description: 'Land two quick blows in place. The second breaks the ground under enemies pressing in.',
-  },
-  hammer_grz_skill_g: {
-    role: '蓄力爆发',
-    cooldown: 5.6,
-    range: 4,
-    description:
-      'Hold to build power and release a single explosive smash. Aim for the center of a packed group.',
-  },
-  hammer_grz_skill_h: {
-    role: 'Spinning combo',
-    cooldown: 4.7,
-    range: 5.5,
-    description:
-      'Swing into a turn and tap again to raise a whirlwind. Chase down enemies moving around you.',
-  },
-  hammer_grz_skill_i: {
-    role: '收势连招',
-    cooldown: 4.5,
-    range: 6.5,
-    description:
-      'Start low and drive forward into a rising blow. Use the second hit to catch a retreating enemy.',
-  },
-  hammer_grz_skill_j_end_attack_all: {
-    role: '终结技',
-    cooldown: 0,
-    range: 4.5,
-    description:
-      'Gather molten rock with four spins. The final slam forges a giant hammer and erupts beneath surrounding enemies.',
-  },
-  hammer_grz_skill_j_end_cancel_all: {
-    role: '防御',
-    cooldown: 3.5,
-    range: 0,
-    description: 'End your turn behind a ward. Use it when an incoming attack leaves no time for a smash.',
-  },
-  hammer_grz_skill_k: {
-    role: 'Leaping combo',
-    cooldown: 5.7,
-    range: 3.5,
-    description:
-      'Strike once, leap up and fall into a second ground break. Use it against a target that stays put.',
-  },
-  hammer_grz_skill_l: {
-    role: 'Lightning combo',
-    cooldown: 5.9,
-    range: 5.5,
-    description:
-      'Close in with a heavy blow, then tap again to call down lightning. Allow time for the second swing.',
-  },
-  hammer_grz_skill_m: {
-    role: 'Advancing slam',
-    cooldown: 7.2,
-    range: 8,
-    description:
-      'Pursue with two heavy strikes and leap into a third. The landing splits the ground around the last target.',
-  },
-  hammer_grz_attack_2combo_all: {
-    role: 'Ground combo',
-    cooldown: 4.1,
-    range: 3.5,
-    description:
-      'Step into a pair of slams. Tap again after the first to crack the ground before your target moves away.',
-  },
-  hammer_grz_attack_3combo_all: {
-    role: 'Burst combo',
-    cooldown: 6.4,
-    range: 6,
-    description: 'Build momentum with two slow slams. Use a long opening to land the explosive third hit.',
-  },
-  hammer_grz_attack_3combo_backstep_all: {
-    role: 'Retreating combo',
-    cooldown: 6.5,
-    range: 5.5,
-    description:
-      'Finish three blows with a backstep and a lightning strike. Leave room behind you to pull clear.',
-  },
-  hammer_grz_attack_7combos_all: {
-    role: 'Sustained combo',
-    cooldown: 8.8,
-    range: 12,
-    description:
-      'Carry a series of swings through a long line of enemies. Keep tapping for a whirlwind at the far end.',
-  },
-}
+var hammerSkillInfo = hammerSkillInfoData
 var Ie = {
   hammer_grz_skill_a_longrange: [
     'sky',
@@ -1908,7 +1783,7 @@ var co = {
     ),
   )
 var T = at(ie, 'hammer_'),
-  Ue = [
+  hammer = [
     T('grz_skill_i', [45, 79], {
       approach: 5.8,
       pursue: 3.5,
@@ -2473,6 +2348,6 @@ var I = at(ee, 'nodachi_'),
     staff: Ve,
     greatsword: Le,
     spear: Ze,
-    hammer: Ue,
+    hammer,
   }
 export { Qe as a, ee as b, za as c }

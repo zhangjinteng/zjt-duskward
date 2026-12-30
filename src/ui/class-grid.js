@@ -1,3 +1,4 @@
+// 键盘、滑动与点击共用分页和选择状态。浏览预览页与确认职业分别处理。
 import { tierIcon } from './armory.js'
 import { bindSwipe } from './encounter-card.js'
 
@@ -7,17 +8,17 @@ function createClassGrid(e, t, i, preview) {
   let n = Object.keys(t),
     r = Math.max(minimumColumns, Math.ceil(n.length / 2)),
     o = (d) => d % r,
-    l = e.ownerDocument,
-    a = l.getElementById('prevClasses'),
-    s = l.getElementById('nextClasses'),
+    ownerDocument = e.ownerDocument,
+    prevClassesElement = ownerDocument.getElementById('prevClasses'),
+    nextClassesElement = ownerDocument.getElementById('nextClasses'),
     c,
     u,
     f,
-    h = n.map((d, g) => {
-      let v = l.createElement('button')
+    h = n.map((d, index2) => {
+      let buttonElement = ownerDocument.createElement('button')
       return (
-        (v.value = d),
-        (v.innerHTML =
+        (buttonElement.value = d),
+        (buttonElement.innerHTML =
           '<div><i class="portrait ' +
           d +
           '"></i></div><span>' +
@@ -25,23 +26,23 @@ function createClassGrid(e, t, i, preview) {
           '</span><i class="equipped-mark" aria-hidden="true">' +
           tierIcon('check') +
           '</i>'),
-        (v.onpointerenter = () => preview(d)),
-        (v.onclick = () => b(g)),
-        e.append(v),
-        v
+        (buttonElement.onpointerenter = () => preview(d)),
+        (buttonElement.onclick = () => b(index2)),
+        e.append(buttonElement),
+        buttonElement
       )
     })
   function b(d) {
     ;((u = d), (c = Math.max(o(d) - minimumColumns + 1, Math.min(c, o(d)))))
     let g = c + minimumColumns
-    ;((a.disabled = c === 0),
-      (s.disabled = g === r),
-      a.toggleAttribute('data-equipped', f >= 0 && o(f) < c),
-      s.toggleAttribute('data-equipped', o(f) >= g))
-    for (let [v, E] of h.entries())
-      ((E.hidden = o(v) < c || o(v) >= g),
-        E.setAttribute('aria-pressed', String(v === d)),
-        (E.tabIndex = v === d ? 0 : -1))
+    ;((prevClassesElement.disabled = c === 0),
+      (nextClassesElement.disabled = g === r),
+      prevClassesElement.toggleAttribute('data-equipped', f >= 0 && o(f) < c),
+      nextClassesElement.toggleAttribute('data-equipped', o(f) >= g))
+    for (let [v, geometry] of h.entries())
+      ((geometry.hidden = o(v) < c || o(v) >= g),
+        geometry.setAttribute('aria-pressed', String(v === d)),
+        (geometry.tabIndex = v === d ? 0 : -1))
     ;(h[d].focus({
       preventScroll: !0,
     }),
@@ -82,11 +83,11 @@ function createClassGrid(e, t, i, preview) {
   }
   return (
     r > minimumColumns &&
-      ((l.getElementById('classPaging').hidden = !1),
-      (a.onpointerenter = () => previewPage(-1)),
-      (s.onpointerenter = () => previewPage(1)),
-      (a.onclick = () => m(-1)),
-      (s.onclick = () => m(1)),
+      ((ownerDocument.getElementById('classPaging').hidden = !1),
+      (prevClassesElement.onpointerenter = () => previewPage(-1)),
+      (nextClassesElement.onpointerenter = () => previewPage(1)),
+      (prevClassesElement.onclick = () => m(-1)),
+      (nextClassesElement.onclick = () => m(1)),
       bindSwipe(e, m, {
         buttons: !0,
       })),
@@ -102,8 +103,8 @@ function createClassGrid(e, t, i, preview) {
       },
       open(d, g) {
         ;((c = 0), (f = n.indexOf(g)))
-        for (let [v, E] of h.entries())
-          v === f ? E.setAttribute('aria-current', 'true') : E.removeAttribute('aria-current')
+        for (let [v, geometry] of h.entries())
+          v === f ? geometry.setAttribute('aria-current', 'true') : geometry.removeAttribute('aria-current')
         b(n.indexOf(d))
       },
     }

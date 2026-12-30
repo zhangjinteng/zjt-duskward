@@ -1,3 +1,4 @@
+// 将特效参数转换为 GPU 绘制所需的图元与属性。时间和位置要取自同一帧，避免轨迹与冲击错位。
 import {
   B as oe,
   Ca as ye,
@@ -49,64 +50,64 @@ import { a as de } from '../animation/skeleton.js'
 import { d as Ke } from '../effects/hammer.js'
 import { d as Y, e as Ye, j as ce, m as fe, q as le, r as Be } from '../effects/brush-strokes.js'
 import {
-  Be as Qe,
-  Gc as Le,
-  Ic as _,
+  Be as InstancedBufferGeometry,
+  Gc as Vector2,
+  Ic as Vector3,
   Ma as Fe,
-  Mc as se,
-  Qc as We,
+  Mc as Vector4,
+  Qc as Matrix4,
   Sd as _e,
-  Vc as ie,
+  Vc as Color,
   _ as Ie,
   e as De,
   j as Ue,
   m as ne,
-  nd as Oe,
-  ue as Re,
-  we as He,
+  nd as Mesh,
+  ue as PointLight,
+  we as DirectionalLight,
 } from '../vendor/three-webgl.js'
 import { weaponLook } from '../config/rules.js'
 async function Lt(
-  l,
-  a,
-  t = new it({
-    canvas: l,
+  canvas,
+  onDeviceLost,
+  renderer = new it({
+    canvas,
     powerPreference: 'high-performance',
     alpha: !1,
   }),
 ) {
   try {
-    if ((await t.init(), !t.backend.isWebGPUBackend)) throw new Error('No WebGPU adapter')
+    if ((await renderer.init(), !renderer.backend.isWebGPUBackend)) throw new Error('No WebGPU adapter')
   } catch (e) {
-    throw (await t.dispose().catch(() => {}), e)
+    throw (await renderer.dispose().catch(() => {}), e)
   }
-  let s = t.backend.device,
-    i = (e) => a(e.error)
-  ;((t.onDeviceLost = a),
-    s.addEventListener('uncapturederror', i, {
+  let device = renderer.backend.device,
+    i = (e) => onDeviceLost(e.error)
+  ;((renderer.onDeviceLost = onDeviceLost),
+    device.addEventListener('uncapturederror', i, {
       once: !0,
     }),
-    (t.shadowMap.enabled = !0),
-    (t.shadowMap.type = De),
-    (t.toneMapping = Ie),
-    (t.toneMappingExposure = 1.05))
+    (renderer.shadowMap.enabled = !0),
+    (renderer.shadowMap.type = De),
+    (renderer.toneMapping = Ie),
+    (renderer.toneMappingExposure = 1.05))
   function r() {
-    ;((t.onDeviceLost = () => {}), s.removeEventListener('uncapturederror', i))
+    ;((renderer.onDeviceLost = () => {}), device.removeEventListener('uncapturederror', i))
   }
   return {
-    device: s,
-    renderer: t,
+    device,
+    renderer,
     detach: r,
   }
 }
-function ct(l, a, t, s) {
-  let i = Math.max(0, a.y - t),
+function ct(l, position, t, s) {
+  let i = Math.max(0, position.y - t),
     r = Math.max(0, 1 - i / s)
-  l.set(a.x, i, a.z, r * r)
+  l.set(position.x, i, position.z, r * r)
 }
 function Yt(l) {
-  let a = new We(),
-    t = new _(),
+  let matrix4 = new Matrix4(),
+    vector3 = new Vector3(),
     s
   return (i, r) => {
     s?.parent !== l && (s = l.getObjectByName('preview-hammer'))
@@ -115,30 +116,30 @@ function Yt(l) {
       ;(i[4].setScalar(0), i[5].setScalar(0))
       return
     }
-    ;(a.multiplyMatrices(s.matrix, e.matrix).multiply(e.children[0].matrix),
-      ct(i[4], t.set(-0.24, 0.86, 0).applyMatrix4(a), r + 0.22, 0.52),
-      ct(i[5], t.set(0.24, 0.86, 0).applyMatrix4(a), r + 0.22, 0.52))
+    ;(matrix4.multiplyMatrices(s.matrix, e.matrix).multiply(e.children[0].matrix),
+      ct(i[4], vector3.set(-0.24, 0.86, 0).applyMatrix4(matrix4), r + 0.22, 0.52),
+      ct(i[5], vector3.set(0.24, 0.86, 0).applyMatrix4(matrix4), r + 0.22, 0.52))
   }
 }
 var ft = ([l, a, t, s]) => N(a, t, s, l)
 function dt(l, a, t, s) {
-  let i = M('bootPlant', 'vec2'),
-    r = F,
+  let position = M('bootPlant', 'vec2'),
+    position2 = F,
     e = s ? t.equal(0).or(t.equal(4)) : t.lessThan(0.5)
-  X(e.and(r.y.lessThan(0.21)).and(i.x.greaterThan(0)), () => {
-    let o = r.z.lessThan(0).select(ft(ce.foot_l), ft(ce.foot_r)),
+  X(e.and(position2.y.lessThan(0.21)).and(position.x.greaterThan(0)), () => {
+    let o = position2.z.lessThan(0).select(ft(ce.foot_l), ft(ce.foot_r)),
       n = a(o.w, 0),
       f = a(o.w, 2),
       d = N(o.xyz, 1),
       u = E(n.dot(d), f.dot(d)),
       m = E(n.x, f.x),
-      g = m.dot(m).greaterThan(1e-5).select(m.normalize(), E(1, 0)),
-      v = E(g.y.negate(), g.x),
-      h = s ? r.z.lessThan(0).select(c(...fe.foot_l), c(...fe.foot_r)) : o.xyz,
-      x = u.sub(g.mul(h.x)).sub(v.mul(h.z)),
-      y = [N(g.x, 0, v.x, x.x), N(0, 1, 0, i.y), N(g.y, 0, v.y, x.y)],
-      b = i.x.mul(p(0.088, 0.21, r.y).oneMinus())
-    l.forEach((q, k) => q.assign(w(q, y[k], b)))
+      position3 = m.dot(m).greaterThan(1e-5).select(m.normalize(), E(1, 0)),
+      position4 = E(position3.y.negate(), position3.x),
+      h = s ? position2.z.lessThan(0).select(c(...fe.foot_l), c(...fe.foot_r)) : o.xyz,
+      x = u.sub(position3.mul(h.x)).sub(position4.mul(h.z)),
+      y = [N(position3.x, 0, position4.x, x.x), N(0, 1, 0, position.y), N(position3.y, 0, position4.y, x.y)],
+      b = position.x.mul(p(0.088, 0.21, position2.y).oneMinus())
+    l.forEach((q, index) => q.assign(w(q, y[index], b)))
   })
 }
 function mt(l, a, t, s, i, r) {
@@ -159,12 +160,12 @@ function mt(l, a, t, s, i, r) {
     .add(c(1.93, 0.76, 0.23).mul(s).mul(t.mul(0.85).add(0.34)))
 }
 function je(l, a, t) {
-  let { data: s, width: i } = l.image,
-    r = s.byteLength <= 65536 ? he(s, 'vec4', s.length / 4) : null
+  let { data, width } = l.image,
+    r = data.byteLength <= 65536 ? he(data, 'vec4', data.length / 4) : null
   return me(() => {
     let e = M('paletteIndex', 'vec4'),
       o = M('paletteWeight', 'vec4'),
-      n = W.mul(i),
+      n = W.mul(width),
       f = (x, y) => {
         let b = x.toUint().mul(3).add(y)
         return r ? r.element(n.add(b)) : Ae(l, Se(b, W), 0)
@@ -173,11 +174,11 @@ function je(l, a, t) {
     function u(x, y, b, q) {
       for (let k of q)
         X(b[k].greaterThan(0), () => {
-          d.forEach((z, B) => z.addAssign(x(y[k], B).mul(b[k])))
+          d.forEach((z, index) => z.addAssign(x(y[k], index).mul(b[k])))
         })
     }
     function m(x) {
-      ;(d.forEach((y, b) => y.assign(x(e.x, b).mul(o.x))), u(x, e, o, 'yzw'))
+      ;(d.forEach((y, index) => y.assign(x(e.x, index).mul(o.x))), u(x, e, o, 'yzw'))
     }
     if (t) {
       let x = M('section', 'float'),
@@ -204,7 +205,7 @@ function Ge(l, a, t, s, i) {
         m = t.w.equal(le.nodachi).select(o, t.w.equal(le.gunner).select(n, u.select(o, n)))
       ;(X(t.w.greaterThan(0.5).and(m), () => {
         let h = M('paletteIndex', 'vec4').y
-        r.forEach((x, y) => x.assign(e(h, y)))
+        r.forEach((x, index) => x.assign(e(h, index)))
       }),
         s && dt(r, e, a, !!i))
       let g = t.w
@@ -219,20 +220,20 @@ function Ge(l, a, t, s, i) {
     i,
   )
 }
-function kt(l, a, t) {
+function kt(l, a, position) {
   let s = a.pow(1.65),
     i = p(-0.47, 0.94, D.dot(c(-0.54, 0.73, 0.41).normalize())),
     r = w(c(0.37, 0.067, 0.009), c(1.66, 0.52, 0.084), i),
     e = c(2.36, 0.92, 0.21).add(c(2.15, 2.63, 1.57).mul(s)),
-    o = r.add(c(5.74, 3.19, 0.65).mul(s)).add(e.mul(t.x.mul(1.8).saturate())),
-    n = t.z
+    o = r.add(c(5.74, 3.19, 0.65).mul(s)).add(e.mul(position.x.mul(1.8).saturate())),
+    n = position.z
       .greaterThan(1.5)
       .select(
         c(0.02, 0.46, 1.21).add(c(0.69, 3.9, 5.35).mul(s)),
         c(1.13, 0.3, 0.025).add(c(6, 3.4, 0.74).mul(s)),
       )
-  ;((l.colorNode = t.z.lessThanEqual(Be).select(o, n)),
-    (l.opacityNode = t.y.mul(s.mul(0.82).add(0.58)).saturate()))
+  ;((l.colorNode = position.z.lessThanEqual(Be).select(o, n)),
+    (l.opacityNode = position.y.mul(s.mul(0.82).add(0.58)).saturate()))
 }
 function is(l, a, t, s) {
   let i = l === 'previewEcho' || l === 'echo',
@@ -253,59 +254,59 @@ function is(l, a, t, s) {
     r
   )
 }
-var be = (l) => c(...new ie(l).toArray()),
-  re = J.rgb,
-  O = re.dot(c(0.22, 0.68, 0.1)).sqrt(),
-  ke = (l) => re.r.sub(re.b).div(re.r.max(l)),
+var be = (l) => c(...new Color(l).toArray()),
+  rgb = J.rgb,
+  O = rgb.dot(c(0.22, 0.68, 0.1)).sqrt(),
+  ke = (l) => rgb.r.sub(rgb.b).div(rgb.r.max(l)),
   S = F,
-  ut = (l) => oe(l.x).add(oe(l.y))
-function zt({ cloth: l, trim: a, metal: t }, s) {
+  ut = (position) => oe(position.x).add(oe(position.y))
+function zt({ cloth, trim, metal }, s) {
   let i = p(0.15, 0.72, O)
-  if (s) return [c(0.007, 0.009, 0.019).add(l.mul(i).mul(0.07)), C(0.22), C(0.65), c(0)]
+  if (s) return [c(0.007, 0.009, 0.019).add(cloth.mul(i).mul(0.07)), C(0.22), C(0.65), c(0)]
   let r = p(0.15, 0.64, ke(0.04)).mul(p(0.31, 0.77, O)),
     e = p(0.22, 0.7, Pe).max(p(0.42, 0.74, O)),
-    o = l.mul(i.mul(0.64).add(0.125)),
-    n = t.mul(i.mul(1.2).add(0.085)).add(re.mul(0.1)),
+    o = cloth.mul(i.mul(0.64).add(0.125)),
+    n = metal.mul(i.mul(1.2).add(0.085)).add(rgb.mul(0.1)),
     f = r.mul(e.mul(0.55).add(0.45)),
-    d = w(w(o, n, e), a.mul(i.mul(0.88).add(0.17)), f),
+    d = w(w(o, n, e), trim.mul(i.mul(0.88).add(0.17)), f),
     u = e.mul(0.42).add(0.1).add(f.mul(0.18)),
-    m = C(0.65).sub(e.mul(0.27)).sub(f.mul(0.11)).clamp(0.25, 0.7)
-  return [d, u, m, a.mul(f).mul(0.085).add(n.mul(0.05))]
+    fraction = C(0.65).sub(e.mul(0.27)).sub(f.mul(0.11)).clamp(0.25, 0.7)
+  return [d, u, fraction, trim.mul(f).mul(0.085).add(n.mul(0.05))]
 }
-function Mt({ cloth: l, metal: a, trim: t, glow: s }, i) {
+function Mt({ cloth, metal, trim, glow }, i) {
   let r = p(0.04, 0.76, O),
     e = S.y.add(S.x.abs().mul(0.5)).add(S.z.mul(0.22)),
     o = E(S.x.abs().add(S.z.mul(0.23)).mul(21), e.mul(13)),
-    n = o.fract().sub(0.5).abs(),
-    f = ut(o).clamp(0.012, 1),
-    d = p(0.015, f.mul(0.38).add(0.035), n.x.add(n.y).sub(0.49).abs())
+    position = o.fract().sub(0.5).abs(),
+    fraction = ut(o).clamp(0.012, 1),
+    d = p(0.015, fraction.mul(0.38).add(0.035), position.x.add(position.y).sub(0.49).abs())
       .oneMinus()
-      .mul(p(0.15, 0.58, f).oneMinus())
+      .mul(p(0.15, 0.58, fraction).oneMinus())
   if (i)
     return [
       c(0.012, 0.014, 0.025)
-        .add(l.mul(r.mul(0.08).add(0.031)))
-        .add(t.mul(d).mul(0.052)),
+        .add(cloth.mul(r.mul(0.08).add(0.031)))
+        .add(trim.mul(d).mul(0.052)),
       C(0.31),
       C(0.63),
       c(0),
     ]
   let u = p(0.17, 0.66, Pe).max(p(0.41, 0.68, O)),
     m = p(0.2, 0.55, ke(0.04)).mul(p(0.42, 0.78, O)),
-    g = p(0.01, f.mul(0.32).add(0.045), n.dot(n))
+    g = p(0.01, fraction.mul(0.32).add(0.045), position.dot(position))
       .oneMinus()
-      .mul(p(0.12, 0.5, f).oneMinus()),
-    v = p(0.937, 0.99, e.mul(82).cos()).mul(p(0.1, 0.48, f).oneMinus()),
+      .mul(p(0.12, 0.5, fraction).oneMinus()),
+    v = p(0.937, 0.99, e.mul(82).cos()).mul(p(0.1, 0.48, fraction).oneMinus()),
     h = m.max(d.mul(0.38).add(v.mul(0.42))).mul(u),
-    x = l.mul(r.mul(1.02).add(0.22).add(d.mul(0.31))).add(c(0.003, 0.003, 0.01)),
-    y = a.mul(r.mul(1.22).add(0.22)).add(0.006),
-    b = w(w(x, y, u), t.mul(r.mul(0.81).add(0.28)), h),
+    x = cloth.mul(r.mul(1.02).add(0.22).add(d.mul(0.31))).add(c(0.003, 0.003, 0.01)),
+    y = metal.mul(r.mul(1.22).add(0.22)).add(0.006),
+    b = w(w(x, y, u), trim.mul(r.mul(0.81).add(0.28)), h),
     q = u.mul(0.36).add(0.1).add(h.mul(0.24)),
-    k = xe.mul(0.77).add(0.08).sub(h.mul(0.17)).clamp(0.24, 0.73),
-    z = t.mul(h).mul(0.15).add(s.mul(g).mul(0.105)).add(a.mul(u).mul(0.055))
-  return [b, q, k, z]
+    fraction2 = xe.mul(0.77).add(0.08).sub(h.mul(0.17)).clamp(0.24, 0.73),
+    z = trim.mul(h).mul(0.15).add(glow.mul(g).mul(0.105)).add(metal.mul(u).mul(0.055))
+  return [b, q, fraction2, z]
 }
-function qt({ cloth: l, trim: a, metal: t }, s) {
+function qt({ cloth, trim, metal }, s) {
   let i = p(0.13, 0.72, O),
     r = p(0.3, 0.67, ke(0.05)).mul(p(0.46, 0.81, O)),
     o = p(0.84, 1.05, S.y)
@@ -314,42 +315,42 @@ function qt({ cloth: l, trim: a, metal: t }, s) {
       .max(p(0.116, 0.184, S.z).mul(p(0.22, 0.46, S.y))),
     n = p(0.36, 0.52, S.y).oneMinus(),
     f = p(0.95, 0.99, S.y.mul(174).cos()).mul(p(0.05, 0.085, S.y)),
-    d = t.mul(i.mul(0.7).add(0.15)).add(c(0.004, 0.004, 0.009)),
-    u = w(d, l.mul(i.mul(0.6).add(0.32)), o),
-    m = w(u, d.mul(0.74).add(l.mul(0.18)).add(a.mul(f).mul(0.44)), n)
+    d = metal.mul(i.mul(0.7).add(0.15)).add(c(0.004, 0.004, 0.009)),
+    u = w(d, cloth.mul(i.mul(0.6).add(0.32)), o),
+    m = w(u, d.mul(0.74).add(cloth.mul(0.18)).add(trim.mul(f).mul(0.44)), n)
   return [
-    s ? d.mul(0.64) : w(m, a.mul(i.mul(0.89).add(0.18)), r),
+    s ? d.mul(0.64) : w(m, trim.mul(i.mul(0.89).add(0.18)), r),
     r.mul(0.48).add(0.06),
     C(0.68).sub(r.mul(0.37)),
-    a.mul(r).mul(0.075),
+    trim.mul(r).mul(0.075),
   ]
 }
-function Nt({ cloth: l, trim: a, metal: t, glow: s }, i, r) {
+function Nt({ cloth, trim, metal, glow }, i, r) {
   let e = p(0.12, 0.68, O),
     o = p(0.8, 1.08, S.y).oneMinus(),
     n = p(0.46, 0.75, O),
     f = p(0.08, 0.43, ke(0.08)).mul(p(0.31, 0.58, O)),
-    d = w(c(0.041, 0.01, 0.135), l, e.mul(0.5).add(0.42)),
-    u = w(d, t, e.mul(0.4).add(0.45).mul(o.mul(0.85).oneMinus())),
+    d = w(c(0.041, 0.01, 0.135), cloth, e.mul(0.5).add(0.42)),
+    u = w(d, metal, e.mul(0.4).add(0.45).mul(o.mul(0.85).oneMinus())),
     m = p(0.18, 0.72, S.y).oneMinus(),
-    g = w(w(u, c(0.052, 0.018, 0.159), m.mul(0.85)), t, p(0.05, 0.13, S.z).mul(o).mul(0.48)),
+    g = w(w(u, c(0.052, 0.018, 0.159), m.mul(0.85)), metal, p(0.05, 0.13, S.z).mul(o).mul(0.48)),
     v = ue(S.x, S.z.negate().add(1e-5)),
     h = E(v.mul(3.1831).add(S.y.mul(0.75)), S.y.mul(9)),
     x = ut(h).min(0.4),
-    y = h
+    position = h
       .add(E(h.y.floor().mod(2).mul(0.5), 0))
       .fract()
       .sub(0.5)
       .abs(),
-    b = y.x.mul(0.98).add(y.y.mul(0.54)).add(y.x.mul(y.y).mul(5)),
+    b = position.x.mul(0.98).add(position.y.mul(0.54)).add(position.x.mul(position.y).mul(5)),
     q = p(0.028, x.mul(0.14).add(0.078), b)
       .oneMinus()
       .mul(o)
       .mul(p(0.14, 0.21, S.xz.length()))
       .mul(p(0.12, 0.4, x).oneMinus()),
-    k = w(t, a, f),
-    z = w(g.mul(e.mul(1.25).add(0.21)), k.mul(e.mul(0.7).add(0.4)), n).add(a.mul(q).mul(0.64)),
-    B = i ? c(0) : s.mul(0.11).mul(r.pow(2)).add(a.mul(q).mul(0.37)).add(g.mul(0.06))
+    k = w(metal, trim, f),
+    z = w(g.mul(e.mul(1.25).add(0.21)), k.mul(e.mul(0.7).add(0.4)), n).add(trim.mul(q).mul(0.64)),
+    B = i ? c(0) : glow.mul(0.11).mul(r.pow(2)).add(trim.mul(q).mul(0.37)).add(g.mul(0.06))
   return [z, n.mul(0.34).add(0.06).add(f.mul(0.18)), C(0.57).sub(n.mul(0.28)), B]
 }
 var Tt = {
@@ -358,15 +359,15 @@ var Tt = {
   astral: Nt,
 }
 function pt(l, a, t, s) {
-  let { cloth: i, trim: r, metal: e, glow: o, finish: n } = de[a],
+  let { cloth, trim, metal, glow, finish } = de[a],
     f = {
-      cloth: be(i),
-      trim: be(r),
-      metal: be(e),
-      glow: be(o),
+      cloth: be(cloth),
+      trim: be(trim),
+      metal: be(metal),
+      glow: be(glow),
     },
-    [d, u, m, g] = (Tt[n] ?? Mt)(f, t, s)
-  return ((l.colorNode = N(d, J.a)), (l.metalnessNode = u), (l.roughnessNode = m), g)
+    [d, metalnessNode, roughnessNode, g] = (Tt[finish] ?? Mt)(f, t, s)
+  return ((l.colorNode = N(d, J.a)), (l.metalnessNode = metalnessNode), (l.roughnessNode = roughnessNode), g)
 }
 function ze(l) {
   let t = Ze.xy.floor().dot(E(0.06711056, 0.00583715)).fract().mul(52.982).fract()
@@ -380,11 +381,11 @@ function Me(l) {
     .add(t(c(0.94, 0.37, 0.1), c(0.84, 0.26, 0.058)))
     .add(c(1.93, 0.76, 0.23).mul(l).mul($.mul(0.85).add(0.34)))
 }
-function ys(l) {
-  let { drape: a } = l,
-    { columns: t, rows: s, belt: i, length: r } = Je,
-    e = new Float32Array((a.offsets.length / 3) * 4),
-    o = he(e, 'vec4', e.length / 4),
+function ys(material) {
+  let { drape } = material,
+    { columns, rows, belt, length } = Je,
+    float32Array = new Float32Array((drape.offsets.length / 3) * 4),
+    o = he(float32Array, 'vec4', float32Array.length / 4),
     n = P(0),
     f = P(0),
     d = P(0),
@@ -392,23 +393,23 @@ function ys(l) {
     m = M('section', 'float'),
     g = M('pulse', 'vec4')
   function v(h) {
-    let x = N(F, 1),
-      y = c(...h.map((b) => b.dot(x))).toVar()
+    let position = N(F, 1),
+      y = c(...h.map((b) => b.dot(position))).toVar()
     return (
       X(m.lessThan(-1.5), () => {
-        let b = ue(x.x.mul(0.84), x.z.sub(0.04))
+        let b = ue(position.x.mul(0.84), position.z.sub(0.04))
             .div(2 * Math.PI)
             .fract()
-            .mul(t),
-          q = C(i)
-            .sub(x.y)
-            .div(r)
+            .mul(columns),
+          q = C(belt)
+            .sub(position.y)
+            .div(length)
             .saturate()
-            .mul(s - 1),
-          k = q.floor().min(s - 2),
-          z = b.floor().mod(t),
-          B = z.add(1).mod(t),
-          V = (L, A) => o.element(L.mul(t).add(A).toUint()).xyz,
+            .mul(rows - 1),
+          k = q.floor().min(rows - 2),
+          z = b.floor().mod(columns),
+          B = z.add(1).mod(columns),
+          V = (L, A) => o.element(L.mul(columns).add(A).toUint()).xyz,
           Q = (L) => w(V(L, z), V(L, B), b.fract())
         ;(y.addAssign(w(Q(k), Q(k.add(1)), q.sub(k))), y.y.assign(y.y.max(n)))
       }),
@@ -419,27 +420,27 @@ function ys(l) {
     update(h, x) {
       ;((d.value = h),
         (u.value = x),
-        (f.value = l.uniforms.uHeat.value),
-        (n.value = a.uniforms.tabardFloor.value))
-      for (let y = 0, b = 0; y < a.offsets.length; y += 3, b += 4)
-        ((e[b] = a.offsets[y]), (e[b + 1] = a.offsets[y + 1]), (e[b + 2] = a.offsets[y + 2]))
+        (f.value = material.uniforms.uHeat.value),
+        (n.value = drape.uniforms.tabardFloor.value))
+      for (let y = 0, b = 0; y < drape.offsets.length; y += 3, b += 4)
+        ((float32Array[b] = drape.offsets[y]), (float32Array[b + 1] = drape.offsets[y + 1]), (float32Array[b + 2] = drape.offsets[y + 2]))
     },
     material(h, x) {
       let y = new H({
         map: x.albedo,
         normalMap: x.normal,
-        normalScale: new Le(0.61, -0.61),
+        normalScale: new Vector2(0.61, -0.61),
       })
       y.positionNode = je(h, v)
-      let b = J.rgb,
+      let rgb2 = J.rgb,
         q = ae(-1.5, m),
-        k = p(0.69, 0.91, b.g.max(b.b).div(b.r.max(0.001)).oneMinus()).mul(p(0.19, 0.48, b.r)),
+        k = p(0.69, 0.91, rgb2.g.max(rgb2.b).div(rgb2.r.max(0.001)).oneMinus()).mul(p(0.19, 0.48, rgb2.r)),
         z = d.mul(4.3).add(T().y.mul(33)).sin().mul(0.12).add(0.88),
         B = c(1, 0.055, 0.004).mul(k).mul(z).mul(f.mul(0.38).add(0.54)),
-        V = p(0.12, 0.58, b.g),
+        V = p(0.12, 0.58, rgb2.g),
         Q = w(c(0.48, 0.66, 0.88), c(0.94, 0.97, 1), V),
         L = w(c(1), c(0.38, 0.42, 0.53), ae(-0.5, m))
-      ;((y.colorNode = b.mul(L).mul(w(c(1), Q, q))),
+      ;((y.colorNode = rgb2.mul(L).mul(w(c(1), Q, q))),
         (y.roughnessNode = w(0.91, C(0.61).sub(V.mul(0.205)), q)),
         (y.metalnessNode = q.mul(V.mul(0.18).add(0.45))))
       let A = g.x.mul($.mul(0.32).add(0.08))
@@ -451,51 +452,51 @@ function Bt(l) {
   let a = ve(l.map).rg,
     t = a.g.mul(C(1.66).sub(a.g.mul(0.66))),
     s = D.dot(R),
-    { lining: i, trim: r } = l.userData.brocade,
-    o = w(c(...i.toArray()), c(...l.color.toArray()), p(-0.16, 0.16, s))
+    { lining, trim } = l.userData.brocade,
+    colorNode = w(c(...lining.toArray()), c(...l.color.toArray()), p(-0.16, 0.16, s))
       .mul(a.r)
-      .add(c(...r.toArray()).mul(a.g))
-  ;((l.colorNode = o), (l.metalnessNode = w(0.035, 0.56, t)), (l.roughnessNode = w(0.74, 0.39, t)))
-  let n = o.sqrt().mul(D.y.abs().mul(0.18).add(0.19))
-  return o.mul(t.mul(0.25).add(0.12)).add(n.mul($.pow(2)).mul(t.oneMinus()))
+      .add(c(...trim.toArray()).mul(a.g))
+  ;((l.colorNode = colorNode), (l.metalnessNode = w(0.035, 0.56, t)), (l.roughnessNode = w(0.74, 0.39, t)))
+  let n = colorNode.sqrt().mul(D.y.abs().mul(0.18).add(0.19))
+  return colorNode.mul(t.mul(0.25).add(0.12)).add(n.mul($.pow(2)).mul(t.oneMinus()))
 }
 function ws(l, a) {
   let t = P(0),
     s = P(1),
-    i = new Map(),
+    map = new Map(),
     r = []
   return (
     l.traverse((e) => {
-      let o = e.material
-      if (!e.isMesh || o.transparent || !o.isMeshStandardMaterial) return
-      let n = i.get(o)
-      if (!n) {
-        n = o.isMeshPhysicalMaterial ? new nt() : new H()
-        for (let m of Object.keys(o))
-          Object.hasOwn(n, m) && m !== 'uuid' && m !== '_listeners' && (n[m] = o[m])
+      let material = e.material
+      if (!e.isMesh || material.transparent || !material.isMeshStandardMaterial) return
+      let material2 = map.get(material)
+      if (!material2) {
+        material2 = material.isMeshPhysicalMaterial ? new nt() : new H()
+        for (let m of Object.keys(material))
+          Object.hasOwn(material2, m) && m !== 'uuid' && m !== '_listeners' && (material2[m] = material[m])
         let f = at,
-          { kind: d } = o.userData,
-          u = d === 'mail' || o.name.endsWith('-body')
-        ;(d === 'outfit' || u
-          ? (f = pt(n, a, u, $))
-          : n.map?.format === Fe && n.userData.brocade
-            ? (f = Bt(n))
-            : d === 'skin' &&
-              ((n.roughnessNode = xe.clamp(0.43, 0.73)),
+          { kind } = material.userData,
+          u = kind === 'mail' || material.name.endsWith('-body')
+        ;(kind === 'outfit' || u
+          ? (f = pt(material2, a, u, $))
+          : material2.map?.format === Fe && material2.userData.brocade
+            ? (f = Bt(material2))
+            : kind === 'skin' &&
+              ((material2.roughnessNode = xe.clamp(0.43, 0.73)),
               (f = J.rgb.mul(c(0.21, 0.085, 0.046)).mul($.pow(2).add(0.28)))),
-          (n.emissiveNode = f.add(Me(t))),
-          (n.maskNode = ze(s)),
-          i.set(o, n))
+          (material2.emissiveNode = f.add(Me(t))),
+          (material2.maskNode = ze(s)),
+          map.set(material, material2))
       }
-      ;(r.push([e, o]), (e.material = n))
+      ;(r.push([e, material]), (e.material = material2))
     }),
     {
       update(e) {
         ;((t.value = e.flash ?? 0), (s.value = e.opacity ?? 1))
       },
       dispose() {
-        for (let [e, o] of r) e.material = o
-        for (let e of i.values()) e.dispose()
+        for (let [e, material] of r) e.material = material
+        for (let e of map.values()) e.dispose()
       },
     }
   )
@@ -556,15 +557,15 @@ function ht(l, a) {
   })
   return ((t.outputNode = N(St(F, D, R, J.rgb, Z.rgb), Z.a)), t)
 }
-function At(l, a, t, s, i, r) {
+function At(l, a, position, s, i, r) {
   let e = l.greaterThan(7.5),
     o = p(0.78, 1, a.x.mul(17).sub(i.mul(3.15)).cos()),
-    n = a.sub(E(0.059, 0.088)).abs().div(E(0.028, 0.049)),
-    f = p(0.63, 1.1, n.x.max(n.y).add(n.x.min(n.y).mul(3.4))).oneMinus(),
-    d = a.mul(E(14, 25)).add(0.5).fract().sub(0.5).abs(),
-    u = p(0.03, 0.13, d.x.add(d.y).sub(0.47).abs())
+    position2 = a.sub(E(0.059, 0.088)).abs().div(E(0.028, 0.049)),
+    f = p(0.63, 1.1, position2.x.max(position2.y).add(position2.x.min(position2.y).mul(3.4))).oneMinus(),
+    position3 = a.mul(E(14, 25)).add(0.5).fract().sub(0.5).abs(),
+    u = p(0.03, 0.13, position3.x.add(position3.y).sub(0.47).abs())
       .oneMinus()
-      .mul(p(0.006, 0.029, t.x.add(t.y)).oneMinus()),
+      .mul(p(0.006, 0.029, position.x.add(position.y)).oneMinus()),
     m = l
       .lessThan(5.5)
       .select(c(0.022, 0.009, 0.061), l.lessThan(6.5).select(c(0.93, 0.49, 0.13), c(0.53, 0.45, 0.79))),
@@ -580,31 +581,31 @@ function At(l, a, t, s, i, r) {
     roughness: C(0.28).sub(o.mul(0.07)),
   }
 }
-function Pt(l, a, t, s, i, r) {
+function Pt(l, position, t, s, i, r) {
   let e = l.lessThan(1.5),
     o = l.lessThan(2.5),
     n = c(0.012, 0.014, 0.026),
     f = c(0.94, 0.49, 0.12),
-    d = a.x.mul(5.1).sub(i.mul(2.1)).cos().max(0).pow(36),
-    u = a.x.mul(42).sin().mul(0.011).add(a.x.mul(94).sin().mul(0.007)),
-    m = p(u.add(0.26), u.add(0.31), a.y),
-    g = p(0.01, 0.04, a.y).oneMinus(),
-    v = p(0.004, t.y.mul(0.4).add(0.013), a.y.sub(0.195).abs())
+    d = position.x.mul(5.1).sub(i.mul(2.1)).cos().max(0).pow(36),
+    u = position.x.mul(42).sin().mul(0.011).add(position.x.mul(94).sin().mul(0.007)),
+    m = p(u.add(0.26), u.add(0.31), position.y),
+    g = p(0.01, 0.04, position.y).oneMinus(),
+    v = p(0.004, t.y.mul(0.4).add(0.013), position.y.sub(0.195).abs())
       .oneMinus()
       .mul(p(0.06, 0.5, t.y).oneMinus()),
     h = g.mul(0.57).max(m),
-    x = w(c(0.04, 0.055, 0.095), c(0.27, 0.31, 0.38), p(0.02, 0.25, a.y)),
+    x = w(c(0.04, 0.055, 0.095), c(0.27, 0.31, 0.38), p(0.02, 0.25, position.y)),
     y = w(w(x, c(0.79, 0.88, 1), h), f, v),
     q = c(0.8, 0.91, 1)
       .mul(h.mul(0.56).add(0.045).add(s.mul(0.27)))
       .add(c(1.3, 0.145, 0.019).mul(v))
       .add(d.mul(h.add(0.35)).mul(c(1.6, 0.94, 0.47)))
       .mul(r.select(0.35, 1)),
-    k = p(0.054, 0.061, a.x.add(0.126).abs()).oneMinus(),
-    z = w(w(n, c(0.53, 0.008, 0.021), k), c(0.89, 0.79, 0.6), a.y),
-    B = f.mul(a.y).mul(s.mul(0.36).add(0.15).add(d.mul(0.21)))
+    k = p(0.054, 0.061, position.x.add(0.126).abs()).oneMinus(),
+    z = w(w(n, c(0.53, 0.008, 0.021), k), c(0.89, 0.79, 0.6), position.y),
+    B = f.mul(position.y).mul(s.mul(0.36).add(0.15).add(d.mul(0.21)))
   return {
-    color: e.select(y, o.select(w(n, f, a.y), z)),
+    color: e.select(y, o.select(w(n, f, position.y), z)),
     emissive: e.select(q, o.select(B, z.mul(s.mul(0.12).add(0.23)))),
     metalness: e.select(0.82, o.select(0.8, 0.06)),
     roughness: e.select(C(0.31).sub(h.mul(0.095)), o.select(0.28, 0.64)),
@@ -617,11 +618,11 @@ function Cs(l, a, t) {
       visible: !1,
     })
   let i = new H(),
-    r = M('pulse', 'vec4'),
+    position = M('pulse', 'vec4'),
     e = M('section', 'float')
-  i.positionNode = Ge(l, e, r, !1)
+  i.positionNode = Ge(l, e, position, !1)
   let o = D.dot(R).abs().saturate().oneMinus(),
-    n = [e, T(), oe(T()).max(1e-4), o, a, r.z.greaterThan(1.5)],
+    n = [e, T(), oe(T()).max(1e-4), o, a, position.z.greaterThan(1.5)],
     f = s.includes('nodachi') && Pt(...n),
     d = s.includes('gunner') && At(...n),
     u = e.greaterThan(8.5),
@@ -632,8 +633,8 @@ function Cs(l, a, t) {
     (i.colorNode = u.select(m.select(c(0.018, 0.026, 0.042), c(0.98, 0.5, 0.09)), g('color'))),
     (i.metalnessNode = u.select(m.select(0.1, 0.7), g('metalness'))),
     (i.roughnessNode = u.select(m.select(0.53, 0.27), g('roughness'))),
-    (i.emissiveNode = Me(r.x).add(u.select(e.greaterThan(10.5).select(v, c(0)), g('emissive')))),
-    (i.maskNode = ze(r.y)),
+    (i.emissiveNode = Me(position.x).add(u.select(e.greaterThan(10.5).select(v, c(0)), g('emissive')))),
+    (i.maskNode = ze(position.y)),
     i
   )
 }
@@ -688,26 +689,26 @@ function js(l, a) {
   let t = (s, i, r) => {
     let e = l(s, i, r)
     if (!e) return
-    let o = c(...new ie(de[s].glow).toArray())
+    let o = c(...new Color(de[s].glow).toArray())
     return (
-      e.traverse((n) => {
-        if (!n.geometry?.attributes.enamel) return
+      e.traverse((mesh) => {
+        if (!mesh.geometry?.attributes.enamel) return
         let {
-            metalness: f,
-            roughness: d,
-            userData: { shield: u, engraved: m },
-          } = n.material,
-          g = new H({
+            metalness,
+            roughness,
+            userData: { shield, engraved },
+          } = mesh.material,
+          material = new H({
             vertexColors: !0,
-            metalness: f,
-            roughness: d,
+            metalness,
+            roughness,
           })
-        ;((g.outputNode = N(
-          Ct(F, M('enamel', 'float'), M('color', 'vec3'), o, Z.rgb, R, D, a, C(+m), C(+u)),
+        ;((material.outputNode = N(
+          Ct(F, M('enamel', 'float'), M('color', 'vec3'), o, Z.rgb, R, D, a, C(+engraved), C(+shield)),
           Z.a,
         )),
-          n.material.dispose(),
-          (n.material = g))
+          mesh.material.dispose(),
+          (mesh.material = material))
       }),
       e
     )
@@ -721,27 +722,27 @@ function js(l, a) {
 }
 function Es(l, a = 1) {
   if (!l.features.has('timestamp-query')) return null
-  let t = l.createQuerySet({
+  let querySet = l.createQuerySet({
       type: 'timestamp',
       count: 2,
     }),
-    s = l.createTexture({
+    texture = l.createTexture({
       size: [1, 1],
       format: 'rgba8unorm',
       usage: GPUTextureUsage.RENDER_ATTACHMENT,
     }),
-    i = [
+    colorAttachments = [
       {
-        view: s.createView(),
+        view: texture.createView(),
         loadOp: 'clear',
         storeOp: 'store',
       },
     ],
-    r = l.createBuffer({
+    buffer = l.createBuffer({
       size: 16,
       usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
     }),
-    e = l.createBuffer({
+    buffer2 = l.createBuffer({
       size: 16,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
     }),
@@ -751,28 +752,28 @@ function Es(l, a = 1) {
     d,
     u = !1
   function m(v) {
-    let h = l.createCommandEncoder(),
-      x =
+    let commandEncoder = l.createCommandEncoder(),
+      timestampWrites =
         v === 0
           ? {
-              querySet: t,
+              querySet,
               endOfPassWriteIndex: 0,
             }
           : {
-              querySet: t,
+              querySet,
               beginningOfPassWriteIndex: 1,
             }
-    ;(h
+    ;(commandEncoder
       .beginRenderPass({
-        colorAttachments: i,
-        timestampWrites: x,
+        colorAttachments,
+        timestampWrites,
       })
       .end(),
-      v === 1 && (h.resolveQuerySet(t, 0, 2, r, 0), h.copyBufferToBuffer(r, 0, e, 0, 16)),
-      l.queue.submit([h.finish()]))
+      v === 1 && (commandEncoder.resolveQuerySet(querySet, 0, 2, buffer, 0), commandEncoder.copyBufferToBuffer(buffer, 0, buffer2, 0, 16)),
+      l.queue.submit([commandEncoder.finish()]))
   }
   function g() {
-    u || ((u = !0), t.destroy(), s.destroy(), r.destroy(), e.destroy())
+    u || ((u = !0), querySet.destroy(), texture.destroy(), buffer.destroy(), buffer2.destroy())
   }
   return {
     get pending() {
@@ -786,12 +787,12 @@ function Es(l, a = 1) {
         ((n = !1),
         (f = !0),
         m(1),
-        e
+        buffer2
           .mapAsync(GPUMapMode.READ)
           .then(() => {
             if (u) return
-            let [x, y] = new BigUint64Array(e.getMappedRange())
-            ;(e.unmap(), x > 0n && y > x && (d = [v, Number(y - x) / 1e6, h]), (f = !1))
+            let [x, y] = new BigUint64Array(buffer2.getMappedRange())
+            ;(buffer2.unmap(), x > 0n && y > x && (d = [v, Number(y - x) / 1e6, h]), (f = !1))
           })
           .catch(g))
     },
@@ -802,7 +803,7 @@ function Es(l, a = 1) {
   }
 }
 function jt(l, a) {
-  let t = P(new _()),
+  let t = P(new Vector3()),
     s = P(a.position).sub(tt),
     i = s.dot(s),
     r = ot.dot(s).div(i.add(0.06).sqrt()).add(0.27).saturate(),
@@ -815,8 +816,8 @@ function jt(l, a) {
       if (!d || ((o = l()), !o)) return
       ;((n = o.material.colorNode), (f = n.add(e)))
     }
-    let u = d ? f : n
-    if ((o.material.colorNode !== u && ((o.material.colorNode = u), (o.material.needsUpdate = !0)), !d))
+    let colorNode = d ? f : n
+    if ((o.material.colorNode !== colorNode && ((o.material.colorNode = colorNode), (o.material.needsUpdate = !0)), !d))
       return
     let { r: m, g, b: v } = a.color
     t.value.set(m, g, v).multiplyScalar(0.38 * a.intensity)
@@ -826,38 +827,38 @@ function Gt(l, a, t) {
   let s = Math.max(0, l.position.y - a.y - 1.65)
   ;((l.position.y += 0.48 / (1 + s)), (l.intensity = Math.min(16, t * (1.65 + 1.42 * s))))
 }
-function Is(l, a, { findTargets: t, findLamp: s } = {}) {
-  let i = new He(9620735, 4.6),
-    r = new Re(16777215, 0, 8, 1.55)
-  ;((i.visible = r.visible = !1), l.add(i, r))
-  let e = t && jt(t, r),
+function Is(l, a, { findTargets, findLamp } = {}) {
+  let directionalLight = new DirectionalLight(9620735, 4.6),
+    pointLight = new PointLight(16777215, 0, 8, 1.55)
+  ;((directionalLight.visible = pointLight.visible = !1), l.add(directionalLight, pointLight))
+  let e = findTargets && jt(findTargets, pointLight),
     o
   return {
-    update(n, f, d, u = !0) {
-      if (!(!f && !i.visible)) {
-        if (((i.visible = r.visible = f), (r.intensity = 0), !f)) return e?.(!1)
+    update(n, visible, d, u = !0) {
+      if (!(!visible && !directionalLight.visible)) {
+        if (((directionalLight.visible = pointLight.visible = visible), (pointLight.intensity = 0), !visible)) return e?.(!1)
         if (
-          (i.position.set(-0.76, 0.32, -1).applyQuaternion(a.quaternion),
-          (i.position.y = Math.max(0.16, i.position.y)),
+          (directionalLight.position.set(-0.76, 0.32, -1).applyQuaternion(a.quaternion),
+          (directionalLight.position.y = Math.max(0.16, directionalLight.position.y)),
           u)
         ) {
-          s && !o?.parent && (o = s())
-          let { focus: m, light: g } = d.illumination,
-            v = g.length(),
+          findLamp && !o?.parent && (o = findLamp())
+          let { focus, light } = d.illumination,
+            v = light.length(),
             h = o?.parent.visible ? o.intensity * 0.72 : 0,
             x = v + h
           x > 0.001 &&
             (v > 0
-              ? (r.position.copy(m), r.color.setRGB(g.x, g.y, g.z).multiplyScalar(1 / v))
-              : (r.position.copy(o.position), r.color.copy(o.color)),
-            h && v && (r.position.lerp(o.position, h / x), r.color.lerp(o.color, h / x)),
-            Gt(r, n.hero, x))
+              ? (pointLight.position.copy(focus), pointLight.color.setRGB(light.x, light.y, light.z).multiplyScalar(1 / v))
+              : (pointLight.position.copy(o.position), pointLight.color.copy(o.color)),
+            h && v && (pointLight.position.lerp(o.position, h / x), pointLight.color.lerp(o.color, h / x)),
+            Gt(pointLight, n.hero, x))
         }
         e?.(!0)
       }
     },
     dispose() {
-      ;(e?.(!1), l.remove(i, r), i.dispose(), r.dispose())
+      ;(e?.(!1), l.remove(directionalLight, pointLight), directionalLight.dispose(), pointLight.dispose())
     },
   }
 }
@@ -886,32 +887,32 @@ fn impactLens(st: vec2f, aspect: f32, well: vec4f, ring: vec4f) -> vec3f {
 }
 `)
 function gt() {
-  let l = P(new se(0, 0, 0, 0)),
-    a = P(new se(0, 0, 0, 0)),
+  let well = P(new Vector4(0, 0, 0, 0)),
+    ring = P(new Vector4(0, 0, 0, 0)),
     t = P(1),
-    s = new _()
-  function i(r, e, o, n, f) {
-    if ((s.copy(e).applyMatrix4(r.matrixWorldInverse), s.z >= -0.25)) return
-    let d = (-0.5 * r.projectionMatrix.elements[5]) / s.z
-    f.set(0.5 + (s.x * d) / r.aspect, 0.5 - s.y * d, d * o, n)
+    vector3 = new Vector3()
+  function i(camera, e, o, n, f) {
+    if ((vector3.copy(e).applyMatrix4(camera.matrixWorldInverse), vector3.z >= -0.25)) return
+    let d = (-0.5 * camera.projectionMatrix.elements[5]) / vector3.z
+    f.set(0.5 + (vector3.x * d) / camera.aspect, 0.5 - vector3.y * d, d * o, n)
   }
   return {
-    well: l,
-    ring: a,
+    well,
+    ring,
     sample(r, e = T()) {
-      let o = Et(e, t, l, a)
+      let o = Et(e, t, well, ring)
       return r.sample(o.xy).mul(o.z)
     },
     update(r, e, o, n) {
       if (
-        ((l.value.w = a.value.w = 0),
+        ((well.value.w = ring.value.w = 0),
         !!r &&
           ((t.value = r.aspect),
-          n?.w > 0 && i(r, n, 0.365 * n.w, Y(n.w, 0.35, 2.8), l.value),
+          n?.w > 0 && i(r, n, 0.365 * n.w, Y(n.w, 0.35, 2.8), well.value),
           o >= 0 && o < 0.36 && e.w > 0.7))
       ) {
         let f = Y(e.w, 0.7, 2.2) * Y(o, 0.36, 0.065) * Y(o, 0, 0.036)
-        i(r, e, (0.23 + o * 11) * Math.sqrt(e.w), f, a.value)
+        i(r, e, (0.23 + o * 11) * Math.sqrt(e.w), f, ring.value)
       }
     },
   }
@@ -1010,7 +1011,7 @@ function xt(l) {
       {
         length: 6,
       },
-      () => P(new se(0, 0, 0, 0)),
+      () => P(new Vector4(0, 0, 0, 0)),
     ),
     [i, , r] = s,
     e = me(() => {
@@ -1018,8 +1019,8 @@ function xt(l) {
         K = vt(W, 1, ...s)
       ;(a.element(W).assign(G), t.element(W).assign(G.xyz.distance(K.xyz).greaterThan(0.78).select(G, K)))
     })().compute(qe),
-    o = new Qe().copy(new _e())
-  ;(o.setAttribute('head', a.value), o.setAttribute('tail', t.value))
+    geometry = new InstancedBufferGeometry().copy(new _e())
+  ;(geometry.setAttribute('head', a.value), geometry.setAttribute('tail', t.value))
   let n = new ye()
   Object.assign(n, {
     transparent: !0,
@@ -1047,27 +1048,27 @@ function xt(l) {
     Q = V.mul(V),
     L = T().y.smoothstep(0, 0.7).mul(T().y.smoothstep(0.72, 1).oneMinus())
   n.fragmentNode = N(B.mul(Q.mul(L)), 1)
-  let A = new Oe(o, n)
+  let mesh = new Mesh(geometry, n)
   return (
-    (A.name = 'Hammer particle trails'),
-    (A.frustumCulled = !1),
-    (A.visible = !1),
-    (A.renderOrder = 17),
-    l.add(A),
+    (mesh.name = 'Hammer particle trails'),
+    (mesh.frustumCulled = !1),
+    (mesh.visible = !1),
+    (mesh.renderOrder = 17),
+    l.add(mesh),
     {
       values: s.map((G) => G.value),
       prepare: (G) => G.compileComputeAsync(e),
       draw(G, K) {
-        ;((A.visible = K > 0), A.visible && ((e.count = o.instanceCount = Math.min(qe, K)), G.compute(e)))
+        ;((mesh.visible = K > 0), mesh.visible && ((e.count = geometry.instanceCount = Math.min(qe, K)), G.compute(e)))
       },
       dispose() {
-        ;(A.removeFromParent(), e.dispose(), o.dispose(), n.dispose())
+        ;(mesh.removeFromParent(), e.dispose(), geometry.dispose(), n.dispose())
       },
     }
   )
 }
-var Dt = new Set(['launch', 'guard', 'parry', 'throw', 'wave', 'air', 'plunge', 'comet']),
-  Ut = new Set(['surge', 'skybreak']),
+var set = new Set(['launch', 'guard', 'parry', 'throw', 'wave', 'air', 'plunge', 'comet']),
+  set2 = new Set(['surge', 'skybreak']),
   yt = [
     [1.24, 0.33, 0.066],
     [0.11, 0.59, 1.29],
@@ -1077,9 +1078,9 @@ function $s(l, a) {
   let t = gt(),
     s = xt(l),
     [i, r, e, ...o] = s.values,
-    n = new _(),
-    f = new _(),
-    d = new _(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
     u,
     m,
     g,
@@ -1088,15 +1089,15 @@ function $s(l, a) {
   function x(k, z) {
     ;((u = z),
       (m = k?.key === 'world' ? 1 : k?.key === 'comet' ? 2 : 0),
-      (g = Dt.has(k?.key) ? 1 : Ut.has(k?.key) ? 2 : 0))
+      (g = set.has(k?.key) ? 1 : set2.has(k?.key) ? 2 : 0))
   }
   function y(k, z) {
     for (let B of o) B.w = 0
     ;((v = k), (h = z), k && x(k.clip.effect.skill, k.cues))
   }
   function b(k, z, B) {
-    let V = h ? d.copy(z).applyQuaternion(h.quaternion).add(h.position) : z
-    o[k].set(V.x, V.y, V.z, B)
+    let position = h ? vector33.copy(z).applyQuaternion(h.quaternion).add(h.position) : z
+    o[k].set(position.x, position.y, position.z, B)
   }
   function q(k, z) {
     ;(y(), x(k, k?.beats && z ? Ke(k, z) : null))
@@ -1105,8 +1106,8 @@ function $s(l, a) {
     prepare: s.prepare,
     refract: t.sample,
     illumination: {
-      focus: f,
-      light: n,
+      focus: vector32,
+      light: vector3,
       well: t.well,
     },
     fields: {
@@ -1119,7 +1120,7 @@ function $s(l, a) {
     },
     reset: q,
     update(k, z, B, V, Q, L = !0) {
-      n.setScalar(0)
+      vector3.setScalar(0)
       let A = 0
       if (V && u) {
         let G = v?.time ?? z.clock,
@@ -1127,25 +1128,25 @@ function $s(l, a) {
           U = u.findLast((I) => I.time <= G && (!v || I.worldHit)),
           ee = U ? G - U.time : 2,
           Ne = U && ee < 1.4 ? U.size * K : 0,
-          Ve = (v ?? z).clip.seconds,
-          Te = v?.tail ? Y(ee, 1.35, 0.88) : Y(G, Ve, Ve - 0.2)
+          seconds = (v ?? z).clip.seconds,
+          Te = v?.tail ? Y(ee, 1.35, 0.88) : Y(G, seconds, seconds - 0.2)
         if ((i.set(G + (v?.held ?? z.holdTime ?? 0), ee, m, U?.seed ?? 0), (r.w = 0), Ne > 0)) {
-          let I = v ? (U.major ? U.worldHead : U.worldHit) : U.p,
-            te = v ? U.worldAxis : U.axis
-          ;(r.set(I.x, I.y, I.z, Ne * Te),
-            e.set(te.x, te.y, te.z, g),
-            f.copy(I),
-            n.fromArray(yt[g]).multiplyScalar(Ne * 3.4 * Ye(ee, -0.01, 0.016, 0.061, 0.47) * Te),
+          let position = v ? (U.major ? U.worldHead : U.worldHit) : U.p,
+            position2 = v ? U.worldAxis : U.axis
+          ;(r.set(position.x, position.y, position.z, Ne * Te),
+            e.set(position2.x, position2.y, position2.z, g),
+            vector32.copy(position),
+            vector3.fromArray(yt[g]).multiplyScalar(Ne * 3.4 * Ye(ee, -0.01, 0.016, 0.061, 0.47) * Te),
             (A = U.major ? 16384 : U.block ? 512 : U.last ? 2048 : 1024))
         }
-        if (m && o.some((I) => I.w > 0) && ((A = 16384), n.lengthSq() < 0.06 && ee > 0.36)) {
+        if (m && o.some((I) => I.w > 0) && ((A = 16384), vector3.lengthSq() < 0.06 && ee > 0.36)) {
           let I = o.findLast((te) => te.w > 0)
-          ;(f.copy(I), n.fromArray(yt[g]).multiplyScalar(I.w * 0.52 * Te))
+          ;(vector32.copy(I), vector3.fromArray(yt[g]).multiplyScalar(I.w * 0.52 * Te))
         }
         ;(B.shadow <= 1024 && (A /= 2), B.bloom || (A /= 2))
       }
       ;(t.update(L && A && B.bloom ? Q : null, r, i.y, m === 1 ? o[0] : null),
-        a.setLight(f, n),
+        a.setLight(vector32, vector3),
         s.draw(k, L ? A : 0))
     },
     dispose: s.dispose,
@@ -1437,45 +1438,45 @@ fn cloud(p: vec2f) -> f32 {
 }
 `)
 function bt(l, a, t) {
-  let s = l.material
-  if (!s?.isShaderMaterial) return
+  let material = l.material
+  if (!material?.isShaderMaterial) return
   let i = l.name === 'Hammer fragments',
     r = l.name === 'Skill surfaces'
   if (!i && !r && l.name !== 'Duskward \u2022 Combat light') return
-  let e = new ye(),
-    o = P(s.uniforms.clock.value)
-  ;((e.uniforms = {
-    clock: o,
+  let material2 = new ye(),
+    clock = P(material.uniforms.clock.value)
+  ;((material2.uniforms = {
+    clock,
   }),
-    (e.name = l.name),
-    (e.side = s.side),
-    (e.fog = s.fog),
-    (e.transparent = s.transparent),
-    (e.forceSinglePass = s.forceSinglePass),
-    (e.depthWrite = s.depthWrite),
-    (e.blending = s.blending),
-    (e.blendSrc = s.blendSrc),
-    (e.blendDst = s.blendDst))
+    (material2.name = l.name),
+    (material2.side = material.side),
+    (material2.fog = material.fog),
+    (material2.transparent = material.transparent),
+    (material2.forceSinglePass = material.forceSinglePass),
+    (material2.depthWrite = material.depthWrite),
+    (material2.blending = material.blending),
+    (material2.blendSrc = material.blendSrc),
+    (material2.blendDst = material.blendDst))
   let n = M('position', 'vec3'),
     f = M('brush', 'vec2'),
     d = et.mul(N(n, 1)),
     u = f.x.greaterThan(7.5).and(f.x.lessThan(8.5)),
     m = u.select(1, p(0.34, 1.35, d.z.negate())),
     g = pe(M('radiance', 'vec3').mul(m))
-  ;((e.vertexNode = u.select(N(n.xy, 5e-4, 1), ge.mul(d))),
+  ;((material2.vertexNode = u.select(N(n.xy, 5e-4, 1), ge.mul(d))),
     i
-      ? ((e.uniforms.strength = P(s.uniforms.strength.value)),
-        (e.fragmentNode = wt(T(), g, f, o, e.uniforms.strength)))
+      ? ((material2.uniforms.strength = P(material.uniforms.strength.value)),
+        (material2.fragmentNode = wt(T(), g, f, clock, material2.uniforms.strength)))
       : r
-        ? (e.fragmentNode = (t ?? Ee)(T(), g, f, o))
-        : (e.fragmentNode = a ? a(T(), g, f, o) : It(T(), g, f)),
-    (l.material = e),
-    s.dispose())
+        ? (material2.fragmentNode = (t ?? Ee)(T(), g, f, clock))
+        : (material2.fragmentNode = a ? a(T(), g, f, clock) : It(T(), g, f)),
+    (l.material = material2),
+    material.dispose())
 }
 function rl(l, a, t) {
-  for (let s of l.children)
-    if (s.name === 'Skill preview' || s.name === 'Combat skills') for (let i of s.children) bt(i, t && a, t)
-    else s.name === 'Duskward \u2022 Combat light' && bt(s, a)
+  for (let childrenItem of l.children)
+    if (childrenItem.name === 'Skill preview' || childrenItem.name === 'Combat skills') for (let childrenItem2 of childrenItem.children) bt(childrenItem2, t && a, t)
+    else childrenItem.name === 'Duskward \u2022 Combat light' && bt(childrenItem, a)
 }
 var cl = j(`
 fn combatBrush(p: vec2f, light: vec3f, brush: vec2f, clock: f32) -> vec4f {

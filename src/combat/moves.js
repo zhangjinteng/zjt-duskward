@@ -1,3 +1,4 @@
+// 招式按阶段执行移动、转向和攻击提示。取消或切换动作时要同时处理未触发的提示与受控状态。
 import {
   circleArea,
   outsideArea,
@@ -7,7 +8,7 @@ import {
   validateMove,
   indexMoves,
   advanceCues,
-} from './actions.js'
+} from './actions.ts'
 import {
   moveWithinArena,
   turnTowards,
@@ -28,20 +29,20 @@ import { difficultyRules } from '../config/rules.js'
 var de = ['id', 'name', 'idle', 'delay', 'brains', 'moves', 'stunned', 'caught', 'rest']
 function ee(t) {
   for (let r of de) if (t[r] == null) throw new TypeError(`Boss ${t.id ?? '?'} is missing ${r}`)
-  let e = indexMoves('Boss ' + t.id, t.moves)
-  for (let r of e.values()) if (!r.begin || !r.step) throw new TypeError(`Boss ${t.id} cannot play ${r.id}`)
+  let moves = indexMoves('Boss ' + t.id, t.moves)
+  for (let r of moves.values()) if (!r.begin || !r.step) throw new TypeError(`Boss ${t.id} cannot play ${r.id}`)
   return Object.freeze({
     ...t,
-    moves: e,
+    moves,
   })
 }
 function Ce(t) {
-  let e = new Map()
+  let map = new Map()
   for (let r of t) {
-    if (e.has(r.id)) throw new RangeError('Boss defined twice: ' + r.id)
-    e.set(r.id, r)
+    if (map.has(r.id)) throw new RangeError('Boss defined twice: ' + r.id)
+    map.set(r.id, r)
   }
-  return e
+  return map
 }
 var v = (t, e) => t.content.bosses.get(e.boss)
 function Z(t, e, r, n) {
@@ -50,9 +51,9 @@ function Z(t, e, r, n) {
 function I(t, e, r) {
   v(t, e).moves.get(e.cast.key).step(t, e, e.cast, r)
 }
-function j(t, e) {
-  let { brains: r } = v(t, e)
-  return r[t.rules.tier] ?? r.default
+function j(battle, e) {
+  let { brains } = v(battle, e)
+  return brains[battle.rules.tier] ?? brains.default
 }
 function Le(t, e, r) {
   j(t, e).step(t, e, r)
@@ -60,36 +61,36 @@ function Le(t, e, r) {
 function me(t, e, r) {
   j(t, e).cancel(t, e, r)
 }
-function ge(t, e, { boss: r }) {
-  let n = t.content.bosses?.get(r)
-  if (!n) throw new RangeError('Unknown boss: ' + r)
-  let a = n.brains[t.rules.tier] ?? n.brains.default
-  if (!a) throw new RangeError(`Boss ${r} has no brain for ${t.rules.tier}`)
-  ;(Object.assign(e, {
-    boss: r,
+function ge(battle, actor, { boss }) {
+  let bosse = battle.content.bosses?.get(boss)
+  if (!bosse) throw new RangeError('Unknown boss: ' + boss)
+  let a = bosse.brains[battle.rules.tier] ?? bosse.brains.default
+  if (!a) throw new RangeError(`Boss ${boss} has no brain for ${battle.rules.tier}`)
+  ;(Object.assign(actor, {
+    boss,
     cast: null,
-    wake: n.delay,
+    wake: bosse.delay,
     finishedAt: 0,
     anchored: !1,
     shelter: !1,
-    mind: a.create(t, e),
+    mind: a.create(battle, actor),
   }),
-    setAnimationClip(e, n.idle, 0, !0))
+    setAnimationClip(actor, bosse.idle, 0, !0))
 }
-var ke = (t, e) => t.state.units.some((r) => r.ultimate?.target === e.id)
-function we(t, e) {
-  let { tick: r } = t,
-    n = v(t, e),
-    a = j(t, e)
-  if ((t.flashes.fade(e, r * 7.6), t.result))
-    return ((e.trail = 0), (e.dashing = !1), n.rest(t, e, e.clock - e.finishedAt, r))
-  if (!t.state.engaged) {
-    ;(advanceLoopingClip(e, n.idle, r), (e.wake = e.clock + n.delay))
+var ke = (battle, e) => battle.state.units.some((unit) => unit.ultimate?.target === e.id)
+function we(battle, actor) {
+  let { tick } = battle,
+    n = v(battle, actor),
+    a = j(battle, actor)
+  if ((battle.flashes.fade(actor, tick * 7.6), battle.result))
+    return ((actor.trail = 0), (actor.dashing = !1), n.rest(battle, actor, actor.clock - actor.finishedAt, tick))
+  if (!battle.state.engaged) {
+    ;(advanceLoopingClip(actor, n.idle, tick), (actor.wake = actor.clock + n.delay))
     return
   }
-  if (!ke(t, e)) {
-    if (((e.trail = 0), e.stun > 0)) return ((e.stun -= r), n.stunned(e))
-    a.step(t, e, r)
+  if (!ke(battle, actor)) {
+    if (((actor.trail = 0), actor.stun > 0)) return ((actor.stun -= tick), n.stunned(actor))
+    a.step(battle, actor, tick)
   }
 }
 function te(t, e, r) {
@@ -101,8 +102,8 @@ function te(t, e, r) {
     (e.trail = 0),
     (e.y = 0))
 }
-function ye(t, e, r) {
-  ;(e.anchored || ((e.x = r.x), (e.z = r.z)), (e.y = 0), (e.trail = 0), v(t, e).caught(e, r))
+function ye(t, position, position2) {
+  ;(position.anchored || ((position.x = position2.x), (position.z = position2.z)), (position.y = 0), (position.trail = 0), v(t, position).caught(position, position2))
 }
 function xe(t, e) {
   j(t, e).harmed?.(t, e)
@@ -120,7 +121,7 @@ var We = Object.freeze({
 })
 function re(t, e, r) {
   let n = (t ^ Math.imul(e + 1, 2654435761)) >>> 0
-  for (let a = 0; a < r.length; a++) n = Math.imul(n ^ r.charCodeAt(a), 16777619) >>> 0
+  for (let index = 0; index < r.length; index++) n = Math.imul(n ^ r.charCodeAt(index), 16777619) >>> 0
   return (
     (n = Math.imul(n ^ (n >>> 16), 2146121005)),
     (n = Math.imul(n ^ (n >>> 15), 2221713035)),
@@ -159,17 +160,17 @@ function Ve(t) {
     }),
     next(e, r, n, a) {
       let c = [],
-        l = 0
-      for (let o of r) {
-        let p = t(o, a)
+        total = 0
+      for (let move of r) {
+        let p = t(move, a)
         p > 0 &&
-          ((l += p),
+          ((total += p),
           c.push({
-            move: o,
-            total: l,
+            move,
+            total,
           }))
       }
-      let i = n(e.draws++) * l
+      let i = n(e.draws++) * total
       return c.find((o) => o.total > i)?.move ?? null
     },
   })
@@ -180,87 +181,87 @@ var ie = ['leap', 'swing', 'chain', 'crush', 'leap', 'sweep', 'chain', 'fury'],
     fighter: 11.85,
     solid: 11.1,
   }),
-  M = L.solid,
-  h = (t, e, ...r) =>
+  solid = L.solid,
+  h = (power, radius, ...r) =>
     r.map(([n, a]) => ({
       at: n,
       key: a,
-      power: t,
-      radius: e,
+      power,
+      radius,
     }))
 function Me(t, e) {
   let r = 0,
-    n = 0
+    from = 0
   for (let a of t) {
-    if (e <= a.at) return lerp(n, a.key, (e - r) / (a.at - r))
-    ;((r = a.at), (n = a.key))
+    if (e <= a.at) return lerp(from, a.key, (e - r) / (a.at - r))
+    ;((r = a.at), (from = a.key))
   }
-  return n + (e - r) * 0.94
+  return from + (e - r) * 0.94
 }
 var Oe = (t, e) => Math.min(...e.map((r) => Math.abs(t - r.at)))
-function ce(t, e, r, n) {
-  let a = r.hits[n.next]
-  t.emit('warn', e, n.x, 0.02, n.z, {
-    radius: a.radius,
-    duration: (a.at - n.t) / n.rate,
+function ce(battle, e, r, position) {
+  let hit = r.hits[position.next]
+  battle.emit('warn', e, position.x, 0.02, position.z, {
+    radius: hit.radius,
+    duration: (hit.at - position.t) / position.rate,
   })
 }
 function je(t) {
   let e = validateMove({
     ...t,
-    begin(r, n, { prey: a }) {
-      let c = yawTo(n, a),
-        l = e.leaps ? Math.min(a.ranged ? 22 : 13, Math.max(0, distanceXZ(a, n) - 1.9)) : 0,
-        i = {
-          x: n.x + sinAngle(c) * l,
-          z: n.z + cosAngle(c) * l,
+    begin(battle, origin, { prey }) {
+      let yaw = yawTo(origin, prey),
+        l = e.leaps ? Math.min(prey.ranged ? 22 : 13, Math.max(0, distanceXZ(prey, origin) - 1.9)) : 0,
+        position = {
+          x: origin.x + sinAngle(yaw) * l,
+          z: origin.z + cosAngle(yaw) * l,
         },
-        o = Math.sqrt(i.x * i.x + i.z * i.z)
-      ;(r.rules.ring !== null && o > M && ((i.x *= M / o), (i.z *= M / o)),
-        (n.cast = {
+        root = Math.sqrt(position.x * position.x + position.z * position.z)
+      ;(battle.rules.ring !== null && root > solid && ((position.x *= solid / root), (position.z *= solid / root)),
+        (origin.cast = {
           key: e.id,
-          rate: n.mind.rage ? 1.22 : 1,
+          rate: origin.mind.rage ? 1.22 : 1,
           t: 0,
           next: 0,
-          fromX: n.x,
-          fromZ: n.z,
-          toX: i.x,
-          toZ: i.z,
-          x: i.x + 1.83 * sinAngle(c),
-          z: i.z + 1.83 * cosAngle(c),
+          fromX: origin.x,
+          fromZ: origin.z,
+          toX: position.x,
+          toZ: position.z,
+          x: position.x + 1.83 * sinAngle(yaw),
+          z: position.z + 1.83 * cosAngle(yaw),
         }),
-        (n.yaw = c),
-        ce(r, n, e, n.cast),
-        r.emit(e.leaps ? 'leap' : 'windup', n, n.x, 1, n.z))
+        (origin.yaw = yaw),
+        ce(battle, origin, e, origin.cast),
+        battle.emit(e.leaps ? 'leap' : 'windup', origin, origin.x, 1, origin.z))
     },
-    land(r, n, a, c) {
-      e.slam && r.emit('slam', n, a.x, 0, a.z)
-      let l = frontalArea(a, c.radius)
-      for (let i of r.foes(n)) {
+    land(battle, source, position, c) {
+      e.slam && battle.emit('slam', source, position.x, 0, position.z)
+      let l = frontalArea(position, c.radius)
+      for (let i of battle.foes(source)) {
         if (!inArea(l, i)) continue
         let o = {
           power: c.power,
-          source: n,
+          source,
           parry: !0,
           clearance: 1.2,
         }
-        if (resolveIncomingHit(r, i, o) === 'parried') return
+        if (resolveIncomingHit(battle, i, o) === 'parried') return
       }
     },
-    step(r, n, a, c) {
+    step(r, actor, a, c) {
       a.t += c * a.rate
       let l = a.t
-      if ((setAnimationClip(n, e.clip, Me(e.hits, l)), e.leaps)) {
-        let o = clamp((l - 0.08) / 1)
-        ;((n.x = lerp(a.fromX, a.toX, smoothStep01(o))),
-          (n.z = lerp(a.fromZ, a.toZ, smoothStep01(o))),
-          (n.y = o * (1 - o) * 10.9))
+      if ((setAnimationClip(actor, e.clip, Me(e.hits, l)), e.leaps)) {
+        let fraction = clamp((l - 0.08) / 1)
+        ;((actor.x = lerp(a.fromX, a.toX, smoothStep01(fraction))),
+          (actor.z = lerp(a.fromZ, a.toZ, smoothStep01(fraction))),
+          (actor.y = fraction * (1 - fraction) * 10.9))
       }
-      n.trail = clamp(1 - Oe(l, e.hits) * 3.7)
+      actor.trail = clamp(1 - Oe(l, e.hits) * 3.7)
       let i = a.next
-      ;(advanceCues(r, n, a, e.hits, l, e.land),
-        a.next > i && n.cast && a.next < e.hits.length && ce(r, n, e, a),
-        n.cast && l >= e.duration && ((n.cast = null), (n.wake = n.clock + (n.mind.rage ? 0.13 : 0.32))))
+      ;(advanceCues(r, actor, a, e.hits, l, e.land),
+        a.next > i && actor.cast && a.next < e.hits.length && ce(r, actor, e, a),
+        actor.cast && l >= e.duration && ((actor.cast = null), (actor.wake = actor.clock + (actor.mind.rage ? 0.13 : 0.32))))
     },
   })
   return e
@@ -307,41 +308,41 @@ var qe = [
       hits: h(33, 3.42, [0.9, 1.3]),
     },
   ].map(je),
-  oe = {
+  easy = {
     healthMarks: Object.freeze([0.5]),
     create: () => ({
       pattern: 0,
       rage: !1,
     }),
-    cancel(t, e) {
-      e.cast && t.emit('cancel', e, e.x, 0, e.z)
+    cancel(battle, position) {
+      position.cast && battle.emit('cancel', position, position.x, 0, position.z)
     },
-    harmed(t, e) {
-      e.mind.rage ||
-        t.vitality(e) >= oe.healthMarks[0] ||
-        ((e.mind.rage = !0), t.emit('rage', e, e.x, 1.4, e.z))
+    harmed(battle, enemy) {
+      enemy.mind.rage ||
+        battle.vitality(enemy) >= easy.healthMarks[0] ||
+        ((enemy.mind.rage = !0), battle.emit('rage', enemy, enemy.x, 1.4, enemy.z))
     },
-    step(t, e, r) {
-      let n = acquireTarget(t, e)
-      if (!n) return advanceLoopingClip(e, 'hammer_idle', r)
-      if (e.cast) return I(t, e, r)
-      let { mind: a } = e,
-        c = distanceXZ(n, e)
-      turnTowards(e, n, r * 9)
-      let l = c > (n.ranged ? 4.35 : 6.5)
-      if (e.clock >= e.wake && (c < 3.2 || l)) {
-        let i = (a.rage ? ve : ie)[a.pattern++ % ie.length]
-        Z(t, e, l ? 'leap' : i, {
-          prey: n,
+    step(battle, unit, delta) {
+      let target = acquireTarget(battle, unit)
+      if (!target) return advanceLoopingClip(unit, 'hammer_idle', delta)
+      if (unit.cast) return I(battle, unit, delta)
+      let { mind } = unit,
+        distance = distanceXZ(target, unit)
+      turnTowards(unit, target, delta * 9)
+      let l = distance > (target.ranged ? 4.35 : 6.5)
+      if (unit.clock >= unit.wake && (distance < 3.2 || l)) {
+        let i = (mind.rage ? ve : ie)[mind.pattern++ % ie.length]
+        Z(battle, unit, l ? 'leap' : i, {
+          prey: target,
         })
       } else
-        c > 2.48
-          ? (moveWithinArena(t, e, e.yaw, Math.min(c - 2.25, r * (a.rage ? 4.7 : 3.5))),
-            advanceLoopingClip(e, 'hammer_run', r, a.rage ? 1.35 : 1.04))
-          : advanceLoopingClip(e, 'hammer_idle', r)
+        distance > 2.48
+          ? (moveWithinArena(battle, unit, unit.yaw, Math.min(distance - 2.25, delta * (mind.rage ? 4.7 : 3.5))),
+            advanceLoopingClip(unit, 'hammer_run', delta, mind.rage ? 1.35 : 1.04))
+          : advanceLoopingClip(unit, 'hammer_idle', delta)
     },
   },
-  F = Object.freeze({
+  hazards = Object.freeze({
     strike: {
       name: '锤落',
       parry: !0,
@@ -383,146 +384,146 @@ var qe = [
     ['extinction', 'tempest', 'inferno', 'crossing', 'descent', 'fault', 'cleave'],
   ]),
   Be = ['cut', 'backhand', 'reap']
-function he(t, e, r, n, a, c) {
-  let { phase: l } = e.mind,
-    [{ radius: i, power: o }] = r.hits,
-    p = a + c,
+function he(battle, enemy, r, position, a, c) {
+  let { phase } = enemy.mind,
+    [{ radius, power }] = r.hits,
+    impact = a + c,
     x = {
-      id: e.mind.fields++,
-      owner: e.id,
+      id: enemy.mind.fields++,
+      owner: enemy.id,
       key: r.id,
       type: r.type,
-      x: n.x,
-      z: n.z,
-      radius: i,
-      inner: r.type === 'nova' ? 5 - l * 0.55 : 0,
+      x: position.x,
+      z: position.z,
+      radius,
+      inner: r.type === 'nova' ? 5 - phase * 0.55 : 0,
       yaw: 0,
       length: 0,
-      power: o,
+      power,
       start: a,
-      impact: p,
-      end: p + (r.type === 'wave' ? i / (11 + l) : 0.32),
+      impact,
+      end: impact + (r.type === 'wave' ? radius / (11 + phase) : 0.32),
       fired: !1,
       spent: !1,
       struck: [],
     }
-  return (t.state.hazards.push(x), x)
+  return (battle.state.hazards.push(x), x)
 }
-function Ae(t, e) {
-  if (t.type === 'lane') {
+function Ae(position, e) {
+  if (position.type === 'lane') {
     let r = {
-      x: t.x + sinAngle(t.yaw) * t.length,
-      z: t.z + cosAngle(t.yaw) * t.length,
+      x: position.x + sinAngle(position.yaw) * position.length,
+      z: position.z + cosAngle(position.yaw) * position.length,
     }
-    return stripArea(t, r, t.radius * 2)
+    return stripArea(position, r, position.radius * 2)
   }
-  return t.type === 'nova'
-    ? outsideArea(t, t.inner)
-    : t.type === 'wave'
-      ? frontalArea(t, (t.radius * (e - t.impact)) / (t.end - t.impact))
-      : circleArea(t, t.radius)
+  return position.type === 'nova'
+    ? outsideArea(position, position.inner)
+    : position.type === 'wave'
+      ? frontalArea(position, (position.radius * (e - position.impact)) / (position.end - position.impact))
+      : circleArea(position, position.radius)
 }
-var le = (t, e) => t.state.hazards.filter((r) => r.owner === e.id)
-function D(t, e) {
-  let r = e.cast,
-    n = r && t.state.hazards.find((c) => c.owner === e.id && c.id === r.field),
+var le = (battle, e) => battle.state.hazards.filter((hazard) => hazard.owner === e.id)
+function D(battle, e) {
+  let cast = e.cast,
+    n = cast && battle.state.hazards.find((hazard) => hazard.owner === e.id && hazard.id === cast.field),
     a = !!n && n.type === 'counter' && !n.spent
-  ;((e.armor = a ? 0.15 : 1), (e.shelter = !!r && !!J.get(r.key).shelters))
+  ;((e.armor = a ? 0.15 : 1), (e.shelter = !!cast && !!J.get(cast.key).shelters))
 }
-function Te(t, e, r) {
-  let n = e.clock
-  if (r.spent || n < r.impact) return
-  let a = F[r.type]
-  r.fired ||
-    ((r.fired = !0),
-    t.emit(r.type === 'brand' ? 'eruption' : 'slam', e, r.x, 0, r.z, {
+function Te(battle, source, position) {
+  let clock = source.clock
+  if (position.spent || clock < position.impact) return
+  let hazard = hazards[position.type]
+  position.fired ||
+    ((position.fired = !0),
+    battle.emit(position.type === 'brand' ? 'eruption' : 'slam', source, position.x, 0, position.z, {
       radius: 0,
     }))
-  let c = Ae(r, n),
+  let c = Ae(position, clock),
     l = !1
-  for (let i of t.foes(e)) {
-    if (r.struck.includes(i.id)) continue
+  for (let i of battle.foes(source)) {
+    if (position.struck.includes(i.id)) continue
     let o = inArea(c, i)
-    if (r.type === 'wave' && !o) {
+    if (position.type === 'wave' && !o) {
       l = !0
       continue
     }
-    if ((r.struck.push(i.id), !o)) continue
+    if ((position.struck.push(i.id), !o)) continue
     let p = {
-      power: r.power,
-      source: e,
-      parry: !!a.parry,
-      perfect: r.type === 'counter',
-      unavoidable: !!a.clearance || !!a.safeInside,
-      clearance: a.clearance ?? null,
+      power: position.power,
+      source,
+      parry: !!hazard.parry,
+      perfect: position.type === 'counter',
+      unavoidable: !!hazard.clearance || !!hazard.safeInside,
+      clearance: hazard.clearance ?? null,
     }
-    if (resolveIncomingHit(t, i, p) === 'parried') return
+    if (resolveIncomingHit(battle, i, p) === 'parried') return
   }
-  r.spent = !l
+  position.spent = !l
 }
-function C(t, { from: e, target: r }, n) {
-  ;((t.x = lerp(e.x, r.x, n)), (t.z = lerp(e.z, r.z, n)))
+function C(position, { from, target }, fraction) {
+  ;((position.x = lerp(from.x, target.x, fraction)), (position.z = lerp(from.z, target.z, fraction)))
 }
 function $e(t) {
   let e = validateMove({
     ...t,
-    begin(r, n, { prey: a }) {
-      let { mind: c } = n,
-        l = n.clock,
-        i = distanceXZ(a, n),
-        o = a.ranged,
-        { type: p } = e,
+    begin(battle, target, { prey }) {
+      let { mind } = target,
+        clock = target.clock,
+        distance = distanceXZ(prey, target),
+        ranged = prey.ranged,
+        { type } = e,
         [x] = e.hits,
-        s = yawTo(n, a)
-      n.yaw = s
-      let S = o && !!e.chases && i > x.radius,
-        U = e.leaps || S ? Math.max(0, i - 1.7) : 0,
-        V = F[p].ahead ?? 0,
-        _ = {
-          x: n.x + U * sinAngle(s),
-          z: n.z + U * cosAngle(s),
+        yaw = yawTo(target, prey)
+      target.yaw = yaw
+      let chase = ranged && !!e.chases && distance > x.radius,
+        U = e.leaps || chase ? Math.max(0, distance - 1.7) : 0,
+        V = hazards[type].ahead ?? 0,
+        target2 = {
+          x: target.x + U * sinAngle(yaw),
+          z: target.z + U * cosAngle(yaw),
         },
         se = {
-          x: _.x + V * sinAngle(s),
-          z: _.z + V * cosAngle(s),
+          x: target2.x + V * sinAngle(yaw),
+          z: target2.z + V * cosAngle(yaw),
         },
-        fe = x.at * (1 - (c.phase - 1) * 0.055),
-        w = he(r, n, e, p === 'brand' ? a : se, l, fe)
-      if (p === 'lane') {
-        ;((w.yaw = s), (w.length = Math.min(25, i + 5.5)))
-        let G = n.x * cosAngle(s) - n.z * sinAngle(s),
-          ue = n.x * sinAngle(s) + n.z * cosAngle(s),
-          K = Math.min(i + 3.3, Math.sqrt(Math.max(0, M * M - G * G)) - ue)
-        ;((_.x += K * sinAngle(s)), (_.z += K * cosAngle(s)))
+        fe = x.at * (1 - (mind.phase - 1) * 0.055),
+        w = he(battle, target, e, type === 'brand' ? prey : se, clock, fe)
+      if (type === 'lane') {
+        ;((w.yaw = yaw), (w.length = Math.min(25, distance + 5.5)))
+        let G = target.x * cosAngle(yaw) - target.z * sinAngle(yaw),
+          ue = target.x * sinAngle(yaw) + target.z * cosAngle(yaw),
+          K = Math.min(distance + 3.3, Math.sqrt(Math.max(0, solid * solid - G * G)) - ue)
+        ;((target2.x += K * sinAngle(yaw)), (target2.z += K * cosAngle(yaw)))
       }
-      ;(p === 'brand'
-        ? (c.marks.push(l + 0.46, l + 0.92), c.phase === 3 && c.marks.push(l + 1.38))
-        : e.scorches?.(c, o, i) && c.marks.push(w.impact - 0.14),
-        (n.cast = {
+      ;(type === 'brand'
+        ? (mind.marks.push(clock + 0.46, clock + 0.92), mind.phase === 3 && mind.marks.push(clock + 1.38))
+        : e.scorches?.(mind, ranged, distance) && mind.marks.push(w.impact - 0.14),
+        (target.cast = {
           key: e.id,
           field: w.id,
           start: w.start,
           impact: w.impact,
           from: {
-            x: n.x,
-            z: n.z,
+            x: target.x,
+            z: target.z,
           },
-          target: _,
-          chase: S,
+          target: target2,
+          chase,
         }),
-        D(r, n),
-        e.herald && r.emit(e.herald, n, n.x, 1, n.z),
-        r.emit(e.leaps ? 'leap' : 'windup', n, n.x, 1, n.z))
+        D(battle, target),
+        e.herald && battle.emit(e.herald, target, target.x, 1, target.z),
+        battle.emit(e.leaps ? 'leap' : 'windup', target, target.x, 1, target.z))
     },
-    step(r, n, a) {
-      let { start: c, impact: l } = a,
-        i = clamp((n.clock - c) / (l - c)),
-        o = n.clock - l
-      n.trail = clamp(1 - Math.abs(o) * 3.9)
-      let p = e.approach ? e.approach(n, a, i, o) : i
-      ;(p !== null && setAnimationClip(n, e.clip, lerp(e.offset ?? 0, e.hits[0].key, p) + Math.max(0, o)),
-        !(n.clock < l + e.recover) &&
-          ((n.cast = null), (n.wake = n.clock + (n.mind.remaining.length ? 0 : 0.76 - n.mind.phase * 0.16))))
+    step(r, actor, a) {
+      let { start, impact } = a,
+        fraction = clamp((actor.clock - start) / (impact - start)),
+        o = actor.clock - impact
+      actor.trail = clamp(1 - Math.abs(o) * 3.9)
+      let fraction2 = e.approach ? e.approach(actor, a, fraction, o) : fraction
+      ;(fraction2 !== null && setAnimationClip(actor, e.clip, lerp(e.offset ?? 0, e.hits[0].key, fraction2) + Math.max(0, o)),
+        !(actor.clock < impact + e.recover) &&
+          ((actor.cast = null), (actor.wake = actor.clock + (actor.mind.remaining.length ? 0 : 0.76 - actor.mind.phase * 0.16))))
     },
   })
   return e
@@ -538,8 +539,8 @@ var J = indexMoves(
         recover: 0.32,
         leaps: !0,
         scorches: (t, e, r) => t.phase >= 2 || (e && r > 7.8),
-        approach(t, e, r) {
-          return (C(t, e, smoothStep01(r)), (t.y = r * (1 - r) * 11.2), r)
+        approach(t, e, progress) {
+          return (C(t, e, smoothStep01(progress)), (t.y = progress * (1 - progress) * 11.2), progress)
         },
       },
       {
@@ -572,10 +573,10 @@ var J = indexMoves(
         recover: 0.55,
         chases: !0,
         herald: 'riposte',
-        approach(t, e, r) {
+        approach(actor, e, r) {
           return r < 0.58
-            ? (setAnimationClip(t, 'hammer_guard_all', r * 1.4), null)
-            : (e.chase && C(t, e, smoothStep01((r - 0.58) / 0.42)), (r - 0.58) / 0.42)
+            ? (setAnimationClip(actor, 'hammer_guard_all', r * 1.4), null)
+            : (e.chase && C(actor, e, smoothStep01((r - 0.58) / 0.42)), (r - 0.58) / 0.42)
         },
       },
       {
@@ -584,10 +585,10 @@ var J = indexMoves(
         clip: 'hammer_attack_basic_a',
         hits: h(58, 1.53, [0.73, 0.25]),
         recover: 0.38,
-        approach(t, e, r, n) {
+        approach(actor, e, r, n) {
           return (
-            C(t, e, smoothStep01(n / 0.26)),
-            n >= 0 ? r : (setAnimationClip(t, 'hammer_sprint', r * 0.5), null)
+            C(actor, e, smoothStep01(n / 0.26)),
+            n >= 0 ? r : (setAnimationClip(actor, 'hammer_sprint', r * 0.5), null)
           )
         },
       },
@@ -628,23 +629,23 @@ var J = indexMoves(
     ].map($e),
   ),
   Re = J.get('pyre')
-function He(t, e, r) {
-  let { mind: n } = e,
-    a = t.vitality(e),
-    c = 1 + pe.healthMarks.filter((i) => a <= i).length
-  W.enter(n, c) && ((n.remaining.length = 0), (n.rage = !0), t.emit('rage', e, e.x, 1.4, e.z))
-  let l = distanceXZ(r, e)
-  if (!n.remaining.length) {
-    let i = W.next(n)
-    ;(l > 5 && (i === 'cleave' || i === 'fault') && n.remaining.push('plunge'), n.remaining.push(...Ee[i]))
+function He(battle, target, origin) {
+  let { mind } = target,
+    a = battle.vitality(target),
+    c = 1 + hard.healthMarks.filter((healthMark) => a <= healthMark).length
+  W.enter(mind, c) && ((mind.remaining.length = 0), (mind.rage = !0), battle.emit('rage', target, target.x, 1.4, target.z))
+  let distance = distanceXZ(origin, target)
+  if (!mind.remaining.length) {
+    let i = W.next(mind)
+    ;(distance > 5 && (i === 'cleave' || i === 'fault') && mind.remaining.push('plunge'), mind.remaining.push(...Ee[i]))
   }
-  return r.ranged && n.remaining[0] === 'eclipse' && l > 10 ? 'plunge' : n.remaining.shift()
+  return origin.ranged && mind.remaining[0] === 'eclipse' && distance > 10 ? 'plunge' : mind.remaining.shift()
 }
-function Xe(t, e) {
-  let { hazards: r } = t.state
-  for (let n = r.length - 1; n >= 0; n--) r[n].owner === e.id && r.splice(n, 1)
+function Xe(battle, e) {
+  let { hazards: hazards2 } = battle.state
+  for (let index = hazards2.length - 1; index >= 0; index--) hazards2[index].owner === e.id && hazards2.splice(index, 1)
 }
-var pe = {
+var hard = {
     healthMarks: Object.freeze([2 / 3, 1 / 3]),
     create: () => ({
       ...W.create(),
@@ -653,36 +654,36 @@ var pe = {
       marks: [],
       fields: 0,
     }),
-    cancel(t, e) {
-      ;((e.mind.remaining.length = e.mind.marks.length = 0), Xe(t, e), (e.cast = null), D(t, e))
+    cancel(t, enemy) {
+      ;((enemy.mind.remaining.length = enemy.mind.marks.length = 0), Xe(t, enemy), (enemy.cast = null), D(t, enemy))
     },
-    step(t, e, r) {
-      let n = acquireTarget(t, e)
-      if (!n) return advanceLoopingClip(e, 'hammer_idle', r)
-      let { mind: a } = e,
-        c = e.clock
-      if (!e.cast && c >= e.wake) {
-        let i = He(t, e, n),
-          o = n.ranged && distanceXZ(n, e) > 6 && Be.includes(i)
-        Z(t, e, o ? 'rush' : i, {
-          prey: n,
+    step(battle, unit, delta) {
+      let target = acquireTarget(battle, unit)
+      if (!target) return advanceLoopingClip(unit, 'hammer_idle', delta)
+      let { mind } = unit,
+        clock = unit.clock
+      if (!unit.cast && clock >= unit.wake) {
+        let i = He(battle, unit, target),
+          o = target.ranged && distanceXZ(target, unit) > 6 && Be.includes(i)
+        Z(battle, unit, o ? 'rush' : i, {
+          prey: target,
         })
       }
-      ;(e.cast
-        ? I(t, e, r)
-        : (turnTowards(e, n, r * 12),
-          distanceXZ(n, e) > 2.37
-            ? (moveWithinArena(t, e, e.yaw, r * (4.5 + a.phase * 0.42)),
-              advanceLoopingClip(e, 'hammer_run', r, 1.35))
-            : advanceLoopingClip(e, 'hammer_idle', r)),
-        a.marks.length && c >= a.marks[0] && he(t, e, Re, n, a.marks.shift(), 0.85))
-      let l = le(t, e)
-      for (let i = l.length - 1; i >= 0; i--) {
-        let o = l[i]
-        if ((Te(t, e, o), !le(t, e).length)) break
-        c >= o.end && t.state.hazards.splice(t.state.hazards.indexOf(o), 1)
+      ;(unit.cast
+        ? I(battle, unit, delta)
+        : (turnTowards(unit, target, delta * 12),
+          distanceXZ(target, unit) > 2.37
+            ? (moveWithinArena(battle, unit, unit.yaw, delta * (4.5 + mind.phase * 0.42)),
+              advanceLoopingClip(unit, 'hammer_run', delta, 1.35))
+            : advanceLoopingClip(unit, 'hammer_idle', delta)),
+        mind.marks.length && clock >= mind.marks[0] && he(battle, unit, Re, target, mind.marks.shift(), 0.85))
+      let l = le(battle, unit)
+      for (let index = l.length - 1; index >= 0; index--) {
+        let o = l[index]
+        if ((Te(battle, unit, o), !le(battle, unit).length)) break
+        clock >= o.end && battle.state.hazards.splice(battle.state.hazards.indexOf(o), 1)
       }
-      D(t, e)
+      D(battle, unit)
     },
   },
   at = ee({
@@ -691,22 +692,22 @@ var pe = {
     idle: 'hammer_idle',
     delay: 1.25,
     brains: {
-      easy: oe,
-      hard: pe,
+      easy,
+      hard,
     },
-    hazards: F,
+    hazards,
     moves: [...qe, ...J.values()],
-    stunned(t) {
-      setAnimationClip(t, 'hammer_dmg_l_big', t.stunLength ? 1.03 * (1 - t.stun / t.stunLength) : 0)
+    stunned(actor) {
+      setAnimationClip(actor, 'hammer_dmg_l_big', actor.stunLength ? 1.03 * (1 - actor.stun / actor.stunLength) : 0)
     },
-    caught(t, { time: e, reel: r, lead: n, cycle: a }) {
-      let c = e < r
-      setAnimationClip(t, c ? 'hammer_dmg_l_big' : 'hammer_dmg_f', c ? e + n : (e - r) % a)
+    caught(actor, { time, reel, lead, cycle }) {
+      let c = time < reel
+      setAnimationClip(actor, c ? 'hammer_dmg_l_big' : 'hammer_dmg_f', c ? time + lead : (time - reel) % cycle)
     },
-    rest(t, e, r, n) {
-      if (t.result !== '胜利') return advanceLoopingClip(e, 'hammer_idle', n)
-      let a = r >= 1.57
-      setAnimationClip(e, a ? 'hammer_die_loop' : 'hammer_die', a ? r - 1.57 : r * 0.92, a)
+    rest(t, actor, r, delta) {
+      if (t.result !== '胜利') return advanceLoopingClip(actor, 'hammer_idle', delta)
+      let loop = r >= 1.57
+      setAnimationClip(actor, loop ? 'hammer_die_loop' : 'hammer_die', loop ? r - 1.57 : r * 0.92, loop)
     },
   }),
   it = Object.freeze({

@@ -1,3 +1,4 @@
+// 改键时先捕获设备输入，再按键盘或手柄规则检查组合与冲突。确认保存前可重置或取消。
 import {
   gamepadButtonName,
   chordMask,
@@ -28,7 +29,7 @@ var H = (e) => document.getElementById(e),
       perspective: '竞技场视角',
     },
     combatKeys: {
-      ...Object.fromEntries(sn.map(({ id: e, name: t }) => [e, t])),
+      ...Object.fromEntries(sn.map(({ id: e, name }) => [e, name])),
       jump: '跳跃 / 二段跳',
       swap: '切换武器',
       lock: '锁定目标',
@@ -46,8 +47,8 @@ var H = (e) => document.getElementById(e),
 
 function Rn(e) {
   if (Object.hasOwn(on, e)) {
-    let t = document.createElement('i')
-    return ((t.textContent = on[e]), t)
+    let element = document.createElement('i')
+    return ((element.textContent = on[e]), element)
   }
   if (Object.hasOwn(me.gameKeys, e)) {
     let t = H(e).querySelector('svg').cloneNode(!0)
@@ -62,47 +63,47 @@ function Rn(e) {
 }
 
 function $e(e, t) {
-  let i = t?.(e) ?? Rn(e)
-  return (i.setAttribute('aria-hidden', 'true'), i)
+  let geometry = t?.(e) ?? Rn(e)
+  return (geometry.setAttribute('aria-hidden', 'true'), geometry)
 }
 
-function Hn(e, t, i) {
-  let n = document.createElement('div')
-  ;((n.className = 'binding-row'), (n.dataset.action = e))
-  let r = document.createElement('span')
-  return ((r.textContent = t), n.append($e(e, i), r), n)
+function Hn(action, textContent, i) {
+  let divElement = document.createElement('div')
+  ;((divElement.className = 'binding-row'), (divElement.dataset.action = action))
+  let spanElement = document.createElement('span')
+  return ((spanElement.textContent = textContent), divElement.append($e(action, i), spanElement), divElement)
 }
 
 function rn(e, t, i) {
-  let n = document.createElement('div')
-  for (let r of [e, t || '\u2014', '\u2192', i || '\u2014']) {
-    let o = document.createElement('span')
-    ;((o.textContent = r), n.append(o))
+  let divElement = document.createElement('div')
+  for (let textContent of [e, t || '\u2014', '\u2192', i || '\u2014']) {
+    let spanElement = document.createElement('span')
+    ;((spanElement.textContent = textContent), divElement.append(spanElement))
   }
-  return n
+  return divElement
 }
 
 function bindVibration(e) {
-  let t = H('vibration')
+  let geometry = H('vibration')
   function i() {
-    ;((t.textContent = e.vibration ? '开' : '关'), t.setAttribute('aria-pressed', String(e.vibration)))
+    ;((geometry.textContent = e.vibration ? '开' : '关'), geometry.setAttribute('aria-pressed', String(e.vibration)))
   }
-  t.onclick = () => {
+  geometry.onclick = () => {
     ;(e.setPreference('vibration', !e.vibration), i())
   }
   let n = ['sensitivity', 'deadzone'].map((r) => {
-    let o = H(r),
+    let geometry2 = H(r),
       l = H(r + '数值')
     function a() {
-      o.value = Math.round(e[r] * 100)
-      let s = (o.valueAsNumber - o.min) / (o.max - o.min)
-      ;(o.style.setProperty('--level', s * 100 + '%'),
-        (l.value = o.value + '%'),
-        o.setAttribute('aria-valuetext', l.value))
+      geometry2.value = Math.round(e[r] * 100)
+      let s = (geometry2.valueAsNumber - geometry2.min) / (geometry2.max - geometry2.min)
+      ;(geometry2.style.setProperty('--level', s * 100 + '%'),
+        (l.value = geometry2.value + '%'),
+        geometry2.setAttribute('aria-valuetext', l.value))
     }
     return (
-      (o.oninput = () => {
-        ;(e.setPreference(r, Number(o.value) / 100), a())
+      (geometry2.oninput = () => {
+        ;(e.setPreference(r, Number(geometry2.value) / 100), a())
       }),
       a
     )
@@ -118,21 +119,21 @@ function createKeyDialog(
   t,
   i = () => sn,
   n = !1,
-  r = createGamepadBindings(),
-  { trigger: o = H('settings'), glyph: l, onCapture: a } = {},
+  gamepadBindings = createGamepadBindings(),
+  { trigger = H('settings'), glyph, onCapture } = {},
 ) {
   let s = {
       ...me.movementKeys,
       ...me.gameKeys,
       ...me.combatKeys,
     },
-    c = new Map(),
+    map = new Map(),
     u = H('settingsDialog'),
-    f = H('keyboardTab'),
-    h = H('controllerTab'),
-    b = bindVibration(r),
+    geometry = H('keyboardTab'),
+    geometry2 = H('controllerTab'),
+    b = bindVibration(gamepadBindings),
     m = H('bindingList'),
-    p = H('keyCapture'),
+    element = H('keyCapture'),
     d = H('capturePrompt'),
     g = H('clearKey'),
     v = H('cancelKey'),
@@ -142,95 +143,95 @@ function createKeyDialog(
     x = null,
     T = !1,
     M = 'standard',
-    W = (y, K) => (T ? r.chordFor(y) : e.keysFor(y)[K]),
+    W = (y, K) => (T ? gamepadBindings.chordFor(y) : e.keysFor(y)[K]),
     k = (y) => (T ? gamepadChordName(y, M) : keyLabel(y))
   function C() {
     if (T) {
-      H('padMenu').textContent = r.labelFor('menu', M)
+      H('padMenu').textContent = gamepadBindings.labelFor('menu', M)
       let y = H('padSettings')
-      ;(y && (y.textContent = r.labelFor('settings', M)), b())
+      ;(y && (y.textContent = gamepadBindings.labelFor('settings', M)), b())
     }
-    for (let { id: y, row: K, index: q, button: D, savedKey: U, savedChord: V } of F) {
-      if (((K.hidden = T && !r.actions.includes(y)), (D.hidden = T && q === 1), K.hidden || D.hidden)) {
-        delete D.dataset.changed
+    for (let { id: y, row, index, button, savedKey, savedChord } of F) {
+      if (((row.hidden = T && !gamepadBindings.actions.includes(y)), (button.hidden = T && index === 1), row.hidden || button.hidden)) {
+        delete button.dataset.changed
         continue
       }
-      let ee = W(y, q),
+      let ee = W(y, index),
         te = k(ee)
-      ;((D.textContent = te || '+'), D.classList.toggle('empty', !ee))
-      let Ee = T ? 'controller' : q ? 'alternate' : 'primary'
-      ;((D.dataset.slot = Ee),
-        ee !== (T ? V : U) ? (D.dataset.changed = '') : delete D.dataset.changed,
-        D.setAttribute('aria-label', [s[y], Ee, te || 'unbound'].join(', ')))
+      ;((button.textContent = te || '+'), button.classList.toggle('empty', !ee))
+      let slot = T ? 'controller' : index ? 'alternate' : 'primary'
+      ;((button.dataset.slot = slot),
+        ee !== (T ? savedChord : savedKey) ? (button.dataset.changed = '') : delete button.dataset.changed,
+        button.setAttribute('aria-label', [s[y], slot, te || 'unbound'].join(', ')))
     }
   }
   function I(y) {
     ;((T = y),
-      f.setAttribute('aria-pressed', String(!y)),
-      h.setAttribute('aria-pressed', String(y)),
+      geometry.setAttribute('aria-pressed', String(!y)),
+      geometry2.setAttribute('aria-pressed', String(y)),
       m.classList.toggle('controller', y))
     for (let q of m.querySelectorAll('.pad-controls')) q.hidden = !y
     ;((H('padOptions').hidden = !y),
       (s.orbit = y ? me.combatKeys.lock : n ? 'Center camera' : me.movementKeys.orbit))
-    let K = c.get('orbit')
+    let K = map.get('orbit')
     ;((K.textContent = s.orbit),
-      l && K.previousElementSibling.replaceWith($e(y ? 'lock' : 'orbit', l)),
+      glyph && K.previousElementSibling.replaceWith($e(y ? 'lock' : 'orbit', glyph)),
       C(),
       (m.scrollTop = 0))
   }
-  ;((f.onclick = () => I(!1)), (h.onclick = () => I(!0)))
+  ;((geometry.onclick = () => I(!1)), (geometry2.onclick = () => I(!0)))
   function G() {
     ;((g.textContent = T ? 'Clear \xB7 ' + gamepadButtonName(9, M) : '清除'),
       (v.textContent = T ? 'Cancel \xB7 ' + gamepadButtonName(8, M) : '取消'))
   }
-  function j(y, K, q) {
-    let D = W(y, K)
+  function j(action, K, button) {
+    let before = W(action, K)
     ;((x = {
-      id: y,
+      id: action,
       index: K,
-      before: D,
-      button: q,
+      before,
+      button,
     }),
-      (q.dataset.editing = ''),
-      (p.dataset.action = y),
-      (p.dataset.slot = q.dataset.slot),
-      (H('captureTitle').textContent = s[y]),
-      a?.(q.dataset.slot, k(D)),
+      (button.dataset.editing = ''),
+      (element.dataset.action = action),
+      (element.dataset.slot = button.dataset.slot),
+      (H('captureTitle').textContent = s[action]),
+      onCapture?.(button.dataset.slot, k(before)),
       (d.textContent = T ? '手柄按键' : 'Press a key or mouse button'),
       G(),
-      (g.hidden = !D),
+      (g.hidden = !before),
       (P.hidden = !0),
       E.replaceChildren(),
-      p.showModal())
+      element.showModal())
   }
   function X() {
     x &&
       (delete x.button.dataset.editing,
       x.other && delete x.other.dataset.conflict,
-      delete p.dataset.action,
-      delete p.dataset.slot,
+      delete element.dataset.action,
+      delete element.dataset.slot,
       (x = null),
-      p.close())
+      element.close())
   }
   function S(y) {
-    ;(T ? r.assign(x.id, y) : e.assign(x.id, x.index, y), C(), X())
+    ;(T ? gamepadBindings.assign(x.id, y) : e.assign(x.id, x.index, y), C(), X())
   }
-  function L(y) {
-    if (!k(y)) {
+  function L(pending) {
+    if (!k(pending)) {
       d.textContent = '按键不可用'
       return
     }
-    let { id: K, before: q } = x,
-      D = F.find((U) => !U.row.hidden && !U.button.hidden && W(U.id, U.index) === y)
-    if (!D || D.id === K) return S(y)
-    ;((x.pending = y),
+    let { id: K, before } = x,
+      D = F.find((U) => !U.row.hidden && !U.button.hidden && W(U.id, U.index) === pending)
+    if (!D || D.id === K) return S(pending)
+    ;((x.pending = pending),
       (x.other = D.button),
       (D.button.dataset.conflict = ''),
-      (d.textContent = q ? 'Swap bindings?' : 'Move binding?'),
-      E.replaceChildren(rn(s[K], k(q), k(y)), rn(s[D.id], k(y), k(q))),
+      (d.textContent = before ? 'Swap bindings?' : 'Move binding?'),
+      E.replaceChildren(rn(s[K], k(before), k(pending)), rn(s[D.id], k(pending), k(before))),
       (g.hidden = !0),
       (P.hidden = !1),
-      (P.textContent = q ? 'Swap' : '移动'),
+      (P.textContent = before ? 'Swap' : '移动'),
       P.focus({
         preventScroll: !0,
       }))
@@ -238,76 +239,76 @@ function createKeyDialog(
   for (let [y, K] of Object.entries(me))
     for (let q of Object.keys(K)) {
       if (!e.actions.includes(q)) continue
-      let D = Hn(q, s[q], l)
-      c.set(q, D.querySelector('span'))
+      let row = Hn(q, s[q], glyph)
+      map.set(q, row.querySelector('span'))
       for (let U of [0, 1]) {
-        let V = document.createElement('button')
-        ;((V.type = 'button'),
-          V.setAttribute('aria-haspopup', 'dialog'),
-          (V.onclick = () => j(q, U, V)),
+        let buttonElement = document.createElement('button')
+        ;((buttonElement.type = 'button'),
+          buttonElement.setAttribute('aria-haspopup', 'dialog'),
+          (buttonElement.onclick = () => j(q, U, buttonElement)),
           F.push({
             id: q,
-            row: D,
+            row,
             index: U,
-            button: V,
+            button: buttonElement,
           }),
-          D.append(V))
+          row.append(buttonElement))
       }
-      H(y).append(D)
+      H(y).append(row)
     }
   ;(window.addEventListener(
     'keydown',
-    (y) => {
+    (event) => {
       if (!u.open) return
-      let { code: K } = y,
-        q = ['Enter', 'Space', 'NumpadEnter'].includes(K)
-      if (y.repeat && (q || K === 'Escape')) {
-        y.preventDefault()
+      let { code } = event,
+        q = ['Enter', 'Space', 'NumpadEnter'].includes(code)
+      if (event.repeat && (q || code === 'Escape')) {
+        event.preventDefault()
         return
       }
-      if (K === 'Escape') {
-        ;(y.preventDefault(), y.stopPropagation(), J())
+      if (code === 'Escape') {
+        ;(event.preventDefault(), event.stopPropagation(), J())
         return
       }
       T ||
         !x ||
         x.pending ||
-        K === 'Tab' ||
-        y.metaKey ||
-        y.isComposing ||
-        (q && y.target.closest?.('button')) ||
-        (y.preventDefault(), y.stopPropagation(), y.repeat || L(K))
+        code === 'Tab' ||
+        event.metaKey ||
+        event.isComposing ||
+        (q && event.target.closest?.('button')) ||
+        (event.preventDefault(), event.stopPropagation(), event.repeat || L(code))
     },
     !0,
   ),
-    p.addEventListener('pointerdown', (y) => {
-      if (y.target === p) {
-        let { top: K, bottom: q, left: D, right: U } = p.getBoundingClientRect()
-        if (y.clientX < D || y.clientX > U || y.clientY < K || y.clientY > q) {
-          ;(y.preventDefault(), X())
+    element.addEventListener('pointerdown', (event) => {
+      if (event.target === element) {
+        let { top, bottom, left, right } = element.getBoundingClientRect()
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+          ;(event.preventDefault(), X())
           return
         }
       }
       T ||
         !x ||
         x.pending ||
-        y.pointerType !== 'mouse' ||
-        (y.button === 0 && y.target.closest('button')) ||
-        (y.preventDefault(), L('Mouse' + y.button))
+        event.pointerType !== 'mouse' ||
+        (event.button === 0 && event.target.closest('button')) ||
+        (event.preventDefault(), L('Mouse' + event.button))
     }))
-  for (let y of [u, p])
-    for (let K of ['contextmenu', 'auxclick']) y.addEventListener(K, (q) => q.preventDefault())
+  for (let y of [u, element])
+    for (let K of ['contextmenu', 'auxclick']) y.addEventListener(K, (event) => event.preventDefault())
   ;(window.addEventListener('blur', () => {
     x && X()
   }),
-    (p.oncancel = (y) => {
-      ;(y.preventDefault(), X())
+    (element.oncancel = (event) => {
+      ;(event.preventDefault(), X())
     }),
     (g.onclick = () => S(null)),
     (P.onclick = () => S(x.pending)),
     (v.onclick = X))
   function z(y) {
-    for (let K of [e, r]) y ? K.save() : K.cancel()
+    for (let K of [e, gamepadBindings]) y ? K.save() : K.cancel()
     ;(u.close(), t(!1))
   }
   function J() {
@@ -316,32 +317,32 @@ function createKeyDialog(
   function fe() {
     let y = i()
     for (let q of y) {
-      let { id: D, name: U, weapon: V } = q
-      s[D] = U
-      let ee = c.get(D)
+      let { id: D, name, weapon } = q
+      s[D] = name
+      let ee = map.get(D)
       if (!ee) continue
-      ee.textContent = U
-      let te = ee.previousElementSibling
-      ;(l && !!V !== te.hasAttribute('data-kit') && te.replaceWith($e(D, V ? void 0 : l)),
-        V && paintEmblem(ee.previousElementSibling, q))
+      ee.textContent = name
+      let previousElementSibling = ee.previousElementSibling
+      ;(glyph && !!weapon !== previousElementSibling.hasAttribute('data-kit') && previousElementSibling.replaceWith($e(D, weapon ? void 0 : glyph)),
+        weapon && paintEmblem(ee.previousElementSibling, q))
     }
-    for (let q of F) ((q.savedKey = e.keysFor(q.id)[q.index]), (q.savedChord = r.chordFor(q.id)))
-    let K = document.documentElement.dataset.gamepad
-    ;(K && (M = K),
-      I(!!K),
+    for (let q of F) ((q.savedKey = e.keysFor(q.id)[q.index]), (q.savedChord = gamepadBindings.chordFor(q.id)))
+    let gamepad = document.documentElement.dataset.gamepad
+    ;(gamepad && (M = gamepad),
+      I(!!gamepad),
       u.showModal(),
-      (T ? h : f).focus({
+      (T ? geometry2 : geometry).focus({
         preventScroll: !0,
       }),
       t(!0))
   }
   return (
-    o && (o.onclick = fe),
-    (u.oncancel = (y) => {
-      ;(y.preventDefault(), z(!1))
+    trigger && (trigger.onclick = fe),
+    (u.oncancel = (event) => {
+      ;(event.preventDefault(), z(!1))
     }),
     (H('resetKeys').onclick = () => {
-      ;((T ? r : e).reset(), C())
+      ;((T ? gamepadBindings : e).reset(), C())
     }),
     (H('closeSettings').onclick = H('cancelSettings').onclick = () => z(!1)),
     (H('saveSettings').onclick = () => z(!0)),
@@ -354,13 +355,13 @@ function createKeyDialog(
         if (y.pressed.includes(8)) return (X(), !0)
         if (x.pending) return !1
         if (y.pressed.includes(9)) return (x.before && S(null), !0)
-        for (let D of y.pressed) {
-          let U = chordMask(D, y.modifiers)
+        for (let pressedItem of y.pressed) {
+          let U = chordMask(pressedItem, y.modifiers)
           if (U) return (L(U), !0)
         }
         let K = [6, 7].filter((D) => y.modifiers & (1 << D)),
-          q = K.length === 1 ? gamepadButtonName(K[0], M) + ' + \u2026' : '手柄按键'
-        return (d.textContent !== q && (d.textContent = q), !0)
+          textContent = K.length === 1 ? gamepadButtonName(K[0], M) + ' + \u2026' : '手柄按键'
+        return (d.textContent !== textContent && (d.textContent = textContent), !0)
       },
     }
   )

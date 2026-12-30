@@ -1,8 +1,9 @@
-function bindBackdrop(e, t) {
-  e.addEventListener('click', (i) => {
-    if (i.target !== e) return
-    let { top: n, bottom: r, left: o, right: l } = e.getBoundingClientRect()
-    ;(i.clientX < o || i.clientX > l || i.clientY < n || i.clientY > r) && t()
+// 只有点击目标为对话框本身且坐标落在内容边界之外时才触发背景关闭。
+function bindBackdrop(element, t) {
+  element.addEventListener('click', (event) => {
+    if (event.target !== element) return
+    let { top, bottom, left, right } = element.getBoundingClientRect()
+    ;(event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) && t()
   })
 }
 

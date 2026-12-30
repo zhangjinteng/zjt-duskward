@@ -1,3 +1,4 @@
+// 骨架姿态驱动挂点和服装，材质按纹理别名取图。换装时保留手持物与骨骼的对应关系。
 import { outfits } from '../config/outfits.js'
 import {
   C as yt,
@@ -17,178 +18,180 @@ import {
 import {
   Fc as te,
   Ha as je,
-  Hc as P,
-  Ic as _,
+  Hc as Quaternion,
+  Ic as Vector3,
   Jb as xe,
-  Qc as W,
+  Qc as Matrix4,
   Sd as et,
-  Zc as Ne,
-  ae as tt,
-  fd as Xe,
-  gd as Ke,
-  hd as Ze,
+  Zc as BufferAttribute,
+  ae as MeshStandardMaterial,
+  fd as BufferGeometry,
+  gd as InterleavedBuffer,
+  hd as InterleavedBufferAttribute,
   j as qe,
   nc as ee,
-  nd as $e,
+  nd as Mesh,
   oa as He,
   qa as We,
-  qd as fe,
+  qd as DataTexture,
   qe as ot,
-  sd as Pe,
-  td as Je,
+  sd as InstancedBufferAttribute,
+  td as InstancedMesh,
   ya as Ae,
 } from '../vendor/three-webgl.js'
-import { isHero, isEcho, clamp, smoothStep } from './idle.js'
+import { isHero, isEcho, clamp, smoothStep } from './idle.ts'
 import { loadTexture, texturePath, readJson, readBinary } from '../core/assets.ts'
 import { weaponLook } from '../config/rules.js'
-function pe([e, o, r, s]) {
-  return new P(-o, -r, e, s).normalize()
+// 源坐标的轴向与渲染空间不同，保持这里的分量顺序。
+function toRenderQuaternion([e, o, r, s]) {
+  return new Quaternion(-o, -r, e, s).normalize()
 }
-function Yt(e, o) {
-  let r = e.length,
-    s = e.map((n, a) => {
-      let i = new Float64Array(2 * r)
-      for (let c = 0; c < r; c++) i[c] = o(n, e[c])
-      return ((i[r + a] = 1), i)
+// 用带主元选择的消元法求校正权重。奇异矩阵不参与校正。
+function invertKernelMatrix(centers, kernel) {
+  let size = centers.length,
+    augmented = centers.map((center, index) => {
+      let float64Array = new Float64Array(2 * size)
+      for (let index2 = 0; index2 < size; index2++) float64Array[index2] = kernel(center, centers[index2])
+      return ((float64Array[size + index] = 1), float64Array)
     }),
-    t = 1
-  for (let n = 0; n < r; n++) {
-    let a = n
-    for (let m = n + 1; m < r; m++) Math.abs(s[m][n]) > Math.abs(s[a][n]) && (a = m)
-    ;[s[n], s[a]] = [s[a], s[n]]
-    let i = s[n],
-      c = i[n]
-    if (!c) return null
-    t *= c
-    for (let m = n; m < i.length; m++) i[m] /= c
-    for (let m of s) {
-      if (m === i) continue
-      let f = m[n]
-      for (let b = n; b < i.length; b++) m[b] -= i[b] * f
+    determinant = 1
+  for (let pivotIndex = 0; pivotIndex < size; pivotIndex++) {
+    let pivotRow = pivotIndex
+    for (let candidate = pivotIndex + 1; candidate < size; candidate++) Math.abs(augmented[candidate][pivotIndex]) > Math.abs(augmented[pivotRow][pivotIndex]) && (pivotRow = candidate)
+    ;[augmented[pivotIndex], augmented[pivotRow]] = [augmented[pivotRow], augmented[pivotIndex]]
+    let row = augmented[pivotIndex],
+      pivot = row[pivotIndex]
+    if (!pivot) return null
+    determinant *= pivot
+    for (let column = pivotIndex; column < row.length; column++) row[column] /= pivot
+    for (let otherRow of augmented) {
+      if (otherRow === row) continue
+      let factor = otherRow[pivotIndex]
+      for (let columnIndex = pivotIndex; columnIndex < row.length; columnIndex++) otherRow[columnIndex] -= row[columnIndex] * factor
     }
   }
-  return Math.abs(t) <= 1e-8 ? null : s.map((n) => n.slice(r))
+  return Math.abs(determinant) <= 1e-8 ? null : augmented.map((n) => n.slice(size))
 }
-function qt({ source: e, distance: o, axis: r, radius: s, targets: t, threshold: n, base: a, bones: i }, c) {
-  let m = new P(),
-    f = new P(),
+function qt({ source, distance, axis, radius, targets, threshold, base, bones }, c) {
+  let quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
     b = {
       X: 'z',
       Y: 'x',
       Z: 'y',
-    }[r]
+    }[axis]
   function u(g) {
     return (
-      o === 'SwingAngle' &&
-        (m.set(0, 0, 0, g.w), (m[b] = -g[b]), m.lengthSq() >= 1e-8 && g.multiply(m.normalize()).normalize()),
+      distance === 'SwingAngle' &&
+        (quaternion.set(0, 0, 0, g.w), (quaternion[b] = -g[b]), quaternion.lengthSq() >= 1e-8 && g.multiply(quaternion.normalize()).normalize()),
       g
     )
   }
-  let l = te.degToRad(s) ** 2,
+  let l = te.degToRad(radius) ** 2,
     T = (g, p) => Math.exp(-g.angleTo(p) / l),
-    v = t.map((g) => u(pe(g.rotation))),
-    h = Yt(v, T)
+    v = targets.map((target) => u(toRenderQuaternion(target.rotation))),
+    h = invertKernelMatrix(v, T)
   if (!h) return () => {}
-  let M = t.length,
-    C = new Float64Array(M),
-    U = new Float64Array(M),
-    d = Math.max(n, 1e-5),
-    V = c[e],
-    D = i.map((g, p) => {
-      let x = []
-      for (let [S, A] of t.entries()) {
-        let j = A.deltas[p]
-        if (!j || S === a) continue
-        let [z, R, y, , , , , F, B, Q] = j,
-          O = pe(j.slice(3, 7))
-        ;(O.w < 0 && O.set(-O.x, -O.y, -O.z, -O.w),
-          x.push({
+  let M = targets.length,
+    float64Array = new Float64Array(M),
+    float64Array2 = new Float64Array(M),
+    d = Math.max(threshold, 1e-5),
+    V = c[source],
+    D = bones.map((bone, index) => {
+      let samples = []
+      for (let [S, A] of targets.entries()) {
+        let delta = A.deltas[index]
+        if (!delta || S === base) continue
+        let [z, R, y, , , , , F, B, Q] = delta,
+          rotation = toRenderQuaternion(delta.slice(3, 7))
+        ;(rotation.w < 0 && rotation.set(-rotation.x, -rotation.y, -rotation.z, -rotation.w),
+          samples.push({
             i: S,
-            rotation: O,
-            position: new _(R, y, -z).multiplyScalar(0.01),
-            scale: new _(B, Q, F),
+            rotation,
+            position: new Vector3(R, y, -z).multiplyScalar(0.01),
+            scale: new Vector3(B, Q, F),
           }))
       }
       return {
-        bone: c[g],
-        samples: x,
+        bone: c[bone],
+        samples,
       }
     }),
-    w = new _(),
-    k = new P()
+    vector3 = new Vector3(),
+    quaternion3 = new Quaternion()
   return () => {
-    u(f.copy(V.rotation))
-    for (let p = 0; p < M; p++) C[p] = M === 1 ? 1 : T(f, v[p])
+    u(quaternion2.copy(V.rotation))
+    for (let index = 0; index < M; index++) float64Array[index] = M === 1 ? 1 : T(quaternion2, v[index])
     let g = 0
-    for (let p = 0; p < M; p++) {
+    for (let index2 = 0; index2 < M; index2++) {
       let x = 0
-      for (let S = 0; S < M; S++) x += h[p][S] * C[S]
-      ;((U[p] = te.clamp(x, 0, 1) * t[p].scale), (g += U[p]))
+      for (let index3 = 0; index3 < M; index3++) x += h[index2][index3] * float64Array[index3]
+      ;((float64Array2[index2] = te.clamp(x, 0, 1) * targets[index2].scale), (g += float64Array2[index2]))
     }
     if (!(g <= 1e-4)) {
-      for (let p = 0; p < M; p++) {
-        let x = U[p] / g
-        ;((U[p] = x >= 1 - 1e-5 ? 1 : x), x <= d && (U[p] = 0))
+      for (let index4 = 0; index4 < M; index4++) {
+        let x = float64Array2[index4] / g
+        ;((float64Array2[index4] = x >= 1 - 1e-5 ? 1 : x), x <= d && (float64Array2[index4] = 0))
       }
-      for (let { bone: p, samples: x } of D) {
-        w.setScalar(1)
-        for (let { i: S, rotation: A, position: j, scale: z } of x) {
-          let R = U[S]
+      for (let { bone, samples } of D) {
+        vector3.setScalar(1)
+        for (let { i: S, rotation, position, scale } of samples) {
+          let R = float64Array2[S]
           R &&
-            (p.position.addScaledVector(j, R),
-            w.addScaledVector(z, R),
-            k.set(A.x * R, A.y * R, A.z * R, 1 + (A.w - 1) * R).normalize(),
-            p.rotation.premultiply(k))
+            (bone.position.addScaledVector(position, R),
+            vector3.addScaledVector(scale, R),
+            quaternion3.set(rotation.x * R, rotation.y * R, rotation.z * R, 1 + (rotation.w - 1) * R).normalize(),
+            bone.rotation.premultiply(quaternion3))
         }
-        ;(p.scale.multiply(w), p.rotation.normalize())
+        ;(bone.scale.multiply(vector3), bone.rotation.normalize())
       }
     }
   }
 }
-function xt({ bones: e, rotations: o, drivers: r }) {
-  if (!r?.length) return () => {}
-  let s = new Set(r.map((b) => b.source)),
-    t = new Set(r.flatMap((b) => b.bones)),
+function xt({ bones, rotations, drivers }) {
+  if (!drivers?.length) return () => {}
+  let set = new Set(drivers.map((driver) => driver.source)),
+    set2 = new Set(drivers.flatMap((driver) => driver.bones)),
     n = {},
     a = [],
-    i = new Set()
-  for (let [b, [u, l, T, v, h]] of e.entries()) {
-    let M = l < 0 ? null : n[e[l][0]],
-      C = t.has(u) || M?.write,
-      U = new W().makeRotationFromQuaternion(pe(o[b])).setPosition(T, v, h),
+    set3 = new Set()
+  for (let [b, [u, l, T, v, h]] of bones.entries()) {
+    let parent = l < 0 ? null : n[bones[l][0]],
+      write = set2.has(u) || parent?.write,
+      rest = new Matrix4().makeRotationFromQuaternion(toRenderQuaternion(rotations[b])).setPosition(T, v, h),
       d = (n[u] = {
         name: u,
-        parent: M,
-        write: C,
-        rest: U,
-        inverse: C && U.clone().invert(),
-        position: new _(),
-        rotation: new P(),
-        scale: new _(),
+        parent,
+        write,
+        rest,
+        inverse: write && rest.clone().invert(),
+        position: new Vector3(),
+        rotation: new Quaternion(),
+        scale: new Vector3(),
       })
-    ;(C || s.has(u)) && (a.push(d), i.add(d), M && i.add(M))
+    ;(write || set.has(u)) && (a.push(d), set3.add(d), parent && set3.add(parent))
   }
-  let c = r.map((b) => qt(b, n)),
-    m = new W(),
-    f = new P()
+  let c = drivers.map((driver) => qt(driver, n)),
+    matrix4 = new Matrix4(),
+    quaternion = new Quaternion()
   return (b) => {
-    for (let u of i) m.multiplyMatrices(b[u.name], u.rest).decompose(u.position, u.rotation, u.scale)
-    for (let u = a.length - 1; u >= 0; u--) {
-      let { parent: l, position: T, rotation: v, scale: h } = a[u]
-      l &&
-        (f.copy(l.rotation).invert(),
-        T.sub(l.position).applyQuaternion(f).divide(l.scale),
-        v.premultiply(f).normalize(),
-        h.divide(l.scale))
+    for (let set3Item of set3) matrix4.multiplyMatrices(b[set3Item.name], set3Item.rest).decompose(set3Item.position, set3Item.rotation, set3Item.scale)
+    for (let index = a.length - 1; index >= 0; index--) {
+      let { parent: parent2, position, rotation, scale } = a[index]
+      parent2 &&
+        (quaternion.copy(parent2.rotation).invert(),
+        position.sub(parent2.position).applyQuaternion(quaternion).divide(parent2.scale),
+        rotation.premultiply(quaternion).normalize(),
+        scale.divide(parent2.scale))
     }
     for (let u of c) u()
     for (let u of a) {
-      let { parent: l, position: T, rotation: v, scale: h } = u
-      ;(l &&
-        (T.multiply(l.scale).applyQuaternion(l.rotation).add(l.position),
-        v.premultiply(l.rotation),
-        h.multiply(l.scale)),
-        u.write && b[u.name].compose(T, v, h).multiply(u.inverse))
+      let { parent: parent3, position: position2, rotation: rotation2, scale: scale2 } = u
+      ;(parent3 &&
+        (position2.multiply(parent3.scale).applyQuaternion(parent3.rotation).add(parent3.position),
+        rotation2.premultiply(parent3.rotation),
+        scale2.multiply(parent3.scale)),
+        u.write && b[u.name].compose(position2, rotation2, scale2).multiply(u.inverse))
     }
   }
 }
@@ -198,8 +201,8 @@ var Ht = [
   ['thigh', 'calf', 0.6, -1, -0.5],
   ['calf', 'foot', 0.5, 0.5, 0.5],
 ]
-function gt(e, o) {
-  let r = Math.abs(e.w),
+function gt(position, o) {
+  let r = Math.abs(position.w),
     s = 1 - o,
     t = o
   if (r < 0.9999) {
@@ -207,98 +210,98 @@ function gt(e, o) {
       a = 1 / Math.sin(n)
     ;((s = Math.sin(s * n) * a), (t = Math.sin(t * n) * a))
   }
-  return e.set(e.x * s, e.y * s, e.z * s, e.w * s + (e.w < 0 ? -t : t)).normalize()
+  return position.set(position.x * s, position.y * s, position.z * s, position.w * s + (position.w < 0 ? -t : t)).normalize()
 }
-function vt({ bones: e, rotations: o }) {
+function vt({ bones, rotations }) {
   let r = {}
-  for (let [l, [T, v, h, M, C]] of e.entries()) {
-    let U = pe(o[l])
+  for (let [l, [T, v, h, M, C]] of bones.entries()) {
+    let rest = toRenderQuaternion(rotations[l])
     r[T] = {
       name: T,
-      parent: v < 0 ? null : r[e[v][0]],
-      pivot: new _(h, M, C),
-      rest: U,
-      inverse: U.clone().invert(),
+      parent: v < 0 ? null : r[bones[v][0]],
+      pivot: new Vector3(h, M, C),
+      rest,
+      inverse: rest.clone().invert(),
     }
   }
   let s = []
   for (let l of ['_l', '_r'])
-    for (let [T, v, h, M, C] of Ht) {
-      let U = M > 0,
-        d = r[T + '_correctiveRoot' + l]
-      d.local = new P()
-      let V = [M, C].map((D, w) => {
-        let k = r[T + '_twist_0' + (w + 1) + l],
+    for (let [T, v, swing, M, C] of Ht) {
+      let distal = M > 0,
+        root = r[T + '_correctiveRoot' + l]
+      root.local = new Quaternion()
+      let rolls = [M, C].map((amount, index) => {
+        let k = r[T + '_twist_0' + (index + 1) + l],
           g = k.name === 'calf_twist_02_r' ? r.calf_twistCor_02_r : k
-        ;((g.local = new P()), (k.point = new _()))
-        let p = U ? w === 1 : w === 0
+        ;((g.local = new Quaternion()), (k.point = new Vector3()))
+        let p = distal ? index === 1 : index === 0
         return {
           local: g.local,
           point: k.point,
-          amount: D,
+          amount,
           t: p ? 0.333 : 0.667,
         }
       })
       s.push({
         start: r[T + l],
         end: r[v + l],
-        swing: h,
-        root: d,
-        distal: U,
-        rolls: V,
+        swing,
+        root,
+        distal,
+        rolls,
       })
     }
   let t = []
   for (let l of Object.values(r))
     (!l.local && !l.point && !l.parent?.affected) || ((l.affected = !0), t.push(l))
-  let n = new P(),
-    a = new P(),
-    i = new P(),
-    c = new _(1, 1, 1),
-    m = new _(),
-    f = new _(),
-    b = new _()
-  function u(l, { name: T, parent: v, rest: h, inverse: M }) {
-    ;(n
-      .copy(M)
-      .multiply(i.setFromRotationMatrix(l[v.name]).invert())
-      .multiply(i.setFromRotationMatrix(l[T]))
-      .multiply(h)
+  let quaternion = new Quaternion(),
+    quaternion2 = new Quaternion(),
+    quaternion3 = new Quaternion(),
+    vector3 = new Vector3(1, 1, 1),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3()
+  function u(l, { name, parent, rest: rest2, inverse }) {
+    ;(quaternion
+      .copy(inverse)
+      .multiply(quaternion3.setFromRotationMatrix(l[parent.name]).invert())
+      .multiply(quaternion3.setFromRotationMatrix(l[name]))
+      .multiply(rest2)
       .normalize(),
-      a.set(0, 0, n.z, n.w),
-      a.lengthSq() < 1e-8 ? a.identity() : a.normalize())
+      quaternion2.set(0, 0, quaternion.z, quaternion.w),
+      quaternion2.lengthSq() < 1e-8 ? quaternion2.identity() : quaternion2.normalize())
   }
   return (l) => {
-    for (let { start: T, end: v, swing: h, root: M, distal: C, rolls: U } of s) {
-      ;(u(l, T),
-        a.invert(),
-        gt(M.local.copy(n).multiply(a).invert(), h).premultiply(a),
-        C && u(l, v),
-        m.copy(T.pivot).applyMatrix4(l[T.name]),
-        f.copy(v.pivot).applyMatrix4(l[v.name]))
-      for (let { local: d, point: V, amount: D, t: w } of U)
-        (gt(d.copy(a), 1 - Math.abs(D)), V.lerpVectors(m, f, w))
+    for (let { start, end, swing: swing2, root: root2, distal: distal2, rolls: rolls2 } of s) {
+      ;(u(l, start),
+        quaternion2.invert(),
+        gt(root2.local.copy(quaternion).multiply(quaternion2).invert(), swing2).premultiply(quaternion2),
+        distal2 && u(l, end),
+        vector32.copy(start.pivot).applyMatrix4(l[start.name]),
+        vector33.copy(end.pivot).applyMatrix4(l[end.name]))
+      for (let { local, point, amount, t: w } of rolls2)
+        (gt(local.copy(quaternion2), 1 - Math.abs(amount)), point.lerpVectors(vector32, vector33, w))
     }
-    for (let { name: T, parent: v, pivot: h, inverse: M, local: C, point: U } of t) {
-      let d = l[v.name]
-      if (!C && !U) {
-        l[T].copy(d)
+    for (let { name, parent, pivot, inverse, local: local2, point: point2 } of t) {
+      let d = l[parent.name]
+      if (!local2 && !point2) {
+        l[name].copy(d)
         continue
       }
-      ;(i.setFromRotationMatrix(d), C && i.multiply(v.rest).multiply(C).multiply(M).normalize())
-      let V = U ?? m.copy(h).applyMatrix4(d)
-      ;(b.copy(h).applyQuaternion(i).negate().add(V), l[T].compose(b, i, c))
+      ;(quaternion3.setFromRotationMatrix(d), local2 && quaternion3.multiply(parent.rest).multiply(local2).multiply(inverse).normalize())
+      let V = point2 ?? vector32.copy(pivot).applyMatrix4(d)
+      ;(vector34.copy(pivot).applyQuaternion(quaternion3).negate().add(V), l[name].compose(vector34, quaternion3, vector3))
     }
   }
 }
-var Wt = new _(1, 1, 1),
-  Nt = new _(0, 1, 0),
+var Wt = new Vector3(1, 1, 1),
+  Nt = new Vector3(0, 1, 0),
   G = (e, o) => o.clone().sub(e).normalize()
 function Mt(e, o, r) {
   let s = G(e['hand' + o], e['middle_01' + o]),
-    t = r ? new _(...r).normalize() : G(e['pinky_01' + o], e['index_01' + o]),
+    t = r ? new Vector3(...r).normalize() : G(e['pinky_01' + o], e['index_01' + o]),
     n = t.clone().cross(s).normalize()
-  return new P().setFromRotationMatrix(new W().makeBasis(t, n.clone().cross(t), n))
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(t, n.clone().cross(t), n))
 }
 var Xt = {
   _r: {
@@ -314,13 +317,13 @@ var Xt = {
   },
 }
 function Te(e, o, r) {
-  return e.premultiply(new P().setFromAxisAngle(r, te.degToRad(o)))
+  return e.premultiply(new Quaternion().setFromAxisAngle(r, te.degToRad(o)))
 }
 function Kt(e, o, r) {
-  for (let s = 0; s < 3; s++) for (let t = 0; t < 4; t++) o[r++] = e.elements[t * 4 + s]
+  for (let index = 0; index < 3; index++) for (let index2 = 0; index2 < 4; index2++) o[r++] = e.elements[index2 * 4 + index]
 }
 function Tt(e) {
-  let { bones: o } = e,
+  let { bones } = e,
     r = e.drivers && vt(e),
     s = e.drivers && xt(e),
     t = {},
@@ -328,29 +331,29 @@ function Tt(e) {
     a = {},
     i = {},
     c = []
-  for (let [w, , k, g, p] of o) {
-    ;((t[w] = new _(k, g, p)), (a[w] = new W()))
+  for (let [w, , k, g, p] of bones) {
+    ;((t[w] = new Vector3(k, g, p)), (a[w] = new Matrix4()))
     let x = at[w]
     if (!x) continue
-    n[w] = new _(...x.slice(1))
-    let S = (i[w] = new P())
+    n[w] = new Vector3(...x.slice(1))
+    let S = (i[w] = new Quaternion())
     c.push({
       index: x[0],
       q: S,
       matrix: a[w],
     })
   }
-  let m = new W(),
-    f = new _(),
-    b = new P(),
-    u = new _(),
-    l = new _(),
-    T = new P(),
-    v = new Set()
+  let matrix4 = new Matrix4(),
+    vector3 = new Vector3(),
+    quaternion = new Quaternion(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    quaternion2 = new Quaternion(),
+    set = new Set()
   function h(w, k, g) {
-    a[w].compose(u.copy(t[w]).applyQuaternion(k).negate().add(g), k, Wt)
+    a[w].compose(vector32.copy(t[w]).applyQuaternion(k).negate().add(g), k, Wt)
   }
-  let M = (w, k) => f.copy(t[w]).applyMatrix4(a[k])
+  let M = (w, k) => vector3.copy(t[w]).applyMatrix4(a[k])
   function C(w) {
     let k = 'clavicle' + w,
       g = 'upperarm' + w,
@@ -362,56 +365,56 @@ function Tt(e) {
       z = 'ball' + w,
       R = G(t[g], t[p]),
       y = G(t[p], t[x]),
-      F = new P().setFromUnitVectors(R, G(n[g], n[p])),
-      B = ht[w === '_l' ? 'left' : 'right'].axis,
-      Q = Mt(n, w, B).multiply(Mt(t, w).invert()),
+      F = new Quaternion().setFromUnitVectors(R, G(n[g], n[p])),
+      axis = ht[w === '_l' ? 'left' : 'right'].axis,
+      Q = Mt(n, w, axis).multiply(Mt(t, w).invert()),
       O = Xt[w],
       E = w === '_l' ? -1 : 1,
-      ke = new _(...B).normalize(),
+      ke = new Vector3(...axis).normalize(),
       De = G(n[x], n['middle_01' + w]),
       Dt = ke.clone().cross(De).normalize(),
       re = Te(Q.clone(), E * O.wrist[0], ke)
     ;(Te(re, E * O.wrist[1], De), Te(re, O.wrist[2], Dt))
-    let he = new _(),
-      Z = new _(),
-      ae = new _(),
-      se = new _(),
-      $ = new P(),
-      we = new P(),
-      ye = new P(),
-      Be = new P(),
-      Oe = new P(),
-      Fe = new P(),
+    let vector34 = new Vector3(),
+      Z = new Vector3(),
+      ae = new Vector3(),
+      se = new Vector3(),
+      quaternion3 = new Quaternion(),
+      quaternion4 = new Quaternion(),
+      ye = new Quaternion(),
+      Be = new Quaternion(),
+      Oe = new Quaternion(),
+      Fe = new Quaternion(),
       Bt = G(t[S], t[A]),
       Ot = G(t[A], t[j]),
-      J = new P(),
-      Qe = new P(),
+      J = new Quaternion(),
+      Qe = new Quaternion(),
       Qt = it(t[j], t[z], t[A].clone().sub(t[S])),
-      Et = new P().setFromUnitVectors(Bt, G(n[S], n[A])),
+      Et = new Quaternion().setFromUnitVectors(Bt, G(n[S], n[A])),
       ie = []
     for (let q of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
-      let N = x
+      let parent = x
       for (let L of ['metacarpal', '01', '02', '03']) {
         let Y = q + '_' + L + w
         if (!t[Y]) continue
         let ce = q + (L === '01' ? '_02' : '_03') + w,
-          le = Q.clone(),
-          be = re.clone()
+          correction = Q.clone(),
+          curled = re.clone()
         if (L === '01' || L === '02') {
           let Lt = G(t[Y], t[ce]).applyQuaternion(Q),
             Ge = G(n[Y], n[ce])
-          le.premultiply(new P().setFromUnitVectors(Lt, Ge))
+          correction.premultiply(new Quaternion().setFromUnitVectors(Lt, Ge))
           let Gt = G(t[Y], t[ce]).applyQuaternion(re)
-          be.premultiply(new P().setFromUnitVectors(Gt, Ge))
-        } else L === '03' && (le.copy(ie.at(-1).correction), be.copy(ie.at(-1).curled))
-        ;(L !== 'metacarpal' && q !== 'thumb' && Te(be, E * (O.flex[Number(L) - 1] + (O[q] ?? 0)), ke),
+          curled.premultiply(new Quaternion().setFromUnitVectors(Gt, Ge))
+        } else L === '03' && (correction.copy(ie.at(-1).correction), curled.copy(ie.at(-1).curled))
+        ;(L !== 'metacarpal' && q !== 'thumb' && Te(curled, E * (O.flex[Number(L) - 1] + (O[q] ?? 0)), ke),
           ie.push({
             name: Y,
-            parent: N,
-            correction: le,
-            curled: be,
+            parent,
+            correction,
+            curled,
           }),
-          (N = Y))
+          (parent = Y))
       }
     }
     let Ee = 'lowerarm_correctiveRoot' + w,
@@ -423,39 +426,39 @@ function Tt(e) {
             [Le, 1 / 3],
             [Ie, 2 / 3],
           ]
-    for (let q of [k, g, p, x, S, A, j, z, ...ie.map((N) => N.name)]) v.add(q)
-    if (!r) for (let q of [Ee, Ie, Le]) v.add(q)
+    for (let q of [k, g, p, x, S, A, j, z, ...ie.map((N) => N.name)]) set.add(q)
+    if (!r) for (let q of [Ee, Ie, Le]) set.add(q)
     return (q) => {
-      ;(he.copy(n[x]).applyMatrix4(a[x]),
+      ;(vector34.copy(n[x]).applyMatrix4(a[x]),
         Z.copy(n[p]).applyMatrix4(a[p]),
-        $.multiplyQuaternions(i[g], F),
-        l.subVectors(he, Z).normalize(),
-        b.setFromUnitVectors(f.copy(y).applyQuaternion($), l),
-        we.multiplyQuaternions(b, $))
+        quaternion3.multiplyQuaternions(i[g], F),
+        vector33.subVectors(vector34, Z).normalize(),
+        quaternion.setFromUnitVectors(vector3.copy(y).applyQuaternion(quaternion3), vector33),
+        quaternion4.multiplyQuaternions(quaternion, quaternion3))
       let N = te.smoothstep(i[x].angleTo(i['index_01' + w]), 0.5, 0.93)
       if (
         (ye.copy(Q).slerp(re, N).premultiply(i[x]),
         h(k, i[k], M(k, 'spine_05')),
-        h(g, $, f.copy(Z).sub(u.copy(t[p]).sub(t[g]).applyQuaternion($))),
-        h(p, we, Z),
+        h(g, quaternion3, vector3.copy(Z).sub(vector32.copy(t[p]).sub(t[g]).applyQuaternion(quaternion3))),
+        h(p, quaternion4, Z),
         !r)
       ) {
-        ;(T.setFromUnitVectors(f.copy(y).applyQuaternion(ye), l),
-          Be.multiplyQuaternions(T, ye),
-          h(Ee, Fe.copy($).slerp(we, 0.5), Z))
-        for (let [L, Y] of It) (Oe.copy(we).slerp(Be, Y), h(L, Oe, f.lerpVectors(Z, he, Y)))
+        ;(quaternion2.setFromUnitVectors(vector3.copy(y).applyQuaternion(ye), vector33),
+          Be.multiplyQuaternions(quaternion2, ye),
+          h(Ee, Fe.copy(quaternion3).slerp(quaternion4, 0.5), Z))
+        for (let [L, Y] of It) (Oe.copy(quaternion4).slerp(Be, Y), h(L, Oe, vector3.lerpVectors(Z, vector34, Y)))
       }
-      h(x, ye, he)
-      for (let { name: L, parent: Y, correction: ce, curled: le } of ie)
-        (Fe.copy(ce).slerp(le, N).premultiply(i[L]), h(L, Fe, M(L, Y)))
+      h(x, ye, vector34)
+      for (let { name, parent: parent2, correction: correction2, curled: curled2 } of ie)
+        (Fe.copy(correction2).slerp(curled2, N).premultiply(i[name]), h(name, Fe, M(name, parent2)))
       ;(ae.copy(n[A]).applyMatrix4(a[A]),
         se.copy(n[j]).applyMatrix4(a[j]),
         se.addScaledVector(Nt, t[j].y - n[j].y),
         J.multiplyQuaternions(i[S], Et),
         Qt(se, i[j], i[z], q, ae, J),
-        b.setFromUnitVectors(f.copy(Ot).applyQuaternion(J), l.subVectors(se, ae).normalize()),
-        Qe.multiplyQuaternions(b, J),
-        h(S, J, f.copy(ae).sub(u.copy(t[A]).sub(t[S]).applyQuaternion(J))),
+        quaternion.setFromUnitVectors(vector3.copy(Ot).applyQuaternion(J), vector33.subVectors(se, ae).normalize()),
+        Qe.multiplyQuaternions(quaternion, J),
+        h(S, J, vector3.copy(ae).sub(vector32.copy(t[A]).sub(t[S]).applyQuaternion(J))),
         h(A, Qe, ae),
         h(j, i[j], se),
         h(z, i[z], M(z, j)))
@@ -464,34 +467,34 @@ function Tt(e) {
   let U = C('_l'),
     d = C('_r'),
     V = ['spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01', 'neck_02', 'head']
-  ;(v.add('root'), v.add('pelvis'), V.forEach((w) => v.add(w)))
-  let D = o.map(([w, k]) => ({
+  ;(set.add('root'), set.add('pelvis'), V.forEach((w) => set.add(w)))
+  let D = bones.map(([w, k]) => ({
     matrix: a[w],
-    follow: v.has(w) ? null : a[o[k][0]],
+    follow: set.has(w) ? null : a[bones[k][0]],
   }))
   return (w, k, g, p, x) => {
-    for (let { index: z, q: R, matrix: y } of c)
-      (bt(y, w, k + z * 12), R.setFromRotationMatrix(m.extractRotation(y)).normalize())
-    let S = f.copy(n.pelvis).applyMatrix4(a.pelvis)
+    for (let { index, q: rotation, matrix } of c)
+      (bt(matrix, w, k + index * 12), rotation.setFromRotationMatrix(matrix4.extractRotation(matrix)).normalize())
+    let S = vector3.copy(n.pelvis).applyMatrix4(a.pelvis)
     ;((S.y += t.pelvis.y - n.pelvis.y), h('pelvis', i.pelvis, S))
     let A = 'pelvis'
     for (let z of V) (h(z, i[z], M(z, A)), (A = z))
     ;(U(x), d(x))
-    for (let { matrix: z, follow: R } of D) R && z.copy(R)
+    for (let { matrix: matrix2, follow } of D) follow && matrix2.copy(follow)
     ;(r?.(a), s?.(a))
     let j = p * D.length * 12
-    for (let { matrix: z } of D) (Kt(z, g, j), (j += 12))
+    for (let { matrix: matrix3 } of D) (Kt(matrix3, g, j), (j += 12))
   }
 }
 function ne(e, o, r) {
   return smoothStep((r - e) / (o - e))
 }
 function $t() {
-  let o = new Uint8Array(589824),
+  let uint8Array = new Uint8Array(589824),
     r = 77594,
     s = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296
-  for (let n = 0; n < 384; n++) {
-    let a = (n + 0.5) / 384,
+  for (let index = 0; index < 384; index++) {
+    let a = (index + 0.5) / 384,
       i = Math.min(a, 1 - a),
       c =
         0.92 +
@@ -499,13 +502,13 @@ function $t() {
         0.019 * Math.sin(a * 497) +
         s() * 0.04 -
         0.1 * Math.pow(1 - 2 * i, 3)
-    for (let m = 0; m < 384; m++) {
-      let f = (m + 0.5) / 384,
-        b = (m * 384 + n) * 4,
+    for (let index2 = 0; index2 < 384; index2++) {
+      let f = (index2 + 0.5) / 384,
+        b = (index2 * 384 + index) * 4,
         u = c
-      for (let V = 0; V < 6; V++) {
-        let D = Math.abs(a - 0.075 - V * 0.163 + 0.021 * Math.sin(f * 6 + V))
-        D < 0.022 && (u -= (0.23 + 0.14 * Math.cos(V * 2)) * (1 - ne(0, 0.022, D)))
+      for (let index3 = 0; index3 < 6; index3++) {
+        let D = Math.abs(a - 0.075 - index3 * 0.163 + 0.021 * Math.sin(f * 6 + index3))
+        D < 0.022 && (u -= (0.23 + 0.14 * Math.cos(index3 * 2)) * (1 - ne(0, 0.022, D)))
       }
       let l = Math.abs(a - 0.5) * 1.28,
         T = f - 0.412,
@@ -518,20 +521,20 @@ function $t() {
         d =
           (0.72 + 0.21 * s() + 0.04 * Math.sin(a * 627) + 0.09 * Math.sin(43 * a + 13 * f)) *
           (0.27 + 0.73 * ne(0, 0.06, u - f))
-      ;((o[b] = d * (C ? 238 : 165)),
-        (o[b + 1] = d * (C ? 157 : 19)),
-        (o[b + 2] = d * (C ? 49 : 23)),
-        (o[b + 3] = f < u ? 255 : 0))
+      ;((uint8Array[b] = d * (C ? 238 : 165)),
+        (uint8Array[b + 1] = d * (C ? 157 : 19)),
+        (uint8Array[b + 2] = d * (C ? 49 : 23)),
+        (uint8Array[b + 3] = f < u ? 255 : 0))
     }
   }
-  let t = new fe(o, 384, 384)
+  let dataTexture = new DataTexture(uint8Array, 384, 384)
   return (
-    (t.colorSpace = xe),
-    (t.generateMipmaps = !0),
-    (t.minFilter = We),
-    (t.magFilter = He),
-    (t.needsUpdate = !0),
-    t
+    (dataTexture.colorSpace = xe),
+    (dataTexture.generateMipmaps = !0),
+    (dataTexture.minFilter = We),
+    (dataTexture.magFilter = He),
+    (dataTexture.needsUpdate = !0),
+    dataTexture
   )
 }
 var I = 19,
@@ -558,9 +561,9 @@ var I = 19,
   )
 function eo() {
   let e = []
-  for (let o = 0; o < K; o++)
-    for (let r = 0; r < I; r++) {
-      let s = o * I + r
+  for (let index = 0; index < K; index++)
+    for (let index2 = 0; index2 < I; index2++) {
+      let s = index * I + index2
       for (let [t, n, a] of [
         [1, 0, 0.85],
         [0, 1, 0.91],
@@ -569,13 +572,13 @@ function eo() {
         [0, 2, 0.21],
         [2, 0, 0.16],
       ]) {
-        if (r + t < 0 || r + t >= I || o + n >= K) continue
+        if (index2 + t < 0 || index2 + t >= I || index + n >= K) continue
         let i = s + I * n + t,
           c = X[s],
           m = X[i],
           f = 0.89 + 0.59 * (c.v + m.v) * 0.5,
-          b = Math.hypot((c.u - m.u) * f, c.drape * c.v - m.drape * m.v, (c.fold - m.fold) * 0.72)
-        e.push(3 * s, 3 * i, b, o === 0 ? 0 : a * 0.5, o === 0 ? a : a * 0.5)
+          magnitude = Math.hypot((c.u - m.u) * f, c.drape * c.v - m.drape * m.v, (c.fold - m.fold) * 0.72)
+        e.push(3 * s, 3 * i, magnitude, index === 0 ? 0 : a * 0.5, index === 0 ? a : a * 0.5)
       }
     }
   return new Float64Array(e)
@@ -598,19 +601,19 @@ function to(e, o) {
       (e[t + 2] -= f * i))
   }
 }
-function de(e, o, r, s) {
-  let t = r.x - o.x,
-    n = r.y - o.y,
-    a = r.z - o.z,
+function de(e, position, position2, s) {
+  let t = position2.x - position.x,
+    n = position2.y - position.y,
+    a = position2.z - position.z,
     i = 1 / (t * t + n * n + a * a + 1e-7)
   for (let c = I * 3; c < ze; c += 3) {
-    let m = e[c] - o.x,
-      f = e[c + 1] - o.y,
-      b = e[c + 2] - o.z,
-      u = clamp((m * t + f * n + b * a) * i),
-      l = m - u * t,
-      T = f - u * n,
-      v = b - u * a,
+    let m = e[c] - position.x,
+      f = e[c + 1] - position.y,
+      b = e[c + 2] - position.z,
+      fraction = clamp((m * t + f * n + b * a) * i),
+      l = m - fraction * t,
+      T = f - fraction * n,
+      v = b - fraction * a,
       h = l * l + T * T + v * v
     if (h >= s * s) continue
     let M = s / Math.sqrt(h + 1e-9) - 1
@@ -618,7 +621,7 @@ function de(e, o, r, s) {
   }
 }
 function zt(e, o) {
-  let r = new tt({
+  let meshStandardMaterial = new MeshStandardMaterial({
     color: 16777215,
     roughness: 0.81,
     metalness: 0.07,
@@ -627,93 +630,93 @@ function zt(e, o) {
     side: qe,
     emissive: 2556934,
   })
-  Me(r, o)
-  let s = new et(1, 1, I - 1, K - 1),
-    t = s.attributes.position.setUsage(ee)
-  for (let d = 0; d < X.length; d++) s.attributes.uv.setXY(d, X[d].u, X[d].v)
-  let n = new $e(s, r)
-  ;((n.name = 'Warden mantle'),
-    (n.frustumCulled = !1),
-    (n.castShadow = n.receiveShadow = !0),
-    (n.visible = !1),
-    e.add(n))
-  let a = new Float32Array(ze),
-    i = a.slice(),
-    c = a.slice(),
+  Me(meshStandardMaterial, o)
+  let geometry = new et(1, 1, I - 1, K - 1),
+    t = geometry.attributes.position.setUsage(ee)
+  for (let index = 0; index < X.length; index++) geometry.attributes.uv.setXY(index, X[index].u, X[index].v)
+  let mesh = new Mesh(geometry, meshStandardMaterial)
+  ;((mesh.name = 'Warden mantle'),
+    (mesh.frustumCulled = !1),
+    (mesh.castShadow = mesh.receiveShadow = !0),
+    (mesh.visible = !1),
+    e.add(mesh))
+  let float32Array = new Float32Array(ze),
+    i = float32Array.slice(),
+    c = float32Array.slice(),
     m = eo(),
-    f = new _(),
-    b = new _(),
-    u = new _(),
-    l = new _(),
-    T = new _(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    T = new Vector3(),
     v,
     h = 0
   function M(d, V) {
-    ;(b.subVectors(d.leftShoulder, d.rightShoulder).normalize(),
-      u.subVectors(d.neck, d.hips).normalize().cross(b).normalize(),
-      f.copy(d.leftShoulder).lerp(d.rightShoulder, 0.5).lerp(d.chest, 0.54).addScaledVector(u, 0.222),
-      l.subVectors(f, T))
-    let D = d !== v || l.lengthSq() > 0.78 ** 2
-    ;(T.copy(f), (v = d))
-    let w = ne(0.94, 0.37, f.y),
+    ;(vector32.subVectors(d.leftShoulder, d.rightShoulder).normalize(),
+      vector33.subVectors(d.neck, d.hips).normalize().cross(vector32).normalize(),
+      vector3.copy(d.leftShoulder).lerp(d.rightShoulder, 0.5).lerp(d.chest, 0.54).addScaledVector(vector33, 0.222),
+      vector34.subVectors(vector3, T))
+    let D = d !== v || vector34.lengthSq() > 0.78 ** 2
+    ;(T.copy(vector3), (v = d))
+    let w = ne(0.94, 0.37, vector3.y),
       k = 0.046 * Math.sin(V * 5.1) + 0.063 * Math.sin(V * 2.8)
-    for (let g = 0; g < I * K; g++) {
-      let { u: p, v: x, x: S, fold: A, drape: j } = X[g],
+    for (let index2 = 0; index2 < I * K; index2++) {
+      let { u: p, v: x, x: S, fold, drape } = X[index2],
         z = S * (0.425 + 0.26 * x) + 0.08 * x * Math.sin(V * 3 + p),
         R =
-          A +
+          fold +
           0.31 * x +
           0.12 * Math.sin(x * Math.PI) +
           k * x * x +
           0.076 * ne(0, 0.14, x) * ne(0.56, 0.19, x),
         y = x * x * (0.075 * Math.sin(5 * x + V * 5 + p) + 0.05 * Math.sin(11 * x - V * 7))
-      for (let F = 0; F < 3; F++) {
-        let B = g * 3 + F,
-          Q = f.getComponent(F) + b.getComponent(F) * z + u.getComponent(F) * (R + y) - (F === 1 ? x * j : 0)
-        if (((c[B] = Q), D || g < I)) {
-          i[B] = a[B] = Q
+      for (let index3 = 0; index3 < 3; index3++) {
+        let B = index2 * 3 + index3,
+          Q = vector3.getComponent(index3) + vector32.getComponent(index3) * z + vector33.getComponent(index3) * (R + y) - (index3 === 1 ? x * drape : 0)
+        if (((c[B] = Q), D || index2 < I)) {
+          i[B] = float32Array[B] = Q
           continue
         }
-        let O = (a[B] - i[B]) * 0.951
-        ;((i[B] = a[B]),
-          (a[B] += Math.min(0.146, Math.max(-0.146, O)) + l.getComponent(F) * (0.91 - 0.78 * x)),
-          F === 1 && (a[B] -= 14 / (oe * oe)),
-          (a[B] += u.getComponent(F) * (51e-5 + 29e-5 * Math.sin(6 * V + 7 * x + p)) * x))
+        let O = (float32Array[B] - i[B]) * 0.951
+        ;((i[B] = float32Array[B]),
+          (float32Array[B] += Math.min(0.146, Math.max(-0.146, O)) + vector34.getComponent(index3) * (0.91 - 0.78 * x)),
+          index3 === 1 && (float32Array[B] -= 14 / (oe * oe)),
+          (float32Array[B] += vector33.getComponent(index3) * (51e-5 + 29e-5 * Math.sin(6 * V + 7 * x + p)) * x))
       }
     }
-    for (let g = 0; g < 5; g++) {
-      ;(to(a, m),
-        (g === 1 || g === 4) &&
-          (de(a, d.chest, d.hips, 0.37),
-          de(a, d.hips, d.leftKnee, 0.29),
-          de(a, d.hips, d.rightKnee, 0.29),
-          de(a, d.leftKnee, d.leftFoot, 0.21),
-          de(a, d.rightKnee, d.rightFoot, 0.21)))
+    for (let index4 = 0; index4 < 5; index4++) {
+      ;(to(float32Array, m),
+        (index4 === 1 || index4 === 4) &&
+          (de(float32Array, d.chest, d.hips, 0.37),
+          de(float32Array, d.hips, d.leftKnee, 0.29),
+          de(float32Array, d.hips, d.rightKnee, 0.29),
+          de(float32Array, d.leftKnee, d.leftFoot, 0.21),
+          de(float32Array, d.rightKnee, d.rightFoot, 0.21)))
       for (let p = I * 3; p < ze; p += 3) {
         let x = X[p / 3].v,
-          S = c[p] - a[p],
-          A = c[p + 1] - a[p + 1],
-          j = c[p + 2] - a[p + 2],
+          S = c[p] - float32Array[p],
+          A = c[p + 1] - float32Array[p + 1],
+          j = c[p + 2] - float32Array[p + 2],
           z = Math.sqrt(S * S + A * A + j * j) + 1e-5,
           R = 0.032 + 0.8 * x * (0.42 + 0.58 * ne(0.1, 0.52, x)) + 0.92 * w,
           y = Math.max(7e-4 + 0.014 * (1 - x) ** 2, 1 - R / z)
-        ;((a[p] += S * y), (a[p + 1] = Math.max(0.026, a[p + 1] + A * y)), (a[p + 2] += j * y))
+        ;((float32Array[p] += S * y), (float32Array[p + 1] = Math.max(0.026, float32Array[p + 1] + A * y)), (float32Array[p + 2] += j * y))
       }
     }
-    for (let g = 1; g < ze; g += 3) a[g] = Math.max(0.026, a[g])
+    for (let g = 1; g < ze; g += 3) float32Array[g] = Math.max(0.026, float32Array[g])
   }
   function C(d, V, D) {
-    if (((n.visible = !!d), !d)) {
+    if (((mesh.visible = !!d), !d)) {
       v = null
       return
     }
     if (((h = Math.min(0.05, h + V)), v !== d && (h = Math.max(1 / oe, h)), !(h < 1 / oe))) {
       for (; h >= 1 / oe;) ((h -= 1 / oe), M(d, D - h))
-      ;(t.array.set(a), (t.needsUpdate = !0), s.computeVertexNormals())
+      ;(t.array.set(float32Array), (t.needsUpdate = !0), geometry.computeVertexNormals())
     }
   }
   function U() {
-    ;(n.removeFromParent(), s.dispose(), r.map.dispose(), r.dispose())
+    ;(mesh.removeFromParent(), geometry.dispose(), meshStandardMaterial.map.dispose(), meshStandardMaterial.dispose())
   }
   return {
     update: C,
@@ -729,36 +732,36 @@ async function Ve(e, o) {
 }
 async function Ft(e, o) {
   if (!e.geometry.hero.shell) return
-  let [r, s] = await Promise.all(
+  let [r, skin] = await Promise.all(
     ['cast/shell.bin', 'cast/skin.bin'].map((t) => (o ? o.readRig(t) : readBinary(t))),
   )
-  if (s.byteLength !== e.geometry.hero.shell.vertices * 8 * 4) throw new Error('Invalid Manny weights')
+  if (skin.byteLength !== e.geometry.hero.shell.vertices * 8 * 4) throw new Error('Invalid Manny weights')
   return {
     shell: ct(r),
-    skin: s,
+    skin,
   }
 }
 async function ro(e, o, r) {
   let s = o ? null : new ot(),
-    [t, n] = await Promise.all(
+    [albedo, normal] = await Promise.all(
       ['albedo', 'normal'].map((a) => {
         let i = texturePath('cast/' + (a === 'albedo' && r ? r : e + '-' + a))
         return o ? o.texture(i) : loadTexture(s, i)
       }),
     )
-  t.colorSpace = xe
-  for (let a of [t, n]) ((a.flipY = !1), (a.anisotropy = 4))
+  albedo.colorSpace = xe
+  for (let a of [albedo, normal]) ((a.flipY = !1), (a.anisotropy = 4))
   return [
     e,
     {
-      albedo: t,
-      normal: n,
+      albedo,
+      normal,
     },
   ]
 }
 function ao(e, o) {
-  let r = new Ke(new Float32Array(o, 0, e.vertices * 17), 17),
-    s = new Xe()
+  let interleavedBuffer = new InterleavedBuffer(new Float32Array(o, 0, e.vertices * 17), 17),
+    bufferGeometry = new BufferGeometry()
   for (let [t, n, a] of [
     ['position', 3, 0],
     ['normal', 3, 3],
@@ -767,10 +770,10 @@ function ao(e, o) {
     ['paletteWeight', 4, 12],
     ['section', 1, 16],
   ])
-    s.setAttribute(t, new Ze(r, n, a))
-  return (s.setIndex(new Ne(new Uint32Array(o, r.array.byteLength, e.indices), 1)), s)
+    bufferGeometry.setAttribute(t, new InterleavedBufferAttribute(interleavedBuffer, n, a))
+  return (bufferGeometry.setIndex(new BufferAttribute(new Uint32Array(o, interleavedBuffer.array.byteLength, e.indices), 1)), bufferGeometry)
 }
-function H(e, o, r, s, t, n, a) {
+function H(e, o, r, s, t, clock, a) {
   let i = r === 'previewEcho',
     c = i ? 'echo' : r,
     m = c === 'boss' ? 'boss' : 'hero',
@@ -780,16 +783,16 @@ function H(e, o, r, s, t, n, a) {
     l = c === 'hero' ? o.library?.createMotion : null,
     T = yt(f, o[m], b, u, l),
     v = f.count + (b?.length ?? 0),
-    h = new Float32Array(v * 12 * s),
-    M = new fe(h, v * 3, s, je, Ae),
-    C = new Pe(new Float32Array(4 * s), 4).setUsage(ee),
+    float32Array = new Float32Array(v * 12 * s),
+    dataTexture = new DataTexture(float32Array, v * 3, s, je, Ae),
+    C = new InstancedBufferAttribute(new Float32Array(4 * s), 4).setUsage(ee),
     U = c === 'boss' ? o.bossFinish : void 0,
-    d = m === 'hero' && !a,
-    V = d ? new Pe(new Float32Array(2 * s), 2).setUsage(ee) : null,
-    D = d && o.meta.geometry.hero.shell,
+    mannequin = m === 'hero' && !a,
+    V = mannequin ? new InstancedBufferAttribute(new Float32Array(2 * s), 2).setUsage(ee) : null,
+    D = mannequin && o.meta.geometry.hero.shell,
     w = D && Tt(D),
-    k = D && new fe(new Float32Array(D.bones.length * 12 * s), D.bones.length * 3, s, je, Ae),
-    g = w
+    skinMap = D && new DataTexture(new Float32Array(D.bones.length * 12 * s), D.bones.length * 3, s, je, Ae),
+    syncSkin = w
       ? (y, F) => {
           let Q =
             F &&
@@ -801,37 +804,37 @@ function H(e, o, r, s, t, n, a) {
               Math.abs(F.y) > 0.002)
               ? void 0
               : (e.userData.groundOffset ?? 0) - (F?.y ?? 0)
-          w(h, y * v * 12, k.image.data, y, Q)
+          w(float32Array, y * v * 12, skinMap.image.data, y, Q)
         }
       : void 0,
-    p = o.nodeMaterial ? null : pt(M, U?.drape, d, k),
+    customDepthMaterial = o.nodeMaterial ? null : pt(dataTexture, U?.drape, mannequin, skinMap),
     x = c === 'echo' || c === 'wraith',
     S = t.map((y) => {
-      let F = ao(o.meta.geometry[y], o.meshes[y])
-      ;(d && (lt(F, o.skin), F.setAttribute('bootPlant', V)), F.setAttribute('pulse', C))
-      let B = o.textures[y],
-        Q = d ? o.shell : void 0,
+      let geometry = ao(o.meta.geometry[y], o.meshes[y])
+      ;(mannequin && (lt(geometry, o.skin), geometry.setAttribute('bootPlant', V)), geometry.setAttribute('pulse', C))
+      let texture = o.textures[y],
+        atlas = mannequin ? o.shell : void 0,
         O =
-          o.nodeMaterial?.(r, M, {
-            maps: B,
-            mannequin: d,
+          o.nodeMaterial?.(r, dataTexture, {
+            maps: texture,
+            mannequin,
             name: y,
-            atlas: Q,
-            skinMap: k,
-          }) ?? mt(r, B, M, n, U, d, Q, k)
+            atlas,
+            skinMap,
+          }) ?? mt(r, texture, dataTexture, clock, U, mannequin, atlas, skinMap)
       c === 'boss' && !o.nodeMaterial && Me(O, o.bossVisibility)
-      let E = new Je(F, O, s)
+      let instancedMesh = new InstancedMesh(geometry, O, s)
       return (
-        (E.name = c + '-batch-' + y),
-        g && (E.userData.syncSkin = g),
-        (E.castShadow = !x),
-        (E.receiveShadow = !x),
-        p && (E.customDepthMaterial = p),
-        E.instanceMatrix.setUsage(ee),
-        (E.frustumCulled = !1),
-        (E.count = 0),
-        e.add(E),
-        E
+        (instancedMesh.name = c + '-batch-' + y),
+        syncSkin && (instancedMesh.userData.syncSkin = syncSkin),
+        (instancedMesh.castShadow = !x),
+        (instancedMesh.receiveShadow = !x),
+        customDepthMaterial && (instancedMesh.customDepthMaterial = customDepthMaterial),
+        instancedMesh.instanceMatrix.setUsage(ee),
+        (instancedMesh.frustumCulled = !1),
+        (instancedMesh.count = 0),
+        e.add(instancedMesh),
+        instancedMesh
       )
     }),
     A,
@@ -840,51 +843,51 @@ function H(e, o, r, s, t, n, a) {
     ;((A = a?.bind(e, S[0], f, o.hero)),
       (j =
         c === 'hero'
-          ? o.library?.bindProps?.(e, f, o.hero, n, A?.joints, isHero, o.propModel)
+          ? o.library?.bindProps?.(e, f, o.hero, clock, A?.joints, isHero, o.propModel)
           : i
-            ? o.library?.bindEchoProps?.(e, f, o.hero, n)
+            ? o.library?.bindEchoProps?.(e, f, o.hero, clock)
             : null))
   } catch (y) {
     A?.release?.()
-    for (let F of S) (F.removeFromParent(), F.geometry.dispose(), F.material.dispose(), F.dispose())
-    throw (M.dispose(), k && k.dispose(), p?.dispose(), y)
+    for (let mesh of S) (mesh.removeFromParent(), mesh.geometry.dispose(), mesh.material.dispose(), mesh.dispose())
+    throw (dataTexture.dispose(), skinMap && skinMap.dispose(), customDepthMaterial?.dispose(), y)
   }
   let z = 0,
-    R = new W()
+    matrix4 = new Matrix4()
   return {
     surface: i
       ? {
           batch: S[0],
-          poses: M,
-          skinMap: k,
-          clock: n,
+          poses: dataTexture,
+          skinMap,
+          clock,
         }
       : null,
-    add(y, F) {
+    add(position, F) {
       if (z >= s) throw new RangeError('Exceeded ' + c + ' batch capacity')
-      ;(T(y, F, h, z),
-        V?.setXY(z, st(y), e.userData.groundOffset ?? 0),
-        U?.drape?.update(y, F, h),
-        A?.pose(y, F, h),
-        R.makeRotationY(y.displayYaw ?? y.yaw).setPosition(y.x, y.y, y.z))
-      let B = j?.(y, h, z, R)
-      g?.(z, y)
-      let Q = y.visualWeapon ?? y.weapon
-      for (let E of S) E.setMatrixAt(z, R)
-      let O = c !== 'wraith' && y.secondary && weaponLook(y.secondary).docks
+      ;(T(position, F, float32Array, z),
+        V?.setXY(z, st(position), e.userData.groundOffset ?? 0),
+        U?.drape?.update(position, F, float32Array),
+        A?.pose(position, F, float32Array),
+        matrix4.makeRotationY(position.displayYaw ?? position.yaw).setPosition(position.x, position.y, position.z))
+      let B = j?.(position, float32Array, z, matrix4)
+      syncSkin?.(z, position)
+      let Q = position.visualWeapon ?? position.weapon
+      for (let E of S) E.setMatrixAt(z, matrix4)
+      let O = c !== 'wraith' && position.secondary && weaponLook(position.secondary).docks
       ;(C.setXYZW(
         z,
-        y.flash ?? 0,
-        y.opacity ?? 1,
-        i && y.previewTarget ? ft - Number(weaponLook(Q).twinHands) : weaponLook(Q).shade,
-        B ?? (i && y.bare ? ve.bare : O && b ? ve.pair : ve.solo),
+        position.flash ?? 0,
+        position.opacity ?? 1,
+        i && position.previewTarget ? ft - Number(weaponLook(Q).twinHands) : weaponLook(Q).shade,
+        B ?? (i && position.bare ? ve.bare : O && b ? ve.pair : ve.solo),
       ),
         z++)
     },
     dispose() {
       ;(j?.dispose?.(), A?.release())
-      for (let y of S) (y.removeFromParent(), y.geometry.dispose(), y.material.dispose(), y.dispose())
-      ;(M.dispose(), k && k.dispose(), p?.dispose())
+      for (let mesh2 of S) (mesh2.removeFromParent(), mesh2.geometry.dispose(), mesh2.material.dispose(), mesh2.dispose())
+      ;(dataTexture.dispose(), skinMap && skinMap.dispose(), customDepthMaterial?.dispose())
     },
     commit() {
       ;(j?.commit?.(z, S[0]), z || A?.rest())
@@ -892,18 +895,18 @@ function H(e, o, r, s, t, n, a) {
       z &&
         ((C.needsUpdate = !0),
         V && (V.needsUpdate = !0),
-        (M.needsUpdate = !0),
-        k && (k.needsUpdate = !0),
+        (dataTexture.needsUpdate = !0),
+        skinMap && (skinMap.needsUpdate = !0),
         (z = 0))
     },
   }
 }
 function St(e, o, r, s) {
   let t = H(e, o, 'hero', r, ['hero'], s),
-    n = new Map()
+    map = new Map()
   function a(i) {
     let c = o.bodyOf?.(i)
-    return c ? (n.has(c) || n.set(c, H(e, o, 'hero', 1, ['hero'], s, c)), n.get(c)) : t
+    return c ? (map.has(c) || map.set(c, H(e, o, 'hero', 1, ['hero'], s, c)), map.get(c)) : t
   }
   return {
     add(i, c) {
@@ -911,30 +914,30 @@ function St(e, o, r, s) {
     },
     commit() {
       t.commit()
-      for (let i of n.values()) i.commit()
+      for (let i of map.values()) i.commit()
     },
     release(i) {
-      ;(n.get(i)?.dispose(), n.delete(i))
+      ;(map.get(i)?.dispose(), map.delete(i))
     },
     dispose() {
       t.dispose()
-      for (let i of n.values()) i.dispose()
+      for (let i of map.values()) i.dispose()
     },
   }
 }
-var _t = (e) => (e ? (o) => (isHero(o) ? e : null) : null)
-async function Ce(e, o, r) {
-  let [[s, t], n] = await Promise.all([r ?? kt(e), Ve('hero', e.sources)])
+var _t = (e) => (e ? (actor) => (isHero(actor) ? e : null) : null)
+async function Ce(library, deform, r) {
+  let [[meta, t], n] = await Promise.all([r ?? kt(library), Ve('hero', library.sources)])
   return (
-    e.attach(s.hero),
+    library.attach(meta.hero),
     {
-      library: e,
-      deform: o,
-      meta: s,
+      library,
+      deform,
+      meta,
       hero: new Float32Array(t),
       meshes: Object.fromEntries([n]),
       textures: {},
-      ...(await Ft(s, e.sources)),
+      ...(await Ft(meta, library.sources)),
     }
   )
 }
@@ -956,7 +959,7 @@ async function Qo(e, o, r, s = {}) {
       ;((n.value += f), i.add(m, f), i.commit())
       let u = b?.length > 1
       if (u || c) {
-        if (u) for (let l = 1; l < b.length; l++) a.add(b[l], f)
+        if (u) for (let index = 1; index < b.length; index++) a.add(b[index], f)
         ;(a.commit(), (c = u))
       }
     },
@@ -974,15 +977,15 @@ async function Eo(e, o, r, s) {
       t.status === 'rejected' ? t.reason : n.reason
     )
   let a = t.value,
-    i = n.value ?? null
+    body = n.value ?? null
   a.nodeMaterial = s?.previewMaterial
   try {
     return so(e, a, r, {
       ...s,
-      body: i,
+      body,
     })
   } catch (c) {
-    throw (a.shell?.dispose(), i?.dispose?.(), c)
+    throw (a.shell?.dispose(), body?.dispose?.(), c)
   }
 }
 function so(e, o, r = 3, s = {}) {
@@ -1012,7 +1015,7 @@ function so(e, o, r = 3, s = {}) {
         s.onRebuild?.(e.getObjectByName('echo-batch-hero'))),
         (t.value += m),
         a.add(c[0], m))
-      for (let f = 1; f < c.length; f++) i.add(c[f], m)
+      for (let index = 1; index < c.length; index++) i.add(c[index], m)
       ;(a.commit(), i.commit())
     },
     dispose() {
@@ -1033,7 +1036,7 @@ async function Io(e, o, r, s, t = {}) {
     m = H(e, n, 'wraith', 12, ['hero'], i)
   function f(b, u) {
     i.value += u
-    for (let l of b) (isEcho(l) ? m : c).add(l, u)
+    for (let actor of b) (isEcho(actor) ? m : c).add(actor, u)
     ;(c.commit(), m.commit())
   }
   return (
@@ -1043,35 +1046,35 @@ async function Io(e, o, r, s, t = {}) {
     f
   )
 }
-async function io(e, o, r, { standaloneBoss = false } = {}) {
+async function io(library, o, r, { standaloneBoss = false } = {}) {
   let s = ['boss', 'hammer'],
-    [[t, n], a, i, c, m] = await Promise.all([
-      kt(e),
+    [[meta, n], a, i, c, m] = await Promise.all([
+      kt(library),
       standaloneBoss ? null : readBinary('cast/boss.poses'),
-      Promise.all([Ve('hero', e?.sources), ...s.map((f) => Ve(f))]),
+      Promise.all([Ve('hero', library?.sources), ...s.map((f) => Ve(f))]),
       Promise.all(s.map((f) => ro(f, null, f === 'boss' && r?.albedo))),
       o,
     ])
   return (
-    e?.attach(t.hero),
+    library?.attach(meta.hero),
     {
-      library: e,
-      meta: t,
+      library,
+      meta,
       hero: new Float32Array(n),
       boss: a === null ? null : new Float32Array(a),
       meshes: Object.fromEntries(i),
       textures: Object.fromEntries(c),
       bodyOf: _t(m),
-      ...(await Ft(t, e?.sources)),
+      ...(await Ft(meta, library?.sources)),
     }
   )
 }
-async function Lo(e, o, r, s, t) {
-  let n = await io(o, r, s)
+async function Lo(e, o, r, bossFinish, bossDeform) {
+  let n = await io(o, r, bossFinish)
   return co(e, {
     ...n,
-    bossFinish: s,
-    bossDeform: t,
+    bossFinish,
+    bossDeform,
   })
 }
 function co(e, o, r = e) {
@@ -1097,7 +1100,7 @@ function co(e, o, r = e) {
     update(m, f, b = 1) {
       ;((s.bossVisibility.value = b), (t.value += f))
       let u
-      for (let l of m) l.side === 'boss' ? (a.add(l, f), (u = l)) : isEcho(l) ? i.add(l, f) : n.add(l, f)
+      for (let actor of m) actor.side === 'boss' ? (a.add(actor, f), (u = actor)) : isEcho(actor) ? i.add(actor, f) : n.add(actor, f)
       ;(n.commit(), a.commit(), i.commit(), c?.update(u, f, t.value))
     },
   }
@@ -1222,18 +1225,18 @@ function ue(e, o, r) {
   return typeof e == 'string' && Object.hasOwn(o, e) ? e : r
 }
 function Ut(e) {
-  let o = ue(e?.body, jt, 'female'),
-    r = ue(e?.outfit, Re, 'leather'),
+  let body = ue(e?.body, jt, 'female'),
+    outfit = ue(e?.outfit, Re, 'leather'),
     s = typeof e?.hair == 'string' ? e.hair : '',
-    t = /^[1-3]$/.test(s) ? Re[r].source + '-advanced-' + s : s,
-    n = Object.hasOwn(Ue[o], t) ? Ue[o][t] : t
+    t = /^[1-3]$/.test(s) ? Re[outfit].source + '-advanced-' + s : s,
+    n = Object.hasOwn(Ue[body], t) ? Ue[body][t] : t
   return {
-    body: o,
-    outfit: r,
+    body,
+    outfit,
     face: typeof e?.face == 'string' && /^[1-6]$/.test(e.face) ? e.face : '1',
     skin: ue(e?.skin, Pt, 'ivory'),
     eyes: ue(e?.eyes, Ct, 'rose'),
-    hair: At[o].includes(n) ? n : fo[o],
+    hair: At[body].includes(n) ? n : fo[body],
     color: ue(e?.color, Vt, 'black'),
   }
 }
@@ -1242,15 +1245,15 @@ function mo(e, o, r) {
 }
 function Rt(e, o, r) {
   let s = mo(e.body, o || e.outfit, !!o),
-    t = e.body + '-face-' + jt[e.body][Number(e.face) - 1],
-    n = Ct[e.eyes]
+    face = e.body + '-face-' + jt[e.body][Number(e.face) - 1],
+    eyes = Ct[e.eyes]
   return {
     id: s,
-    materials: [s, t, n].join('/'),
+    materials: [s, face, eyes].join('/'),
     preset: {
       ...r[s],
-      face: t,
-      eyes: n,
+      face,
+      eyes,
       lashes: lo[e.body],
     },
     hair: e.body + '-hair-' + e.hair,
@@ -1339,16 +1342,16 @@ var Xo = {
   },
 }
 function Ko(e, o) {
-  let r = outfits[e],
+  let outfit = outfits[e],
     s = Ut({
-      ...r,
+      ...outfit,
       eyes: 'gray',
       skin: 'sand',
     }),
-    t = Rt(s, r.champion ? r.outfit : null, o)
+    t = Rt(s, outfit.champion ? outfit.outfit : null, o)
   return {
     ...t,
-    hair: r.hood ? null : t.hair,
+    hair: outfit.hood ? null : t.hair,
     textureAliases: o.textureAliases,
     reactiveCloth: !0,
   }

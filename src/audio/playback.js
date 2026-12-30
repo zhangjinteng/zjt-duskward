@@ -1,3 +1,4 @@
+// 播放按提示时间安排起音、淡入淡出和尾音。停止旧音源时同步清理结束回调和连接。
 import { assetRoot, fetchGameAsset } from '../core/assets.ts'
 var h = Object.freeze({
   lead: 0.055,
@@ -12,12 +13,12 @@ var h = Object.freeze({
 })
 var S = 5,
   I = 0.8
-function O(r, o, v, u) {
-  let t = new AbortController(),
-    { signal: i } = t,
+function O(r, audio, v, u) {
+  let abortController = new AbortController(),
+    { signal } = abortController,
     e = u.reduce((n, a) => n * a.at.length, 1),
-    f = u.map(({ file: n }) => ({
-      file: n,
+    f = u.map(({ file }) => ({
+      file,
     })),
     l,
     m = 0,
@@ -32,16 +33,16 @@ function O(r, o, v, u) {
       a = Math.floor(Math.random() * (n ? e - 1 : e))
     ;(n && a >= l && a++,
       (l = a),
-      f.forEach((p, y) => {
-        let { at: A } = u[y]
+      f.forEach((p, index) => {
+        let { at: A } = u[index]
         ;((p.time = A[a % A.length]), (a = Math.floor(a / A.length)), (p.done = !1), (p.started = !1))
       }))
   }
   async function s(n) {
     n.loading = !0
     try {
-      let p = await (await fetchGameAsset('audio/' + n.file, i)).arrayBuffer()
-      ;(i.throwIfAborted(), (n.buffer = await o.decodeAudioData(p)))
+      let p = await (await fetchGameAsset('audio/' + n.file, signal)).arrayBuffer()
+      ;(signal.throwIfAborted(), (n.buffer = await audio.decodeAudioData(p)))
     } catch {
       n.done = !0
     } finally {
@@ -50,11 +51,11 @@ function O(r, o, v, u) {
     c()
   }
   function c() {
-    if (i.aborted || g || r.paused || r.seeking) return
-    let n = r.currentTime
-    ;(n < m - 0.1 && k(), (m = n))
+    if (signal.aborted || g || r.paused || r.seeking) return
+    let currentTime = r.currentTime
+    ;(currentTime < m - 0.1 && k(), (m = currentTime))
     for (let a of f) {
-      let p = a.time - n
+      let p = a.time - currentTime
       if (a.done || a.source || a.loading || p > S) continue
       if (!a.started && p < -0.1) {
         a.done = !0
@@ -65,15 +66,15 @@ function O(r, o, v, u) {
         continue
       }
       if (p > I || -p >= a.buffer.duration) continue
-      let y = o.createBufferSource()
-      ;((y.buffer = a.buffer),
-        y.connect(v),
-        (y.onended = () => {
-          ;(y.disconnect(), (a.source = null), (a.done = !0))
+      let bufferSource = audio.createBufferSource()
+      ;((bufferSource.buffer = a.buffer),
+        bufferSource.connect(v),
+        (bufferSource.onended = () => {
+          ;(bufferSource.disconnect(), (a.source = null), (a.done = !0))
         }),
-        y.start(o.currentTime + Math.max(0, p), Math.max(0, -p)),
+        bufferSource.start(audio.currentTime + Math.max(0, p), Math.max(0, -p)),
         (a.started = !0),
-        (a.source = y))
+        (a.source = bufferSource))
     }
   }
   function d() {
@@ -85,27 +86,27 @@ function O(r, o, v, u) {
   return (
     k(),
     r.addEventListener('playing', x, {
-      signal: i,
+      signal,
     }),
     r.addEventListener('timeupdate', c, {
-      signal: i,
+      signal,
     }),
     r.addEventListener('waiting', d, {
-      signal: i,
+      signal,
     }),
     r.addEventListener('pause', d, {
-      signal: i,
+      signal,
     }),
     r.addEventListener('seeking', _, {
-      signal: i,
+      signal,
     }),
     r.addEventListener('seeked', c, {
-      signal: i,
+      signal,
     }),
     {
       pause: d,
       dispose() {
-        ;(t.abort(), _())
+        ;(abortController.abort(), _())
       },
     }
   )
@@ -114,94 +115,94 @@ function $(r, o) {
   let v = 1,
     u = 0
   function t(e, f) {
-    let l = r.currentTime
-    ;(l < u && e >= v) ||
+    let currentTime = r.currentTime
+    ;(currentTime < u && e >= v) ||
       ((v = e),
-      (u = l + f + h.recover * 3),
-      o.cancelScheduledValues(l),
-      o.setTargetAtTime(e, l, h.dip),
-      o.setTargetAtTime(1, l + f, h.recover))
+      (u = currentTime + f + h.recover * 3),
+      o.cancelScheduledValues(currentTime),
+      o.setTargetAtTime(e, currentTime, h.dip),
+      o.setTargetAtTime(1, currentTime + f, h.recover))
   }
   function i() {
     if (!u) return
     u = 0
-    let e = r.currentTime
-    ;(o.cancelScheduledValues(e), o.setTargetAtTime(1, e, h.dip))
+    let currentTime = r.currentTime
+    ;(o.cancelScheduledValues(currentTime), o.setTargetAtTime(1, currentTime, h.dip))
   }
   return {
     duck: t,
     restore: i,
   }
 }
-function L(r, o, v, u) {
-  let t = new r.Audio()
-  ;((t.preload = 'none'), (t.loop = !u.onEnded), (t.src = u.src ?? assetRoot + 'audio/' + u.file))
-  let i = o.createMediaElementSource(t),
-    e = o.createGain()
-  ;((e.gain.value = 0), i.connect(e).connect(v))
-  let f = u.phrases?.length ? O(t, o, e, u.phrases) : null,
+function L(r, audio, v, u) {
+  let audio2 = new r.Audio()
+  ;((audio2.preload = 'none'), (audio2.loop = !u.onEnded), (audio2.src = u.src ?? assetRoot + 'audio/' + u.file))
+  let mediaElementSource = audio.createMediaElementSource(audio2),
+    gain = audio.createGain()
+  ;((gain.gain.value = 0), mediaElementSource.connect(gain).connect(v))
+  let f = u.phrases?.length ? O(audio2, audio, gain, u.phrases) : null,
     l
   function m(g = !1) {
     ;(r.clearTimeout(l),
       f?.pause(),
-      (t.onended = t.onerror = null),
-      t.pause(),
-      g && t.currentTime && (t.currentTime = 0),
-      e.gain.cancelScheduledValues(0),
-      (e.gain.value = 0))
+      (audio2.onended = audio2.onerror = null),
+      audio2.pause(),
+      g && audio2.currentTime && (audio2.currentTime = 0),
+      gain.gain.cancelScheduledValues(0),
+      (gain.gain.value = 0))
   }
   return {
     get playing() {
-      return !t.paused
+      return !audio2.paused
     },
     get position() {
-      return t.currentTime
+      return audio2.currentTime
     },
     prepare() {
-      t.preload = 'auto'
+      audio2.preload = 'auto'
     },
     play() {
-      return (u.onEnded && (t.onended = t.onerror = u.onEnded), t.play())
+      return (u.onEnded && (audio2.onended = audio2.onerror = u.onEnded), audio2.play())
     },
     fadeIn(g) {
-      ;(r.clearTimeout(l), e.gain.setTargetAtTime(u.gain, o.currentTime, g ? h.fadeOut : h.fadeIn))
+      ;(r.clearTimeout(l), gain.gain.setTargetAtTime(u.gain, audio.currentTime, g ? h.fadeOut : h.fadeIn))
     },
     fadeOut() {
-      ;(e.gain.setTargetAtTime(0, o.currentTime, h.fadeOut), (l = r.setTimeout(m, h.tail * 1e3)))
+      ;(gain.gain.setTargetAtTime(0, audio.currentTime, h.fadeOut), (l = r.setTimeout(m, h.tail * 1e3)))
     },
     pause: m,
     dispose() {
-      ;(m(), f?.dispose(), i.disconnect(), e.disconnect(), t.removeAttribute('src'), t.load())
+      ;(m(), f?.dispose(), mediaElementSource.disconnect(), gain.disconnect(), audio2.removeAttribute('src'), audio2.load())
     },
   }
 }
 function j(r, o, v, u) {
-  let t = new Map(),
+  let map = new Map(),
     i,
     e
   function f() {
     e && (r.clearTimeout(e.timer), e.stream.pause(), (e = null))
   }
-  function l({ rewind: s = !1 } = {}) {
+  function l({ rewind = !1 } = {}) {
     f()
-    for (let c of t.values()) c.pause(s)
+    for (let c of map.values()) c.pause(rewind)
     i = null
   }
   function m(s) {
     ;(i?.fadeOut(), s?.fadeIn(!!i), (i = s), (e = null))
   }
   function g(s, c = 0) {
-    s && !t.has(s) && t.set(s, L(r, o, v, s))
-    let d = s ? t.get(s) : null
-    if (e?.stream === d || (f(), i === d)) return
-    if (!d || d.playing) return m(d)
+    s && !map.has(s) && map.set(s, L(r, o, v, s))
+    let stream = s ? map.get(s) : null
+    if (e?.stream === stream || (f(), i === stream)) return
+    if (!stream || stream.playing) return m(stream)
     let x = {
-      stream: d,
+      stream,
     }
     if (((e = x), i && c)) {
-      let n = (((d.position - i.position) % c) + c) % c
+      let n = (((stream.position - i.position) % c) + c) % c
       if (n > 0.02 && n < c - 0.02) {
-        ;(d.prepare(), (x.timer = r.setTimeout(() => _(x), n * 1e3)))
+        ;(stream.prepare(), (x.timer = r.setTimeout(() => _(x), n * 1e3)))
         return
       }
     }
@@ -209,20 +210,20 @@ function j(r, o, v, u) {
   }
   function _(s) {
     if (s !== e) return
-    let c = s.stream
-    s.started = c.play().then(
+    let stream = s.stream
+    s.started = stream.play().then(
       () => {
-        s === e && m(c)
+        s === e && m(stream)
       },
       (d) => {
-        s === e && ((e = null), c.pause(), u?.(d))
+        s === e && ((e = null), stream.pause(), u?.(d))
       },
     )
   }
   function k() {
     ;(f(), (i = null))
-    for (let s of t.values()) s.dispose()
-    t.clear()
+    for (let s of map.values()) s.dispose()
+    map.clear()
   }
   return {
     select: g,
@@ -238,9 +239,9 @@ function j(r, o, v, u) {
   }
 }
 var M = (r) => 'music/' + r + '.mp3',
-  T = (r, o) => ({
+  T = (r, gain) => ({
     file: M(r),
-    gain: o,
+    gain,
   }),
   F = {
     encounters: T('encounters', 0.62),

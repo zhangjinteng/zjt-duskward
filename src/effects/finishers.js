@@ -1,54 +1,55 @@
+// 终结演出将场景与后处理串联，视口或画质变化时同步阴影、泛光和抗锯齿参数。
 import { a as Xe } from '../animation/hammer.js'
 import { b as $e } from '../animation/cloth.js'
-import { bossTexture } from '../config/quality.js'
+import { bossTexture } from '../config/quality.ts'
 import { a as R, b as j, c as et, d as tt } from './impact.js'
 import { g as Ze } from '../scenes/citadel.js'
 import { a as k, b as Z, c as Qe, g as qe } from '../shaders/forge-glsl.js'
 import { k as Je } from './particles.js'
 import { g as Ye } from '../animation/skeleton.js'
-import { graphicsPresets, resolveGraphics, graphicsSettings } from '../config/graphics.js'
+import { graphicsPresets, resolveGraphics, graphicsSettings } from '../config/graphics.ts'
 import { observeViewport } from '../rendering/viewport.js'
 import { s as je } from './brush-strokes.js'
 import {
   $ as Pe,
-  $d as Ve,
-  Bd as Ne,
+  $d as RawShaderMaterial,
+  Bd as Points,
   Fc as he,
   Fe as Ge,
-  Gc as P,
-  Ic as C,
+  Gc as Vector2,
+  Ic as Vector3,
   Id as He,
   Kc as Le,
   Mb as Ae,
-  Mc as pe,
-  Ne as Oe,
-  Oc as V,
-  Qc as ke,
+  Mc as Vector4,
+  Ne as WebGLRenderer,
+  Oc as WebGLRenderTarget,
+  Qc as Matrix4,
   Td as Ie,
-  Vc as N,
+  Vc as Color,
   X as _e,
-  Xc as Re,
+  Xc as Scene,
   Y as Ce,
   Z as De,
-  Zc as me,
+  Zc as BufferAttribute,
   Zd as O,
   _ as ie,
-  _d as z,
+  _d as ShaderMaterial,
   aa as ze,
   ba as Fe,
   dd as H,
   e as Te,
-  fd as G,
+  fd as BufferGeometry,
   j as ye,
   k as Me,
   m as W,
-  md as Ue,
+  md as MeshBasicMaterial,
   nc as Be,
-  nd as q,
+  nd as Mesh,
   sa as Ee,
   za as Q,
 } from '../vendor/three-webgl.js'
-import { distanceBetween } from '../animation/idle.js'
+import { distanceBetween } from '../animation/idle.ts'
 import { useWebP } from '../core/assets.ts'
 var U = Math.PI * 2,
   ve = U / 12,
@@ -69,21 +70,21 @@ function Tt() {
     e = [],
     o = [],
     a = [],
-    t = new N(),
+    color = new Color(),
     i,
     r,
     s
-  function l(p, g) {
-    ;((i = g), (r = Math.cos(p)), (s = Math.sin(p)))
+  function l(angle, g) {
+    ;((i = g), (r = Math.cos(angle)), (s = Math.sin(angle)))
   }
   function c(p, g, v) {
     return [r * p + s * (i - v), g, s * p - r * (i - v)]
   }
   function u([p, g], v, S, T, M) {
     let m = n.length / 3
-    t.setHex(p)
+    color.setHex(p)
     for (let [w, x, b, y = w, E = x] of M ? [v, S, T, M] : [v, S, T])
-      (n.push(...c(w, x, b)), e.push(t.r, t.g, t.b, g), a.push(y, E))
+      (n.push(...c(w, x, b)), e.push(color.r, color.g, color.b, g), a.push(y, E))
     ;(o.push(m, m + 1, m + 2), M && o.push(m, m + 2, m + 3))
   }
   function f(p, g, v, S, T, M, m) {
@@ -102,27 +103,27 @@ function Tt() {
       u(m, E, [w, g, b], [x, g, b], L))
   }
   function h(p, g, v, S = 8) {
-    for (let T = 0; T < S; T++) {
+    for (let index = 0; index < S; index++) {
       let M = (m, [w, x]) => {
-        let b = (U * (m + 0.5)) / S
-        return [p + x * Math.sin(b), w, g + x * Math.cos(b)]
+        let angle = (U * (m + 0.5)) / S
+        return [p + x * Math.sin(angle), w, g + x * Math.cos(angle)]
       }
-      for (let m = 1; m < v.length; m++) {
-        let w = v[m - 1],
-          x = v[m]
-        u(x[2], M(T, w), M(T + 1, w), M(T + 1, x), M(T, x))
+      for (let index2 = 1; index2 < v.length; index2++) {
+        let w = v[index2 - 1],
+          x = v[index2]
+        u(x[2], M(index, w), M(index + 1, w), M(index + 1, x), M(index, x))
       }
     }
   }
   function d() {
-    let p = new G()
+    let bufferGeometry = new BufferGeometry()
     return (
-      p.setAttribute('position', new H(n, 3)),
-      p.setAttribute('finishData', new H(e, 4)),
-      p.setAttribute('uv', new H(a, 2)),
-      p.setIndex(o),
-      p.computeVertexNormals(),
-      p
+      bufferGeometry.setAttribute('position', new H(n, 3)),
+      bufferGeometry.setAttribute('finishData', new H(e, 4)),
+      bufferGeometry.setAttribute('uv', new H(a, 2)),
+      bufferGeometry.setIndex(o),
+      bufferGeometry.computeVertexNormals(),
+      bufferGeometry
     )
   }
   return {
@@ -134,39 +135,39 @@ function Tt() {
     build: d,
   }
 }
-function at({ face: n, ledge: e }, o, a, t, i, r, s) {
+function at({ face, ledge }, o, a, t, i, r, s) {
   for (let l of [-1, 1]) {
     let u = function (f, h, d) {
         let p = t * (1 - f * f) + h * (1 - f)
         return [o + l * p, a + f * (i + h), r + d]
       },
       c = o + l * t
-    ;(e(c, -0.55, r, 0.51 * s, a + 0.6, 0.64 * s, B),
-      e(c, 0, r + 0.08, 0.21 * s, a, 0.14 * s, _),
-      e(c, a - 0.29, r + 0.12, 0.86 * s, 0.34, 0.9, A))
-    for (let f = 0; f < 10; f++) {
-      let h = f * 0.1,
+    ;(ledge(c, -0.55, r, 0.51 * s, a + 0.6, 0.64 * s, B),
+      ledge(c, 0, r + 0.08, 0.21 * s, a, 0.14 * s, _),
+      ledge(c, a - 0.29, r + 0.12, 0.86 * s, 0.34, 0.9, A))
+    for (let index = 0; index < 10; index++) {
+      let h = index * 0.1,
         d = h + 0.1,
-        p = (g, v, S, T) => n(T, u(h, g, S), u(d, g, S), u(d, v, S), u(h, v, S))
-      ;(p(-0.42 * s, 0.4 * s, 0, f % 2 ? B : J),
+        p = (g, v, S, T) => face(T, u(h, g, S), u(d, g, S), u(d, v, S), u(h, v, S))
+      ;(p(-0.42 * s, 0.4 * s, 0, index % 2 ? B : J),
         p(-0.29 * s, -0.23 * s, 0.018, A),
         p(0.16 * s, 0.25 * s, 0.018, _),
-        n(D, u(h, -0.42 * s, 0), u(h, -0.42 * s, -0.58), u(d, -0.42 * s, -0.58), u(d, -0.42 * s, 0)))
+        face(D, u(h, -0.42 * s, 0), u(h, -0.42 * s, -0.58), u(d, -0.42 * s, -0.58), u(d, -0.42 * s, 0)))
     }
   }
 }
-function yt({ face: n, ledge: e }) {
-  e(0, -5, -1.74, 9.8, 15.7, 1, D)
+function yt({ face, ledge }) {
+  ledge(0, -5, -1.74, 9.8, 15.7, 1, D)
   let o = 3.98
-  function a(i, r, s) {
-    let l = Math.sin(i) * r,
-      c = Math.cos(i) * r
+  function a(angle, r, s) {
+    let l = Math.sin(angle) * r,
+      c = Math.cos(angle) * r
     return [l, o + c, s, l, c]
   }
-  for (let i = 0; i < 80; i++) {
-    let r = (U * i) / 80,
+  for (let index = 0; index < 80; index++) {
+    let r = (U * index) / 80,
       s = r + U / 80
-    n(wt, [0, o, -1.58, 0, 0], a(r, 3.77, -1.58), a(s, 3.77, -1.58))
+    face(wt, [0, o, -1.58, 0, 0], a(r, 3.77, -1.58), a(s, 3.77, -1.58))
     for (let [l, c, u, f] of [
       [3.52, 0.84, -1.24, B],
       [3.5, 0.09, -1.21, A],
@@ -178,40 +179,40 @@ function yt({ face: n, ledge: e }) {
       [1.76, 0.17, -0.94, D],
       [1.87, 0.03, -0.91, A],
     ])
-      n(f, a(r, l, u), a(r, l + c, u), a(s, l + c, u), a(s, l, u))
-    i % 2 === 0 &&
-      n(
-        i % 4 === 0 ? D : _,
+      face(f, a(r, l, u), a(r, l + c, u), a(s, l + c, u), a(s, l, u))
+    index % 2 === 0 &&
+      face(
+        index % 4 === 0 ? D : _,
         a(r - 0.037, 3.62, -0.88),
-        a(r, i % 4 === 0 ? 2.16 : 2.66, -0.88),
+        a(r, index % 4 === 0 ? 2.16 : 2.66, -0.88),
         a(r + 0.037, 3.62, -0.88),
       )
   }
-  let t = (i, r, s, l) => n(l, [-i, o, s], [0, o - r, s], [i, o, s], [0, o + r, s])
+  let t = (i, r, s, l) => face(l, [-i, o, s], [0, o - r, s], [i, o, s], [0, o + r, s])
   ;(t(1.13, 2.92, -0.82, D), t(0.73, 2.41, -0.79, _), t(0.63, 2.19, -0.77, D), t(0.27, 1.48, -0.73, ee))
   for (let i of [-1, 1])
     for (let r of [4.28, 4.61])
-      (e(r * i, -3.2, -0.3, 0.28, 13.91, 0.81, _), e(r * i, -3.2, -0.25, 0.1, 11.04, 0.07, ee))
+      (ledge(r * i, -3.2, -0.3, 0.28, 13.91, 0.81, _), ledge(r * i, -3.2, -0.25, 0.1, 11.04, 0.07, ee))
 }
-function Mt({ face: n, ledge: e }) {
-  e(0, 8.79, 1.46, 2.1, 0.13, 0.18, _)
+function Mt({ face, ledge }) {
+  ledge(0, 8.79, 1.46, 2.1, 0.13, 0.18, _)
   let o = (i) => 2.52 + Math.abs(i) * 1.23 + 0.07 * Math.cos(i * 31),
     a = (i, r, s = 0) => [i, r, 1.42 + s + Math.sin(i * 12) * 0.059]
-  for (let i = 0; i < 18; i++) {
-    let r = -0.81 + i * 0.09,
+  for (let index = 0; index < 18; index++) {
+    let r = -0.81 + index * 0.09,
       s = r + 0.09,
       l = o(r),
       c = o(s)
-    ;(n(i === 1 || i === 16 ? ae : ot, a(r, l), a(s, c), a(s, 8.8), a(r, 8.8)),
-      n(ae, a(r, l + 0.2, 0.014), a(s, c + 0.2, 0.014), a(s, c + 0.28, 0.014), a(r, l + 0.28, 0.014)))
+    ;(face(index === 1 || index === 16 ? ae : ot, a(r, l), a(s, c), a(s, 8.8), a(r, 8.8)),
+      face(ae, a(r, l + 0.2, 0.014), a(s, c + 0.2, 0.014), a(s, c + 0.28, 0.014), a(r, l + 0.28, 0.014)))
   }
-  let t = (i, r, s, l) => n(l, [-i, 5.99, s], [0, 5.99 - r, s], [i, 5.99, s], [0, 5.99 + r, s])
+  let t = (i, r, s, l) => face(l, [-i, 5.99, s], [0, 5.99 - r, s], [i, 5.99, s], [0, 5.99 + r, s])
   ;(t(0.5, 1.63, 1.52, ae), t(0.4, 1.29, 1.54, ot), t(0.14, 0.73, 1.56, ae))
 }
 function _t(n, e, o) {
-  let { align: a, shaft: t, point: i } = n
-  ;(a((o + 0.5) * ve, 19.46),
-    t(0, 0, [
+  let { align, shaft, point } = n
+  ;(align((o + 0.5) * ve, 19.46),
+    shaft(0, 0, [
       [-5, 1.63],
       [0.43, 1.63, D],
       [0.67, 1.49, _],
@@ -230,7 +231,7 @@ function _t(n, e, o) {
       [17 + (o % 3), 0, D],
     ]))
   for (let r of [-1, 1])
-    t(
+    shaft(
       r * 1.06,
       0.69,
       [
@@ -245,8 +246,8 @@ function _t(n, e, o) {
       6,
     )
   ;(Mt(n),
-    a((o + 0.5) * ve, 17.62),
-    t(
+    align((o + 0.5) * ve, 17.62),
+    shaft(
       0,
       0,
       [
@@ -265,40 +266,40 @@ function _t(n, e, o) {
       ],
       10,
     ),
-    e.push([...i(0, 1.8, 0), 2.55]))
+    e.push([...point(0, 1.8, 0), 2.55]))
 }
-function st({ align: n, face: e }, o, a, t) {
-  n(0, 0)
+function st({ align, face }, o, a, t) {
+  align(0, 0)
   function i(r) {
-    let s = (U * (r % t)) / t,
-      l = Math.sin(9 * s + o) + 0.52 * Math.sin(17 * s - o),
-      c = Math.abs(Math.sin(31 * s)) + 0.41 * Math.cos(73 * s) + 0.25 * Math.sin(111 * s),
+    let angle = (U * (r % t)) / t,
+      l = Math.sin(9 * angle + o) + 0.52 * Math.sin(17 * angle - o),
+      c = Math.abs(Math.sin(31 * angle)) + 0.41 * Math.cos(73 * angle) + 0.25 * Math.sin(111 * angle),
       u = a + 4.21 * l + 3.5 * c,
-      f = o + 5 * Math.sin(s * 12 + o) + 2 * c
-    return [f * Math.sin(s), u, -f * Math.cos(s)]
+      f = o + 5 * Math.sin(angle * 12 + o) + 2 * c
+    return [f * Math.sin(angle), u, -f * Math.cos(angle)]
   }
-  for (let r = 0; r < t; r++) {
-    let s = i(r),
-      l = i(r + 1)
-    e(St, [s[0], -6, s[2]], [l[0], -6, l[2]], l, s)
+  for (let index = 0; index < t; index++) {
+    let s = i(index),
+      l = i(index + 1)
+    face(St, [s[0], -6, s[2]], [l[0], -6, l[2]], l, s)
   }
 }
-function Ct({ align: n, face: e }, o, a, t) {
+function Ct({ align, face }, o, a, t) {
   let i = Math.tan(Math.PI / a) * o
-  for (let r = 0; r < a; r++) {
-    n(((r + 0.5) * U) / a, o)
-    for (let s = -5; s < 5; s++) {
-      let l = (s * i) / 5,
-        c = ((s + 1) * i) / 5,
+  for (let index = 0; index < a; index++) {
+    align(((index + 0.5) * U) / a, o)
+    for (let index2 = -5; index2 < 5; index2++) {
+      let l = (index2 * i) / 5,
+        c = ((index2 + 1) * i) / 5,
         u = (f) => t - 0.57 - 5.77 * (f / i) ** 4
-      e(F, [l, u(l), 0], [c, u(c), 0], [c, t, 0], [l, t, 0])
+      face(F, [l, u(l), 0], [c, u(c), 0], [c, t, 0], [l, t, 0])
     }
-    e(F, [-i, t + 0.09, 0], [i, t + 0.09, 0], [i, t + 0.17, 0], [-i, t + 0.17, 0])
+    face(F, [-i, t + 0.09, 0], [i, t + 0.09, 0], [i, t + 0.17, 0], [-i, t + 0.17, 0])
   }
 }
-function rt({ face: n, shaft: e }, o, a, t, i) {
+function rt({ face, shaft }, o, a, t, i) {
   let r = o - 2.08
-  e(
+  shaft(
     0,
     0,
     [
@@ -321,45 +322,45 @@ function rt({ face: n, shaft: e }, o, a, t, i) {
     let c = l * t,
       u = o + a * 0.54
     if (
-      (n(F, [c * 0.68, r, s], [c * 1.29, r - 1.7, s], [c * 1.13, o + 0.68, s], [c * 0.89, o + 0.61, s]),
-      n(F, [c * 0.77, o + 0.59, s], [c * 1.26, o + 0.59, s], [c, u, s]),
+      (face(F, [c * 0.68, r, s], [c * 1.29, r - 1.7, s], [c * 1.13, o + 0.68, s], [c * 0.89, o + 0.61, s]),
+      face(F, [c * 0.77, o + 0.59, s], [c * 1.26, o + 0.59, s], [c, u, s]),
       i)
     ) {
       let f = c * 0.22,
         h = o - 0.81
-      ;(n(
+      ;(face(
         it,
         [f - 0.065, h - 0.5, s],
         [f + 0.065, h - 0.5, s],
         [f + 0.06, h + 0.35, s],
         [f - 0.06, h + 0.35, s],
       ),
-        n(it, [f - 0.06, h + 0.34, s], [f + 0.06, h + 0.34, s], [f, h + 0.57, s]))
+        face(it, [f - 0.06, h + 0.34, s], [f + 0.06, h + 0.34, s], [f, h + 0.57, s]))
     }
   }
 }
 function Dt(n) {
-  let { align: e } = n,
+  let { align } = n,
     o = 24,
     a = 35
   Ct(n, a, o, 2.75)
-  for (let t = 0; t < o; t++) {
-    let i = 2.68 + 6.36 * Math.sin(16.76 * t + 0.34) ** 4
-    ;(e((t * U) / o, a), rt(n, i, 3.36 + 1.73 * Math.sin(25.67 * t), 0.77 + 0.29 * (t % 2), t % 4 !== 0))
+  for (let index = 0; index < o; index++) {
+    let i = 2.68 + 6.36 * Math.sin(16.76 * index + 0.34) ** 4
+    ;(align((index * U) / o, a), rt(n, i, 3.36 + 1.73 * Math.sin(25.67 * index), 0.77 + 0.29 * (index % 2), index % 4 !== 0))
   }
-  for (let t = 0; t < 19; t++) {
-    let i = 4.2 + 7.74 * Math.sin(t * 13.2 + 1.7) ** 2
-    ;(e(((t + 0.42) * U) / 19, 46 + 3 * Math.sin(18.43 * t)),
-      rt(n, i, 3.87 + 2.72 * Math.cos(14.16 * t), 1.57, t % 3 === 0))
+  for (let index2 = 0; index2 < 19; index2++) {
+    let i = 4.2 + 7.74 * Math.sin(index2 * 13.2 + 1.7) ** 2
+    ;(align(((index2 + 0.42) * U) / 19, 46 + 3 * Math.sin(18.43 * index2)),
+      rt(n, i, 3.87 + 2.72 * Math.cos(14.16 * index2), 1.57, index2 % 3 === 0))
   }
   ;(st(n, 63, 3.29, 384), st(n, 88, 8.55, 512))
 }
 function Pt(n) {
-  let { face: e, align: o } = n
-  o(0, 0)
-  let a = (t, i, r) => [i * Math.sin(t), r, -i * Math.cos(t)]
-  for (let t = 0; t < 144; t++) {
-    let i = (t * U) / 144,
+  let { face, align } = n
+  align(0, 0)
+  let a = (angle, i, r) => [i * Math.sin(angle), r, -i * Math.cos(angle)]
+  for (let index = 0; index < 144; index++) {
+    let i = (index * U) / 144,
       r = i + U / 144
     for (let [s, l, c, u, f] of [
       [12.56, -0.018, 12.68, 0.046, _],
@@ -372,30 +373,30 @@ function Pt(n) {
       [17.98, -0.27, 18.13, -0.15, _],
       [18.13, -0.15, 24, -0.16, B],
     ])
-      e(f, a(i, s, l), a(r, s, l), a(r, c, u), a(i, c, u))
+      face(f, a(i, s, l), a(r, s, l), a(r, c, u), a(i, c, u))
   }
 }
 function nt() {
   let n = Tt(),
-    e = []
+    fires = []
   Pt(n)
-  for (let o = 0; o < 12; o++) {
-    if ((n.align(o * ve, 18.8), o % 3 === 0)) yt(n)
+  for (let index = 0; index < 12; index++) {
+    if ((n.align(index * ve, 18.8), index % 3 === 0)) yt(n)
     else {
       for (let t of [-1, 1]) at(n, t * 1.95, 3.85, 1.84, 4.73, -0.41, 0.55)
       ;(n.ledge(0, -0.1, 0, 10.32, 0.72, 1.41, B), n.ledge(0, 0.62, 0.21, 10.32, 0.14, 1.48, _))
     }
-    ;(at(n, 0, 5.53, 4.31, 6.59, 0.45, 1.4), _t(n, e, o))
+    ;(at(n, 0, 5.53, 4.31, 6.59, 0.45, 1.4), _t(n, fires, index))
   }
   return (
     Dt(n),
     {
       walls: n.build(),
-      fires: e,
+      fires,
     }
   )
 }
-var lt = {
+var sky = {
     vertexShader: Qe.vertexShader,
     fragmentShader: `
     varying vec3 vRay;
@@ -432,7 +433,7 @@ var lt = {
     return uImpulse.w * pulse*pulse;
   }
 `,
-  ct = {
+  masonry = {
     vertexShader: `
     attribute vec4 finishData;
     uniform float uTime;
@@ -580,7 +581,7 @@ var lt = {
     }
   `,
   },
-  ft = {
+  floor = {
     vertexShader: qe.vertexShader,
     fragmentShader: `
     #include <common>
@@ -705,31 +706,31 @@ var lt = {
 function zt() {
   let n = [],
     e = []
-  for (let a = 0; a < 5; a++) {
+  for (let index = 0; index < 5; index++) {
     let t = n.length / 3
-    ;(n.push(-1, 0, a, 1, 0, a, -1, 1, a, 1, 1, a), e.push(t, t + 1, t + 2, t + 2, t + 1, t + 3))
+    ;(n.push(-1, 0, index, 1, 0, index, -1, 1, index, 1, 1, index), e.push(t, t + 1, t + 2, t + 2, t + 1, t + 3))
   }
-  let o = new G()
-  return (o.setAttribute('position', new H(n, 3)), o.setIndex(e), o)
+  let bufferGeometry = new BufferGeometry()
+  return (bufferGeometry.setAttribute('position', new H(n, 3)), bufferGeometry.setIndex(e), bufferGeometry)
 }
-function ht(n, { uHeat: e, uPulse: o, uShown: a, uNoise: t }) {
-  let i = new C(),
-    r = new C(),
-    s = new C(),
-    l = new z({
+function ht(n, { uHeat, uPulse, uShown, uNoise }) {
+  let vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    shaderMaterial = new ShaderMaterial({
       uniforms: {
-        uHeat: e,
-        uPulse: o,
-        uShown: a,
-        uNoise: t,
+        uHeat,
+        uPulse,
+        uShown,
+        uNoise,
         uLeft: {
-          value: i,
+          value: vector3,
         },
         uRight: {
-          value: r,
+          value: vector32,
         },
         uFacing: {
-          value: s,
+          value: vector33,
         },
       },
       transparent: !0,
@@ -783,22 +784,22 @@ function ht(n, { uHeat: e, uPulse: o, uShown: a, uNoise: t }) {
       }
     `,
     }),
-    c = new q(zt(), l)
+    mesh = new Mesh(zt(), shaderMaterial)
   return (
-    (c.name = 'Warden mantle fire'),
-    (c.frustumCulled = !1),
-    n.add(c),
+    (mesh.name = 'Warden mantle fire'),
+    (mesh.frustumCulled = !1),
+    n.add(mesh),
     function (f, h) {
-      ;((c.visible = !!f), f && (i.copy(f.leftShoulder), r.copy(f.rightShoulder), s.copy(h)))
+      ;((mesh.visible = !!f), f && (vector3.copy(f.leftShoulder), vector32.copy(f.rightShoulder), vector33.copy(h)))
     }
   )
 }
-function pt(n) {
+function pt(uHeat) {
   return {
     key: 'forge.warden',
     drape: $e(),
     uniforms: {
-      uHeat: n,
+      uHeat,
     },
     header: `uniform float uHeat;
 `,
@@ -823,16 +824,16 @@ function Ft() {
   let n = [],
     e = [],
     o = []
-  function a(s, l, c) {
-    return [l * Math.sin(s), l * Math.cos(s), c]
+  function a(angle, l, c) {
+    return [l * Math.sin(angle), l * Math.cos(angle), c]
   }
   function t(s, l, c, u) {
     let f = n.length / 3
     ;(n.push(...s, ...l, ...c), e.push(u, u, u), o.push(f, f + 1, f + 2))
   }
   let i = Math.PI / 18
-  for (let s = -12; s <= 12; s++) {
-    let l = i * s,
+  for (let index = -12; index <= 12; index++) {
+    let l = i * index,
       c = l - i * 0.48,
       u = l + i * 0.48
     for (let [d, p, g] of [
@@ -846,21 +847,21 @@ function Ft() {
         M = a(u, p, 0)
       ;(t(v, S, T, g), t(T, S, M, g))
     }
-    if (s % 2 || Math.abs(s) === 12) continue
-    let f = a(l, s === 0 ? 0.94 : s % 4 ? 0.697 : 0.83, -0.109),
+    if (index % 2 || Math.abs(index) === 12) continue
+    let f = a(l, index === 0 ? 0.94 : index % 4 ? 0.697 : 0.83, -0.109),
       h = a(l, 0.583, 0.042)
     ;(t(a(c, 0.55, 0), h, f, 0.35),
       t(a(u, 0.55, 0), h, f, 0.08),
       t(a(l - 0.013, 0.627, 0.045), a(l + 0.013, 0.627, 0.045), f, 1))
   }
-  let r = new G()
-  return (r.setAttribute('position', new H(n, 3)), r.setAttribute('facet', new H(e, 1)), r.setIndex(o), r)
+  let bufferGeometry = new BufferGeometry()
+  return (bufferGeometry.setAttribute('position', new H(n, 3)), bufferGeometry.setAttribute('facet', new H(e, 1)), bufferGeometry.setIndex(o), bufferGeometry)
 }
-function Et(n) {
-  let e = new q(
+function Et(uniforms) {
+  let mesh = new Mesh(
     Ft(),
-    new z({
-      uniforms: n,
+    new ShaderMaterial({
+      uniforms,
       side: ye,
       vertexShader: `
       attribute float facet;
@@ -894,17 +895,17 @@ function Et(n) {
     `,
     }),
   )
-  return ((e.name = 'Warden crown'), (e.frustumCulled = !1), e)
+  return ((mesh.name = 'Warden crown'), (mesh.frustumCulled = !1), mesh)
 }
-function At(n) {
-  let e = new G(),
-    o = new Float32Array(336)
-  for (let l = 0; l < o.length; l++) o[l] = (l * 0.618033989 + Math.sin(l * 92.47) + 1) % 1
-  e.setAttribute('spark', new me(o, 3))
-  let a = new me(new Float32Array(o.length), 3).setUsage(Be)
-  e.setAttribute('position', a)
-  let t = new z({
-      uniforms: n,
+function At(uniforms) {
+  let bufferGeometry = new BufferGeometry(),
+    float32Array = new Float32Array(336)
+  for (let index = 0; index < float32Array.length; index++) float32Array[index] = (index * 0.618033989 + Math.sin(index * 92.47) + 1) % 1
+  bufferGeometry.setAttribute('spark', new BufferAttribute(float32Array, 3))
+  let a = new BufferAttribute(new Float32Array(float32Array.length), 3).setUsage(Be)
+  bufferGeometry.setAttribute('position', a)
+  let shaderMaterial = new ShaderMaterial({
+      uniforms,
       transparent: !0,
       blending: W,
       depthWrite: !1,
@@ -937,23 +938,23 @@ function At(n) {
       }
     `,
     }),
-    i = new Ne(e, t)
-  ;((i.name = 'Warden sparks'), (i.frustumCulled = !1))
+    points = new Points(bufferGeometry, shaderMaterial)
+  ;((points.name = 'Warden sparks'), (points.frustumCulled = !1))
   let r = -1
   function s(l, c) {
-    let u = n.uPulse.value * 1.34,
+    let u = uniforms.uPulse.value * 1.34,
       f = !1
-    for (let h = 0; h < a.count; h++) {
-      let d = o[h * 3]
+    for (let index2 = 0; index2 < a.count; index2++) {
+      let d = float32Array[index2 * 3]
       if (!c && Math.floor(r + d) === Math.floor(u + d)) continue
-      let p = h % 4 === 0 ? l.leftShoulder : h % 4 === 1 ? l.rightShoulder : l.head
-      ;(a.setXYZ(h, p.x + 0.46 * (o[h * 3 + 1] - 0.5), p.y + 0.2, p.z + 0.46 * (o[h * 3 + 2] - 0.5)),
+      let position = index2 % 4 === 0 ? l.leftShoulder : index2 % 4 === 1 ? l.rightShoulder : l.head
+      ;(a.setXYZ(index2, position.x + 0.46 * (float32Array[index2 * 3 + 1] - 0.5), position.y + 0.2, position.z + 0.46 * (float32Array[index2 * 3 + 2] - 0.5)),
         (f = !0))
     }
     ;((r = u), f && (a.needsUpdate = !0))
   }
   return {
-    cloud: i,
+    cloud: points,
     update: s,
   }
 }
@@ -961,11 +962,11 @@ function mt(n, e, o) {
   let a = Et(e),
     t = o ? null : At(e),
     i = o ? null : ht(n, e),
-    r = new C(),
-    s = new C(),
-    l = new C(),
-    c = new C(0, 1, 0),
-    u = new ke()
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(0, 1, 0),
+    matrix4 = new Matrix4()
   return (
     n.add(a),
     t && n.add(t.cloud),
@@ -976,128 +977,128 @@ function mt(n, e, o) {
         i?.(null)
         return
       }
-      ;(r.subVectors(h.leftShoulder, h.rightShoulder).normalize(),
-        s.subVectors(h.neck, h.hips).normalize().lerp(c, 0.77),
-        l.crossVectors(r, s).normalize(),
-        s.crossVectors(l, r),
-        u.makeBasis(r, s, l),
-        a.quaternion.setFromRotationMatrix(u),
-        a.position.copy(h.head).addScaledVector(l, -0.25).addScaledVector(s, 0.062),
+      ;(vector3.subVectors(h.leftShoulder, h.rightShoulder).normalize(),
+        vector32.subVectors(h.neck, h.hips).normalize().lerp(vector34, 0.77),
+        vector33.crossVectors(vector3, vector32).normalize(),
+        vector32.crossVectors(vector33, vector3),
+        matrix4.makeBasis(vector3, vector32, vector33),
+        a.quaternion.setFromRotationMatrix(matrix4),
+        a.position.copy(h.head).addScaledVector(vector33, -0.25).addScaledVector(vector32, 0.062),
         t?.update(h, d),
-        i?.(h, l))
+        i?.(h, vector33))
     }
   )
 }
-function Bt(n, e) {
+function Bt(n, uniforms) {
   let o = new Ie(10, 31, 96).rotateX(-Math.PI / 2),
-    a = new q(
+    mesh = new Mesh(
       o,
-      new z({
+      new ShaderMaterial({
         ...ut,
-        uniforms: e,
+        uniforms,
       }),
     )
-  ;((a.position.y = -3.55), (a.renderOrder = 0.5), n.add(a))
+  ;((mesh.position.y = -3.55), (mesh.renderOrder = 0.5), n.add(mesh))
 }
 function oo(n, e, o, a = Xe) {
-  let t = {
+  let uHeat = {
       value: 0,
     },
-    i = {
+    uPulse = {
       value: 0,
     },
-    r = {
+    uShown = {
       value: 1,
     },
-    s = {
+    uHeight = {
       value: e.domElement.height,
     },
-    l = {
+    uNoise = {
       value: null,
     },
-    c = new pe(0, 0, 0, 0),
-    u = new pe(0, 0, 0, 0),
-    f = {
-      value: c,
+    vector4 = new Vector4(0, 0, 0, 0),
+    vector42 = new Vector4(0, 0, 0, 0),
+    uImpulse = {
+      value: vector4,
     },
     d = mt(
       n,
       {
-        uHeat: t,
-        uPulse: i,
-        uShown: r,
-        uHeight: s,
-        uNoise: l,
+        uHeat,
+        uPulse,
+        uShown,
+        uHeight,
+        uNoise,
       },
       o,
     ),
-    p = {
+    scenery = {
       build: nt,
       ground: new He(12.66, 144).rotateX(-Math.PI / 2),
       decorate(w, x) {
-        ;((l.value = x.uNoise.value), Bt(w, x))
+        ;((uNoise.value = x.uNoise.value), Bt(w, x))
       },
       uniforms: {
-        uHeat: t,
-        uImpulse: f,
+        uHeat,
+        uImpulse,
       },
-      sky: lt,
-      floor: ft,
-      masonry: ct,
+      sky,
+      floor,
+      masonry,
     },
     g,
     v = 1
   function S(w, x, b) {
-    let { boss: y, visualTime: E } = w,
-      L = g !== y || E < i.value
-    g = y
-    let I = ((y.phase ?? 1) - 1) * 0.5
+    let { boss, visualTime } = w,
+      L = g !== boss || visualTime < uPulse.value
+    g = boss
+    let I = ((boss.phase ?? 1) - 1) * 0.5
     ;(L
-      ? ((t.value = I), (v = 1))
-      : ((t.value = he.damp(t.value, I, 3.7, x)), (v = he.damp(v, y.hp <= 0 ? 0 : 1, 6.3, x))),
-      (i.value = E),
-      (s.value = e.domElement.height),
-      (r.value = v * b * (y.opacity ?? 1)),
-      d(y, L))
+      ? ((uHeat.value = I), (v = 1))
+      : ((uHeat.value = he.damp(uHeat.value, I, 3.7, x)), (v = he.damp(v, boss.hp <= 0 ? 0 : 1, 6.3, x))),
+      (uPulse.value = visualTime),
+      (uHeight.value = e.domElement.height),
+      (uShown.value = v * b * (boss.opacity ?? 1)),
+      d(boss, L))
   }
-  let T = pt(t)
-  T.albedo = bossTexture(e.capabilities?.maxTextureSize ?? 0, graphicsSettings.value)
-  let M = (w) => a(w, l, c)
+  let bossFinish = pt(uHeat)
+  bossFinish.albedo = bossTexture(e.capabilities?.maxTextureSize ?? 0, graphicsSettings.value)
+  let bossFX = (w) => a(w, uNoise, vector4)
   function m(w) {
-    f.value = w ? c : u
+    uImpulse.value = w ? vector4 : vector42
   }
   return {
-    scenery: p,
-    bossFinish: T,
-    bossFX: M,
+    scenery,
+    bossFinish,
+    bossFX,
     update: S,
     effects: m,
   }
 }
-var X = new C()
+var X = new Vector3()
 function dt(n) {
-  let e = document.createElement('i')
+  let element = document.createElement('i')
   return (
-    (e.className = 'lock-marker'),
-    (e.hidden = !0),
-    document.body.append(e),
+    (element.className = 'lock-marker'),
+    (element.hidden = !0),
+    document.body.append(element),
     {
       dispose() {
-        e.remove()
+        element.remove()
       },
-      update(o, a) {
-        a && X.set(a.x, a.y + 1.25, a.z).project(o)
-        let t = !!a && X.z < 1 && Math.abs(X.x) < 1 && Math.abs(X.y) < 1
-        if ((e.hidden === t && (e.hidden = !t), !t)) return
-        let i = n.getBoundingClientRect(),
-          r = i.left + (X.x * 0.5 + 0.5) * i.width,
-          s = i.top + (0.5 - X.y * 0.5) * i.height
-        e.style.transform = 'translate(' + r.toFixed(1) + 'px,' + s.toFixed(1) + 'px)'
+      update(o, position) {
+        position && X.set(position.x, position.y + 1.25, position.z).project(o)
+        let t = !!position && X.z < 1 && Math.abs(X.x) < 1 && Math.abs(X.y) < 1
+        if ((element.hidden === t && (element.hidden = !t), !t)) return
+        let boundingClientRect = n.getBoundingClientRect(),
+          r = boundingClientRect.left + (X.x * 0.5 + 0.5) * boundingClientRect.width,
+          s = boundingClientRect.top + (0.5 - X.y * 0.5) * boundingClientRect.height
+        element.style.transform = 'translate(' + r.toFixed(1) + 'px,' + s.toFixed(1) + 'px)'
       },
     }
   )
 }
-var $ = {
+var material = {
   name: 'CopyShader',
   uniforms: {
     tDiffuse: {
@@ -1134,211 +1135,211 @@ var $ = {
 		}`,
 }
 var K = class extends R {
-  constructor(e, o = 'tDiffuse') {
+  constructor(material2, textureID = 'tDiffuse') {
     ;(super(),
-      (this.textureID = o),
+      (this.textureID = textureID),
       (this.uniforms = null),
       (this.material = null),
-      e instanceof z
-        ? ((this.uniforms = e.uniforms), (this.material = e))
-        : e &&
-          ((this.uniforms = O.clone(e.uniforms)),
-          (this.material = new z({
-            name: e.name !== void 0 ? e.name : 'unspecified',
-            defines: Object.assign({}, e.defines),
+      material2 instanceof ShaderMaterial
+        ? ((this.uniforms = material2.uniforms), (this.material = material2))
+        : material2 &&
+          ((this.uniforms = O.clone(material2.uniforms)),
+          (this.material = new ShaderMaterial({
+            name: material2.name !== void 0 ? material2.name : 'unspecified',
+            defines: Object.assign({}, material2.defines),
             uniforms: this.uniforms,
-            vertexShader: e.vertexShader,
-            fragmentShader: e.fragmentShader,
+            vertexShader: material2.vertexShader,
+            fragmentShader: material2.fragmentShader,
           }))),
       (this._fsQuad = new j(this.material)))
   }
-  render(e, o, a) {
+  render(renderer, o, a) {
     ;(this.uniforms[this.textureID] && (this.uniforms[this.textureID].value = a.texture),
       (this._fsQuad.material = this.material),
       this.renderToScreen
-        ? (e.setRenderTarget(null), this._fsQuad.render(e))
-        : (e.setRenderTarget(o),
-          this.clear && e.clear(e.autoClearColor, e.autoClearDepth, e.autoClearStencil),
-          this._fsQuad.render(e)))
+        ? (renderer.setRenderTarget(null), this._fsQuad.render(renderer))
+        : (renderer.setRenderTarget(o),
+          this.clear && renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil),
+          this._fsQuad.render(renderer)))
   }
   dispose() {
     ;(this.material.dispose(), this._fsQuad.dispose())
   }
 }
 var te = class extends R {
-    constructor(e, o) {
+    constructor(scene, camera) {
       ;(super(),
-        (this.scene = e),
-        (this.camera = o),
+        (this.scene = scene),
+        (this.camera = camera),
         (this.clear = !0),
         (this.needsSwap = !1),
         (this.inverse = !1))
     }
-    render(e, o, a) {
-      let t = e.getContext(),
-        i = e.state
-      ;(i.buffers.color.setMask(!1),
-        i.buffers.depth.setMask(!1),
-        i.buffers.color.setLocked(!0),
-        i.buffers.depth.setLocked(!0))
+    render(battle, o, a) {
+      let context = battle.getContext(),
+        state = battle.state
+      ;(state.buffers.color.setMask(!1),
+        state.buffers.depth.setMask(!1),
+        state.buffers.color.setLocked(!0),
+        state.buffers.depth.setLocked(!0))
       let r, s
       ;(this.inverse ? ((r = 0), (s = 1)) : ((r = 1), (s = 0)),
-        i.buffers.stencil.setTest(!0),
-        i.buffers.stencil.setOp(t.REPLACE, t.REPLACE, t.REPLACE),
-        i.buffers.stencil.setFunc(t.ALWAYS, r, 4294967295),
-        i.buffers.stencil.setClear(s),
-        i.buffers.stencil.setLocked(!0),
-        e.setRenderTarget(a),
-        this.clear && e.clear(),
-        e.render(this.scene, this.camera),
-        e.setRenderTarget(o),
-        this.clear && e.clear(),
-        e.render(this.scene, this.camera),
-        i.buffers.color.setLocked(!1),
-        i.buffers.depth.setLocked(!1),
-        i.buffers.color.setMask(!0),
-        i.buffers.depth.setMask(!0),
-        i.buffers.stencil.setLocked(!1),
-        i.buffers.stencil.setFunc(t.EQUAL, 1, 4294967295),
-        i.buffers.stencil.setOp(t.KEEP, t.KEEP, t.KEEP),
-        i.buffers.stencil.setLocked(!0))
+        state.buffers.stencil.setTest(!0),
+        state.buffers.stencil.setOp(context.REPLACE, context.REPLACE, context.REPLACE),
+        state.buffers.stencil.setFunc(context.ALWAYS, r, 4294967295),
+        state.buffers.stencil.setClear(s),
+        state.buffers.stencil.setLocked(!0),
+        battle.setRenderTarget(a),
+        this.clear && battle.clear(),
+        battle.render(this.scene, this.camera),
+        battle.setRenderTarget(o),
+        this.clear && battle.clear(),
+        battle.render(this.scene, this.camera),
+        state.buffers.color.setLocked(!1),
+        state.buffers.depth.setLocked(!1),
+        state.buffers.color.setMask(!0),
+        state.buffers.depth.setMask(!0),
+        state.buffers.stencil.setLocked(!1),
+        state.buffers.stencil.setFunc(context.EQUAL, 1, 4294967295),
+        state.buffers.stencil.setOp(context.KEEP, context.KEEP, context.KEEP),
+        state.buffers.stencil.setLocked(!0))
     }
   },
   re = class extends R {
     constructor() {
       ;(super(), (this.needsSwap = !1))
     }
-    render(e) {
-      ;(e.state.buffers.stencil.setLocked(!1), e.state.buffers.stencil.setTest(!1))
+    render(battle) {
+      ;(battle.state.buffers.stencil.setLocked(!1), battle.state.buffers.stencil.setTest(!1))
     }
   }
 var ne = class {
-  constructor(e, o) {
-    if (((this.renderer = e), (this._pixelRatio = e.getPixelRatio()), o === void 0)) {
-      let a = e.getSize(new P())
-      ;((this._width = a.width),
-        (this._height = a.height),
-        (o = new V(this._width * this._pixelRatio, this._height * this._pixelRatio, {
+  constructor(renderer, renderTarget1) {
+    if (((this.renderer = renderer), (this._pixelRatio = renderer.getPixelRatio()), renderTarget1 === void 0)) {
+      let size = renderer.getSize(new Vector2())
+      ;((this._width = size.width),
+        (this._height = size.height),
+        (renderTarget1 = new WebGLRenderTarget(this._width * this._pixelRatio, this._height * this._pixelRatio, {
           type: Q,
         })),
-        (o.texture.name = 'EffectComposer.rt1'))
-    } else ((this._width = o.width), (this._height = o.height))
-    ;((this.renderTarget1 = o),
-      (this.renderTarget2 = o.clone()),
+        (renderTarget1.texture.name = 'EffectComposer.rt1'))
+    } else ((this._width = renderTarget1.width), (this._height = renderTarget1.height))
+    ;((this.renderTarget1 = renderTarget1),
+      (this.renderTarget2 = renderTarget1.clone()),
       (this.renderTarget2.texture.name = 'EffectComposer.rt2'),
       (this.writeBuffer = this.renderTarget1),
       (this.readBuffer = this.renderTarget2),
       (this.renderToScreen = !0),
       (this.passes = []),
-      (this.copyPass = new K($)),
+      (this.copyPass = new K(material)),
       (this.copyPass.material.blending = Me),
       (this.timer = new Ge()))
   }
   swapBuffers() {
-    let e = this.readBuffer
-    ;((this.readBuffer = this.writeBuffer), (this.writeBuffer = e))
+    let readBuffer = this.readBuffer
+    ;((this.readBuffer = this.writeBuffer), (this.writeBuffer = readBuffer))
   }
-  addPass(e) {
-    ;(this.passes.push(e), e.setSize(this._width * this._pixelRatio, this._height * this._pixelRatio))
+  addPass(renderer) {
+    ;(this.passes.push(renderer), renderer.setSize(this._width * this._pixelRatio, this._height * this._pixelRatio))
   }
-  insertPass(e, o) {
-    ;(this.passes.splice(o, 0, e), e.setSize(this._width * this._pixelRatio, this._height * this._pixelRatio))
+  insertPass(renderer, o) {
+    ;(this.passes.splice(o, 0, renderer), renderer.setSize(this._width * this._pixelRatio, this._height * this._pixelRatio))
   }
   removePass(e) {
     let o = this.passes.indexOf(e)
     o !== -1 && this.passes.splice(o, 1)
   }
   isLastEnabledPass(e) {
-    for (let o = e + 1; o < this.passes.length; o++) if (this.passes[o].enabled) return !1
+    for (let index = e + 1; index < this.passes.length; index++) if (this.passes[index].enabled) return !1
     return !0
   }
   render(e) {
     ;(this.timer.update(), e === void 0 && (e = this.timer.getDelta()))
-    let o = this.renderer.getRenderTarget(),
+    let renderTarget = this.renderer.getRenderTarget(),
       a = !1
-    for (let t = 0, i = this.passes.length; t < i; t++) {
-      let r = this.passes[t]
-      if (r.enabled !== !1) {
+    for (let index = 0, i = this.passes.length; index < i; index++) {
+      let passe = this.passes[index]
+      if (passe.enabled !== !1) {
         if (
-          ((r.renderToScreen = this.renderToScreen && this.isLastEnabledPass(t)),
-          r.render(this.renderer, this.writeBuffer, this.readBuffer, e, a),
-          r.needsSwap)
+          ((passe.renderToScreen = this.renderToScreen && this.isLastEnabledPass(index)),
+          passe.render(this.renderer, this.writeBuffer, this.readBuffer, e, a),
+          passe.needsSwap)
         ) {
           if (a) {
-            let s = this.renderer.getContext(),
-              l = this.renderer.state.buffers.stencil
-            ;(l.setFunc(s.NOTEQUAL, 1, 4294967295),
+            let context = this.renderer.getContext(),
+              stencil = this.renderer.state.buffers.stencil
+            ;(stencil.setFunc(context.NOTEQUAL, 1, 4294967295),
               this.copyPass.render(this.renderer, this.writeBuffer, this.readBuffer, e),
-              l.setFunc(s.EQUAL, 1, 4294967295))
+              stencil.setFunc(context.EQUAL, 1, 4294967295))
           }
           this.swapBuffers()
         }
-        te !== void 0 && (r instanceof te ? (a = !0) : r instanceof re && (a = !1))
+        te !== void 0 && (passe instanceof te ? (a = !0) : passe instanceof re && (a = !1))
       }
     }
-    this.renderer.setRenderTarget(o)
+    this.renderer.setRenderTarget(renderTarget)
   }
-  reset(e) {
-    if (e === void 0) {
-      let o = this.renderer.getSize(new P())
+  reset(renderTarget1) {
+    if (renderTarget1 === void 0) {
+      let size = this.renderer.getSize(new Vector2())
       ;((this._pixelRatio = this.renderer.getPixelRatio()),
-        (this._width = o.width),
-        (this._height = o.height),
-        (e = this.renderTarget1.clone()),
-        e.setSize(this._width * this._pixelRatio, this._height * this._pixelRatio))
+        (this._width = size.width),
+        (this._height = size.height),
+        (renderTarget1 = this.renderTarget1.clone()),
+        renderTarget1.setSize(this._width * this._pixelRatio, this._height * this._pixelRatio))
     }
     ;(this.renderTarget1.dispose(),
       this.renderTarget2.dispose(),
-      (this.renderTarget1 = e),
-      (this.renderTarget2 = e.clone()),
+      (this.renderTarget1 = renderTarget1),
+      (this.renderTarget2 = renderTarget1.clone()),
       (this.writeBuffer = this.renderTarget1),
       (this.readBuffer = this.renderTarget2))
   }
-  setSize(e, o) {
-    ;((this._width = e), (this._height = o))
+  setSize(_width, _height) {
+    ;((this._width = _width), (this._height = _height))
     let a = this._width * this._pixelRatio,
       t = this._height * this._pixelRatio
     ;(this.renderTarget1.setSize(a, t), this.renderTarget2.setSize(a, t))
-    for (let i = 0; i < this.passes.length; i++) this.passes[i].setSize(a, t)
+    for (let index = 0; index < this.passes.length; index++) this.passes[index].setSize(a, t)
   }
-  setPixelRatio(e) {
-    ;((this._pixelRatio = e), this.setSize(this._width, this._height))
+  setPixelRatio(_pixelRatio) {
+    ;((this._pixelRatio = _pixelRatio), this.setSize(this._width, this._height))
   }
   dispose() {
     ;(this.renderTarget1.dispose(), this.renderTarget2.dispose(), this.copyPass.dispose())
   }
 }
 var le = class extends R {
-  constructor(e, o, a = null, t = null, i = null) {
+  constructor(scene, camera, overrideMaterial = null, clearColor = null, clearAlpha = null) {
     ;(super(),
-      (this.scene = e),
-      (this.camera = o),
-      (this.overrideMaterial = a),
-      (this.clearColor = t),
-      (this.clearAlpha = i),
+      (this.scene = scene),
+      (this.camera = camera),
+      (this.overrideMaterial = overrideMaterial),
+      (this.clearColor = clearColor),
+      (this.clearAlpha = clearAlpha),
       (this.clear = !0),
       (this.clearDepth = !1),
       (this.needsSwap = !1),
       (this.isRenderPass = !0),
-      (this._oldClearColor = new N()))
+      (this._oldClearColor = new Color()))
   }
-  render(e, o, a) {
-    let t = e.autoClear
-    e.autoClear = !1
-    let i, r
+  render(renderer, o, a) {
+    let autoClear = renderer.autoClear
+    renderer.autoClear = !1
+    let i, overrideMaterial
     ;(this.overrideMaterial !== null &&
-      ((r = this.scene.overrideMaterial), (this.scene.overrideMaterial = this.overrideMaterial)),
+      ((overrideMaterial = this.scene.overrideMaterial), (this.scene.overrideMaterial = this.overrideMaterial)),
       this.clearColor !== null &&
-        (e.getClearColor(this._oldClearColor), e.setClearColor(this.clearColor, e.getClearAlpha())),
-      this.clearAlpha !== null && ((i = e.getClearAlpha()), e.setClearAlpha(this.clearAlpha)),
-      this.clearDepth == !0 && e.clearDepth(),
-      e.setRenderTarget(this.renderToScreen ? null : a),
-      this.clear === !0 && e.clear(e.autoClearColor, e.autoClearDepth, e.autoClearStencil),
-      e.render(this.scene, this.camera),
-      this.clearColor !== null && e.setClearColor(this._oldClearColor),
-      this.clearAlpha !== null && e.setClearAlpha(i),
-      this.overrideMaterial !== null && (this.scene.overrideMaterial = r),
-      (e.autoClear = t))
+        (renderer.getClearColor(this._oldClearColor), renderer.setClearColor(this.clearColor, renderer.getClearAlpha())),
+      this.clearAlpha !== null && ((i = renderer.getClearAlpha()), renderer.setClearAlpha(this.clearAlpha)),
+      this.clearDepth == !0 && renderer.clearDepth(),
+      renderer.setRenderTarget(this.renderToScreen ? null : a),
+      this.clear === !0 && renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil),
+      renderer.render(this.scene, this.camera),
+      this.clearColor !== null && renderer.setClearColor(this._oldClearColor),
+      this.clearAlpha !== null && renderer.setClearAlpha(i),
+      this.overrideMaterial !== null && (this.scene.overrideMaterial = overrideMaterial),
+      (renderer.autoClear = autoClear))
   }
 }
 var vt = {
@@ -1354,7 +1355,7 @@ var vt = {
       value: 1,
     },
     defaultColor: {
-      value: new N(0),
+      value: new Color(0),
     },
     defaultOpacity: {
       value: 0,
@@ -1396,58 +1397,58 @@ var vt = {
 		}`,
 }
 var Y = class n extends R {
-  constructor(e, o = 1, a, t) {
+  constructor(position, strength = 1, radius, threshold) {
     ;(super(),
-      (this.strength = o),
-      (this.radius = a),
-      (this.threshold = t),
-      (this.resolution = e !== void 0 ? new P(e.x, e.y) : new P(256, 256)),
-      (this.clearColor = new N(0, 0, 0)),
+      (this.strength = strength),
+      (this.radius = radius),
+      (this.threshold = threshold),
+      (this.resolution = position !== void 0 ? new Vector2(position.x, position.y) : new Vector2(256, 256)),
+      (this.clearColor = new Color(0, 0, 0)),
       (this.needsSwap = !1),
       (this.renderTargetsHorizontal = []),
       (this.renderTargetsVertical = []),
       (this.nMips = 5))
     let i = Math.round(this.resolution.x / 2),
       r = Math.round(this.resolution.y / 2)
-    ;((this.renderTargetBright = new V(i, r, {
+    ;((this.renderTargetBright = new WebGLRenderTarget(i, r, {
       type: Q,
       depthBuffer: !1,
     })),
       (this.renderTargetBright.texture.name = 'UnrealBloomPass.bright'),
       (this.renderTargetBright.texture.generateMipmaps = !1))
-    for (let u = 0; u < this.nMips; u++) {
-      let f = new V(i, r, {
+    for (let index = 0; index < this.nMips; index++) {
+      let webGLRenderTarget = new WebGLRenderTarget(i, r, {
         type: Q,
         depthBuffer: !1,
       })
-      ;((f.texture.name = 'UnrealBloomPass.h' + u),
-        (f.texture.generateMipmaps = !1),
-        this.renderTargetsHorizontal.push(f))
-      let h = new V(i, r, {
+      ;((webGLRenderTarget.texture.name = 'UnrealBloomPass.h' + index),
+        (webGLRenderTarget.texture.generateMipmaps = !1),
+        this.renderTargetsHorizontal.push(webGLRenderTarget))
+      let webGLRenderTarget2 = new WebGLRenderTarget(i, r, {
         type: Q,
         depthBuffer: !1,
       })
-      ;((h.texture.name = 'UnrealBloomPass.v' + u),
-        (h.texture.generateMipmaps = !1),
-        this.renderTargetsVertical.push(h),
+      ;((webGLRenderTarget2.texture.name = 'UnrealBloomPass.v' + index),
+        (webGLRenderTarget2.texture.generateMipmaps = !1),
+        this.renderTargetsVertical.push(webGLRenderTarget2),
         (i = Math.round(i / 2)),
         (r = Math.round(r / 2)))
     }
-    let s = vt
-    ;((this.highPassUniforms = O.clone(s.uniforms)),
-      (this.highPassUniforms.luminosityThreshold.value = t),
+    let material2 = vt
+    ;((this.highPassUniforms = O.clone(material2.uniforms)),
+      (this.highPassUniforms.luminosityThreshold.value = threshold),
       (this.highPassUniforms.smoothWidth.value = 0.01),
-      (this.materialHighPassFilter = new z({
+      (this.materialHighPassFilter = new ShaderMaterial({
         uniforms: this.highPassUniforms,
-        vertexShader: s.vertexShader,
-        fragmentShader: s.fragmentShader,
+        vertexShader: material2.vertexShader,
+        fragmentShader: material2.fragmentShader,
       })),
       (this.separableBlurMaterials = []))
     let l = [6, 10, 14, 18, 22]
     ;((i = Math.round(this.resolution.x / 2)), (r = Math.round(this.resolution.y / 2)))
-    for (let u = 0; u < this.nMips; u++)
-      (this.separableBlurMaterials.push(this._getSeparableBlurMaterial(l[u])),
-        (this.separableBlurMaterials[u].uniforms.invSize.value = new P(1 / i, 1 / r)),
+    for (let index2 = 0; index2 < this.nMips; index2++)
+      (this.separableBlurMaterials.push(this._getSeparableBlurMaterial(l[index2])),
+        (this.separableBlurMaterials[index2].uniforms.invSize.value = new Vector2(1 / i, 1 / r)),
         (i = Math.round(i / 2)),
         (r = Math.round(r / 2)))
     ;((this.compositeMaterial = this._getCompositeMaterial(this.nMips)),
@@ -1456,39 +1457,39 @@ var Y = class n extends R {
       (this.compositeMaterial.uniforms.blurTexture3.value = this.renderTargetsVertical[2].texture),
       (this.compositeMaterial.uniforms.blurTexture4.value = this.renderTargetsVertical[3].texture),
       (this.compositeMaterial.uniforms.blurTexture5.value = this.renderTargetsVertical[4].texture),
-      (this.compositeMaterial.uniforms.bloomStrength.value = o),
+      (this.compositeMaterial.uniforms.bloomStrength.value = strength),
       (this.compositeMaterial.uniforms.bloomRadius.value = 0.1))
     let c = [1, 0.8, 0.6, 0.4, 0.2]
     ;((this.compositeMaterial.uniforms.bloomFactors.value = c),
       (this.bloomTintColors = [
-        new C(1, 1, 1),
-        new C(1, 1, 1),
-        new C(1, 1, 1),
-        new C(1, 1, 1),
-        new C(1, 1, 1),
+        new Vector3(1, 1, 1),
+        new Vector3(1, 1, 1),
+        new Vector3(1, 1, 1),
+        new Vector3(1, 1, 1),
+        new Vector3(1, 1, 1),
       ]),
       (this.compositeMaterial.uniforms.bloomTintColors.value = this.bloomTintColors),
-      (this.copyUniforms = O.clone($.uniforms)),
-      (this.blendMaterial = new z({
+      (this.copyUniforms = O.clone(material.uniforms)),
+      (this.blendMaterial = new ShaderMaterial({
         uniforms: this.copyUniforms,
-        vertexShader: $.vertexShader,
-        fragmentShader: $.fragmentShader,
+        vertexShader: material.vertexShader,
+        fragmentShader: material.fragmentShader,
         premultipliedAlpha: !0,
         blending: W,
         depthTest: !1,
         depthWrite: !1,
         transparent: !0,
       })),
-      (this._oldClearColor = new N()),
+      (this._oldClearColor = new Color()),
       (this._oldClearAlpha = 1),
-      (this._basic = new Ue()),
+      (this._basic = new MeshBasicMaterial()),
       (this._fsQuad = new j(null)))
   }
   dispose() {
-    for (let e = 0; e < this.renderTargetsHorizontal.length; e++) this.renderTargetsHorizontal[e].dispose()
-    for (let e = 0; e < this.renderTargetsVertical.length; e++) this.renderTargetsVertical[e].dispose()
+    for (let index = 0; index < this.renderTargetsHorizontal.length; index++) this.renderTargetsHorizontal[index].dispose()
+    for (let index2 = 0; index2 < this.renderTargetsVertical.length; index2++) this.renderTargetsVertical[index2].dispose()
     this.renderTargetBright.dispose()
-    for (let e = 0; e < this.separableBlurMaterials.length; e++) this.separableBlurMaterials[e].dispose()
+    for (let index3 = 0; index3 < this.separableBlurMaterials.length; index3++) this.separableBlurMaterials[index3].dispose()
     ;(this.compositeMaterial.dispose(),
       this.blendMaterial.dispose(),
       this._basic.dispose(),
@@ -1498,66 +1499,66 @@ var Y = class n extends R {
     let a = Math.round(e / 2),
       t = Math.round(o / 2)
     this.renderTargetBright.setSize(a, t)
-    for (let i = 0; i < this.nMips; i++)
-      (this.renderTargetsHorizontal[i].setSize(a, t),
-        this.renderTargetsVertical[i].setSize(a, t),
-        (this.separableBlurMaterials[i].uniforms.invSize.value = new P(1 / a, 1 / t)),
+    for (let index = 0; index < this.nMips; index++)
+      (this.renderTargetsHorizontal[index].setSize(a, t),
+        this.renderTargetsVertical[index].setSize(a, t),
+        (this.separableBlurMaterials[index].uniforms.invSize.value = new Vector2(1 / a, 1 / t)),
         (a = Math.round(a / 2)),
         (t = Math.round(t / 2)))
   }
-  render(e, o, a, t, i) {
-    ;(e.getClearColor(this._oldClearColor), (this._oldClearAlpha = e.getClearAlpha()))
-    let r = e.autoClear
-    ;((e.autoClear = !1),
-      e.setClearColor(this.clearColor, 0),
-      i && e.state.buffers.stencil.setTest(!1),
+  render(battle, o, a, t, i) {
+    ;(battle.getClearColor(this._oldClearColor), (this._oldClearAlpha = battle.getClearAlpha()))
+    let autoClear = battle.autoClear
+    ;((battle.autoClear = !1),
+      battle.setClearColor(this.clearColor, 0),
+      i && battle.state.buffers.stencil.setTest(!1),
       this.renderToScreen &&
         ((this._fsQuad.material = this._basic),
         (this._basic.map = a.texture),
-        e.setRenderTarget(null),
-        e.clear(),
-        this._fsQuad.render(e)),
+        battle.setRenderTarget(null),
+        battle.clear(),
+        this._fsQuad.render(battle)),
       (this.highPassUniforms.tDiffuse.value = a.texture),
       (this.highPassUniforms.luminosityThreshold.value = this.threshold),
       (this._fsQuad.material = this.materialHighPassFilter),
-      e.setRenderTarget(this.renderTargetBright),
-      e.clear(),
-      this._fsQuad.render(e))
-    let s = this.renderTargetBright
-    for (let l = 0; l < this.nMips; l++)
-      ((this._fsQuad.material = this.separableBlurMaterials[l]),
-        (this.separableBlurMaterials[l].uniforms.colorTexture.value = s.texture),
-        (this.separableBlurMaterials[l].uniforms.direction.value = n.BlurDirectionX),
-        e.setRenderTarget(this.renderTargetsHorizontal[l]),
-        e.clear(),
-        this._fsQuad.render(e),
-        (this.separableBlurMaterials[l].uniforms.colorTexture.value =
-          this.renderTargetsHorizontal[l].texture),
-        (this.separableBlurMaterials[l].uniforms.direction.value = n.BlurDirectionY),
-        e.setRenderTarget(this.renderTargetsVertical[l]),
-        e.clear(),
-        this._fsQuad.render(e),
-        (s = this.renderTargetsVertical[l]))
+      battle.setRenderTarget(this.renderTargetBright),
+      battle.clear(),
+      this._fsQuad.render(battle))
+    let renderTargetBright = this.renderTargetBright
+    for (let index = 0; index < this.nMips; index++)
+      ((this._fsQuad.material = this.separableBlurMaterials[index]),
+        (this.separableBlurMaterials[index].uniforms.colorTexture.value = renderTargetBright.texture),
+        (this.separableBlurMaterials[index].uniforms.direction.value = n.BlurDirectionX),
+        battle.setRenderTarget(this.renderTargetsHorizontal[index]),
+        battle.clear(),
+        this._fsQuad.render(battle),
+        (this.separableBlurMaterials[index].uniforms.colorTexture.value =
+          this.renderTargetsHorizontal[index].texture),
+        (this.separableBlurMaterials[index].uniforms.direction.value = n.BlurDirectionY),
+        battle.setRenderTarget(this.renderTargetsVertical[index]),
+        battle.clear(),
+        this._fsQuad.render(battle),
+        (renderTargetBright = this.renderTargetsVertical[index]))
     ;((this._fsQuad.material = this.compositeMaterial),
       (this.compositeMaterial.uniforms.bloomStrength.value = this.strength),
       (this.compositeMaterial.uniforms.bloomRadius.value = this.radius),
       (this.compositeMaterial.uniforms.bloomTintColors.value = this.bloomTintColors),
-      e.setRenderTarget(this.renderTargetsHorizontal[0]),
-      e.clear(),
-      this._fsQuad.render(e),
+      battle.setRenderTarget(this.renderTargetsHorizontal[0]),
+      battle.clear(),
+      this._fsQuad.render(battle),
       (this._fsQuad.material = this.blendMaterial),
       (this.copyUniforms.tDiffuse.value = this.renderTargetsHorizontal[0].texture),
-      i && e.state.buffers.stencil.setTest(!0),
+      i && battle.state.buffers.stencil.setTest(!0),
       this.renderToScreen
-        ? (e.setRenderTarget(null), this._fsQuad.render(e))
-        : (e.setRenderTarget(a), this._fsQuad.render(e)),
-      e.setClearColor(this._oldClearColor, this._oldClearAlpha),
-      (e.autoClear = r))
+        ? (battle.setRenderTarget(null), this._fsQuad.render(battle))
+        : (battle.setRenderTarget(a), this._fsQuad.render(battle)),
+      battle.setClearColor(this._oldClearColor, this._oldClearAlpha),
+      (battle.autoClear = autoClear))
   }
   _getSeparableBlurMaterial(e) {
     let o = [],
       a = e / 3
-    for (let r = 0; r < e; r++) o.push((0.39894 * Math.exp((-0.5 * r * r) / (a * a))) / a)
+    for (let index = 0; index < e; index++) o.push((0.39894 * Math.exp((-0.5 * index * index) / (a * a))) / a)
     let t = [],
       i = []
     for (let r = 1; r < e; r += 2) {
@@ -1566,7 +1567,7 @@ var Y = class n extends R {
         c = s + l
       ;(t.push((r * s + (r + 1) * l) / c), i.push(c))
     }
-    return new z({
+    return new ShaderMaterial({
       defines: {
         KERNEL_PAIRS: t.length,
       },
@@ -1575,10 +1576,10 @@ var Y = class n extends R {
           value: null,
         },
         invSize: {
-          value: new P(0.5, 0.5),
+          value: new Vector2(0.5, 0.5),
         },
         direction: {
-          value: new P(0.5, 0.5),
+          value: new Vector2(0.5, 0.5),
         },
         centerWeight: {
           value: o[0],
@@ -1631,10 +1632,10 @@ var Y = class n extends R {
 				}`,
     })
   }
-  _getCompositeMaterial(e) {
-    return new z({
+  _getCompositeMaterial(NUM_MIPS) {
+    return new ShaderMaterial({
       defines: {
-        NUM_MIPS: e,
+        NUM_MIPS,
       },
       uniforms: {
         blurTexture1: {
@@ -1714,9 +1715,9 @@ var Y = class n extends R {
     })
   }
 }
-Y.BlurDirectionX = new P(1, 0)
-Y.BlurDirectionY = new P(0, 1)
-var oe = {
+Y.BlurDirectionX = new Vector2(1, 0)
+Y.BlurDirectionY = new Vector2(0, 1)
+var material3 = {
   name: 'OutputShader',
   uniforms: {
     tDiffuse: {
@@ -1804,23 +1805,23 @@ var ce = class extends R {
   constructor() {
     ;(super(),
       (this.isOutputPass = !0),
-      (this.uniforms = O.clone(oe.uniforms)),
-      (this.material = new Ve({
-        name: oe.name,
+      (this.uniforms = O.clone(material3.uniforms)),
+      (this.material = new RawShaderMaterial({
+        name: material3.name,
         uniforms: this.uniforms,
-        vertexShader: oe.vertexShader,
-        fragmentShader: oe.fragmentShader,
+        vertexShader: material3.vertexShader,
+        fragmentShader: material3.fragmentShader,
       })),
       (this._fsQuad = new j(this.material)),
       (this._outputColorSpace = null),
       (this._toneMapping = null))
   }
-  render(e, o, a) {
+  render(renderer, o, a) {
     ;((this.uniforms.tDiffuse.value = a.texture),
-      (this.uniforms.toneMappingExposure.value = e.toneMappingExposure),
-      (this._outputColorSpace !== e.outputColorSpace || this._toneMapping !== e.toneMapping) &&
-        ((this._outputColorSpace = e.outputColorSpace),
-        (this._toneMapping = e.toneMapping),
+      (this.uniforms.toneMappingExposure.value = renderer.toneMappingExposure),
+      (this._outputColorSpace !== renderer.outputColorSpace || this._toneMapping !== renderer.toneMapping) &&
+        ((this._outputColorSpace = renderer.outputColorSpace),
+        (this._toneMapping = renderer.toneMapping),
         (this.material.defines = {}),
         Le.getTransfer(this._outputColorSpace) === Ae && (this.material.defines.SRGB_TRANSFER = ''),
         this._toneMapping === _e
@@ -1838,10 +1839,10 @@ var ce = class extends R {
                     : this._toneMapping === Pe && (this.material.defines.CUSTOM_TONE_MAPPING = ''),
         (this.material.needsUpdate = !0)),
       this.renderToScreen === !0
-        ? (e.setRenderTarget(null), this._fsQuad.render(e))
-        : (e.setRenderTarget(o),
-          this.clear && e.clear(e.autoClearColor, e.autoClearDepth, e.autoClearStencil),
-          this._fsQuad.render(e)))
+        ? (renderer.setRenderTarget(null), this._fsQuad.render(renderer))
+        : (renderer.setRenderTarget(o),
+          this.clear && renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil),
+          this._fsQuad.render(renderer)))
   }
   dispose() {
     ;(this.material.dispose(), this._fsQuad.dispose())
@@ -1854,7 +1855,7 @@ var gt = {
       value: null,
     },
     resolution: {
-      value: new P(1 / 1024, 1 / 512),
+      value: new Vector2(1 / 1024, 1 / 512),
     },
   },
   vertexShader: `
@@ -2129,31 +2130,31 @@ var ue = class extends K {
     this.material.uniforms.resolution.value.set(1 / e, 1 / o)
   }
 }
-function xt(n, e, o, a) {
-  let { hero: t, boss: i } = e,
-    { aspect: r } = n,
-    s = r <= 1,
+function xt(camera, e, o, a) {
+  let { hero, boss } = e,
+    { aspect } = camera,
+    s = aspect <= 1,
     l = a ? 0 : e.visualTime,
     c = o === 'hero',
     u = o === 'ult',
-    f = c ? t.x : u ? i.x : (t.x + i.x) / 2,
-    h = c ? t.z : u ? i.z : (t.z + i.z) / 2,
-    d = c ? 1.06 : u ? 2.56 : 1.48 + t.y * 0.36,
-    p = u ? 11.5 : Math.max(5.5, distanceBetween(t, i) + 3.6),
+    f = c ? hero.x : u ? boss.x : (hero.x + boss.x) / 2,
+    h = c ? hero.z : u ? boss.z : (hero.z + boss.z) / 2,
+    d = c ? 1.06 : u ? 2.56 : 1.48 + hero.y * 0.36,
+    p = u ? 11.5 : Math.max(5.5, distanceBetween(hero, boss) + 3.6),
     g = c
       ? s
         ? 6.2
         : 2.85
-      : Math.max(s ? (u ? 21 : 12 + t.y) : u ? 9.4 : 5.4 + t.y, p / ((s ? 0.92 : 0.5) * r)),
-    v = c ? 3.49 + 0.12 * Math.sin(l * 0.7) : 1.13 + 0.2 * Math.sin(l * 1.45),
-    S = c ? 0.105 : u ? 0.4 : 0.24
-  n.fov = c ? 35 : Math.max(40, (360 / Math.PI) * Math.atan(g / 24))
-  let T = g / (2 * Math.tan((n.fov * Math.PI) / 360)),
-    M = T * Math.cos(S)
-  ;(n.position.set(f + M * Math.sin(v), d + T * Math.sin(S), h + M * Math.cos(v)),
-    n.lookAt(f, d, h),
-    n.setViewOffset(r, 1, s ? 0 : -0.215 * r, s ? 0.28 : 0, r, 1),
-    n.updateMatrixWorld())
+      : Math.max(s ? (u ? 21 : 12 + hero.y) : u ? 9.4 : 5.4 + hero.y, p / ((s ? 0.92 : 0.5) * aspect)),
+    angle = c ? 3.49 + 0.12 * Math.sin(l * 0.7) : 1.13 + 0.2 * Math.sin(l * 1.45),
+    angle2 = c ? 0.105 : u ? 0.4 : 0.24
+  camera.fov = c ? 35 : Math.max(40, (360 / Math.PI) * Math.atan(g / 24))
+  let T = g / (2 * Math.tan((camera.fov * Math.PI) / 360)),
+    M = T * Math.cos(angle2)
+  ;(camera.position.set(f + M * Math.sin(angle), d + T * Math.sin(angle2), h + M * Math.cos(angle)),
+    camera.lookAt(f, d, h),
+    camera.setViewOffset(aspect, 1, s ? 0 : -0.215 * aspect, s ? 0.28 : 0, aspect, 1),
+    camera.updateMatrixWorld())
 }
 var Lt = {
     slam: 1,
@@ -2161,66 +2162,66 @@ var Lt = {
     finish: -1.3,
     land: -0.94,
   },
-  bt = (n) => [n.x, n.y, n.z]
-function kt(n, e, o) {
-  let { aspect: a } = n,
+  bt = (position) => [position.x, position.y, position.z]
+function kt(camera, e, o) {
+  let { aspect } = camera,
     t = o ? 0 : e.visualTime,
-    i = a <= 1,
-    r = Math.sin(t * 0.23),
-    s = (i ? 4.9 : 4.35) + 0.12 * r,
-    l = -0.4 + 0.07 * Math.cos(t * 0.18),
+    i = aspect <= 1,
+    sine = Math.sin(t * 0.23),
+    s = (i ? 4.9 : 4.35) + 0.12 * sine,
+    angle = -0.4 + 0.07 * Math.cos(t * 0.18),
     { x: c, z: u } = e.boss,
-    f = i ? 0 : Math.min(2.35, 0.69 * a)
-  ;((n.fov = i ? 45 : 40),
-    n.position.set(c + s * Math.sin(l), 1.42 + r * 0.08, u + s * Math.cos(l)),
-    n.lookAt(c - f * Math.cos(l), i ? 1.51 : 2.02, u + f * Math.sin(l)),
-    n.updateProjectionMatrix(),
-    n.updateMatrixWorld())
+    f = i ? 0 : Math.min(2.35, 0.69 * aspect)
+  ;((camera.fov = i ? 45 : 40),
+    camera.position.set(c + s * Math.sin(angle), 1.42 + sine * 0.08, u + s * Math.cos(angle)),
+    camera.lookAt(c - f * Math.cos(angle), i ? 1.51 : 2.02, u + f * Math.sin(angle)),
+    camera.updateProjectionMatrix(),
+    camera.updateMatrixWorld())
 }
 function Rt(n, e, o, a, t, i, r = !1) {
-  let { camera: s } = o,
+  let { camera } = o,
     l = !r || r === 'combo' || r === 'impact',
     c = !r && o.actionMode && !o.high
-  ;(s.view?.enabled && !c && (l || r === 'warden') && s.clearViewOffset(), c && o.follow(n, e))
+  ;(camera.view?.enabled && !c && (l || r === 'warden') && camera.clearViewOffset(), c && o.follow(n, e))
   let u = c ? o.bossVisibility(n.hero, n.boss) : 1
   return (
     a.update(n.actors, e, u),
     t?.update(n, e, u),
-    r === 'warden' ? kt(s, n, o.reduced) : l ? c || o.update(n, e, i) : xt(s, n, r, o.reduced),
+    r === 'warden' ? kt(camera, n, o.reduced) : l ? c || o.update(n, e, i) : xt(camera, n, r, o.reduced),
     u
   )
 }
 function Ut(n, e) {
-  for (let o of n.events) {
-    let a = o.technique ? -1.3 * et(o) : Lt[o.kind]
-    a && !o.cinder && e.impact(o.x, o.z, n.visualTime, a)
+  for (let event of n.events) {
+    let a = event.technique ? -1.3 * et(event) : Lt[event.kind]
+    a && !event.cinder && e.impact(event.x, event.z, n.visualTime, a)
   }
 }
 function Nt(n, e, o, a, t) {
-  let { canvas: i, resolution: r, maxPixels: s, quality: l, profile: c = graphicsPresets } = t,
-    u = t.graphics ?? resolveGraphics(c, l),
-    f = n.extensions.has('EXT_color_buffer_float') || n.extensions.has('EXT_color_buffer_half_float'),
-    h = f
+  let { canvas, resolution, maxPixels, quality, profile = graphicsPresets } = t,
+    u = t.graphics ?? resolveGraphics(profile, quality),
+    hdr = n.extensions.has('EXT_color_buffer_float') || n.extensions.has('EXT_color_buffer_half_float'),
+    h = hdr
       ? void 0
-      : new V(1, 1, {
+      : new WebGLRenderTarget(1, 1, {
           type: Ee,
         }),
     d = new ne(n, h),
-    p = f && new Y(new P(512, 288), 0.52, 0.43, 1.1),
+    p = hdr && new Y(new Vector2(512, 288), 0.52, 0.43, 1.1),
     g = new ue()
   ;(d.addPass(new le(e, o)), p && d.addPass(p), d.addPass(new ce()), d.addPass(g))
-  let v = observeViewport(i, o, n, d, s, r),
+  let v = observeViewport(canvas, o, n, d, maxPixels, resolution),
     S = t.graphics && a.restoreReflections
-  S && i.addEventListener('webglcontextrestored', S)
+  S && canvas.addEventListener('webglcontextrestored', S)
   function T(m) {
     ;(a.setShadowSize(m.shadow),
       p && (p.enabled = m.bloom),
       (g.enabled = m.fxaa),
-      v.setPixelLimit(t.graphics ? m.pixels : Math.min(s, m.pixels)))
+      v.setPixelLimit(t.graphics ? m.pixels : Math.min(maxPixels, m.pixels)))
   }
   function M() {
-    ;(S && i.removeEventListener('webglcontextrestored', S), v.dispose(), a.dispose?.())
-    for (let m of d.passes) m.dispose()
+    ;(S && canvas.removeEventListener('webglcontextrestored', S), v.dispose(), a.dispose?.())
+    for (let passe of d.passes) passe.dispose()
     ;(p && p.materialHighPassFilter.dispose(), d.dispose())
   }
   try {
@@ -2232,15 +2233,15 @@ function Nt(n, e, o, a, t) {
     scale: v.scale,
     dispose: M,
     readTargets() {
-      let { width: m, height: w, samples: x } = d.readBuffer
+      let { width, height, samples } = d.readBuffer
       return {
-        width: m,
-        height: w,
-        samples: x,
-        hdr: f,
+        width,
+        height,
+        samples,
+        hdr,
         fxaa: g.enabled,
         bloomLevels: p.enabled ? p.nMips : 0,
-        fallback: f ? null : 'no-float-target',
+        fallback: hdr ? null : 'no-float-target',
       }
     },
     async prepare() {
@@ -2262,32 +2263,32 @@ function Nt(n, e, o, a, t) {
     render: (m) => d.render(m),
   }
 }
-async function ai(n, e, o, a = {}) {
-  let t = new Oe({
-    canvas: n,
+async function ai(canvas, e, o, a = {}) {
+  let webGLRenderer = new WebGLRenderer({
+    canvas,
     powerPreference: 'high-performance',
     alpha: !1,
   })
   try {
-    return await Ht(t, n, e, o, a)
+    return await Ht(webGLRenderer, canvas, e, o, a)
   } catch (i) {
-    throw (a.graphics?.renderer && a.graphics.dispose(), t.dispose(), i)
+    throw (a.graphics?.renderer && a.graphics.dispose(), webGLRenderer.dispose(), i)
   }
 }
 async function Ht(
   n,
-  e,
+  canvas,
   o,
   a,
   {
-    library: t,
-    accents: i,
-    weaponFX: r,
-    body: s,
-    castFactory: l = Ye,
-    scenery: c,
-    createStage: u,
-    graphics: f,
+    library,
+    accents,
+    weaponFX,
+    body,
+    castFactory = Ye,
+    scenery,
+    createStage,
+    graphics,
   },
 ) {
   ;((n.debug.onShaderError = (b, y, E, L) => {
@@ -2298,25 +2299,25 @@ async function Ht(
     (n.shadowMap.type = Te),
     (n.toneMapping = ie),
     (n.toneMappingExposure = 1.05))
-  let h = new Re(),
-    d = o.camera,
-    p = u?.(h, n, o.reduced),
-    g = s?.(n, a) ?? null,
-    [v, S, T] = await Promise.all([Ze(h, n, p?.scenery ?? c), l(h, t, g, p?.bossFinish), g]),
-    M = Je(h, i, {
-      weaponFX: r,
-      bossFX: p?.bossFX,
+  let scene = new Scene(),
+    camera = o.camera,
+    stage = createStage?.(scene, n, o.reduced),
+    g = body?.(n, a) ?? null,
+    [v, S, T] = await Promise.all([Ze(scene, n, stage?.scenery ?? scenery), castFactory(scene, library, g, stage?.bossFinish), g]),
+    M = Je(scene, accents, {
+      weaponFX,
+      bossFX: stage?.bossFX,
     }),
-    m = M.prepare,
-    w = dt(e)
-  f?.connect(n)
-  let x = Nt(n, h, d, v, {
-    canvas: e,
-    graphics: f,
+    prepare = M.prepare,
+    w = dt(canvas)
+  graphics?.connect(n)
+  let x = Nt(n, scene, camera, v, {
+    canvas,
+    graphics,
     resolution: document.getElementById('scale'),
-    profile: p?.profile,
+    profile: stage?.profile,
     maxPixels: useWebP && matchMedia('(pointer:coarse)').matches ? 1048576 : 2073600,
-    quality: !useWebP && !t ? 'high' : a.get('quality'),
+    quality: !useWebP && !library ? 'high' : a.get('quality'),
   })
   return {
     dressed: !!T,
@@ -2335,12 +2336,12 @@ async function Ht(
       M.reset()
     },
     render(b, y, E, L = !1) {
-      ;(Rt(b, y, o, S, p, E, L),
+      ;(Rt(b, y, o, S, stage, E, L),
         Ut(b, v),
-        v.update(b.visualTime, y, d, bt(b.hero), bt(b.boss)),
-        M.update(b.actors, b.events, y, d, b.clock, b.dangers),
-        w.update(d, L ? null : b.lock),
-        m ? (m(() => x.render(y)), (m = null)) : x.render(y))
+        v.update(b.visualTime, y, camera, bt(b.hero), bt(b.boss)),
+        M.update(b.actors, b.events, y, camera, b.clock, b.dangers),
+        w.update(camera, L ? null : b.lock),
+        prepare ? (prepare(() => x.render(y)), (prepare = null)) : x.render(y))
     },
   }
 }

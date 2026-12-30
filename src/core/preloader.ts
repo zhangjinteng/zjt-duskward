@@ -1,7 +1,7 @@
 import { preloadRenderer } from '../rendering/renderer.js'
-import { bossTexture } from '../config/quality.js'
+import { bossTexture } from '../config/quality.ts'
 import { reservedSkills } from '../ui/settings.js'
-import { graphicsSettings } from '../config/graphics.js'
+import { graphicsSettings } from '../config/graphics.ts'
 import { assetSize, assetGroup, bindAssetLoader, createAssetLoader } from './assets.ts'
 import type { Encounter } from './progress.ts'
 import type { Loadout, Weapon } from './loadout.ts'
@@ -9,7 +9,7 @@ import { canPredictImages, warmSkillSheets, warmSkillArt, releaseHud } from '../
 
 type Preview = Encounter & { weapon?: Weapon; loadout?: Loadout | null }
 
-function motionFiles(name: string) {
+function motionFiles(name: string): [metadata: string, payload: string] {
   return ['/assets/motions/' + name + '.json', '/assets/motions/' + name + '.bin.pack']
 }
 

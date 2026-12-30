@@ -1,3 +1,4 @@
+// 八方向移动曲线按前、左前、左、左后、后、右后、右、右前排列。增删采样时保持各武器的方向下标一致。
 import { mapClips } from './clips.js'
 import { createWeaponTrail } from '../effects/weapon-trails.js'
 import { N as L } from '../skills/techniques.js'
@@ -5,8 +6,8 @@ import { a as D, b as U, d as b } from '../skills/hammer.js'
 import { d as G } from '../effects/hammer.js'
 import { c as q } from '../effects/skills.js'
 import { J as H, M as _ } from '../effects/brush-strokes.js'
-import { Ic as M, Qc as P, dd as O, fd as E } from '../vendor/three-webgl.js'
-import { clamp } from './idle.js'
+import { Ic as Vector3, Qc as Matrix4, dd as O, fd as BufferGeometry } from '../vendor/three-webgl.js'
+import { clamp } from './idle.ts'
 var ct = ['fwd', 'fl', 'l', 'bl', 'bwd', 'br', 'r', 'fr'],
   k = (t, r) => [t, r - t],
   V = {
@@ -109,58 +110,58 @@ var ct = ['fwd', 'fl', 'l', 'bl', 'bwd', 'br', 'r', 'fr'],
   },
   N = (t, r) => (Array.isArray(t) ? t[r] : t)
 function Y(t, r) {
-  let { walk: n, jog: a, lateral: s, backStrafe: o, sprint: e } = V[t],
+  let { walk, jog, lateral, backStrafe, sprint } = V[t],
     i = t.replace('-', '_') + '_stride_',
     c = (m, [f, p, u], h) => [r(i + m), N(f, h), N(p, h), u[h]],
-    l = (m, f) => Object.fromEntries(ct.map((p, u) => [p, c(m + '_' + p, f, u)])),
-    d = (m, f) => (f ? ['l', 'r'].map((p, u) => c('jog_' + m + '_' + p, f, u)) : [])
+    l = (m, f) => Object.fromEntries(ct.map((p, index) => [p, c(m + '_' + p, f, index)])),
+    d = (m, f) => (f ? ['l', 'r'].map((p, index) => c('jog_' + m + '_' + p, f, index)) : [])
   return {
-    walk: l('walk', n),
-    jog: l('jog', a),
-    lateral: o ? d('back', o) : d('wide', s),
-    sprint: [r(i + 'sprint'), ...e],
+    walk: l('walk', walk),
+    jog: l('jog', jog),
+    lateral: backStrafe ? d('back', backStrafe) : d('wide', lateral),
+    sprint: [r(i + 'sprint'), ...sprint],
   }
 }
 function J(t) {
-  let { walk: r, jog: n, lateral: a, sprint: s } = Y(t, (o) => o)
-  return [...Object.values(r), ...Object.values(n), ...a, s].map(([o]) => o)
+  let { walk, jog, lateral, sprint } = Y(t, (o) => o)
+  return [...Object.values(walk), ...Object.values(jog), ...lateral, sprint].map(([o]) => o)
 }
-function K(t, r, n) {
-  let { shift: a, backStrafe: s } = V[t]
+function K(t, idle, upper) {
+  let { shift, backStrafe } = V[t]
   return L({
     ...Y(t, _),
-    idle: r,
-    upper: n,
+    idle,
+    upper,
     freeSprint: !0,
-    shift: a ?? {
+    shift: shift ?? {
       jog: [1.78, 2.67],
       strafe: [1.78, 2.67],
-      lateral: s ? [3.14, 1.21] : [3.1, 1.15],
-      lateralYaw: s ? [Math.PI / 2, Math.PI / 16] : null,
+      lateral: backStrafe ? [3.14, 1.21] : [3.1, 1.15],
+      lateralYaw: backStrafe ? [Math.PI / 2, Math.PI / 16] : null,
       sprint: [4.45, 3.24],
     },
   })
 }
-var w = 'jump_combat_end_0',
-  C = 'jump_combat_to_run_f_0',
-  y = 'block_end',
-  lt = 'roll_combat_to_run_f_0',
-  Q = 'dodge_combat_to_run_f_0',
+var landing = 'jump_combat_end_0',
+  jumpToRun = 'jump_combat_to_run_f_0',
+  guard = 'block_end',
+  roll = 'roll_combat_to_run_f_0',
+  dash = 'dodge_combat_to_run_f_0',
   j = {
-    landing: w,
-    jumpToRun: C,
-    guard: y,
-    roll: lt,
-    dash: Q,
+    landing,
+    jumpToRun,
+    guard,
+    roll,
+    dash,
   },
   dt = {
     nodachi: {
-      landing: w,
-      jumpToRun: C,
+      landing,
+      jumpToRun,
     },
     'gun-sword': {
-      landing: w,
-      jumpToRun: C,
+      landing,
+      jumpToRun,
     },
     gunner: {
       landing: 'jump_end',
@@ -173,14 +174,14 @@ var w = 'jump_combat_end_0',
     },
     bow: j,
     'dual-swords': {
-      landing: w,
+      landing,
       jumpToRun: 'jump_combat_to_run',
-      guard: y,
+      guard,
       roll: 'roll_to_run_combat_f_0',
     },
     fists: {
       landing: 'jump_0_end',
-      guard: y,
+      guard,
       roll: 'roll_to_run_f',
     },
     scythe: j,
@@ -189,9 +190,9 @@ var w = 'jump_combat_end_0',
       landing: 'jump_combat_stop_0',
     },
     greatsword: {
-      landing: w,
-      guard: y,
-      dash: Q,
+      landing,
+      guard,
+      dash,
     },
     spear: j,
     hammer: {
@@ -253,12 +254,12 @@ function W(t, r) {
     clips: Object.freeze([...Object.values(s), ...e.filter(Boolean)]),
   }
 }
-var x = new Map(Object.entries(dt).map(([t, r]) => [t, W(t, r)])),
+var map = new Map(Object.entries(dt).map(([t, r]) => [t, W(t, r)])),
   v = W('', {}),
-  X = (t) => (x.get(t) ?? v).clips,
-  vt = (t) => (x.get(t) ?? v).attacks,
-  At = (t) => (x.get(t) ?? v).times,
-  St = (t) => (x.get(t) ?? v).moves
+  X = (t) => (map.get(t) ?? v).clips,
+  vt = (t) => (map.get(t) ?? v).attacks,
+  At = (t) => (map.get(t) ?? v).times,
+  St = (t) => (map.get(t) ?? v).moves
 function zt(t, r = !1) {
   let [n = 0, a = n] = pt[t] ?? []
   return r ? a : n
@@ -291,7 +292,7 @@ var $ = ['f_0', 'l_90', 'b_180', 'r_90'],
     dash: ['dodge_front', 'dodge_left', 'dodge_back', 'dodge_right'],
     roll: ['dodge_front', 'dodge_left', 'dodge_back_rolling', 'dodge_right'],
   },
-  ft = {
+  fists = {
     idle: 'idle_combat',
     jump: 'jump_0_loop',
     double: 'double_jump_0',
@@ -305,7 +306,7 @@ var $ = ['f_0', 'l_90', 'b_180', 'r_90'],
     evade: ['dodge_air_front', 'dodge_air_l', 'dodge_air_back', 'dodge_air_r'],
   },
   Z = ['grz_dodge_f', 'grz_dodge_l', 'grz_dodge_b', 'grz_dodge_r'],
-  _t = {
+  hammer = {
     idle: 'grz_idle',
     jump: 'grz_jump_loop',
     double: 'grz_double_jump_start',
@@ -319,8 +320,8 @@ var $ = ['f_0', 'l_90', 'b_180', 'r_90'],
   },
   gt = {
     'sword-shield': ut,
-    fists: ft,
-    hammer: _t,
+    fists,
+    hammer,
     staff: {
       ...A,
       evade: ['dodge_combat_air_f_0', ...A.evade.slice(1)],
@@ -332,7 +333,7 @@ var $ = ['f_0', 'l_90', 'b_180', 'r_90'],
       counter: 'parry_counter_attack',
     },
   },
-  ht = new Set(['sword-shield', 'bow', 'dual-swords'])
+  set = new Set(['sword-shield', 'bow', 'dual-swords'])
 function tt(t, r) {
   let n = gt[t.id] ?? A,
     a = t.id.replaceAll('-', '_') + '_',
@@ -348,7 +349,7 @@ function rt(t) {
     file: 'solo-' + t.id,
     clips: [...new Set([...n, ...a, ...J(t.id), ...X(t.id)])],
     idle: _(r.idle),
-    requiresGrips: ht.has(t.id),
+    requiresGrips: set.has(t.id),
   }
 }
 function Et(t, r) {
@@ -373,36 +374,36 @@ function Et(t, r) {
 var ot = ['root', 'chest', 'base', 'tip', 'shield'],
   T = [...ot, 'normal', 'up', 'forward'],
   g = T.length * 3
-var bt = Object.fromEntries(ot.map((t, r) => [t, r * 3]))
+var bt = Object.fromEntries(ot.map((t, index) => [t, index * 3]))
 function wt() {
-  return Object.fromEntries(T.map((t) => [t, new M()]))
+  return Object.fromEntries(T.map((t) => [t, new Vector3()]))
 }
-function et({ times: t, data: r }) {
-  if (t.length < 2 || r.length !== t.length * g) throw new Error('Invalid skill track')
-  let n = new M()
+function et({ times, data }) {
+  if (times.length < 2 || data.length !== times.length * g) throw new Error('Invalid skill track')
+  let vector3 = new Vector3()
   function a(o) {
     let e = 0,
-      i = t.length - 1
+      i = times.length - 1
     for (; i - e > 1;) {
       let c = (e + i) >> 1
-      o < t[c] ? (i = c) : (e = c)
+      o < times[c] ? (i = c) : (e = c)
     }
     return e
   }
-  let s = (o, e) => clamp((o - t[e]) / (t[e + 1] - t[e]))
+  let s = (o, e) => clamp((o - times[e]) / (times[e + 1] - times[e]))
   return {
     point(o, e, i) {
       let c = bt[e]
       if (!Number.isInteger(c)) throw new Error('Unknown skill position ' + e)
       let l = a(o),
         d = l * g + c
-      return i.fromArray(r, d).lerp(n.fromArray(r, d + g), s(o, l))
+      return i.fromArray(data, d).lerp(vector3.fromArray(data, d + g), s(o, l))
     },
     sample(o, e = wt()) {
       let i = a(o),
-        c = s(o, i),
+        to = s(o, i),
         l = i * g
-      for (let d of T) (e[d].fromArray(r, l).lerp(n.fromArray(r, l + g), c), (l += 3))
+      for (let d of T) (e[d].fromArray(data, l).lerp(vector3.fromArray(data, l + g), to), (l += 3))
       return (
         e.forward.normalize(),
         e.normal.normalize(),
@@ -412,20 +413,20 @@ function et({ times: t, data: r }) {
     },
   }
 }
-function nt({ positions: t, normals: r, groups: n }) {
-  let a = new P().makeRotationY(-Math.PI / 2)
+function nt({ positions, normals, groups }) {
+  let rotationY = new Matrix4().makeRotationY(-Math.PI / 2)
   function s(o) {
-    let e = new O(t, 3),
-      i = new O(r, 3)
-    for (let [c, l] of Object.entries(n)) {
-      let d = new E()
-      ;(d.setAttribute('position', e), d.setAttribute('normal', i), d.setIndex(l), o(c, d))
+    let e = new O(positions, 3),
+      i = new O(normals, 3)
+    for (let [c, l] of Object.entries(groups)) {
+      let bufferGeometry = new BufferGeometry()
+      ;(bufferGeometry.setAttribute('position', e), bufferGeometry.setAttribute('normal', i), bufferGeometry.setIndex(l), o(c, bufferGeometry))
     }
   }
   return (
     (s.tip = [0, 0.86, 0]),
     {
-      socket: a,
+      socket: rotationY,
       draw: s,
       handle: [-0.58, 0.405, !0],
     }
@@ -439,37 +440,37 @@ function at(t) {
   }
 }
 function st(t, r) {
-  let n = new Map(t.map((a) => [a.sourceClip ?? a.skill.clip, a]))
+  let map2 = new Map(t.map((a) => [a.sourceClip ?? a.skill.clip, a]))
   return (a, s) => {
     let o = 0
     function e(l) {
-      let d = new Float32Array(s, o, l)
-      return ((o += d.byteLength), d)
+      let float32Array = new Float32Array(s, o, l)
+      return ((o += float32Array.byteLength), float32Array)
     }
     let i = mapClips(a, e),
-      c = a.hammerModel && at(a.hammerModel)
-    c && (i[r].previewProp = c)
-    for (let { id: l, anchors: d } of a.clips) {
-      if (!d) continue
-      let m = n.get(l)
+      previewProp = a.hammerModel && at(a.hammerModel)
+    previewProp && (i[r].previewProp = previewProp)
+    for (let { id: l, anchors } of a.clips) {
+      if (!anchors) continue
+      let m = map2.get(l)
       if (!m) throw new Error('Unrecognized skill ' + l)
-      let f = et({
-          times: e(d),
-          data: e(d * g),
+      let track = et({
+          times: e(anchors),
+          data: e(anchors * g),
         }),
         p = i[_(l)]
       m.clip !== _(l) && ((i[m.clip] = p), delete i[_(l)])
-      let { skill: u } = m
+      let { skill } = m
       ;((p.effect = {
-        track: f,
-        skill: u,
+        track,
+        skill,
       }),
         m.poseHeight && (p.poseHeight = m.poseHeight),
-        u.createCombatLayer && (p.effect.createCombatLayer = u.createCombatLayer),
-        c &&
-          ((p.previewProp = c),
+        skill.createCombatLayer && (p.effect.createCombatLayer = skill.createCombatLayer),
+        previewProp &&
+          ((p.previewProp = previewProp),
           (p.keepPrimaryGrip = !0),
-          (p.effect.contactTravel = G(u, f).map(({ axis: { x: h, y: z, z: it } }) =>
+          (p.effect.contactTravel = G(skill, track).map(({ axis: { x: h, y: z, z: it } }) =>
             Object.freeze({
               x: h,
               y: z,
@@ -477,7 +478,7 @@ function st(t, r) {
             }),
           )),
           (p.effect.createCombatLayer = createWeaponTrail)),
-        u.handAt && (p.effect.hands = u.hits.map((h, z) => u.handAt(f, z))),
+        skill.handAt && (p.effect.hands = skill.hits.map((hit, index) => skill.handAt(track, index))),
         (p.releasesBlades = !!m.releasesBlades))
     }
     if (s.byteLength !== o) throw new Error('Unexpected solo motion data')
@@ -493,15 +494,15 @@ function fr(t) {
   }
 }
 function S(t, r) {
-  let n = r.skill.clip,
-    a =
+  let clip = r.skill.clip,
+    requiresGrips =
       ['gunner', 'gun-sword', 'sword-shield', 'bow'].includes(t) &&
-      !/^sword_shield_(dsas_|coolswordshield_|handsomeswordshield_)/.test(n)
+      !/^sword_shield_(dsas_|coolswordshield_|handsomeswordshield_)/.test(clip)
   return {
     pose: r.clip,
-    file: 'solo-' + n,
-    clips: [n],
-    requiresGrips: a,
+    file: 'solo-' + clip,
+    clips: [clip],
+    requiresGrips,
     duration: r.duration,
     unpack: st([r]),
   }
@@ -510,13 +511,13 @@ var kt = {
   gunner: D,
   'gun-sword': U,
 }
-function* _r(t, { paired: r = !1 } = {}) {
+function* _r(t, { paired = !1 } = {}) {
   for (let [n, a] of Object.entries(q)) {
     let s = t?.get(n),
       o = kt[n]
-    !r && o && (!t || s?.ultimate.clip === o.clip) && (yield [n, S(n, o)], yield [n, S(n, o.air)])
+    !paired && o && (!t || s?.ultimate.clip === o.clip) && (yield [n, S(n, o)], yield [n, S(n, o.air)])
     for (let e of a)
-      (t && !s?.skills.some((i) => i.labClip === e.skill.clip)) ||
+      (t && !s?.skills.some((skill) => skill.labClip === e.skill.clip)) ||
         (yield [n, S(n, e)], e.air && (yield [n, S(n, e.air)]))
   }
 }

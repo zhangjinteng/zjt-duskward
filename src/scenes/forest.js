@@ -1,33 +1,34 @@
+// 预览场景复用地表材质与纹理，按角色位置更新地面参数。切换展示状态时同步前景可见性。
 import { e as d } from '../effects/instancing.js'
 import { b as Z, f as _ } from './citadel.js'
 import '../shaders/forge-glsl.js'
 import '../core/random.ts'
 import { nextFrame } from '../core/next-frame.ts'
 import {
-  Ic as A,
+  Ic as Vector3,
   Jb as D,
-  Lc as N,
+  Lc as Texture,
   Le as J,
-  Mc as Q,
-  Tc as F,
+  Mc as Vector4,
+  Tc as Group,
   Zd as q,
-  _d as X,
+  _d as ShaderMaterial,
   ia as Y,
-  nd as W,
+  nd as Mesh,
   qe as j,
 } from '../vendor/three-webgl.js'
 import { fetchAsset, loadTexture, texturePath } from '../core/assets.ts'
-import '../core/exports.js'
+import '../core/exports.ts'
 var $ = 128,
-  ee = -0.009
-function te(o, t) {
-  t ? o.set(t.x, t.y ?? 0, t.z) : o.set(100, 0, 100)
+  groundOffset = -0.009
+function te(o, position) {
+  position ? o.set(position.x, position.y ?? 0, position.z) : o.set(100, 0, 100)
 }
 async function se(o, t, h) {
   if (!globalThis.createImageBitmap) return loadTexture(new j(), o)
   let r = await fetchAsset(o, h)
   if (!r.ok) throw new Error('Forest texture unavailable ' + o)
-  let a = await createImageBitmap(await r.blob(), {
+  let imageBitmap = await createImageBitmap(await r.blob(), {
       ...(t && {
         resizeWidth: 1024,
         resizeHeight: 1024,
@@ -37,8 +38,8 @@ async function se(o, t, h) {
       colorSpaceConversion: 'none',
       premultiplyAlpha: 'none',
     }),
-    l = new N(a)
-  return ((l.flipY = !1), (l.needsUpdate = !0), l)
+    texture = new Texture(imageBitmap)
+  return ((texture.flipY = !1), (texture.needsUpdate = !0), texture)
 }
 function oe(o) {
   ;(o.dispose(), o.image?.close?.())
@@ -54,23 +55,23 @@ async function previewArena(o, t, h, r, a) {
   function v() {
     ;((w = !0), l.forEach(oe))
   }
-  let f, C
+  let texture, C
   try {
-    ;[f, C] = await Promise.all([B(texturePath('basalt'), !0), d.textures(B)])
+    ;[texture, C] = await Promise.all([B(texturePath('basalt'), !0), d.textures(B)])
   } catch (e) {
     if ((v(), r?.aborted)) return
     throw e
   }
   if (r?.aborted) return v()
   let M = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),
-    s = new F(),
-    T = new F(),
-    I = new A(),
-    L = new A(),
-    b = a?.clock ?? {
+    group = new Group(),
+    group2 = new Group(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    uTime = a?.clock ?? {
       value: 0,
     },
-    O = {
+    uHeight = {
       value: $,
     },
     U = Z(),
@@ -78,15 +79,15 @@ async function previewArena(o, t, h, r, a) {
       {
         length: d.impactCapacity,
       },
-      () => new Q(0, 0, 0, 0),
+      () => new Vector4(0, 0, 0, 0),
     ),
     E = {
       ...C,
-      uTime: b,
+      uTime,
       uNoise: {
         value: U,
       },
-      uHeight: O,
+      uHeight,
       uQuakes: {
         value: g,
       },
@@ -94,29 +95,29 @@ async function previewArena(o, t, h, r, a) {
     S,
     x,
     y = 0
-  s.add(T)
+  group.add(group2)
   function G() {
     for (let e of g) e.w = 0
-    ;((x.visible = !1), a?.reset(), (y = 0), (b.value = 0))
+    ;((x.visible = !1), a?.reset(), (y = 0), (uTime.value = 0))
   }
   function re() {
-    w || s.parent || (G(), (o.userData.groundOffset = ee), o.add(s))
+    w || group.parent || (G(), (o.userData.groundOffset = groundOffset), o.add(group))
   }
   function H() {
-    ;(s.parent && delete o.userData.groundOffset, s.removeFromParent())
+    ;(group.parent && delete o.userData.groundOffset, group.removeFromParent())
   }
   function p() {
     w ||
       (H(),
-      s.traverse((e) => {
-        ;(e.isInstancedMesh && e.dispose(), e.geometry?.dispose(), e.material?.dispose())
+      group.traverse((mesh) => {
+        ;(mesh.isInstancedMesh && mesh.dispose(), mesh.geometry?.dispose(), mesh.material?.dispose())
       }),
       S?.dispose(),
       U.dispose(),
       v())
   }
   function k(e, u, n, c = 1) {
-    !s.parent ||
+    !group.parent ||
       M?.matches ||
       !Number.isFinite(e + u + n + c) ||
       c <= 0 ||
@@ -124,38 +125,38 @@ async function previewArena(o, t, h, r, a) {
   }
   function ie(e, u, n, c) {
     if (
-      s.parent &&
-      ((e < b.value || (x.visible && M?.matches)) && G(),
-      (b.value = M?.matches ? 0 : e),
-      (O.value = t.domElement.height),
-      te(I, u),
-      te(L, n),
+      group.parent &&
+      ((e < uTime.value || (x.visible && M?.matches)) && G(),
+      (uTime.value = M?.matches ? 0 : e),
+      (uHeight.value = t.domElement.height),
+      te(vector3, u),
+      te(vector32, n),
       !!c?.length)
     )
-      for (let i of c)
-        i.technique ||
-          (i.kind === 'finish'
-            ? k(i.x, i.z, e, 1.1)
-            : i.kind === 'land'
-              ? k(i.x, i.z, e, 0.52)
-              : i.kind === 'heavy' && (i.y ?? 0) < 0.65 && k(i.x, i.z, e, 0.8))
+      for (let position of c)
+        position.technique ||
+          (position.kind === 'finish'
+            ? k(position.x, position.z, e, 1.1)
+            : position.kind === 'land'
+              ? k(position.x, position.z, e, 0.52)
+              : position.kind === 'heavy' && (position.y ?? 0) < 0.65 && k(position.x, position.z, e, 0.8))
   }
   try {
-    ;((f.colorSpace = D),
-      (f.flipY = !1),
-      (f.wrapS = f.wrapT = Y),
-      (f.anisotropy = Math.min(4, (a ? t : t.capabilities).getMaxAnisotropy())))
+    ;((texture.colorSpace = D),
+      (texture.flipY = !1),
+      (texture.wrapS = texture.wrapT = Y),
+      (texture.anisotropy = Math.min(4, (a ? t : t.capabilities).getMaxAnisotropy())))
     let e = a ?? d,
       u = performance.now()
-    for (let m of e.exterior(T, E)) {
+    for (let m of e.exterior(group2, E)) {
       if (m) t.initTexture(m)
       else if (performance.now() - u < 3) continue
       if ((await nextFrame(r), r?.aborted)) return p()
       u = performance.now()
     }
-    t.initTexture(f)
+    t.initTexture(texture)
     let n = a ? (m) => a.prepare(t, m, h, o) : (m) => t.compileAsync(m, h, o)
-    if ((await n(T), r?.aborted || ((S = _(t, T, $, a?.CubeTarget)), await nextFrame(r), r?.aborted)))
+    if ((await n(group2), r?.aborted || ((S = _(t, group2, $, a?.CubeTarget)), await nextFrame(r), r?.aborted)))
       return p()
     let c = {
       ...E,
@@ -163,22 +164,22 @@ async function previewArena(o, t, h, r, a) {
         value: S.texture,
       },
     }
-    x = e.foreground(s, c)
+    x = e.foreground(group, c)
     let i = {
         ...c,
         uStone: {
-          value: f,
+          value: texture,
         },
         uHero: {
-          value: I,
+          value: vector3,
         },
         uBoss: {
-          value: L,
+          value: vector32,
         },
       },
       ae = a
         ? a.floor(i)
-        : new X({
+        : new ShaderMaterial({
             ...d.floor,
             lights: !0,
             uniforms: {
@@ -186,12 +187,12 @@ async function previewArena(o, t, h, r, a) {
               ...i,
             },
           }),
-      z = new W(d.ground().rotateX(-Math.PI / 2), ae)
+      mesh = new Mesh(d.ground().rotateX(-Math.PI / 2), ae)
     return (
-      (z.receiveShadow = !0),
-      (z.position.y = ee),
-      s.add(z),
-      await n(s),
+      (mesh.receiveShadow = !0),
+      (mesh.position.y = groundOffset),
+      group.add(mesh),
+      await n(group),
       r?.aborted
         ? p()
         : {

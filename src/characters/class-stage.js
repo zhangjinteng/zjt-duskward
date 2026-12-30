@@ -1,4 +1,5 @@
-import { createFrameLimiter } from '../config/resolution.js'
+// 预览舞台按模型边界调整镜头，拖动和缩放视口会触发重绘。帧间隔从毫秒换算成秒后交给限帧器。
+import { createFrameLimiter } from '../config/resolution.ts'
 import { supportsWebGPU } from '../rendering/renderer.js'
 import '../core/progress.ts'
 import '../config/pairs.js'
@@ -15,10 +16,10 @@ import '../animation/locomotion.js'
 import '../skills/techniques.js'
 import '../config/paired-combos.js'
 import '../combat/moves.js'
-import '../combat/actions.js'
+import '../combat/actions.ts'
 import { createResolutionController } from '../rendering/adaptive-resolution.js'
 import '../rendering/gpu-timer.js'
-import '../config/graphics.js'
+import '../config/graphics.ts'
 import { pixelScale } from '../rendering/viewport.js'
 import '../config/outfits.js'
 import '../rendering/dispose.js'
@@ -35,28 +36,28 @@ import '../skills/attack-preview.js'
 import '../effects/brush-strokes.js'
 import {
   Fc as D,
-  Ne as Ae,
+  Ne as WebGLRenderer,
   Sd as ie,
-  Vc as ve,
-  Xc as Me,
-  Yd as Pe,
+  Vc as Color,
+  Xc as Scene,
+  Yd as ShadowMaterial,
   _ as ye,
-  _d as Te,
+  _d as ShaderMaterial,
   e as xe,
-  nd as re,
-  re as Le,
-  se as Ce,
-  ue as ze,
-  we as $,
+  nd as Mesh,
+  re as HemisphereLight,
+  se as PerspectiveCamera,
+  ue as PointLight,
+  we as DirectionalLight,
   za as Se,
 } from '../vendor/three-webgl.js'
 import '../combat/unit.js'
 import '../skills/labels.js'
-import '../animation/idle.js'
+import '../animation/idle.ts'
 import '../core/assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
-import '../core/exports.js'
+import '../core/exports.ts'
 function Fe(i, p, r) {
   let t, s, o, u, l, m
   function a(d) {
@@ -69,18 +70,18 @@ function Fe(i, p, r) {
     ;(i.replaceWith(w), (i = w), t?.dispose(), a(p(i)))
   }
   async function c() {
-    let d
+    let graphics
     try {
       let w = await r()
       if (s) return
-      if (((d = await w.openClasses(i, h)), !s && !o)) {
-        let X = p(i, d, h)
-        return ((d = null), a(X))
+      if (((graphics = await w.openClasses(i, h)), !s && !o)) {
+        let X = p(i, graphics, h)
+        return ((graphics = null), a(X))
       }
     } catch (w) {
       h(w)
     }
-    ;(d?.detach(), await d?.renderer.dispose())
+    ;(graphics?.detach(), await graphics?.renderer.dispose())
   }
   function g() {
     let d = m
@@ -119,12 +120,12 @@ function qe(i, p) {
   let r = i ? 16768129 : 16749383,
     t =
       p?.stageStone(r, p.stageLamp) ??
-      new Te({
+      new ShaderMaterial({
         transparent: !0,
         depthWrite: !1,
         uniforms: {
           metal: {
-            value: new ve(r),
+            value: new Color(r),
           },
         },
         vertexShader: `
@@ -169,31 +170,31 @@ function qe(i, p) {
         #include <colorspace_fragment>
       }`,
       }),
-    s = new re(new ie(5.4, 5.4), t)
-  ;((s.rotation.x = -Math.PI / 2), (s.renderOrder = -2))
-  let o = new re(
+    mesh = new Mesh(new ie(5.4, 5.4), t)
+  ;((mesh.rotation.x = -Math.PI / 2), (mesh.renderOrder = -2))
+  let mesh2 = new Mesh(
     new ie(4, 4),
-    new Pe({
+    new ShadowMaterial({
       color: 460041,
       opacity: 0.5,
       depthWrite: !1,
     }),
   )
-  return ((o.receiveShadow = !0), (o.renderOrder = -1), s.add(o), s)
+  return ((mesh2.receiveShadow = !0), (mesh2.renderOrder = -1), mesh.add(mesh2), mesh)
 }
 function Re(i, p, r) {
-  let t = new $(p ? 16770987 : 16752216, 7.6),
-    s = new $(16769997, 2.37),
-    o = new $(p ? 10538239 : 9551871, 1.19),
-    u = new Le(13753855, 13076594, 0.92)
-  ;(t.position.set(2.55, 2.2, -3),
-    o.position.set(3, 1.4, 1.5),
-    s.position.set(-2.7, 3.9, 3.1),
-    (s.target.position.y = 0.85),
-    (s.castShadow = !0))
-  let l = s.shadow
-  ;(l.mapSize.setScalar(512),
-    Object.assign(l.camera, {
+  let directionalLight = new DirectionalLight(p ? 16770987 : 16752216, 7.6),
+    directionalLight2 = new DirectionalLight(16769997, 2.37),
+    directionalLight3 = new DirectionalLight(p ? 10538239 : 9551871, 1.19),
+    hemisphereLight = new HemisphereLight(13753855, 13076594, 0.92)
+  ;(directionalLight.position.set(2.55, 2.2, -3),
+    directionalLight3.position.set(3, 1.4, 1.5),
+    directionalLight2.position.set(-2.7, 3.9, 3.1),
+    (directionalLight2.target.position.y = 0.85),
+    (directionalLight2.castShadow = !0))
+  let shadow = directionalLight2.shadow
+  ;(shadow.mapSize.setScalar(512),
+    Object.assign(shadow.camera, {
       near: 1,
       far: 10,
       top: 1.5,
@@ -201,40 +202,40 @@ function Re(i, p, r) {
       left: -1.5,
       right: 1.5,
     }),
-    l.camera.updateProjectionMatrix(),
-    (l.normalBias = 0.006),
-    (l.bias = -18e-5),
-    (l.radius = 1.6),
+    shadow.camera.updateProjectionMatrix(),
+    (shadow.normalBias = 0.006),
+    (shadow.bias = -18e-5),
+    (shadow.radius = 1.6),
     r &&
-      ((r.shade = l.shadowNode = r.shadow(s)),
-      (r.stageLamp = new ze(16777215, 0, 8, 1.55)),
+      ((r.shade = shadow.shadowNode = r.shadow(directionalLight2)),
+      (r.stageLamp = new PointLight(16777215, 0, 8, 1.55)),
       i.add(r.stageLamp)))
   let m = qe(p, r)
   return (
-    i.add(m, s, s.target, o, t, u),
+    i.add(m, directionalLight2, directionalLight2.target, directionalLight3, directionalLight, hemisphereLight),
     {
       get shadowSize() {
-        return l.map?.width ?? 0
+        return shadow.map?.width ?? 0
       },
       setShadowSize(a) {
-        l.mapSize.setScalar(a)
+        shadow.mapSize.setScalar(a)
       },
       showcase(a) {
         m.visible = !a
         let h = a ? 7 : 1.5
-        ;(Object.assign(l.camera, {
+        ;(Object.assign(shadow.camera, {
           top: h,
           right: h,
           bottom: -h,
           left: -h,
         }),
-          l.camera.updateProjectionMatrix())
+          shadow.camera.updateProjectionMatrix())
       },
       dispose() {
-        ;(r ? (r.shade.dispose(), i.remove(r.stageLamp), r.stageLamp.dispose()) : l.dispose(),
-          i.remove(m, s, s.target, o, t, u),
-          m.traverse((a) => {
-            ;(a.geometry.dispose(), a.material.dispose())
+        ;(r ? (r.shade.dispose(), i.remove(r.stageLamp), r.stageLamp.dispose()) : shadow.dispose(),
+          i.remove(m, directionalLight2, directionalLight2.target, directionalLight3, directionalLight, hemisphereLight),
+          m.traverse((mesh) => {
+            ;(mesh.geometry.dispose(), mesh.material.dispose())
           }))
       },
     }
@@ -248,7 +249,7 @@ var Be = {
   hammer: 6.34,
 }
 function classCadence() {
-  let i = createFrameLimiter(),
+  let frameLimiter = createFrameLimiter(),
     p,
     r,
     t,
@@ -258,12 +259,12 @@ function classCadence() {
       return r != null
     },
     get nativeMs() {
-      return i.nativeMs
+      return frameLimiter.nativeMs
     },
     draw(o, u, l, m) {
       let a = o - p
-      if (((p = o), i.observe(a / 1e3, !u && l != null, m), !u || !(a > 0 && a < 32)))
-        return ((t = r = null), (s = 0), l == null || o - l >= 1e3 / i.ceiling())
+      if (((p = o), frameLimiter.observe(a / 1e3, !u && l != null, m), !u || !(a > 0 && a < 32)))
+        return ((t = r = null), (s = 0), l == null || o - l >= 1e3 / frameLimiter.ceiling())
       t ??= o
       let h = o - t >= 4e3
       if (!h && a >= 14) return ((s = 0), (r = null), !0)
@@ -277,71 +278,71 @@ function classCadence() {
     },
   }
 }
-function frameClassCamera(i, p, r, t = 0, s = 0, o = 0) {
-  let l = p === 'nodachi' || p === 'dual-swords' ? D.smoothstep(1 - Math.cos(r), 0, 0.35) : 0,
+function frameClassCamera(camera, p, angle, t = 0, s = 0, o = 0) {
+  let l = p === 'nodachi' || p === 'dual-swords' ? D.smoothstep(1 - Math.cos(angle), 0, 0.35) : 0,
     m = Be[p] ?? 5.13 + l * 1.58,
-    a = Math.max(5.05, m / i.aspect),
-    h = Math.max(6.75, 7.05 / i.aspect),
+    a = Math.max(5.05, m / camera.aspect),
+    h = Math.max(6.75, 7.05 / camera.aspect),
     c = a + t * 2.55 + o * (h - a - 2.55) + s * 0.9,
     g = (p === 'gunner' ? 0.09 : 0) + 0.29 * t - 0.26 * o + s * 0.82
-  ;(i.fov === 30 && i.position.z === c && i.position.y === 1.36 + g) ||
-    (i.view?.enabled && i.clearViewOffset(),
-    (i.fov = 30),
-    i.position.set(0, 1.36 + g, c),
-    i.lookAt(0, 0.91 + g, 0),
-    (i.near = c - 3),
-    (i.far = c + 4 + 3 * t),
-    i.updateProjectionMatrix())
+  ;(camera.fov === 30 && camera.position.z === c && camera.position.y === 1.36 + g) ||
+    (camera.view?.enabled && camera.clearViewOffset(),
+    (camera.fov = 30),
+    camera.position.set(0, 1.36 + g, c),
+    camera.lookAt(0, 0.91 + g, 0),
+    (camera.near = c - 3),
+    (camera.far = c + 4 + 3 * t),
+    camera.updateProjectionMatrix())
 }
 function createClassStage(i, p) {
   let r = i.querySelector('canvas'),
     t = (s, o, u) => Ne(i, p, s, o, u)
   return supportsWebGPU(new URLSearchParams(location.search)) ? Fe(r, t, () => import('./classes.js')) : t(r)
 }
-function Ne(i, p, r, t, s) {
-  let o =
-    t?.renderer ??
-    new Ae({
-      canvas: r,
+function Ne(i, p, canvas, graphics, s) {
+  let canvas2 =
+    graphics?.renderer ??
+    new WebGLRenderer({
+      canvas,
       alpha: !0,
       antialias: !0,
     })
-  ;((o.toneMapping = ye), (o.toneMappingExposure = 1.08), (o.shadowMap.enabled = !0), (o.shadowMap.type = xe))
-  let u = new Me(),
-    l = new Ce(30, 1),
+  ;((canvas2.toneMapping = ye), (canvas2.toneMappingExposure = 1.08), (canvas2.shadowMap.enabled = !0), (canvas2.shadowMap.type = xe))
+  let scene = new Scene(),
+    perspectiveCamera = new PerspectiveCamera(30, 1),
     m = new URLSearchParams(location.search).get('profile') === '1',
-    a = createResolutionController('classes')
-  t && (t.graphics = a)
-  let h = Re(u, p.boss.id === 'lion', t),
-    c = ke(u, o, l, t),
-    g = document.getElementById('graphicsRenderer'),
+    resolutionController = createResolutionController('classes')
+  graphics && (graphics.graphics = resolutionController)
+  let h = Re(scene, p.boss.id === 'lion', graphics),
+    c = ke(scene, canvas2, perspectiveCamera, graphics),
+    graphicsRendererElement = document.getElementById('graphicsRenderer'),
     d = {
-      hidden: g.hidden,
-      textContent: g.textContent,
+      hidden: graphicsRendererElement.hidden,
+      textContent: graphicsRendererElement.textContent,
     }
-  ;((g.textContent = t ? 'WebGPU' : 'WebGL 2'), (g.hidden = !1))
+  ;((graphicsRendererElement.textContent = graphics ? 'WebGPU' : 'WebGL 2'), (graphicsRendererElement.hidden = !1))
   let w = matchMedia('(prefers-reduced-motion: reduce)')
-  a.connect(o, b, t?.backend(m))
+  resolutionController.connect(canvas2, b, graphics?.backend(m))
   let X = classCadence(),
     Q,
     j = !1,
     Y = !1
-  a.startProbe()
-  let ne = new AbortController(),
-    { signal: W } = ne
+  resolutionController.startProbe()
+  let abortController = new AbortController(),
+    { signal } = abortController
   function oe() {
     if (!m) return
-    let e = t ? null : o.getContext(),
-      n = t ? o.samples : e.getParameter(e.SAMPLES)
-    a.readTargets = () => ({
-      width: e?.drawingBufferWidth ?? r.width,
-      height: e?.drawingBufferHeight ?? r.height,
-      samples: n,
+    let e = graphics ? null : canvas2.getContext(),
+      samples = graphics ? canvas2.samples : e.getParameter(e.SAMPLES)
+    resolutionController.readTargets = () => ({
+      width: e?.drawingBufferWidth ?? canvas.width,
+      height: e?.drawingBufferHeight ?? canvas.height,
+      samples,
       shadow: h.shadowSize,
-      hdr: !!t && o.getOutputBufferType() === Se,
+      hdr: !!graphics && canvas2.getOutputBufferType() === Se,
       fxaa: !1,
       bloomLevels: 0,
-      fallback: n === 0 ? 'no-msaa' : null,
+      fallback: samples === 0 ? 'no-msaa' : null,
     })
   }
   oe()
@@ -363,45 +364,45 @@ function Ne(i, p, r, t, s) {
     A = 0,
     R = 0,
     N,
-    P = new Set()
+    set = new Set()
   function ae(e) {
-    P.add(e)
-    let n = () => P.delete(e)
+    set.add(e)
+    let n = () => set.delete(e)
     return (e.then(n, n), e)
   }
   async function je(e) {
     if (N) return N
-    if ((t && P.size && (await Promise.allSettled(P)), !e.aborted))
+    if ((graphics && set.size && (await Promise.allSettled(set)), !e.aborted))
       try {
-        let [{ previewArena: n }, f] = await Promise.all([import('../scenes/forest.js'), t?.forest()]),
-          L = await n(u, o, l, e, f?.forestView(t.shade))
+        let [{ previewArena }, f] = await Promise.all([import('../scenes/forest.js'), graphics?.forest()]),
+          L = await previewArena(scene, canvas2, perspectiveCamera, e, f?.forestView(graphics.shade))
         return e.aborted ? L?.dispose() : ((N = L), L)
       } catch (n) {
         if (e.aborted) return
-        t ? s(n) : console.warn('Forest preview unavailable', n)
+        graphics ? s(n) : console.warn('Forest preview unavailable', n)
       }
   }
   function k() {
     if (((K = null), !H)) return
-    let { audio: e, report: n, arenaLoad: f } = H
+    let { audio, report, arenaLoad } = H
     ;((H = null),
-      f?.abort(),
+      arenaLoad?.abort(),
       c.cancelSkills(),
       M?.stop(),
       i.dataset.arena && (N.hide(), h.showcase(!1), delete i.dataset.arena),
-      e.stop(),
-      n(null),
+      audio.stop(),
+      report(null),
       b())
   }
   async function se() {
     let e = K
     K = null
     let n = () => e === H && T(),
-      { plan: f, bindings: L, audio: V, report: _ } = e
+      { plan, bindings, audio, report } = e
     try {
-      let [{ stagePreview: x }, C, U] = await Promise.all([
+      let [{ stagePreview }, C, U] = await Promise.all([
         import('../scenes/training.js'),
-        c.loadSkills(f.id, f, n, e.options?.partner),
+        c.loadSkills(plan.id, plan, n, e.options?.partner),
         e.arenaLoad && ae(je(e.arenaLoad.signal)),
         e.intro,
         e.sounds,
@@ -409,62 +410,62 @@ function Ne(i, p, r, t, s) {
       if (
         !n() ||
         !C ||
-        ((M ??= x(u, c, l, t)),
-        t &&
-          (P.size && (await Promise.allSettled(P)),
-          !n() || (await ae(M.prepare(() => o.compileAsync(u, l))), !n())))
+        ((M ??= stagePreview(scene, c, perspectiveCamera, graphics)),
+        graphics &&
+          (set.size && (await Promise.allSettled(set)),
+          !n() || (await ae(M.prepare(() => canvas2.compileAsync(scene, perspectiveCamera))), !n())))
       )
         return
       ;(U && (U.show(), h.showcase(!0), (i.dataset.arena = 'true')),
-        M.start(f.id, f, L, V, _, U, !!e.intro, e.options),
-        a.reset(),
+        M.start(plan.id, plan, bindings, audio, report, U, !!e.intro, e.options),
+        resolutionController.reset(),
         (E = null),
         b())
     } catch (x) {
       if (!n()) return
-      if (t) return s(x)
+      if (graphics) return s(x)
       ;(console.warn('Skill preview unavailable', x), k())
     }
   }
-  function Oe(e, n, f, L, V, _) {
-    if (G || j || I || document.hidden || e.id !== O || (!y && !T())) {
-      L(null)
+  function Oe(plan, bindings, audio, report, intro, options) {
+    if (G || j || I || document.hidden || plan.id !== O || (!y && !T())) {
+      report(null)
       return
     }
     k()
-    let x = f.prepare(e, n, _?.partner),
-      C = V ? new AbortController() : null
+    let sounds = audio.prepare(plan, bindings, options?.partner),
+      arenaLoad = intro ? new AbortController() : null
     ;((K = H =
       {
-        plan: e,
-        bindings: n,
-        audio: f,
-        report: L,
-        intro: V,
-        options: _,
-        sounds: x,
-        arenaLoad: C,
+        plan,
+        bindings,
+        audio,
+        report,
+        intro,
+        options,
+        sounds,
+        arenaLoad,
       }),
       T() && se(),
-      V && b())
+      intro && b())
   }
   function T() {
     return !G && !j && !y && !!O && O === c.weapon
   }
   function le(e) {
     if (((v = null), !T() || document.hidden || I)) return
-    ;(a.sample() || Q !== devicePixelRatio) && ee()
+    ;(resolutionController.sample() || Q !== devicePixelRatio) && ee()
     let n = !!M?.active,
       f = !w.matches || n || A > 0,
       L =
-        E != null && !a.probing && !w.matches && !B && !S && !H && !z && !A && !R && Math.abs(F - q) < 0.001,
-      V = n && !a.probing && !S && !B
-    if (!X.draw(e, L, V ? E : null, a.frameRate)) return b()
+        E != null && !resolutionController.probing && !w.matches && !B && !S && !H && !z && !A && !R && Math.abs(F - q) < 0.001,
+      V = n && !resolutionController.probing && !S && !B
+    if (!X.draw(e, L, V ? E : null, resolutionController.frameRate)) return b()
     let _ = f && !X.capped
-    ;(Y !== _ && a.reset(), (Y = _))
+    ;(Y !== _ && resolutionController.reset(), (Y = _))
     let x = E == null ? 0 : Math.min(0.05, Math.max(0, e - E) / 1e3)
     ;((E = e),
-      Y && a.begin(X.nativeMs),
+      Y && resolutionController.begin(X.nativeMs),
       f ? J?.begin(performance.now()) : J?.reset(),
       (F = w.matches ? q : D.damp(F, q, S ? 38 : 14, x)))
     let C = H?.intro ? 1 : 0,
@@ -476,19 +477,19 @@ function Ne(i, p, r, t, s) {
       Math.abs(U - z) < 0.001 && (z = U),
       A < 0.001 && (A = 0))
     let he = -0.45 * (z - R)
-    ;((!n || !C) && frameClassCamera(l, c.weapon, F - c.angle, z, A, R),
-      B && (o.setSize(B.width, B.height, !1), (B = null)))
+    ;((!n || !C) && frameClassCamera(perspectiveCamera, c.weapon, F - c.angle, z, A, R),
+      B && (canvas2.setSize(B.width, B.height, !1), (B = null)))
     let me = F + z * (1.14 - c.angle)
     if (n)
       try {
         M.draw(me, x, he, F - c.angle, w.matches)
       } catch (we) {
-        if (t) throw we
+        if (graphics) throw we
         ;(console.warn('Could not play skill', we), k())
       }
     else c.pose(me, w.matches ? 0 : x, void 0, he)
-    ;(o.render(u, l),
-      Y && a.end(),
+    ;(canvas2.render(scene, perspectiveCamera),
+      Y && resolutionController.end(),
       f && J?.end(),
       i.dataset.ready || ((i.dataset.painted = 'true'), (i.dataset.ready = 'true')),
       M?.done && k(),
@@ -502,136 +503,136 @@ function Ne(i, p, r, t, s) {
     }
   }
   function b() {
-    v != null || !T() || I || document.hidden || (v = requestAnimationFrame(t ? Ge : le))
+    v != null || !T() || I || document.hidden || (v = requestAnimationFrame(graphics ? Ge : le))
   }
   let de, ce, Z
   function ee() {
-    let e = r.clientWidth,
-      n = r.clientHeight
-    if (!e || !n || (e === de && n === ce && Q === devicePixelRatio && Z === a.tier)) return
-    ;((de = e), (ce = n), (Q = devicePixelRatio), a.setViewport(e, n), (Z = a.tier))
-    let f = pixelScale(e, n, Math.min(2, Q), Z.pixels)
-    ;((B = f.width === r.width && f.height === r.height ? null : f),
+    let clientWidth = canvas.clientWidth,
+      clientHeight = canvas.clientHeight
+    if (!clientWidth || !clientHeight || (clientWidth === de && clientHeight === ce && Q === devicePixelRatio && Z === resolutionController.tier)) return
+    ;((de = clientWidth), (ce = clientHeight), (Q = devicePixelRatio), resolutionController.setViewport(clientWidth, clientHeight), (Z = resolutionController.tier))
+    let f = pixelScale(clientWidth, clientHeight, Math.min(2, Q), Z.pixels)
+    ;((B = f.width === canvas.width && f.height === canvas.height ? null : f),
       h.setShadowSize(Z.shadow),
-      a.reset(),
-      (l.aspect = e / n),
-      l.updateProjectionMatrix(),
+      resolutionController.reset(),
+      (perspectiveCamera.aspect = clientWidth / clientHeight),
+      perspectiveCamera.updateProjectionMatrix(),
       b())
   }
   function te(e) {
     ;((I = e),
       (I || document.hidden || j) && (v != null && cancelAnimationFrame(v), (v = S = null), k()),
-      a.reset(),
+      resolutionController.reset(),
       (E = null),
       J?.reset(),
       b())
   }
-  let fe = new ResizeObserver(ee)
-  ;(fe.observe(r),
+  let resizeObserver = new ResizeObserver(ee)
+  ;(resizeObserver.observe(canvas),
     ee(),
     w.addEventListener('change', b, {
-      signal: W,
+      signal,
     }),
     document.addEventListener('visibilitychange', () => te(I), {
-      signal: W,
+      signal,
     }),
     window.addEventListener('resize', b, {
-      signal: W,
+      signal,
     }),
-    r.addEventListener(
+    canvas.addEventListener(
       'webglcontextlost',
       () => {
         ;((j = !0), te(I), y?.abort(), N?.dispose(), (N = null))
       },
       {
-        signal: W,
+        signal,
       },
     ),
-    r.addEventListener(
+    canvas.addEventListener(
       'webglcontextrestored',
       () => {
         ;((j = !1), oe(), !y && O && !T() && pe(), b())
       },
       {
-        signal: W,
+        signal,
       },
     ),
-    r.addEventListener(
+    canvas.addEventListener(
       'pointerdown',
-      (e) => {
-        !e.isPrimary ||
-          e.button !== 0 ||
+      (event) => {
+        !event.isPrimary ||
+          event.button !== 0 ||
           !T() ||
-          (r.setPointerCapture(e.pointerId),
+          (canvas.setPointerCapture(event.pointerId),
           (S = {
-            pointer: e.pointerId,
-            origin: e.clientX,
+            pointer: event.pointerId,
+            origin: event.clientX,
             start: F,
-            width: r.clientWidth,
+            width: canvas.clientWidth,
           }))
       },
       {
-        signal: W,
+        signal,
       },
     ),
-    r.addEventListener(
+    canvas.addEventListener(
       'pointermove',
-      (e) => {
-        S?.pointer === e.pointerId && ((q = S.start + ((e.clientX - S.origin) * Math.PI * 2) / S.width), b())
+      (event) => {
+        S?.pointer === event.pointerId && ((q = S.start + ((event.clientX - S.origin) * Math.PI * 2) / S.width), b())
       },
       {
-        signal: W,
+        signal,
       },
     ),
-    r.addEventListener(
+    canvas.addEventListener(
       'lostpointercapture',
       () => {
         S = null
       },
       {
-        signal: W,
+        signal,
       },
     ))
   async function pe() {
     for (; !G && !j;) {
-      let e = O
+      let weapon = O
       y = new AbortController()
-      let { signal: n } = y
+      let { signal: signal2 } = y
       try {
         if (
-          (t && P.size && (await Promise.allSettled(P)),
-          n.aborted || (frameClassCamera(l, e, 0), c.weapon !== e && (await c.prepare(e, n)), n.aborted))
+          (graphics && set.size && (await Promise.allSettled(set)),
+          signal2.aborted || (frameClassCamera(perspectiveCamera, weapon, 0), c.weapon !== weapon && (await c.prepare(weapon, signal2)), signal2.aborted))
         )
           continue
-        if ((a.reset(), (F = q = c.angle), (E = null), m)) {
-          let { createProfile: f } = await import('../rendering/profiler.js')
-          if (n.aborted) continue
-          J = f(
-            r,
+        if ((resolutionController.reset(), (F = q = c.angle), (E = null), m)) {
+          let { createProfile } = await import('../rendering/profiler.js')
+          if (signal2.aborted) continue
+          J = createProfile(
+            canvas,
             {
               ...p,
-              weapon: e,
+              weapon,
             },
             'classes',
-            a,
+            resolutionController,
           )
         }
         break
       } catch (f) {
-        if (n.aborted) continue
-        t ? s(f) : (delete i.dataset.painted, console.warn('Fighter preview unavailable', f))
+        if (signal2.aborted) continue
+        graphics ? s(f) : (delete i.dataset.painted, console.warn('Fighter preview unavailable', f))
         break
       }
     }
     ;((y = null), G ? ue() : T() ? (K && se(), b()) : k())
   }
   async function ue() {
-    ;(P.size && (await Promise.allSettled(P)),
+    ;(set.size && (await Promise.allSettled(set)),
       N?.dispose(),
       M?.dispose(),
       c.dispose(),
       h.dispose(),
-      o.dispose())
+      canvas2.dispose())
   }
   return {
     play: Oe,
@@ -659,18 +660,18 @@ function Ne(i, p, r, t, s) {
     dispose() {
       G ||
         ((G = !0),
-        t?.detach(),
-        Object.assign(g, d),
+        graphics?.detach(),
+        Object.assign(graphicsRendererElement, d),
         k(),
         y?.abort(),
-        ne.abort(),
-        a.dispose(),
-        fe.disconnect(),
+        abortController.abort(),
+        resolutionController.dispose(),
+        resizeObserver.disconnect(),
         cancelAnimationFrame(v),
         delete i.dataset.ready,
         delete i.dataset.painted,
-        (r.width = r.height = 1),
-        r.replaceWith(r.cloneNode(!1)),
+        (canvas.width = canvas.height = 1),
+        canvas.replaceWith(canvas.cloneNode(!1)),
         y || ue())
     },
   }

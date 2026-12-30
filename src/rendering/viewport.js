@@ -1,23 +1,24 @@
-function pixelScale(e, n, t, c, o = 1) {
-  let r = o * Math.min(t, Math.sqrt(c / (e * n)))
+// 根据容器尺寸、像素比和像素预算计算实际绘制尺寸。尺寸变化时同步相机投影和后处理目标。
+function pixelScale(width, height, pixelRatio, maxPixels, scale = 1) {
+  let factor = scale * Math.min(pixelRatio, Math.sqrt(maxPixels / (width * height)))
   return {
-    width: Math.max(2, Math.round(e * r)),
-    height: Math.max(2, Math.round(n * r)),
+    width: Math.max(2, Math.round(width * factor)),
+    height: Math.max(2, Math.round(height * factor)),
   }
 }
-function observeViewport(e, n, t, c, o, r) {
-  let i = 1,
-    s = !0,
-    u = !1,
-    a = 0,
-    f = 0,
-    v = 0,
-    w = () => {
-      s = !0
+function observeViewport(canvas, camera, renderer, resize, maxPixels, options) {
+  let scale = 1,
+    dirty = !0,
+    force = !1,
+    lastRatio = 0,
+    lastWidth = 0,
+    lastHeight = 0,
+    invalidate = () => {
+      dirty = !0
     },
-    b = new ResizeObserver(w)
-  b.observe(e)
-  let p = [
+    observer = new ResizeObserver(invalidate)
+  observer.observe(canvas)
+  let listeners = [
     [window.visualViewport, 'resize'],
     [window, 'resize'],
     [window, 'orientationchange'],
@@ -25,50 +26,50 @@ function observeViewport(e, n, t, c, o, r) {
     [document, 'fullscreenchange'],
     [document, 'webkitfullscreenchange'],
     [document, 'visibilitychange'],
-    [e, 'webglcontextrestored'],
+    [canvas, 'webglcontextrestored'],
   ]
-  for (let [l, d] of p) l?.addEventListener(d, w)
+  for (let [l, d] of listeners) l?.addEventListener(d, invalidate)
   function k(l = !1) {
-    if (((u ||= l), !s && !u && a === window.devicePixelRatio)) return !1
-    let { width: d, height: m } = e.getBoundingClientRect()
-    if (!(d > 0 && m > 0)) return !1
-    ;((s = !1), (a = window.devicePixelRatio))
-    let { width: h, height: g } = pixelScale(d, m, a, o, i),
-      E = d / m,
-      F = E !== n.aspect
-    F && ((n.aspect = E), n.updateProjectionMatrix())
-    let x = f !== h || v !== g
-    return !x && !u
+    if (((force ||= l), !dirty && !force && lastRatio === window.devicePixelRatio)) return !1
+    let { width, height } = canvas.getBoundingClientRect()
+    if (!(width > 0 && height > 0)) return !1
+    ;((dirty = !1), (lastRatio = window.devicePixelRatio))
+    let { width: width2, height: height2 } = pixelScale(width, height, lastRatio, maxPixels, scale),
+      aspect = width / height,
+      F = aspect !== camera.aspect
+    F && ((camera.aspect = aspect), camera.updateProjectionMatrix())
+    let x = lastWidth !== width2 || lastHeight !== height2
+    return !x && !force
       ? F
-      : (x && t.setSize(h, g, !1),
-        c.setSize(h, g),
-        (u = !1),
-        (f = h),
-        (v = g),
-        r && (r.title = h + ' \xD7 ' + g),
+      : (x && renderer.setSize(width2, height2, !1),
+        resize.setSize(width2, height2),
+        (force = !1),
+        (lastWidth = width2),
+        (lastHeight = height2),
+        options && (options.title = width2 + ' \xD7 ' + height2),
         !0)
   }
   return {
     sync: k,
     dispose() {
-      b.disconnect()
-      for (let [l, d] of p) l?.removeEventListener(d, w)
+      observer.disconnect()
+      for (let [l, d] of listeners) l?.removeEventListener(d, invalidate)
     },
     setPixelLimit(l) {
-      o !== l && ((o = l), w())
+      maxPixels !== l && ((maxPixels = l), invalidate())
     },
     scale() {
-      return ((i = i === 1 ? 0.75 : i === 0.75 ? 0.5 : 1), w(), i)
+      return ((scale = scale === 1 ? 0.75 : scale === 0.75 ? 0.5 : 1), invalidate(), scale)
     },
   }
 }
-function watchOrientation(e, n) {
-  let t = document.documentElement,
+function watchOrientation(geometry, n) {
+  let documentElement = document.documentElement,
     c = () => !!(document.fullscreenElement || document.webkitFullscreenElement),
     o = () =>
       !!(
-        (document.fullscreenEnabled !== !1 && t.requestFullscreen) ||
-        (document.webkitFullscreenEnabled !== !1 && t.webkitRequestFullscreen)
+        (document.fullscreenEnabled !== !1 && documentElement.requestFullscreen) ||
+        (document.webkitFullscreenEnabled !== !1 && documentElement.webkitRequestFullscreen)
       ),
     r = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)'),
     i =
@@ -76,11 +77,11 @@ function watchOrientation(e, n) {
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   function s() {
     let a = c(),
-      f = a ? 'Exit fullscreen' : '全屏'
-    ;((e.hidden = !a && (r.matches || navigator.standalone === !0 || (!o() && !i))),
-      (e.title = f),
-      e.setAttribute('aria-label', f),
-      e.setAttribute('aria-pressed', String(a)))
+      title = a ? 'Exit fullscreen' : '全屏'
+    ;((geometry.hidden = !a && (r.matches || navigator.standalone === !0 || (!o() && !i))),
+      (geometry.title = title),
+      geometry.setAttribute('aria-label', title),
+      geometry.setAttribute('aria-pressed', String(a)))
   }
   async function u() {
     try {
@@ -88,19 +89,19 @@ function watchOrientation(e, n) {
         ? document.exitFullscreen
           ? await document.exitFullscreen()
           : await document.webkitExitFullscreen()
-        : t.requestFullscreen && document.fullscreenEnabled !== !1
-          ? await t.requestFullscreen({
+        : documentElement.requestFullscreen && document.fullscreenEnabled !== !1
+          ? await documentElement.requestFullscreen({
               navigationUI: 'hide',
             })
-          : t.webkitRequestFullscreen && document.webkitFullscreenEnabled !== !1
-            ? await t.webkitRequestFullscreen()
+          : documentElement.webkitRequestFullscreen && document.webkitFullscreenEnabled !== !1
+            ? await documentElement.webkitRequestFullscreen()
             : n(i)
     } catch {
       c() || n(i)
     }
     s()
   }
-  ;((e.onclick = u),
+  ;((geometry.onclick = u),
     document.addEventListener('fullscreenchange', s),
     document.addEventListener('webkitfullscreenchange', s),
     r.addEventListener('change', s),

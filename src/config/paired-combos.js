@@ -1,3 +1,4 @@
+// 双武器顺序决定演示脚本。每条提示依次给出触发秒数、技能、武器和可选的蓄力参数。
 var pairedCombos = {
   'gunner+nodachi': {
     gap: 4.75,

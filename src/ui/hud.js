@@ -1,6 +1,7 @@
+// 从战斗读数更新计时、技能栏和飘字。技能按钮复用装备界面的图标和按键生成规则。
 import { renderSkillButtons, tierIcon } from './armory.js'
 import { difficulties, formatTime } from '../config/roster.js'
-import { Mc as ue } from '../vendor/three-webgl.js'
+import { Mc as Vector4 } from '../vendor/three-webgl.js'
 import { PARTY_TEAM } from '../combat/unit.js'
 import {
   isHero,
@@ -10,31 +11,31 @@ import {
   isPrimaryEcho,
   isSecondaryEcho,
   clamp,
-} from '../animation/idle.js'
-function W(t, r, n) {
-  let a = document.createElement(t)
-  return ((a.className = r), n.append(a), a)
+} from '../animation/idle.ts'
+function W(t, className, n) {
+  let element2 = document.createElement(t)
+  return ((element2.className = className), n.append(element2), element2)
 }
-var V = (t, r) => {
-    t.textContent !== r && (t.textContent = r)
+var V = (t, textContent) => {
+    t.textContent !== textContent && (t.textContent = textContent)
   },
   Z = (t, r) => (t.style.transform = 'scaleX(' + clamp(r) + ')')
 function ye(t) {
-  let r = document.createElement('div')
-  r.className = 'frame-body'
-  let n = W('div', 'frame-name', r),
-    a = W('div', 'frame-bar', r),
+  let divElement = document.createElement('div')
+  divElement.className = 'frame-body'
+  let n = W('div', 'frame-name', divElement),
+    a = W('div', 'frame-bar', divElement),
     s = W('div', 'frame-health', a),
     f = W('b', 'frame-wound', s),
     b = W('b', 'frame-life', s),
     h = W('div', 'frame-marks', s),
     c = W('output', 'frame-value', s),
     T = W('b', '', W('div', 'frame-stagger', a)),
-    x = W('div', 'frame-cast', r),
+    x = W('div', 'frame-cast', divElement),
     z = W('span', 'frame-tag', x),
     F = W('span', 'frame-label', x),
     S = W('b', 'frame-timer', x)
-  t.prepend(r)
+  t.prepend(divElement)
   let y = ''
   function M(p) {
     let N = p.join()
@@ -44,19 +45,19 @@ function ye(t) {
     }
   }
   function B(p) {
-    let { health: N = null, stagger: D = null, progress: q = null, cue: A = '' } = p
+    let { health = null, stagger = null, progress = null, cue = '' } = p
     ;(V(n, p.name ?? ''),
       (n.hidden = !p.name),
-      (a.hidden = N === null),
-      N !== null && (Z(b, N), Z(f, N), M(p.marks ?? []), V(c, p.value ?? '')),
-      (T.parentElement.hidden = D === null),
-      D !== null && Z(T, D),
+      (a.hidden = health === null),
+      health !== null && (Z(b, health), Z(f, health), M(p.marks ?? []), V(c, p.value ?? '')),
+      (T.parentElement.hidden = stagger === null),
+      stagger !== null && Z(T, stagger),
       V(z, p.tag ?? ''),
       V(F, p.cast ?? ''),
       (x.hidden = !p.tag && !p.cast),
-      (S.hidden = q === null),
-      q !== null && Z(S, q),
-      A ? x.style.setProperty('--cue', A) : x.style.removeProperty('--cue'))
+      (S.hidden = progress === null),
+      progress !== null && Z(S, progress),
+      cue ? x.style.setProperty('--cue', cue) : x.style.removeProperty('--cue'))
   }
   return {
     update: B,
@@ -112,72 +113,72 @@ var Ee = Object.freeze(new Set(['hit', 'heavy', 'cut', 'bolt', 'finish'])),
   ge = 0.03,
   Te = 0.1,
   Xe = 4.5
-function ve(t, r) {
+function ve(battle, r) {
   return r?.rival || r?.side === 'hero'
     ? 1.68
-    : t?.state?.boss === r || t?.bossHealth != null || t?.foe?.boss === 'lion'
+    : battle?.state?.boss === r || battle?.bossHealth != null || battle?.foe?.boss === 'lion'
       ? 1.62
       : 2.05
 }
-function be(t, r, n) {
-  if (!t) return null
-  let a = t.kind === 'morrow' && t.cue === 'slam' && t.reversed === !0
+function be(position, r, n) {
+  if (!position) return null
+  let a = position.kind === 'morrow' && position.cue === 'slam' && position.reversed === !0
   if (!a) {
-    if (!Ee.has(t.kind) || t.intercepted || t.stolen) return null
+    if (!Ee.has(position.kind) || position.intercepted || position.stolen) return null
     let A = r?.unit?.id,
       j = r?.foe?.id
-    if ((j != null && t.unit === j) || (A != null && t.unit != null && t.unit !== A)) return null
-    let C = t.actor
-    if (C != null) {
+    if ((j != null && position.unit === j) || (A != null && position.unit != null && position.unit !== A)) return null
+    let actor = position.actor
+    if (actor != null) {
       if (
-        C === r?.boss ||
-        isBoss(C) ||
-        isRival(C) ||
-        isSecondaryEcho(C) ||
-        isAlly(C) ||
-        (r?.hero && C !== r.hero && !isHero(C) && !isPrimaryEcho(C))
+        actor === r?.boss ||
+        isBoss(actor) ||
+        isRival(actor) ||
+        isSecondaryEcho(actor) ||
+        isAlly(actor) ||
+        (r?.hero && actor !== r.hero && !isHero(actor) && !isPrimaryEcho(actor))
       )
         return null
     } else if (!(
-      (A != null && t.unit === A) ||
-      (t.unit != null && r?.combat?.unit?.(t.unit)?.team === PARTY_TEAM)
+      (A != null && position.unit === A) ||
+      (position.unit != null && r?.combat?.unit?.(position.unit)?.team === PARTY_TEAM)
     ))
       return null
   }
-  let s = t.damage
-  if (typeof s != 'number' || !Number.isFinite(s) || s <= 0) return null
-  let f = s < 0.5,
-    b = f ? s : Math.round(s),
-    h = f ? '<1' : String(b),
-    c = r?.boss,
-    T = Number.isFinite(c?.x) && Number.isFinite(c?.z),
-    x = Number.isFinite(t.x) && Number.isFinite(t.z),
+  let damage = position.damage
+  if (typeof damage != 'number' || !Number.isFinite(damage) || damage <= 0) return null
+  let f = damage < 0.5,
+    amount = f ? damage : Math.round(damage),
+    text = f ? '<1' : String(amount),
+    boss = r?.boss,
+    T = Number.isFinite(boss?.x) && Number.isFinite(boss?.z),
+    x = Number.isFinite(position.x) && Number.isFinite(position.z),
     z,
     F
   if (T)
-    x && Math.hypot(t.x - c.x, t.z - c.z) <= Xe
-      ? ((z = c.x + (t.x - c.x) * 0.4), (F = c.z + (t.z - c.z) * 0.4))
-      : ((z = c.x), (F = c.z))
-  else if (x) ((z = t.x), (F = t.z))
+    x && Math.hypot(position.x - boss.x, position.z - boss.z) <= Xe
+      ? ((z = boss.x + (position.x - boss.x) * 0.4), (F = boss.z + (position.z - boss.z) * 0.4))
+      : ((z = boss.x), (F = boss.z))
+  else if (x) ((z = position.x), (F = position.z))
   else return null
-  let S = Number.isFinite(c?.y) ? c.y : 0,
-    y = ve(r, c),
+  let S = Number.isFinite(boss?.y) ? boss.y : 0,
+    y = ve(r, boss),
     M
-  a || t.kind === 'finish' || !Number.isFinite(t.y) || t.y < S + 0.75
+  a || position.kind === 'finish' || !Number.isFinite(position.y) || position.y < S + 0.75
     ? (M = S + y + 0.1)
-    : (M = Math.max(S + y - 0.14, Math.min(S + y + 0.65, t.y + 0.34)))
-  let B = typeof t.armor == 'number' && Number.isFinite(t.armor) && t.armor < 1,
-    p = !f && (t.kind === 'finish' || b >= 100),
-    N = !f && !p && (t.kind === 'heavy' || (t.kind === 'bolt' && !!t.finisher) || b >= 45),
-    D = p ? 'finish' : N ? 'heavy' : B ? 'armored' : 'normal',
-    q = t.impact?.side === -1 || t.hand === 'left' ? -1 : t.impact?.side === 1 || t.hand === 'right' ? 1 : 0
+    : (M = Math.max(S + y - 0.14, Math.min(S + y + 0.65, position.y + 0.34)))
+  let B = typeof position.armor == 'number' && Number.isFinite(position.armor) && position.armor < 1,
+    p = !f && (position.kind === 'finish' || amount >= 100),
+    N = !f && !p && (position.kind === 'heavy' || (position.kind === 'bolt' && !!position.finisher) || amount >= 45),
+    tier = p ? 'finish' : N ? 'heavy' : B ? 'armored' : 'normal',
+    side = position.impact?.side === -1 || position.hand === 'left' ? -1 : position.impact?.side === 1 || position.hand === 'right' ? 1 : 0
   return n
-    ? ((n.amount = b), (n.text = h), (n.tier = D), (n.side = q), (n.wx = z), (n.wy = M), (n.wz = F), n)
+    ? ((n.amount = amount), (n.text = text), (n.tier = tier), (n.side = side), (n.wx = z), (n.wy = M), (n.wz = F), n)
     : {
-        amount: b,
-        text: h,
-        tier: D,
-        side: q,
+        amount,
+        text,
+        tier,
+        side,
         wx: z,
         wy: M,
         wz: F,
@@ -207,8 +208,8 @@ function R(t, r, n, a, s, f) {
 }
 function J(t, r, n, a, s, f) {
   let b = 0
-  for (let h = 0; h < s.length; h++) {
-    let c = s[h]
+  for (let index = 0; index < s.length; index++) {
+    let c = s[index]
     if (!c.active || !c.visible || c === f) continue
     let T = n + c.halfW - Math.abs(t - c.screenX)
     if (T <= 0) continue
@@ -244,26 +245,26 @@ function we(t, r, n) {
     c = a <= 0.62 ? 1 : Math.pow(Math.max(0, 1 - (a - 0.62) / 0.38), 1.5)
   return ((n.opacity = h * c), n)
 }
-function Me(t, { capacity: r = ke } = {}) {
-  let n = Math.max(1, Math.floor(r)),
+function Me(t, { capacity: capacity2 = ke } = {}) {
+  let n = Math.max(1, Math.floor(capacity2)),
     a = t?.ownerDocument ?? globalThis.document ?? null,
-    s = null
+    geometry = null
   a?.createElement &&
-    ((s = a.createElement('div')),
-    (s.className = 'damage-numbers'),
-    s.setAttribute?.('aria-hidden', 'true'),
-    t?.prepend ? t.prepend(s) : t?.append && t.append(s))
-  let f = new Array(n),
-    b = new Array(n)
-  for (let e = 0; e < n; e++) {
+    ((geometry = a.createElement('div')),
+    (geometry.className = 'damage-numbers'),
+    geometry.setAttribute?.('aria-hidden', 'true'),
+    t?.prepend ? t.prepend(geometry) : t?.append && t.append(geometry))
+  let array = new Array(n),
+    array2 = new Array(n)
+  for (let index = 0; index < n; index++) {
     let l = null
     ;(a?.createElement &&
       ((l = a.createElement('span')),
       (l.className = 'damage-number'),
       (l.hidden = !0),
       (l.style.opacity = '0'),
-      s?.append(l)),
-      (f[e] = {
+      geometry?.append(l)),
+      (array[index] = {
         el: l,
         active: !1,
         visible: !1,
@@ -289,7 +290,7 @@ function Me(t, { capacity: r = ke } = {}) {
         renderedTier: '',
         renderedText: '',
       }),
-      (b[e] = {
+      (array2[index] = {
         amount: 0,
         text: '',
         tier: 'normal',
@@ -299,8 +300,8 @@ function Me(t, { capacity: r = ke } = {}) {
         wz: 0,
       }))
   }
-  let h = new ue(),
-    c = {
+  let vector4 = new Vector4(),
+    position = {
       x: 0,
       y: 0,
     },
@@ -328,20 +329,20 @@ function Me(t, { capacity: r = ke } = {}) {
     y = 0,
     M = 0,
     B = 0,
-    p = new WeakSet(),
+    weakSet = new WeakSet(),
     N = !1
-  function D(e, l, i, g, w, d) {
+  function D(camera, l, i, g, w, d) {
     if (
-      !e?.matrixWorldInverse ||
-      !e?.projectionMatrix ||
-      (h.set(l, i, g, 1).applyMatrix4(e.matrixWorldInverse).applyMatrix4(e.projectionMatrix), !(h.w > 1e-4))
+      !camera?.matrixWorldInverse ||
+      !camera?.projectionMatrix ||
+      (vector4.set(l, i, g, 1).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix), !(vector4.w > 1e-4))
     )
       return !1
-    let E = h.x / h.w,
-      o = h.y / h.w
+    let E = vector4.x / vector4.w,
+      o = vector4.y / vector4.w
     return !Number.isFinite(E) || !Number.isFinite(o) || Math.abs(E) > 1.12 || Math.abs(o) > 1.12
       ? !1
-      : ((c.x = (E * 0.5 + 0.5) * w), (c.y = (0.5 - o * 0.5) * d), !0)
+      : ((position.x = (E * 0.5 + 0.5) * w), (position.y = (0.5 - o * 0.5) * d), !0)
   }
   function q(e) {
     ;((e.visible = !1), e.el && !e.el.hidden && (e.el.hidden = !0))
@@ -355,13 +356,13 @@ function Me(t, { capacity: r = ke } = {}) {
       e.el && ((e.el.hidden = !0), (e.el.style.opacity = '0')))
   }
   function j() {
-    if (F > 0) for (let e = 0; e < f.length; e++) f[e].active && A(f[e])
-    ;((S = 0), (y = 0), (M = 0), (p = new WeakSet()))
+    if (F > 0) for (let index2 = 0; index2 < array.length; index2++) array[index2].active && A(array[index2])
+    ;((S = 0), (y = 0), (M = 0), (weakSet = new WeakSet()))
   }
   function C() {
-    let e = f[0]
-    for (let l = 0; l < f.length; l++) {
-      let i = f[l]
+    let e = array[0]
+    for (let index2 = 0; index2 < array.length; index2++) {
+      let i = array[index2]
       if (!i.active) return i
       i.seq < e.seq && (e = i)
     }
@@ -371,52 +372,52 @@ function Me(t, { capacity: r = ke } = {}) {
     let X = E === 0 || M % 2 === (E < 0 ? 0 : 1) ? M : (M + 1) % _.length
     M = (X + 1) % _.length
     let O = o ? -10 * d : 0,
-      Y = G(l + _[X][0] * d, e.halfW, g, d),
-      k = R(i + _[X][1] * d + O, Y, e.halfH, g, w, d),
-      I = _[X][0] < 0 ? -1 : 1,
-      H = J(Y, k, e.halfW, e.halfH, f, e)
+      screenX = G(l + _[X][0] * d, e.halfW, g, d),
+      screenY = R(i + _[X][1] * d + O, screenX, e.halfH, g, w, d),
+      side = _[X][0] < 0 ? -1 : 1,
+      H = J(screenX, screenY, e.halfW, e.halfH, array, e)
     if (H === 0) {
-      ;((e.ox = Y - l), (e.oy = k - i), (e.side = I), (e.screenX = Y), (e.screenY = k))
+      ;((e.ox = screenX - l), (e.oy = screenY - i), (e.side = side), (e.screenX = screenX), (e.screenY = screenY))
       return
     }
-    for (let m = 1; m < _.length; m++) {
-      let u = _[(X + m) % _.length],
+    for (let index2 = 1; index2 < _.length; index2++) {
+      let u = _[(X + index2) % _.length],
         v = G(l + u[0] * d, e.halfW, g, d),
         P = R(i + u[1] * d + O, v, e.halfH, g, w, d),
-        L = J(v, P, e.halfW, e.halfH, f, e)
-      if (L < H && ((H = L), (Y = v), (k = P), (I = u[0] < 0 ? -1 : 1), L === 0)) break
+        L = J(v, P, e.halfW, e.halfH, array, e)
+      if (L < H && ((H = L), (screenX = v), (screenY = P), (side = u[0] < 0 ? -1 : 1), L === 0)) break
     }
     if (H > 0)
-      for (let m = 1; m <= 6 && H > 0; m++) {
-        let u = (44 + m * 26) * d,
-          v = [-m * 24 * d, -m * 12 * d, m * 18 * d]
-        for (let P = 0; P < v.length && H > 0; P++)
+      for (let index3 = 1; index3 <= 6 && H > 0; index3++) {
+        let u = (44 + index3 * 26) * d,
+          v = [-index3 * 24 * d, -index3 * 12 * d, index3 * 18 * d]
+        for (let index4 = 0; index4 < v.length && H > 0; index4++)
           for (let L = 0; L < 2 && H > 0; L++) {
-            let te = (X + m + L) % 2 === 0 ? -1 : 1,
+            let te = (X + index3 + L) % 2 === 0 ? -1 : 1,
               K = G(l + te * u, e.halfW, g, d),
-              ne = R(i + v[P] + O, K, e.halfH, g, w, d),
-              ie = J(K, ne, e.halfW, e.halfH, f, e)
-            ie < H && ((H = ie), (Y = K), (k = ne), (I = te))
+              ne = R(i + v[index4] + O, K, e.halfH, g, w, d),
+              ie = J(K, ne, e.halfW, e.halfH, array, e)
+            ie < H && ((H = ie), (screenX = K), (screenY = ne), (side = te))
           }
       }
-    ;((e.ox = Y - l), (e.oy = k - i), (e.side = I), (e.screenX = Y), (e.screenY = k))
+    ;((e.ox = screenX - l), (e.oy = screenY - i), (e.side = side), (e.screenX = screenX), (e.screenY = screenY))
   }
-  function $(e, l, i, g, w) {
-    ;((e.screenX = l), (e.screenY = i), (e.visible = !0))
-    let { el: d } = e
-    d &&
-      (e.renderedText !== e.text && ((d.textContent = e.text), (e.renderedText = e.text)),
-      e.renderedTier !== e.tier && (d.dataset && (d.dataset.tier = e.tier), (e.renderedTier = e.tier)),
-      d.hidden && (d.hidden = !1),
-      (d.style.transform =
+  function $(e, screenX, screenY, g, w) {
+    ;((e.screenX = screenX), (e.screenY = screenY), (e.visible = !0))
+    let { el: element2 } = e
+    element2 &&
+      (e.renderedText !== e.text && ((element2.textContent = e.text), (e.renderedText = e.text)),
+      e.renderedTier !== e.tier && (element2.dataset && (element2.dataset.tier = e.tier), (e.renderedTier = e.tier)),
+      element2.hidden && (element2.hidden = !1),
+      (element2.style.transform =
         'translate3d(' +
-        l.toFixed(1) +
+        screenX.toFixed(1) +
         'px,' +
-        i.toFixed(1) +
+        screenY.toFixed(1) +
         'px,0) translate(-50%,-50%) scale(' +
         g.toFixed(3) +
         ')'),
-      (d.style.opacity = w.toFixed(3)))
+      (element2.style.opacity = w.toFixed(3)))
   }
   function ee(e, l, i, g, w, d) {
     let E = He[e.tier],
@@ -441,7 +442,7 @@ function Me(t, { capacity: r = ke } = {}) {
       F++,
       D(l, o.wx, o.wy, o.wz, i, g))
     )
-      (Q(o, c.x, c.y, i, g, w, e.side, e.tier === 'finish'),
+      (Q(o, position.x, position.y, i, g, w, e.side, e.tier === 'finish'),
         we(o, d, x),
         $(o, o.screenX, o.screenY, x.scaleFactor, x.opacity))
     else {
@@ -451,73 +452,73 @@ function Me(t, { capacity: r = ke } = {}) {
   }
   function Fe(e) {
     if (N) return
-    let l = e?.events
-    if (l?.length)
-      for (let i = 0; i < l.length; i++) {
-        let g = l[i]
-        if (!g || (typeof g == 'object' && p.has(g))) continue
+    let events = e?.events
+    if (events?.length)
+      for (let index2 = 0; index2 < events.length; index2++) {
+        let event = events[index2]
+        if (!event || (typeof event == 'object' && weakSet.has(event))) continue
         let w = (S + y) % n
-        be(g, e, b[w]) && (typeof g == 'object' && p.add(g), y === n ? (S = (S + 1) % n) : y++)
+        be(event, e, array2[w]) && (typeof event == 'object' && weakSet.add(event), y === n ? (S = (S + 1) % n) : y++)
       }
   }
   function Se(
     e,
-    { dt: l = 0, camera: i = null, reduced: g, cinematic: w = !1, paused: d = !1, ended: E = !1 } = {},
+    { dt: l = 0, camera = null, reduced, cinematic = !1, paused = !1, ended = !1 } = {},
   ) {
     if (N) return
-    if (d || w || E) {
+    if (paused || cinematic || ended) {
       ;(F > 0 || y > 0) && j()
-      let m = e?.events
-      if (m?.length) for (let u = 0; u < m.length; u++) m[u] && typeof m[u] == 'object' && p.add(m[u])
+      let events = e?.events
+      if (events?.length) for (let index2 = 0; index2 < events.length; index2++) events[index2] && typeof events[index2] == 'object' && weakSet.add(events[index2])
       return
     }
-    let o = e?.events,
-      X = !!(o && o.length)
+    let events2 = e?.events,
+      X = !!(events2 && events2.length)
     if (F === 0 && y === 0 && !X) return
-    let O = Ae(g),
+    let O = Ae(reduced),
       Y = Number.isFinite(l) && l > 0 ? Math.min(l, Te) : 0,
-      { width: k, height: I } = De(t, s, T),
-      H = Math.max(0.74, Math.min(1.22, Math.min(k / 1280, I / 720)))
-    if ((i && i.updateMatrixWorld?.(), F > 0))
-      for (let m = 0; m < f.length; m++) {
-        let u = f[m]
+      { width, height } = De(t, geometry, T),
+      H = Math.max(0.74, Math.min(1.22, Math.min(width / 1280, height / 720)))
+    if ((camera && camera.updateMatrixWorld?.(), F > 0))
+      for (let index3 = 0; index3 < array.length; index3++) {
+        let u = array[index3]
         if (!u.active) continue
         if (((u.age += Y), u.age >= u.life)) {
           A(u)
           continue
         }
-        if (!i || !D(i, u.wx, u.wy, u.wz, k, I)) {
+        if (!camera || !D(camera, u.wx, u.wy, u.wz, width, height)) {
           q(u)
           continue
         }
         we(u, O, x)
-        let v = G(c.x + u.ox + x.driftX, u.halfW, k, H),
-          P = R(c.y + u.oy - x.riseY, v, u.halfH, k, I, H)
+        let v = G(position.x + u.ox + x.driftX, u.halfW, width, H),
+          P = R(position.y + u.oy - x.riseY, v, u.halfH, width, height, H)
         $(u, v, P, x.scaleFactor, x.opacity)
       }
-    if (!i) {
+    if (!camera) {
       ;((S = 0), (y = 0))
       return
     }
     if (y > 0) {
-      for (let m = 0; m < y; m++) ee(b[(S + m) % n], i, k, I, H, O)
+      for (let index4 = 0; index4 < y; index4++) ee(array2[(S + index4) % n], camera, width, height, H, O)
       ;((S = 0), (y = 0))
     }
     if (X)
-      for (let m = 0; m < o.length; m++) {
-        let u = o[m]
-        if (!u || (typeof u == 'object' && p.has(u))) continue
+      for (let m = 0; m < events2.length; m++) {
+        let u = events2[m]
+        if (!u || (typeof u == 'object' && weakSet.has(u))) continue
         let v = be(u, e, z)
-        v && (typeof u == 'object' && p.add(u), ee(v, i, k, I, H, O))
+        v && (typeof u == 'object' && weakSet.add(u), ee(v, camera, width, height, H, O))
       }
   }
   function ze() {
-    N || ((N = !0), j(), s?.remove?.())
+    N || ((N = !0), j(), geometry?.remove?.())
   }
   function Ne() {
     let e = []
-    for (let l = 0; l < f.length; l++) {
-      let i = f[l]
+    for (let index2 = 0; index2 < array.length; index2++) {
+      let i = array[index2]
       i.active &&
         e.push({
           amount: i.amount,
@@ -552,37 +553,37 @@ function Me(t, { capacity: r = ke } = {}) {
       return n
     },
     get element() {
-      return s
+      return geometry
     },
   }
 }
 var U = (t) => document.getElementById(t)
 function createHud(t, r = {}) {
   let n = ye(U('frame')),
-    a = U('dock'),
-    s = renderSkillButtons(a, t),
+    dock = U('dock'),
+    skills = renderSkillButtons(dock, t),
     f = U('time'),
     b = U('damage'),
-    h = Me(U('hud'), r),
+    damageNumbers = Me(U('hud'), r),
     c = -1,
     T
   function x(z, F, S, y, M, B) {
     ;(y !== T && ((U('tier').innerHTML = tierIcon(y) + difficulties[y]), (T = y)),
       n.update(F),
-      s.update(z, M))
+      skills.update(z, M))
     let p = Math.floor(S)
     ;(p !== c && ((c = p), (f.textContent = formatTime(p).slice(0, 5))),
       (b.style.opacity = Math.min(1, z.hero.flash * 0.55 + Math.max(0, 0.28 - z.hero.hp)).toFixed(2)),
-      B && h.update(z, B))
+      B && damageNumbers.update(z, B))
   }
   return {
-    dock: a,
-    skills: s,
-    damageNumbers: h,
-    capture: h.capture,
+    dock,
+    skills,
+    damageNumbers,
+    capture: damageNumbers.capture,
     update: x,
-    clear: h.clear,
-    dispose: h.dispose,
+    clear: damageNumbers.clear,
+    dispose: damageNumbers.dispose,
   }
 }
 export { createHud }

@@ -1,3 +1,4 @@
+// 菜单音乐等待音频上下文可用后启动，离开时取消待执行的播放并释放连接。
 import { a as be, c as lt, d as ut } from './playback.js'
 
 var beatDuration = 60 / 128
@@ -20,17 +21,17 @@ function createMusic(e, t, i) {
   )
 }
 
-function createMenuMusic(e, t, i, n = window, r = ut) {
-  let o = new AbortController(),
+function createMenuMusic(e, t, i, browser = window, r = ut) {
+  let abortController = new AbortController(),
     l = {
-      signal: o.signal,
+      signal: abortController.signal,
     },
     a = {
       classes: r.encounters,
       ...r,
     },
     s = 'encounters',
-    c,
+    battle,
     u,
     f,
     h,
@@ -42,12 +43,12 @@ function createMenuMusic(e, t, i, n = window, r = ut) {
     v = !1,
     E = !1
   function P() {
-    ;(o.abort(),
+    ;(abortController.abort(),
       W(),
-      n.clearTimeout(m),
-      n.clearTimeout(b),
+      browser.clearTimeout(m),
+      browser.clearTimeout(b),
       f?.dispose(),
-      c && ((c.onstatechange = null), u.disconnect(), c.close().catch(() => {})))
+      battle && ((battle.onstatechange = null), u.disconnect(), battle.close().catch(() => {})))
   }
   function F(k) {
     let C = s === 'classes' && a.classes === a.encounters,
@@ -56,44 +57,44 @@ function createMenuMusic(e, t, i, n = window, r = ut) {
     h !== j &&
       (h == null
         ? (u.gain.value = j)
-        : u.gain.setTargetAtTime(j, c.currentTime, j < h && !p ? be.dip : be.recover),
+        : u.gain.setTargetAtTime(j, battle.currentTime, j < h && !p ? be.dip : be.recover),
       (h = j))
   }
   function x(k = !1) {
-    if (!d || o.signal.aborted) return
+    if (!d || abortController.signal.aborted) return
     let C = e.enabled('music') ? e.volume * e.level('music') : 0
-    if (!g || n.document.hidden || !C) return b || m ? P() : f?.silence()
+    if (!g || browser.document.hidden || !C) return b || m ? P() : f?.silence()
     if (b || m) return
     let I = a[s]
     if (!I) return f?.select(null)
-    if (!c) {
-      if (!n.AudioContext) return
+    if (!battle) {
+      if (!browser.AudioContext) return
       try {
-        c = new n.AudioContext()
+        battle = new browser.AudioContext()
       } catch {
         return
       }
-      ;((u = c.createGain()),
-        u.connect(c.destination),
-        (f = lt(n, c, u, (j) => {
+      ;((u = battle.createGain()),
+        u.connect(battle.destination),
+        (f = lt(browser, battle, u, (j) => {
           v = j.name === 'NotAllowedError'
         })),
-        (c.onstatechange = () => {
-          c.state === 'running' && x()
+        (battle.onstatechange = () => {
+          battle.state === 'running' && x()
         }))
     }
     F(C)
     let G = v ? 0 : beatDuration
-    if (k) ((v = !1), c.state !== 'running' && c.resume().catch(() => {}))
-    else if (v || c.state !== 'running') return
+    if (k) ((v = !1), battle.state !== 'running' && battle.resume().catch(() => {}))
+    else if (v || battle.state !== 'running') return
     ;(!p || !f.active) && f.select(I, G)
   }
   function T() {
     b ||
-      o.signal.aborted ||
-      (n.clearTimeout(m),
-      u.gain.setTargetAtTime(0, c.currentTime, be.fadeOut),
-      (b = n.setTimeout(P, be.tail * 1e3)))
+      abortController.signal.aborted ||
+      (browser.clearTimeout(m),
+      u.gain.setTargetAtTime(0, battle.currentTime, be.fadeOut),
+      (b = browser.setTimeout(P, be.tail * 1e3)))
   }
   function M(k) {
     k.repeat ||
@@ -110,10 +111,10 @@ function createMenuMusic(e, t, i, n = window, r = ut) {
     t.connected.then(() => {
       ;((d = !0), x())
     }),
-    n.addEventListener('keydown', M, l),
-    n.addEventListener('click', M, l),
-    n.addEventListener('pointerup', M, l),
-    n.document.addEventListener('visibilitychange', () => x(), l),
+    browser.addEventListener('keydown', M, l),
+    browser.addEventListener('click', M, l),
+    browser.addEventListener('pointerup', M, l),
+    browser.document.addEventListener('visibilitychange', () => x(), l),
     i.addEventListener('input', () => x(), l),
     {
       select(k) {
@@ -126,10 +127,10 @@ function createMenuMusic(e, t, i, n = window, r = ut) {
         ;((p = !0), f?.active && f.cancel(), x())
       },
       dispose(k) {
-        if (!(b || m || o.signal.aborted)) {
-          if (!f?.active || c.state !== 'running') return P()
+        if (!(b || m || abortController.signal.aborted)) {
+          if (!f?.active || battle.state !== 'running') return P()
           if ((f.cancel(), !k)) return T()
-          ;((m = n.setTimeout(T, be.tail * 1e3)), k.then(T, T))
+          ;((m = browser.setTimeout(T, be.tail * 1e3)), k.then(T, T))
         }
       },
     }

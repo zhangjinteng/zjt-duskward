@@ -1,5 +1,6 @@
+// 音量偏好与实际播放增益分开维护。脚步和语音按角色身份选择音源，避免把同一套提示用于所有角色。
 import { cueCounts, voiceClips, voiceFiles } from '../skills/labels.js'
-import { isHero, isBoss, isRival, isAlly } from '../animation/idle.js'
+import { isHero, isBoss, isRival, isAlly } from '../animation/idle.ts'
 import { assetRoot } from '../core/assets.ts'
 import { weaponRegistry, weaponLook, supportsScore } from '../config/rules.js'
 function soundPreference(o, t) {
@@ -30,33 +31,33 @@ var H = {
     hero_hurt: 3,
   },
   SamplePicker = class {
-    constructor(t) {
-      ;((this.bank = t), (this.previous = new Map()), (this.active = null))
+    constructor(bank) {
+      ;((this.bank = bank), (this.previous = new Map()), (this.active = null))
     }
     take(t, s, i) {
       if (this.active && i < this.active.until && H[t] <= this.active.priority) return
-      let e = this.previous.get(t),
+      let previou = this.previous.get(t),
         n = Math.floor(Math.random() * s.length)
-      return (n === e && (n = (n + 1) % s.length), this.previous.set(t, n), s[n])
+      return (n === previou && (n = (n + 1) % s.length), this.previous.set(t, n), s[n])
     }
-    start(t, s, i, e) {
+    start(t, source, level, e) {
       this.stop(e)
       let n = t === 'hero_hurt' ? 0.48 : 0.74
       this.active = {
-        source: s,
-        level: i,
+        source,
+        level,
         until: e + n,
         priority: H[t],
       }
     }
     stop(t) {
       if (!this.active) return
-      let { source: s, level: i } = this.active
-      ;(i.setTargetAtTime(0, t, 0.012), s.stop(t + 0.05), (this.active = null))
+      let { source, level } = this.active
+      ;(level.setTargetAtTime(0, t, 0.012), source.stop(t + 0.05), (this.active = null))
     }
   }
 var N = Math.PI * 2,
-  { sin: k, exp: w } = Math,
+  { sin, exp } = Math,
   P = 32e3,
   U = {
     pulse: 0.26,
@@ -90,25 +91,25 @@ var N = Math.PI * 2,
   }
 function G(o, t) {
   let s = o / t
-  return s > 0 ? s * w(1 - s) : 0
+  return s > 0 ? s * exp(1 - s) : 0
 }
 function tt(o, t, s, i, e, n) {
-  let { hz: a, decay: l, latch: u } = o,
+  let { hz: a, decay, latch } = o,
     r = N * a * s * t,
-    m = (0.86 * (k(r) + 0.48 * k(r * 1.96) + 0.28 * k(r * 3.81)) + 0.96 * i + 0.6 * e) * w(-l * t),
-    g = (1.28 * n + 1.7 * e + 0.42 * k(r * 8.4)) * w(-155 * t),
-    p = t - u * s,
-    c = k(r * 8.63) + 0.62 * k(r * 22.9),
+    m = (0.86 * (sin(r) + 0.48 * sin(r * 1.96) + 0.28 * sin(r * 3.81)) + 0.96 * i + 0.6 * e) * exp(-decay * t),
+    g = (1.28 * n + 1.7 * e + 0.42 * sin(r * 8.4)) * exp(-155 * t),
+    p = t - latch * s,
+    c = sin(r * 8.63) + 0.62 * sin(r * 22.9),
     h = (1.42 * n + 1.4 * e + 0.33 * c) * G(p, 0.0028),
-    v = (0.29 * i + 0.52 * e + 0.09 * c) * w(-0.46 * l * t)
+    v = (0.29 * i + 0.52 * e + 0.09 * c) * exp(-0.46 * decay * t)
   return m + g + h + v
 }
 function st(o, t, s, i, e, n) {
   if (o === 'link') {
     let a = N * 146.83 * t,
-      l = k(a) + 0.56 * k(a * 1.5) + 0.28 * k(a * 3.03),
-      u = k(a * 5.29) + 0.43 * k(a * 8.24)
-    return 0.35 * l * w(-11 * t) + 0.13 * u * w(-16 * t) + (1.8 * e + i + 0.83 * n) * w(-42 * t)
+      l = sin(a) + 0.56 * sin(a * 1.5) + 0.28 * sin(a * 3.03),
+      u = sin(a * 5.29) + 0.43 * sin(a * 8.24)
+    return 0.35 * l * exp(-11 * t) + 0.13 * u * exp(-16 * t) + (1.8 * e + i + 0.83 * n) * exp(-42 * t)
   }
   if (o === 'wind' || o === 'prism') {
     let a = o === 'prism',
@@ -120,27 +121,27 @@ function st(o, t, s, i, e, n) {
 }
 function et(o, t, s = 0) {
   let i = Math.ceil(P * U[t]),
-    e = o.createBuffer(2, i, P),
-    n = e.getChannelData(0),
-    a = e.getChannelData(1),
+    buffer = o.createBuffer(2, i, P),
+    channelData = buffer.getChannelData(0),
+    channelData2 = buffer.getChannelData(1),
     l = [1, 0.964, 1.027][s],
     u = 94251 + s * 65537 + i,
     r = 0,
     f = 0,
     m = 0,
     g = 0
-  for (let p = 0; p < i; p++) {
+  for (let index = 0; index < i; index++) {
     u = (Math.imul(u, 1664525) + 1013904223) >>> 0
     let c = u / 2147483648 - 1
     ;((r += (c - r) * 0.77), (f += (r - f) * 0.31), (m += (f - m) * 0.068), (g += (m - g) * 0.012))
-    let h = st(t, p / P, l, (m - g) * 3, f - m, r - f),
-      v = Math.min(1, p / 10, (i - p - 1) / 640),
+    let h = st(t, index / P, l, (m - g) * 3, f - m, r - f),
+      v = Math.min(1, index / 10, (i - index - 1) / 640),
       y = 0.71 * Math.tanh(h),
-      b = p > 287 ? a[p - 287] * 0.14 : 0,
-      d = p > 433 ? n[p - 433] * 0.15 : 0
-    ;((n[p] = v * (y + b)), (a[p] = v * (y + d)))
+      b = index > 287 ? channelData2[index - 287] * 0.14 : 0,
+      d = index > 433 ? channelData[index - 433] * 0.15 : 0
+    ;((channelData[index] = v * (y + b)), (channelData2[index] = v * (y + d)))
   }
-  return e
+  return buffer
 }
 var it = {
     dash: [
@@ -207,7 +208,7 @@ var it = {
   },
   ot = [1, 1, 1, 1.125, 1.189, 1.335, 1.498]
 function X(o, t) {
-  let { kind: s, hand: i, skill: e, finisher: n, index: a = 0, count: l = 1 } = t
+  let { kind, hand, skill, finisher, index = 0, count = 1 } = t
   function u(r, f, m = 1, g = 0) {
     if (Object.hasOwn(U, r) && !o.clips.has(r)) {
       let p = Q[r] ?? 1
@@ -223,18 +224,18 @@ function X(o, t) {
     }
     o.play(r, f, m, !1, g)
   }
-  if (s === 'bolt') {
-    let r = e === 'ult',
-      f = (nt[e] ?? 1) * [1, 0.974, 1.024, 0.95, 1.012][a % 5],
-      m = r ? 0.38 : e === 'attack' || n ? 0.65 : 0.48,
-      g = r ? [0, -0.33, 0.33][a % 3] : i === 'left' ? -0.19 : 0.19
-    ;(u(n ? 'break' : 'pulse', m, f, g), n && (!r || a === 17) && u('hit_boss_heavy', 0.32, 0.94))
-  } else if (s === 'swap')
+  if (kind === 'bolt') {
+    let r = skill === 'ult',
+      f = (nt[skill] ?? 1) * [1, 0.974, 1.024, 0.95, 1.012][index % 5],
+      m = r ? 0.38 : skill === 'attack' || finisher ? 0.65 : 0.48,
+      g = r ? [0, -0.33, 0.33][index % 3] : hand === 'left' ? -0.19 : 0.19
+    ;(u(finisher ? 'break' : 'pulse', m, f, g), finisher && (!r || index === 17) && u('hit_boss_heavy', 0.32, 0.94))
+  } else if (kind === 'swap')
     (u('wind', 0.31, 1.31, weaponLook(t.weapon).cold ? 0.24 : -0.24), u('block', 0.17, 1.03))
-  else if (s === 'mark') u('link', 0.23, [1, 0.75, 0.89, 1][t.marks])
-  else if (s === 'link') u('link', 0.41, ot[Math.min(l, 6)])
+  else if (kind === 'mark') u('link', 0.23, [1, 0.75, 0.89, 1][t.marks])
+  else if (kind === 'link') u('link', 0.41, ot[Math.min(count, 6)])
   else {
-    let r = s === 'airjump' ? (J[t.style ?? t.actor?.weapon] ?? J.nodachi) : it[s]
+    let r = kind === 'airjump' ? (J[t.style ?? t.actor?.weapon] ?? J.nodachi) : it[kind]
     if (!r) return !1
     for (let f of r) u(...f)
   }
@@ -242,14 +243,14 @@ function X(o, t) {
 }
 var foleyUrl = (o) => '/app/haven/foley/' + o + '.mp3',
   stoneSamples = ['stone-a', 'stone-b'].map(foleyUrl),
-  rt = ['water-a', 'water-b', 'water-c'].map(foleyUrl),
+  files = ['water-a', 'water-b', 'water-c'].map(foleyUrl),
   x = {
     stone: {
       files: stoneSamples,
       gain: 0.14,
     },
     water: {
-      files: rt,
+      files,
       gain: 0.14,
       landing: {
         files: [foleyUrl('water-land')],
@@ -262,32 +263,32 @@ var foleyUrl = (o) => '/app/haven/foley/' + o + '.mp3',
     },
   },
   kt = Object.values(x).flatMap((o) => o.files.concat(o.landing?.files ?? []))
-function Y(o, t, s, i) {
+function Y(battle, t, s, i) {
   let e = i ?? u,
-    n = new Map(),
-    a = new Set(),
+    map = new Map(),
+    set = new Set(),
     l = 0
   async function u(c) {
     let h = await fetch(c)
-    if (h.ok) return o.decodeAudioData(await h.arrayBuffer())
+    if (h.ok) return battle.decodeAudioData(await h.arrayBuffer())
   }
   function r(c) {
-    if (n.has(c)) return n.get(c).ready
+    if (map.has(c)) return map.get(c).ready
     let h = {
       clips: [],
       last: null,
     }
     return (
-      n.set(c, h),
+      map.set(c, h),
       (h.ready = Promise.all(
-        c.files.map(async (v) => {
+        c.files.map(async (file) => {
           try {
-            let y = await e(v)
+            let y = await e(file)
             y && h.clips.push(y)
           } catch {}
         }),
       ).then(() => {
-        h.clips.length || n.delete(c)
+        h.clips.length || map.delete(c)
       })),
       h.ready
     )
@@ -297,38 +298,38 @@ function Y(o, t, s, i) {
     return h.landing ? Promise.all([r(h), r(h.landing)]) : r(h)
   }
   function m() {
-    l = o.currentTime + 0.21
+    l = battle.currentTime + 0.21
   }
   function g() {
     l = 0
-    for (let c of a) s.delete(c) && c.stop()
-    a.clear()
+    for (let c of set) s.delete(c) && c.stop()
+    set.clear()
   }
   function p(c = 'stone', h = !1) {
-    if (o.state !== 'running' || globalThis.document?.hidden || (!h && o.currentTime < l)) return
+    if (battle.state !== 'running' || globalThis.document?.hidden || (!h && battle.currentTime < l)) return
     let v = Object.hasOwn(x, c) ? x[c] : x.stone,
       y = h && v.landing ? v.landing : v,
-      b = n.get(y)
+      b = map.get(y)
     if (!b) {
       f(c)
       return
     }
-    let { clips: d } = b
-    if (!d.length) return
-    let L = Math.floor(Math.random() * d.length)
-    ;((b.last = d[L] === b.last ? d[(L + 1) % d.length] : d[L]), h ? m() : (l = o.currentTime + 0.145))
-    let _ = o.createBufferSource()
-    ;((_.buffer = b.last), (_.playbackRate.value = (h ? 0.85 : 1) * (1 + (Math.random() * 2 - 1) * 0.06)))
-    let T = o.createGain()
-    ;((T.gain.value = y.gain * (h ? 1.25 : 1)),
-      _.connect(T),
-      T.connect(t),
-      s.add(_),
-      a.add(_),
-      (_.onended = () => {
-        ;(s.delete(_), a.delete(_), _.disconnect(), T.disconnect())
+    let { clips } = b
+    if (!clips.length) return
+    let L = Math.floor(Math.random() * clips.length)
+    ;((b.last = clips[L] === b.last ? clips[(L + 1) % clips.length] : clips[L]), h ? m() : (l = battle.currentTime + 0.145))
+    let bufferSource = battle.createBufferSource()
+    ;((bufferSource.buffer = b.last), (bufferSource.playbackRate.value = (h ? 0.85 : 1) * (1 + (Math.random() * 2 - 1) * 0.06)))
+    let gain = battle.createGain()
+    ;((gain.gain.value = y.gain * (h ? 1.25 : 1)),
+      bufferSource.connect(gain),
+      gain.connect(t),
+      s.add(bufferSource),
+      set.add(bufferSource),
+      (bufferSource.onended = () => {
+        ;(s.delete(bufferSource), set.delete(bufferSource), bufferSource.disconnect(), gain.disconnect())
       }),
-      _.start())
+      bufferSource.start())
   }
   return {
     prepare: f,
@@ -337,7 +338,7 @@ function Y(o, t, s, i) {
     reset: g,
   }
 }
-var ct = new Set([...voiceClips, 'boss_atk', 'boss_roar_5', 'boss_death_3']),
+var set2 = new Set([...voiceClips, 'boss_atk', 'boss_roar_5', 'boss_death_3']),
   ht = 0.78,
   lt = Object.keys(cueCounts)
 function audioUrl(o) {
@@ -393,32 +394,32 @@ function pt(o, t, s) {
 }
 var AudioMixer = class {
   constructor({
-    loadLoops: t = !0,
-    fighterVoice: s,
-    attackVoices: i = !0,
-    phaseVoice: e = !0,
-    smoothLevels: n = !1,
-    createMusic: a,
-    signals: l = {},
-    effectMix: u,
-    floor: r = 'stone',
-    preload: f = lt,
+    loadLoops = !0,
+    fighterVoice,
+    attackVoices = !0,
+    phaseVoice = !0,
+    smoothLevels = !1,
+    createMusic,
+    signals = {},
+    effectMix,
+    floor = 'stone',
+    preload = lt,
   } = {}) {
-    ;((this.floor = r),
-      (this.preload = f),
-      (this.createMusic = a),
-      (this.smoothLevels = n),
-      (this.attackVoices = i),
-      (this.phaseVoice = e),
-      (this.signals = l),
-      (this.effectMix = u),
-      (this.fighter = s ? new SamplePicker(s) : null),
+    ;((this.floor = floor),
+      (this.preload = preload),
+      (this.createMusic = createMusic),
+      (this.smoothLevels = smoothLevels),
+      (this.attackVoices = attackVoices),
+      (this.phaseVoice = phaseVoice),
+      (this.signals = signals),
+      (this.effectMix = effectMix),
+      (this.fighter = fighterVoice ? new SamplePicker(fighterVoice) : null),
       (this.levels = {
         music: 1,
         effects: 1,
         voices: 1,
       }),
-      (this.loadLoops = t),
+      (this.loadLoops = loadLoops),
       (this.enabled = soundPreference('sound')),
       (this.speech = soundPreference('voices')),
       (this.volume = volumePreference()),
@@ -448,22 +449,22 @@ var AudioMixer = class {
           (this.streams = this.createMusic?.(this.ctx, this.music, window)))
         for (let t of Object.keys(this.signals)) this.load(t)
         this.footsteps.prepare(this.floor)
-        for (let t of this.preload) this.loadsClip(t) && this.load(t)
+        for (let preloadItem of this.preload) this.loadsClip(preloadItem) && this.load(preloadItem)
       }
       ;((this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') &&
         this.ctx.resume().catch(() => {}),
         this.syncMusic())
     }
   }
-  connectContext(t) {
-    ;((this.ctx = t),
-      (this.limiter = t.createDynamicsCompressor()),
+  connectContext(ctx) {
+    ;((this.ctx = ctx),
+      (this.limiter = ctx.createDynamicsCompressor()),
       (this.limiter.threshold.value = -10),
-      this.limiter.connect(t.destination),
+      this.limiter.connect(ctx.destination),
       this.connectOutput(this.limiter),
       (this.music = this.channel()),
       (this.effects = this.channel()),
-      (this.footsteps = Y(t, this.effects, this.voices, (s) => this.sampleFile(s))),
+      (this.footsteps = Y(ctx, this.effects, this.voices, (s) => this.sampleFile(s))),
       (this.dialogue = this.channel()),
       this.applyLevels(!0))
   }
@@ -471,8 +472,8 @@ var AudioMixer = class {
     ;((this.output = this.ctx.createGain()), this.output.connect(t), this.applyVolume(!0))
   }
   channel() {
-    let t = this.ctx.createGain()
-    return (t.connect(this.output), t)
+    let gain = this.ctx.createGain()
+    return (gain.connect(this.output), gain)
   }
   setLevels(t) {
     ;((this.levels = {
@@ -484,13 +485,13 @@ var AudioMixer = class {
   }
   setGain(t, s, i) {
     if (!t) return
-    let { gain: e } = t
+    let { gain } = t
     if (!this.smoothLevels || i || this.ctx.state !== 'running') {
-      ;(this.smoothLevels && !i && e.cancelScheduledValues(0), (e.value = s))
+      ;(this.smoothLevels && !i && gain.cancelScheduledValues(0), (gain.value = s))
       return
     }
-    let n = this.ctx.currentTime
-    ;(e.cancelScheduledValues(n), e.setTargetAtTime(s, n, 0.005), e.setValueAtTime?.(s, n + 0.05))
+    let currentTime = this.ctx.currentTime
+    ;(gain.cancelScheduledValues(currentTime), gain.setTargetAtTime(s, currentTime, 0.005), gain.setValueAtTime?.(s, currentTime + 0.05))
   }
   applyLevels(t = !1) {
     ;(this.setGain(this.music, this.levels.music, t),
@@ -498,26 +499,26 @@ var AudioMixer = class {
       this.setGain(this.dialogue, this.speech ? this.levels.voices : 0, t),
       (!this.speech || !this.levels.voices) && this.fighter?.stop(this.ctx?.currentTime))
   }
-  sampleFile(t, s) {
+  sampleFile(t, signal) {
     let i = audioUrl(t),
-      e = this.samples
-    if (e.has(i)) return e.get(i)
+      samples = this.samples
+    if (samples.has(i)) return samples.get(i)
     let n = () => {
-        e.get(i) === a && e.delete(i)
+        samples.get(i) === a && samples.delete(i)
       },
       a = fetch(i, {
-        signal: s,
+        signal,
       })
         .then(async (l) => {
           if (!l.ok) throw new Error('Missing audio ' + t)
           let u = await l.arrayBuffer()
-          return (s?.throwIfAborted(), this.ctx.decodeAudioData(u))
+          return (signal?.throwIfAborted(), this.ctx.decodeAudioData(u))
         })
         .catch(n)
-        .finally(() => s?.removeEventListener('abort', n))
+        .finally(() => signal?.removeEventListener('abort', n))
     return (
-      e.set(i, a),
-      s?.addEventListener('abort', n, {
+      samples.set(i, a),
+      signal?.addEventListener('abort', n, {
         once: !0,
       }),
       a
@@ -538,49 +539,49 @@ var AudioMixer = class {
       }
     }
   }
-  play(t, s, i = 1, e = !1, n = 0, a) {
-    let l = this.clips.get(t)
-    if (!l?.length || (!e && !this.audible)) return
+  play(t, s, i = 1, loop = !1, n = 0, a) {
+    let clip = this.clips.get(t)
+    if (!clip?.length || (!loop && !this.audible)) return
     let u = Object.hasOwn(this.signals, t),
       r = u ? this.activeSignals : this.voices
-    if (!e && r.size >= (u ? 3 : 22)) return
-    let f = ct.has(t) || this.effectMix?.[t]?.vocal,
+    if (!loop && r.size >= (u ? 3 : 22)) return
+    let f = set2.has(t) || this.effectMix?.[t]?.vocal,
       m = t.startsWith('music_')
     if (
       (f && (!this.speech || !this.levels.voices)) ||
-      (!e && !f && !(m ? this.levels.music : this.levels.effects))
+      (!loop && !f && !(m ? this.levels.music : this.levels.effects))
     )
       return
     let g = voiceClips.has(t) && this.fighter,
-      p = g ? g.take(t, l, this.ctx.currentTime) : l[a?.take ?? Math.floor(Math.random() * l.length)]
-    if (!p) return
-    let c = this.ctx.createBufferSource()
-    ;((c.buffer = p), (c.loop = e), (c.playbackRate.value = i))
-    let h = this.ctx.createGain(),
-      v = !a && !e ? this.effectMix?.[t] : null
-    h.gain.value = s * (v?.gain ?? 1)
-    let y = c.connect(h)
+      buffer = g ? g.take(t, clip, this.ctx.currentTime) : clip[a?.take ?? Math.floor(Math.random() * clip.length)]
+    if (!buffer) return
+    let bufferSource = this.ctx.createBufferSource()
+    ;((bufferSource.buffer = buffer), (bufferSource.loop = loop), (bufferSource.playbackRate.value = i))
+    let gain = this.ctx.createGain(),
+      v = !a && !loop ? this.effectMix?.[t] : null
+    gain.gain.value = s * (v?.gain ?? 1)
+    let y = bufferSource.connect(gain)
     if (a?.position && this.ctx.createPanner) {
-      let d = this.ctx.createPanner()
-      ;((d.panningModel = 'HRTF'),
-        (d.refDistance = 4),
-        (d.rolloffFactor = 0.22),
-        (d.positionX.value = a.position.x),
-        (d.positionY.value = a.position.y),
-        (d.positionZ.value = a.position.z),
-        (y = y.connect(d)))
+      let panner = this.ctx.createPanner()
+      ;((panner.panningModel = 'HRTF'),
+        (panner.refDistance = 4),
+        (panner.rolloffFactor = 0.22),
+        (panner.positionX.value = a.position.x),
+        (panner.positionY.value = a.position.y),
+        (panner.positionZ.value = a.position.z),
+        (y = y.connect(panner)))
     } else if (n && this.ctx.createStereoPanner) {
-      let d = this.ctx.createStereoPanner()
-      ;((d.pan.value = n), (y = y.connect(d)))
+      let stereoPanner = this.ctx.createStereoPanner()
+      ;((stereoPanner.pan.value = n), (y = y.connect(stereoPanner)))
     }
     let b = f ? this.dialogue : m ? this.music : this.effects
     return (
       y.connect(b ?? this.output),
-      g && g.start(t, c, h.gain, this.ctx.currentTime),
-      e || (r.add(c), (c.onended = () => r.delete(c))),
-      a ? c.start(0, a.offset, a.gate) : c.start(),
-      v?.tail && q(c, h.gain, this.ctx.currentTime, v.tail),
-      h.gain
+      g && g.start(t, bufferSource, gain.gain, this.ctx.currentTime),
+      loop || (r.add(bufferSource), (bufferSource.onended = () => r.delete(bufferSource))),
+      a ? bufferSource.start(0, a.offset, a.gate) : bufferSource.start(),
+      v?.tail && q(bufferSource, gain.gain, this.ctx.currentTime, v.tail),
+      gain.gain
     )
   }
   syncMusic() {
@@ -604,9 +605,9 @@ var AudioMixer = class {
       i.setTargetAtTime(e, this.ctx.currentTime, 0.39)
     }
   }
-  run(t) {
-    ;((this.running = t),
-      !t || !this.enabled
+  run(running) {
+    ;((this.running = running),
+      !running || !this.enabled
         ? (this.footsteps?.reset(),
           this.streams?.silence(),
           this.fighter && !this.enabled && this.stopShots(),
@@ -616,10 +617,10 @@ var AudioMixer = class {
   toggle() {
     ;((this.enabled = !this.enabled), soundPreference('sound', this.enabled), this.run(this.running))
   }
-  setVolume(t, { persist: s = !0 } = {}) {
+  setVolume(t, { persist = !0 } = {}) {
     ;((this.volume = Math.min(1, Math.max(0, t))),
       this.volume || this.footsteps?.reset(),
-      s && volumePreference(this.volume),
+      persist && volumePreference(this.volume),
       this.applyVolume(),
       this.syncMusic())
   }
@@ -631,54 +632,54 @@ var AudioMixer = class {
   }
   stopShots() {
     ;(this.footsteps?.reset(), this.fighter?.stop(this.ctx?.currentTime))
-    for (let t of this.voices) t.stop()
+    for (let voice of this.voices) voice.stop()
     this.voices.clear()
-    for (let t of this.activeSignals) t.stop()
+    for (let activeSignal of this.activeSignals) activeSignal.stop()
     this.activeSignals.clear()
   }
-  reset(t = !1) {
-    ;((this.preview = t), (this.theme = 'music_combat'), this.stopShots(), this.mix())
+  reset(preview = !1) {
+    ;((this.preview = preview), (this.theme = 'music_combat'), this.stopShots(), this.mix())
   }
-  footstep(t = this.floor, s = !1) {
-    this.audible && this.levels.effects && this.voices.size < 22 && this.footsteps?.play(t, s)
+  footstep(floor = this.floor, s = !1) {
+    this.audible && this.levels.effects && this.voices.size < 22 && this.footsteps?.play(floor, s)
   }
   update(t, s = pt) {
     for (let i of t) {
-      let { kind: e, actor: n } = i
-      if (e === 'footstep') {
-        isHero(n) && this.footstep(i.surface, i.landing)
+      let { kind, actor } = i
+      if (kind === 'footstep') {
+        isHero(actor) && this.footstep(i.surface, i.landing)
         continue
       }
-      if ((e === 'land' && isHero(n) && this.footsteps?.landed(), isAlly(n))) continue
-      let a = i.stolen ? (i.weapon ?? n.weapon) : (n.visualWeapon ?? n.weapon)
+      if ((kind === 'land' && isHero(actor) && this.footsteps?.landed(), isAlly(actor))) continue
+      let a = i.stolen ? (i.weapon ?? actor.weapon) : (actor.visualWeapon ?? actor.weapon)
       if (
         !(this.audible && s(a, this, i)) &&
         !(
           (supportsScore(a, '*') ||
-            supportsScore(n.weapon, e) ||
+            supportsScore(actor.weapon, kind) ||
             i.cross ||
             (i.fusion && !i.hybrid) ||
-            e === 'airjump' ||
-            e === 'swap' ||
-            e === 'mark' ||
-            e === 'bolt') &&
+            kind === 'airjump' ||
+            kind === 'swap' ||
+            kind === 'mark' ||
+            kind === 'bolt') &&
           this.audible &&
           X(this, i)
         )
       ) {
-        if (e === 'death' || e === 'rage') {
+        if (kind === 'death' || kind === 'rage') {
           if (
-            ((this.theme = e === 'rage' ? 'music_rage' : null), this.mix(), e === 'rage' && !this.phaseVoice)
+            ((this.theme = kind === 'rage' ? 'music_rage' : null), this.mix(), kind === 'rage' && !this.phaseVoice)
           )
             continue
-          e === 'death' && isBoss(n) && (this.play('boss_death_3', 0.57), this.play('music_victory', 0.48))
+          kind === 'death' && isBoss(actor) && (this.play('boss_death_3', 0.57), this.play('music_victory', 0.48))
         }
-        for (let l of ft[e] ?? []) (l[0] === 'hero_hurt' && isRival(n)) || this.play(...l)
-        ;(this.attackVoices && e === 'hit' && !isRival(n) && this.play('hero_atk', 0.19),
+        for (let l of ft[kind] ?? []) (l[0] === 'hero_hurt' && isRival(actor)) || this.play(...l)
+        ;(this.attackVoices && kind === 'hit' && !isRival(actor) && this.play('hero_atk', 0.19),
           this.attackVoices &&
-            e === 'heavy' &&
+            kind === 'heavy' &&
             this.fighter &&
-            isHero(n) &&
+            isHero(actor) &&
             this.play('hero_kiai_heavy', 0.21))
       }
     }

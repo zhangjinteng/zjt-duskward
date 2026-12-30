@@ -1,15 +1,16 @@
+// 同一时刻只接受一次提交，关闭窗口或超过十五秒即中止。旧请求返回后需确认仍属于当前窗口。
 import { bindBackdrop } from './dialog.js'
 
 var fn = ''
 
-function bindWaitlistLinks(e, t, i = Promise.resolve()) {
+function bindWaitlistLinks(hidden, t, i = Promise.resolve()) {
   for (let n of document.querySelectorAll('.waitlist-website'))
-    ((n.hidden = e),
+    ((n.hidden = hidden),
       i.then(() => {
-        n.hidden = e && !t?.capabilities.includes('external-links')
+        n.hidden = hidden && !t?.capabilities.includes('external-links')
       }),
       (n.onclick = async () => {
-        if (!e) {
+        if (!hidden) {
           fn && window.open(fn, '_blank', 'noopener,noreferrer')
           return
         }
@@ -21,8 +22,8 @@ function bindWaitlistLinks(e, t, i = Promise.resolve()) {
 
 function createWaitlistDialog(e, t, i = () => e.open, n = () => {}) {
   bindWaitlist(e)
-  let r = () => e.close()
-  ;((e.querySelector('.panel-heading button').onclick = r), bindBackdrop(e, r))
+  let onclick = () => e.close()
+  ;((e.querySelector('.panel-heading button').onclick = onclick), bindBackdrop(e, onclick))
   let o = (l = t) => {
     i() ||
       (l.focus({
@@ -43,57 +44,57 @@ async function saveLocalEmail(e, t, i) {
   return 204
 }
 
-function bindWaitlist(e) {
-  let t = e.querySelector('form'),
-    i = t.elements.email,
-    n = i.closest('label'),
-    r = t.querySelector('[type=submit]'),
+function bindWaitlist(element) {
+  let fighter = element.querySelector('form'),
+    email = fighter.elements.email,
+    n = email.closest('label'),
+    r = fighter.querySelector('[type=submit]'),
     o = r.querySelector('span'),
-    l = t.querySelector('#waitlistThanks'),
-    a = t.querySelector('#waitlistDone'),
-    s = t.querySelector('#waitlistError'),
+    l = fighter.querySelector('#waitlistThanks'),
+    a = fighter.querySelector('#waitlistDone'),
+    s = fighter.querySelector('#waitlistError'),
     c
-  function u(p = '', d = !1) {
-    ;((s.textContent = p), t.toggleAttribute('data-unavailable', d), i.removeAttribute('aria-invalid'))
+  function u(textContent = '', d = !1) {
+    ;((s.textContent = textContent), fighter.toggleAttribute('data-unavailable', d), email.removeAttribute('aria-invalid'))
   }
   function f() {
-    ;(u('Invalid email address'), i.setAttribute('aria-invalid', 'true'), i.focus())
+    ;(u('Invalid email address'), email.setAttribute('aria-invalid', 'true'), email.focus())
   }
   function h(p) {
-    ;(t.setAttribute('aria-busy', String(p)),
-      (i.readOnly = p),
+    ;(fighter.setAttribute('aria-busy', String(p)),
+      (email.readOnly = p),
       (r.disabled = p),
       (o.textContent = p ? 'Joining\u2026' : '加入'))
   }
-  function b(p) {
-    ;((n.hidden = r.hidden = p),
-      (l.hidden = a.hidden = !p),
-      p &&
-        (t.reset(),
+  function b(hidden) {
+    ;((n.hidden = r.hidden = hidden),
+      (l.hidden = a.hidden = !hidden),
+      hidden &&
+        (fighter.reset(),
         a.focus({
           preventScroll: !0,
         })))
   }
-  ;((i.oninput = () => u()),
-    (a.onclick = () => e.close()),
-    e.addEventListener('close', () => {
-      ;(c?.abort(), (c = null), h(!1), t.reset(), u(), b(!1))
+  ;((email.oninput = () => u()),
+    (a.onclick = () => element.close()),
+    element.addEventListener('close', () => {
+      ;(c?.abort(), (c = null), h(!1), fighter.reset(), u(), b(!1))
     }))
-  async function m(p) {
-    if ((p.preventDefault(), c || r.hidden || !e.open)) return
-    if (!i.validity.valid) return f()
+  async function m(event) {
+    if ((event.preventDefault(), c || r.hidden || !element.open)) return
+    if (!email.validity.valid) return f()
     ;(u(), h(!0))
-    let d = new AbortController()
-    c = d
-    let g = setTimeout(() => d.abort(), 15e3),
-      v = await saveLocalEmail(t.action, i.value, d.signal).catch(() => 0)
-    if ((clearTimeout(g), !(c !== d || !e.open))) {
+    let abortController = new AbortController()
+    c = abortController
+    let g = setTimeout(() => abortController.abort(), 15e3),
+      v = await saveLocalEmail(fighter.action, email.value, abortController.signal).catch(() => 0)
+    if ((clearTimeout(g), !(c !== abortController || !element.open))) {
       if (((c = null), h(!1), v === 204)) return b(!0)
       if (v === 400) return f()
-      ;(v === 429 ? u('尝试次数过多') : u('候补名单暂不可用', !0), i.focus())
+      ;(v === 429 ? u('尝试次数过多') : u('候补名单暂不可用', !0), email.focus())
     }
   }
-  ;((r.onclick = m), (t.onsubmit = m))
+  ;((r.onclick = m), (fighter.onsubmit = m))
 }
 
 export { bindWaitlistLinks, createWaitlistDialog }

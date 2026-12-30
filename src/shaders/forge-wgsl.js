@@ -1,3 +1,4 @@
+// 角色接触点和反射采样参与地面着色。更新输入布局时同步检查管线绑定与 GLSL 对应效果。
 import { Pa as e } from '../vendor/three-webgpu.js'
 var o = e(`
   fn forgeField(n: texture_2d<f32>, s: sampler, p: vec2f) -> f32 {

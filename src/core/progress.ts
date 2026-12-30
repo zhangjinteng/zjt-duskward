@@ -28,13 +28,13 @@ export interface Fight extends Encounter {
   weapon: Weapon
 }
 
-interface Choice {
+export interface Choice {
   boss: string
   tier: Tier
   loadout: Loadout | null
 }
 
-interface Score {
+export interface Score {
   time: number
   weapon: Weapon
   loadout?: Loadout
@@ -42,7 +42,7 @@ interface Score {
   clears: number
 }
 
-interface Result {
+export interface Result {
   won: boolean
   time: number
   flawless?: boolean

@@ -1,8 +1,9 @@
+// 指针捕获期间把相对位移交给视角控制，释放或中止拖动时同步清除平移状态。
 var a = (t, n, e) => Math.max(n, Math.min(e, t))
 var S = 1 / 120
 var k = -0.24,
   v = 1.09,
-  g = new WeakMap()
+  weakMap = new WeakMap()
 function F() {
   return globalThis.matchMedia?.('(pointer: fine)').matches ?? !1
 }
@@ -18,23 +19,23 @@ function N() {
 function X(t, n = k, e = v) {
   t &&
     (n === k && e === v
-      ? g.delete(t)
-      : g.set(t, {
+      ? weakMap.delete(t)
+      : weakMap.set(t, {
           min: n,
           max: e,
         }))
 }
 function O(t) {
-  t && g.delete(t)
+  t && weakMap.delete(t)
 }
 function W(t, n) {
   Number.isFinite(n) && (t.distance = a(t.distance * Math.exp(a(n * 0.0013, -0.36, 0.36)), 2.25, 10))
 }
 function L(t, n, e) {
   if (!Number.isFinite(n) || !Number.isFinite(e)) return
-  let s = t.yaw + n * 0.0027
-  t.yaw = Math.atan2(Math.sin(s), Math.cos(s))
-  let o = g.get(t)
+  let angle = t.yaw + n * 0.0027
+  t.yaw = Math.atan2(Math.sin(angle), Math.cos(angle))
+  let o = weakMap.get(t)
   t.pitch = a(t.pitch + e * 0.0024, o?.min ?? k, o?.max ?? v)
 }
 function l(t, n, e) {
@@ -43,30 +44,30 @@ function l(t, n, e) {
   return Math.sign(e) * a(1 - s / 16, 0, 1)
 }
 function Y(t, n, e, s) {
-  let o = t.ownerDocument,
-    m = o.defaultView,
-    w = new Set(),
+  let ownerDocument = t.ownerDocument,
+    defaultView = ownerDocument.defaultView,
+    set = new Set(),
     c = 'cursor',
     d = 0,
     M = 0
   function u() {
     d = M = 0
   }
-  function f(i) {
-    ;((i === 'cursor' || i === 'locked') && u(), (c = i), (t.dataset.aim = i))
+  function f(aim) {
+    ;((aim === 'cursor' || aim === 'locked') && u(), (c = aim), (t.dataset.aim = aim))
   }
   function x() {
-    ;(f('cursor'), s(), o.pointerLockElement === t && o.exitPointerLock())
+    ;(f('cursor'), s(), ownerDocument.pointerLockElement === t && ownerDocument.exitPointerLock())
   }
   function z() {
     c === 'pending' && f('free')
   }
   function b(i) {
     if (
-      !(c !== 'free' || w.has(i) || !e()) &&
-      !(!t.requestPointerLock || m?.navigator?.userActivation?.isActive === !1)
+      !(c !== 'free' || set.has(i) || !e()) &&
+      !(!t.requestPointerLock || defaultView?.navigator?.userActivation?.isActive === !1)
     ) {
-      ;(w.add(i), f('pending'))
+      ;(set.add(i), f('pending'))
       try {
         t.requestPointerLock()?.catch(z)
       } catch {
@@ -77,7 +78,7 @@ function Y(t, n, e, s) {
   function j() {
     !e() ||
       c !== 'cursor' ||
-      (w.clear(),
+      (set.clear(),
       t.focus({
         preventScroll: !0,
       }),
@@ -85,24 +86,24 @@ function Y(t, n, e, s) {
       b('start'))
   }
   return (
-    o.addEventListener('pointerlockchange', () => {
-      if (o.pointerLockElement === t) {
+    ownerDocument.addEventListener('pointerlockchange', () => {
+      if (ownerDocument.pointerLockElement === t) {
         if (!e() || c === 'cursor') return x()
         f('locked')
       } else c === 'locked' && x()
     }),
-    o.addEventListener('pointerlockerror', z),
-    o.addEventListener('mouseout', u),
-    o.addEventListener('mousemove', (i) => {
+    ownerDocument.addEventListener('pointerlockerror', z),
+    ownerDocument.addEventListener('mouseout', u),
+    ownerDocument.addEventListener('mousemove', (event) => {
       if (c === 'cursor' || !e()) return
-      if (c !== 'locked' && i.target !== t) return u()
-      let { movementX: h, movementY: r } = i
-      ;(L(n, h, r),
-        !(c === 'locked' || !m) &&
-          (h && (d = l(i.clientX, m.innerWidth, h)), r && (M = l(i.clientY, m.innerHeight, r))))
+      if (c !== 'locked' && event.target !== t) return u()
+      let { movementX, movementY } = event
+      ;(L(n, movementX, movementY),
+        !(c === 'locked' || !defaultView) &&
+          (movementX && (d = l(event.clientX, defaultView.innerWidth, movementX)), movementY && (M = l(event.clientY, defaultView.innerHeight, movementY))))
     }),
-    o.addEventListener('visibilitychange', () => {
-      o.hidden && x()
+    ownerDocument.addEventListener('visibilitychange', () => {
+      ownerDocument.hidden && x()
     }),
     {
       capture: j,

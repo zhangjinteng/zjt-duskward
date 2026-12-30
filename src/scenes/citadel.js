@@ -1,83 +1,84 @@
+// 角色位置与地面冲击写入场景材质参数。阴影尺寸和反射目标变化时要同步更新引用。
 import { c as st, d as ut, e as ft, f as lt, g as ct } from '../shaders/forge-glsl.js'
 import {
-  Bd as Z,
+  Bd as Points,
   De as nt,
   Hd as $,
-  Ic as S,
+  Ic as Vector3,
   Jb as X,
   Ka as _,
   Le as it,
-  Mc as q,
-  Me as at,
+  Mc as Vector4,
+  Me as WebGLCubeRenderTarget,
   Sd as tt,
-  Tc as N,
-  Vc as Q,
-  Wc as Y,
-  Xc as J,
-  Zc as m,
+  Tc as Group,
+  Vc as Color,
+  Wc as FogExp2,
+  Xc as Scene,
+  Zc as BufferAttribute,
   Zd as et,
-  _d as T,
+  _d as ShaderMaterial,
   dd as p,
-  fd as B,
+  fd as BufferGeometry,
   i as P,
   ia as D,
   j as z,
   m as E,
-  nd as g,
+  nd as Mesh,
   oa as V,
   qa as G,
-  qd as K,
+  qd as DataTexture,
   qe as rt,
-  re as ot,
+  re as HemisphereLight,
   sa as j,
-  we as F,
+  we as DirectionalLight,
   za as O,
 } from '../vendor/three-webgl.js'
 import { loadTexture, texturePath, readBinary } from '../core/assets.ts'
 async function Ft() {
-  let o = await readBinary('citadel.bin'),
+  let binary = await readBinary('citadel.bin'),
     e = 0
   function t(u, f) {
-    let c = new u(o, e, f)
+    let c = new u(binary, e, f)
     return ((e += c.byteLength), c)
   }
   let [r, s, a] = t(Uint32Array, 3),
-    n = Array.from(
+    fires = Array.from(
       {
         length: a,
       },
       () => t(Float32Array, 4),
     ),
-    i = new B()
+    bufferGeometry = new BufferGeometry()
   if (
-    (i.setIndex(new m(t(Uint32Array, s), 1)),
-    i.setAttribute('position', new m(t(Float32Array, r * 3), 3)),
-    i.setAttribute('surface', new m(t(Int8Array, r * 4), 4, !0)),
-    i.setAttribute('finishData', new m(t(Uint8Array, r * 4), 4)),
-    i.setAttribute('firelight', new m(t(Uint8Array, r), 1)),
-    e !== o.byteLength)
+    (bufferGeometry.setIndex(new BufferAttribute(t(Uint32Array, s), 1)),
+    bufferGeometry.setAttribute('position', new BufferAttribute(t(Float32Array, r * 3), 3)),
+    bufferGeometry.setAttribute('surface', new BufferAttribute(t(Int8Array, r * 4), 4, !0)),
+    bufferGeometry.setAttribute('finishData', new BufferAttribute(t(Uint8Array, r * 4), 4)),
+    bufferGeometry.setAttribute('firelight', new BufferAttribute(t(Uint8Array, r), 1)),
+    e !== binary.byteLength)
   )
     throw new Error('Unexpected arena format')
   return {
-    walls: i,
-    fires: n,
+    walls: bufferGeometry,
+    fires,
   }
 }
 function mt(o) {
   return () => ((o = (Math.imul(o, 1664525) + 1013904223) >>> 0), o / 4294967296)
 }
 function bt() {
-  let o = new Uint8Array(65536),
+  let uint8Array = new Uint8Array(65536),
     e = mt(73571)
-  for (let r = 0; r < o.length; r++) o[r] = e() * 256
-  let t = new K(o, 256, 256, _)
+  for (let index = 0; index < uint8Array.length; index++) uint8Array[index] = e() * 256
+  let dataTexture = new DataTexture(uint8Array, 256, 256, _)
   return (
-    (t.wrapS = t.wrapT = D),
-    (t.generateMipmaps = !0),
-    (t.minFilter = G),
-    (t.magFilter = V),
-    (t.needsUpdate = !0),
-    t
+    (dataTexture.wrapS = dataTexture.wrapT = D),
+    (dataTexture.generateMipmaps = !0),
+    (dataTexture.minFilter = G),
+    (dataTexture.magFilter = V),
+    (dataTexture.needsUpdate = !0),
+    dataTexture
   )
 }
 function gt(o) {
@@ -87,19 +88,19 @@ function gt(o) {
     s = [],
     a = []
   for (let [i, [u, f, c, w]] of o.entries()) {
-    for (let h = 0; h < 4; h++)
-      (e.push(u, f, c), r.push(w), t.push(h % 2 === 0 ? -1 : 1, h < 2 ? 0 : 1), s.push(i))
+    for (let index = 0; index < 4; index++)
+      (e.push(u, f, c), r.push(w), t.push(index % 2 === 0 ? -1 : 1, index < 2 ? 0 : 1), s.push(i))
     let d = 4 * i
     a.push(d, d + 1, d + 2, d + 2, d + 1, d + 3)
   }
-  let n = new B()
+  let bufferGeometry = new BufferGeometry()
   return (
-    n.setAttribute('position', new p(e, 3)),
-    n.setAttribute('flameSize', new p(r, 1)),
-    n.setAttribute('uv', new p(t, 2)),
-    n.setAttribute('seed', new p(s, 1)),
-    n.setIndex(a),
-    n
+    bufferGeometry.setAttribute('position', new p(e, 3)),
+    bufferGeometry.setAttribute('flameSize', new p(r, 1)),
+    bufferGeometry.setAttribute('uv', new p(t, 2)),
+    bufferGeometry.setAttribute('seed', new p(s, 1)),
+    bufferGeometry.setIndex(a),
+    bufferGeometry
   )
 }
 function yt(o) {
@@ -107,23 +108,23 @@ function yt(o) {
     t = [],
     r = mt(17516)
   for (let [a, n, i, u] of o)
-    for (let f = 0; f < 55; f++)
+    for (let index = 0; index < 55; index++)
       (e.push(a + r() - 0.5, n + 0.08, i + r() - 0.5),
         t.push(0.25 + r() * 0.65, r(), u * (0.8 + r() * 1.92), 0.011 + r() * 0.027))
-  for (let a = 0; a < 256; a++) {
-    let n = r() * Math.PI * 2,
+  for (let index2 = 0; index2 < 256; index2++) {
+    let angle = r() * Math.PI * 2,
       i = Math.sqrt(r()) * 14
-    ;(e.push(Math.cos(n) * i, -0.2, Math.sin(n) * i),
+    ;(e.push(Math.cos(angle) * i, -0.2, Math.sin(angle) * i),
       t.push(0.065 + r() * 0.12, r(), 2 + r() * 5, 0.0035 + r() * 0.009))
   }
-  let s = new B()
-  return (s.setAttribute('position', new p(e, 3)), s.setAttribute('spark', new p(t, 4)), s)
+  let bufferGeometry = new BufferGeometry()
+  return (bufferGeometry.setAttribute('position', new p(e, 3)), bufferGeometry.setAttribute('spark', new p(t, 4)), bufferGeometry)
 }
 function At(o) {
-  let e = new F(11128831, 4.5)
-  ;(e.position.set(-11, 19, -15),
-    (e.castShadow = !0),
-    Object.assign(e.shadow.camera, {
+  let directionalLight = new DirectionalLight(11128831, 4.5)
+  ;(directionalLight.position.set(-11, 19, -15),
+    (directionalLight.castShadow = !0),
+    Object.assign(directionalLight.shadow.camera, {
       left: -13.5,
       right: 13.5,
       bottom: -13.5,
@@ -131,29 +132,29 @@ function At(o) {
       near: 1,
       far: 52,
     }),
-    e.shadow.camera.updateProjectionMatrix(),
-    (e.shadow.bias = -27e-5),
-    (e.shadow.normalBias = 0.017),
-    (e.shadow.radius = 2))
-  let t = new F(16753504, 2.05)
-  t.position.set(-7, 4, 9)
-  let r = new F(16774127, 1.32),
-    a = [new ot(11917311, 13933711, 1.05), e, t, r]
-  ;(o.add(...a), (o.fog = new Y(4939637, 0.018)))
-  let n = new S()
+    directionalLight.shadow.camera.updateProjectionMatrix(),
+    (directionalLight.shadow.bias = -27e-5),
+    (directionalLight.shadow.normalBias = 0.017),
+    (directionalLight.shadow.radius = 2))
+  let directionalLight2 = new DirectionalLight(16753504, 2.05)
+  directionalLight2.position.set(-7, 4, 9)
+  let directionalLight3 = new DirectionalLight(16774127, 1.32),
+    lights = [new HemisphereLight(11917311, 13933711, 1.05), directionalLight, directionalLight2, directionalLight3]
+  ;(o.add(...lights), (o.fog = new FogExp2(4939637, 0.018)))
+  let vector3 = new Vector3()
   function i(u, f) {
-    ;(u.getWorldDirection(n),
-      r.position.set(-n.x - 0.67, 0.83 - n.y * 0.5, -n.z + 0.14),
-      (t.intensity = 2.05 + 0.085 * Math.sin(f * 7.6) + 0.045 * Math.sin(f * 13.4)))
+    ;(u.getWorldDirection(vector3),
+      directionalLight3.position.set(-vector3.x - 0.67, 0.83 - vector3.y * 0.5, -vector3.z + 0.14),
+      (directionalLight2.intensity = 2.05 + 0.085 * Math.sin(f * 7.6) + 0.045 * Math.sin(f * 13.4)))
   }
   return {
     update: i,
-    moon: e,
-    lights: a,
+    moon: directionalLight,
+    lights,
   }
 }
 var R = 256
-function ht(o, e, t = R, r = at) {
+function ht(o, e, t = R, r = WebGLCubeRenderTarget) {
   let s = new r(t, {
       type: o.isWebGPURenderer || o.extensions.has('EXT_color_buffer_float') ? O : j,
       minFilter: G,
@@ -161,126 +162,126 @@ function ht(o, e, t = R, r = at) {
     }),
     a = new nt(0.1, 92, s)
   a.position.y = 1
-  let n = new J()
-  n.background = new Q(1517110)
-  let i = e.parent
-  n.add(e)
+  let scene = new Scene()
+  scene.background = new Color(1517110)
+  let parent = e.parent
+  scene.add(e)
   try {
-    return (a.update(o, n), s)
+    return (a.update(o, scene), s)
   } catch (u) {
     throw (s.dispose(), u)
   } finally {
-    ;(n.remove(e), i?.add(e))
+    ;(scene.remove(e), parent?.add(e))
   }
 }
 var xt = null
-async function Lt(o, e, t = {}) {
-  let [{ walls: r, fires: s }, a] = await Promise.all([
-    (t.build ?? xt)(),
+async function Lt(o, e, material = {}) {
+  let [{ walls, fires }, texture] = await Promise.all([
+    (material.build ?? xt)(),
     loadTexture(new rt(), texturePath('basalt')),
   ])
-  ;((a.colorSpace = X),
-    (a.flipY = !1),
-    (a.wrapS = a.wrapT = D),
-    (a.anisotropy = Math.min(8, e.capabilities.getMaxAnisotropy())))
-  let n = {
+  ;((texture.colorSpace = X),
+    (texture.flipY = !1),
+    (texture.wrapS = texture.wrapT = D),
+    (texture.anisotropy = Math.min(8, e.capabilities.getMaxAnisotropy())))
+  let uTime = {
       value: 0,
     },
-    i = {
+    uHeight = {
       value: e.domElement.height,
     },
-    u = {
-      uTime: n,
+    uniforms = {
+      uTime,
       uNoise: {
         value: bt(),
       },
-      ...t.uniforms,
+      ...material.uniforms,
     },
     f = {
       transparent: !0,
       depthWrite: !1,
       blending: E,
     },
-    c = new N(),
-    w = new g(
+    group = new Group(),
+    mesh = new Mesh(
       new $(2, 2, 2),
-      new T({
-        ...(t.sky ?? st),
-        uniforms: u,
+      new ShaderMaterial({
+        ...(material.sky ?? st),
+        uniforms,
         side: P,
         depthWrite: !1,
       }),
     )
-  ;((w.frustumCulled = !1), (w.renderOrder = 1))
-  let d = new g(
-      r,
-      new T({
-        ...(t.masonry ?? ut),
-        uniforms: u,
+  ;((mesh.frustumCulled = !1), (mesh.renderOrder = 1))
+  let mesh2 = new Mesh(
+      walls,
+      new ShaderMaterial({
+        ...(material.masonry ?? ut),
+        uniforms,
         side: z,
       }),
     ),
-    h = new g(
-      gt(s),
-      new T({
+    mesh3 = new Mesh(
+      gt(fires),
+      new ShaderMaterial({
         ...ft,
         ...f,
-        uniforms: u,
+        uniforms,
         side: z,
         forceSinglePass: !0,
       }),
     )
-  ;(c.add(d, w, h),
-    t.decorate &&
-      ((i.value = R),
-      t.decorate(c, {
-        ...u,
-        uHeight: i,
+  ;(group.add(mesh2, mesh, mesh3),
+    material.decorate &&
+      ((uHeight.value = R),
+      material.decorate(group, {
+        ...uniforms,
+        uHeight,
       })))
-  let y = ht(e, c),
-    L = {
+  let y = ht(e, group),
+    uReflections = {
       value: y.texture,
     }
-  ;((o.environment = L.value), (o.environmentIntensity = 0.57), o.add(c))
-  let Tt = new Z(
-    yt(s),
-    new T({
+  ;((o.environment = uReflections.value), (o.environmentIntensity = 0.57), o.add(group))
+  let points = new Points(
+    yt(fires),
+    new ShaderMaterial({
       ...lt,
       ...f,
       uniforms: {
-        uTime: n,
-        uHeight: i,
+        uTime,
+        uHeight,
       },
     }),
   )
-  o.add(Tt)
+  o.add(points)
   let A = At(o),
-    C = new S(100, 0, 100),
-    W = new S(100, 0, 100),
+    vector3 = new Vector3(100, 0, 100),
+    vector32 = new Vector3(100, 0, 100),
     x = Array.from(
       {
         length: 3,
       },
-      () => new q(0, 0, 0, 0),
+      () => new Vector4(0, 0, 0, 0),
     ),
     k = 0,
-    v = new g(
-      t.ground ?? new tt(50, 50).rotateX(-Math.PI / 2),
-      new T({
-        ...(t.floor ?? ct),
+    mesh4 = new Mesh(
+      material.ground ?? new tt(50, 50).rotateX(-Math.PI / 2),
+      new ShaderMaterial({
+        ...(material.floor ?? ct),
         lights: !0,
         uniforms: {
           ...et.clone(it.lights),
-          ...u,
+          ...uniforms,
           uStone: {
-            value: a,
+            value: texture,
           },
-          uReflections: L,
+          uReflections,
           uHero: {
-            value: C,
+            value: vector3,
           },
           uBoss: {
-            value: W,
+            value: vector32,
           },
           uQuakes: {
             value: x,
@@ -289,19 +290,19 @@ async function Lt(o, e, t = {}) {
       }),
     )
   return (
-    (v.receiveShadow = !0),
-    (v.position.y = -0.009),
-    (o.userData.groundOffset = v.position.y),
-    o.add(v),
+    (mesh4.receiveShadow = !0),
+    (mesh4.position.y = -0.009),
+    (o.userData.groundOffset = mesh4.position.y),
+    o.add(mesh4),
     {
       restoreReflections() {
-        let l = i.value
+        let l = uHeight.value
         try {
-          i.value = R
-          let b = ht(e, c.clone())
-          ;(y.dispose(), (y = b), (o.environment = L.value = b.texture))
+          uHeight.value = R
+          let b = ht(e, group.clone())
+          ;(y.dispose(), (y = b), (o.environment = uReflections.value = b.texture))
         } finally {
-          i.value = l
+          uHeight.value = l
         }
       },
       dispose() {
@@ -310,15 +311,15 @@ async function Lt(o, e, t = {}) {
       setShadowSize(l) {
         A.moon.shadow.mapSize.set(l, l)
       },
-      setShadows(l) {
-        A.moon.castShadow = l
+      setShadows(castShadow) {
+        A.moon.castShadow = castShadow
       },
       update(l, b, U, M, H) {
-        if (l < n.value) for (let wt of x) wt.w = 0
-        ;((n.value = l),
-          (i.value = e.domElement.height),
-          M && C.fromArray(M),
-          H && W.fromArray(H),
+        if (l < uTime.value) for (let wt of x) wt.w = 0
+        ;((uTime.value = l),
+          (uHeight.value = e.domElement.height),
+          M && vector3.fromArray(M),
+          H && vector32.fromArray(H),
           A.update(U, l))
       },
       impact(l, b, U, M) {

@@ -1,3 +1,4 @@
+// 打开职业预览时选择渲染后端并准备场景，把对应的计时器和角色资源交给舞台。
 import {
   a as R,
   d as T,
@@ -26,7 +27,7 @@ import {
 } from '../vendor/three-webgpu.js'
 import { availablePartners } from '../config/pairs.js'
 import '../animation/cloth.js'
-import { a as L } from '../rendering/visibility.js'
+import { a as withWarmupVisibility } from '../rendering/visibility.js'
 import '../skills/fusion.js'
 import { c as G } from '../animation/skeleton.js'
 import { createWeaponTrail } from '../effects/weapon-trails.js'
@@ -37,32 +38,32 @@ import '../skills/get-skills.js'
 import '../input/keyboard.js'
 import '../effects/hammer.js'
 import '../effects/brush-strokes.js'
-import { Ic as k, Vc as j } from '../vendor/three-webgl.js'
-import '../animation/idle.js'
+import { Ic as Vector3, Vc as Color } from '../vendor/three-webgl.js'
+import '../animation/idle.ts'
 import '../core/assets.ts'
 import { weaponLook } from '../config/rules.js'
-import { defineGetters } from '../core/exports.js'
+import { defineGetters } from '../core/exports.ts'
 async function Z(t, s, a) {
   let c = y(0),
     p,
-    l,
-    u,
+    primary,
+    alternate,
     m,
     i = await G(t, s, a, {
       propModel: K(s.model, c),
-      nodeMaterial(e, n, { mannequin: g, atlas: x, skinMap: w }) {
-        return g
-          ? ((n.needsUpdate = !0), A(e, n, x, w))
+      nodeMaterial(e, n, { mannequin, atlas, skinMap }) {
+        return mannequin
+          ? ((n.needsUpdate = !0), A(e, n, atlas, skinMap))
           : ((m = J(n, c, {
-              primary: l,
-              alternate: u,
+              primary,
+              alternate,
             })),
             m)
       },
     })
   return {
     wear(e, n) {
-      ;(([l, u] = [n, ...availablePartners(n)].filter((g) => weaponLook(g).docks)),
+      ;(([primary, alternate] = [n, ...availablePartners(n)].filter((g) => weaponLook(g).docks)),
         p?.dispose(),
         i.wear(e),
         (p = V(t.getObjectByName('fighter-body'), n)))
@@ -70,7 +71,7 @@ async function Z(t, s, a) {
     update(e, n, g) {
       ;((c.value += n),
         i.update(e, n, g),
-        l && (m.visible = weaponLook(e.weapon).docks || !!(e.secondary && weaponLook(e.secondary).docks)),
+        primary && (m.visible = weaponLook(e.weapon).docks || !!(e.secondary && weaponLook(e.secondary).docks)),
         p.update(e))
     },
     dispose() {
@@ -122,19 +123,19 @@ fn rock(p: vec2f) -> f32 {
 }
 `)
 function ae(t, s) {
-  let a = new D()
+  let material = new D()
   return (
-    (a.transparent = !0),
-    (a.depthWrite = !1),
-    (a.fragmentNode = ie(
+    (material.transparent = !0),
+    (material.depthWrite = !1),
+    (material.fragmentNode = ie(
       M(z.xy),
       P.xy,
-      y(new j(t)),
+      y(new Color(t)),
       F,
       y(s.position),
       y(s.color).mul(U('intensity', 'float', s)),
     )),
-    a
+    material
   )
 }
 var $ = B(`
@@ -145,44 +146,44 @@ fn coverage(light: vec4f) -> vec4f {
 `),
   _ = (...t) => $(X(...t))
 function ne(t, s, a) {
-  let { graphics: c, renderer: p, stageLamp: l } = a,
-    u = T(() => t.getObjectByName('echo-batch-hero'), l),
-    m = new k(),
-    i = new k(),
+  let { graphics, renderer, stageLamp } = a,
+    u = T(() => t.getObjectByName('echo-batch-hero'), stageLamp),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
     e
-  function n(r, o) {
+  function n(from, o) {
     let f = o.length()
-    f && (m.lerp(r, f / (f + i.length())), i.add(o))
+    f && (vector3.lerp(from, f / (f + vector32.length())), vector32.add(o))
   }
   function g() {
     if (e) return
     e = Q(t, {
       setLight: n,
     })
-    let r = t.getObjectByName('Hammer particle trails')
-    r.material.fragmentNode = $(r.material.fragmentNode)
+    let objectByName = t.getObjectByName('Hammer particle trails')
+    objectByName.material.fragmentNode = $(objectByName.material.fragmentNode)
   }
   function x(r, o, f) {
-    let b = o.resolveWeapon(r),
+    let weapon = o.resolveWeapon(r),
       d = r === 'hammer'
-    ;(d && (b.prepare(createWeaponTrail), g()), N(t, _, O), u(!0))
-    let h = t.getObjectByName('Combat skills'),
+    ;(d && (weapon.prepare(createWeaponTrail), g()), N(t, _, O), u(!0))
+    let objectByName = t.getObjectByName('Combat skills'),
       te = [
-        ...h.children,
+        ...objectByName.children,
         t.getObjectByName('Duskward \u2022 Combat light'),
         t.getObjectByName('echo-batch-hero'),
         d && t.getObjectByName('Hammer particle trails'),
       ].filter(Boolean),
-      re = h.visible
-    h.visible = !0
+      visible = objectByName.visible
+    objectByName.visible = !0
     try {
-      let S = L(te, f)
-      return !d || c.tier.shadow <= 256 ? S : Promise.all([S, e.prepare(p)])
+      let S = withWarmupVisibility(te, f)
+      return !d || graphics.tier.shadow <= 256 ? S : Promise.all([S, e.prepare(renderer)])
     } finally {
-      h.visible = re
+      objectByName.visible = visible
     }
   }
-  let w = {
+  let fields = {
     begin(r, o) {
       ;(g(), e.fields.begin(r, o))
     },
@@ -197,45 +198,45 @@ function ne(t, s, a) {
     },
   }
   function ee(r) {
-    ;((l.intensity = 0),
+    ;((stageLamp.intensity = 0),
       u(!0),
-      r?.setLight?.(m, i.setScalar(0)),
-      e && (e.reset(), e.update(p, null, c.tier, !1, s)))
+      r?.setLight?.(vector3, vector32.setScalar(0)),
+      e && (e.reset(), e.update(renderer, null, graphics.tier, !1, s)))
   }
   return {
-    fields: w,
+    fields,
     prepare: x,
     update(r, o, f, b) {
       if (
         (N(t, _, O),
-        m.copy(o.position),
-        i
+        vector3.copy(o.position),
+        vector32
           .set(o.color.r, o.color.g, o.color.b)
           .multiplyScalar(b ? 0 : 0.52 * o.intensity)
           .clampLength(0, 3.5),
         e)
       ) {
         let h = !b && r.weapon === 'hammer'
-        e.update(p, r, c.tier, h, s, c.tier.shadow > 256)
+        e.update(renderer, r, graphics.tier, h, s, graphics.tier.shadow > 256)
       }
-      f?.setLight?.(m, i)
-      let d = i.length()
-      ;((l.intensity = 0),
-        d > 0.001 && (l.position.copy(m), l.color.setRGB(i.x, i.y, i.z).multiplyScalar(1 / d), q(l, r, d)),
+      f?.setLight?.(vector3, vector32)
+      let d = vector32.length()
+      ;((stageLamp.intensity = 0),
+        d > 0.001 && (stageLamp.position.copy(vector3), stageLamp.color.setRGB(vector32.x, vector32.y, vector32.z).multiplyScalar(1 / d), q(stageLamp, r, d)),
         u(!0))
     },
     reset: ee,
     dispose() {
-      ;(u(!1), (l.intensity = 0), e?.dispose())
+      ;(u(!1), (stageLamp.intensity = 0), e?.dispose())
     },
   }
 }
-async function openClasses(t, s) {
+async function openClasses(canvas, s) {
   let a = await R(
-    t,
+    canvas,
     s,
     new I({
-      canvas: t,
+      canvas,
       powerPreference: 'high-performance',
       alpha: !0,
       antialias: !0,

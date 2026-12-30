@@ -1,3 +1,16 @@
+// 组装环境、角色与技能效果并交给渲染器。地表痕迹和光照随当前战斗画面更新。
+import {
+  shaderSource1,
+  shaderSource2,
+  vertexSource3,
+  vertexSource4,
+  vertexSource5,
+  vertexSource6,
+  vertexSource7,
+  fragmentSource8,
+  fragmentSource9,
+  fragmentSource10,
+} from '../shaders/environment-sources.ts'
 import { lionSpine } from '../animation/lion-rig.ts'
 import {
   C as Xt,
@@ -13,7 +26,7 @@ import {
   v as mo,
 } from '../animation/lion.js'
 import { b as oa, c as Yo, d as sa } from '../effects/impact.js'
-import { a as Hs } from '../rendering/visibility.js'
+import { a as withWarmupVisibility } from '../rendering/visibility.js'
 import { seededRandom } from '../core/random.ts'
 import { a as ea } from '../effects/beam.js'
 import { b as Js, c as zo, g as Ks } from '../animation/motion-rig.js'
@@ -22,76 +35,76 @@ import { e as ta } from '../animation/skeleton.js'
 import { observeViewport } from '../rendering/viewport.js'
 import { A as $s } from '../effects/brush-strokes.js'
 import {
-  Be as nt,
+  Be as InstancedBufferGeometry,
   Fb as Vs,
   Fc as ze,
-  Gc as bt,
-  Hc as re,
+  Gc as Vector2,
+  Hc as Quaternion,
   Hd as qs,
   He as go,
-  Ic as U,
+  Ic as Vector3,
   Id as Us,
   Jb as Go,
   Jd as Tt,
   Ka as As,
   Kd as Ls,
   Ld as Rs,
-  Mc as Et,
-  Md as Ot,
-  Ne as Zs,
-  Oc as Cs,
+  Mc as Vector4,
+  Md as CatmullRomCurve3,
+  Ne as WebGLRenderer,
+  Oc as WebGLRenderTarget,
   Od as Bs,
   Pd as Gs,
-  Qc as je,
+  Qc as Matrix4,
   Qd as jt,
-  Rc as Ae,
+  Rc as Euler,
   Rd as ut,
-  Sc as Ve,
+  Sc as Object3D,
   Sd as ge,
-  Tc as ft,
+  Tc as Group,
   Td as Ds,
-  Vc as le,
+  Vc as Color,
   Vd as Yt,
-  Wc as Fs,
+  Wc as FogExp2,
   Wd as ht,
-  Xc as _s,
+  Xc as Scene,
   Xd as Eo,
-  Zc as uo,
+  Zc as BufferAttribute,
   _ as ks,
-  _d as ue,
-  ae as qe,
+  _d as ShaderMaterial,
+  ae as MeshStandardMaterial,
   ca as zs,
   dd as dt,
   e as ws,
-  fd as ot,
-  fe as gt,
-  ge as Es,
+  fd as BufferGeometry,
+  fe as MeshLambertMaterial,
+  ge as MeshDepthMaterial,
   h as vs,
   i as bs,
   ia as no,
   j as be,
   ja as Ts,
-  kd as js,
+  kd as SpriteMaterial,
   l as Ms,
-  ld as Is,
+  ld as Sprite,
   m as De,
-  md as He,
+  md as MeshBasicMaterial,
   nc as Re,
-  nd as de,
+  nd as Mesh,
   ne as Os,
   oa as vt,
-  od as Do,
+  od as SkinnedMesh,
   qa as Dt,
-  qd as Mt,
+  qd as DataTexture,
   qe as Ys,
   ra as Ss,
   rd as Ws,
-  re as Xs,
-  sd as kt,
-  se as Ns,
-  td as zt,
-  ue as ho,
-  we as Qs,
+  re as HemisphereLight,
+  sd as InstancedBufferAttribute,
+  se as PerspectiveCamera,
+  td as InstancedMesh,
+  ue as PointLight,
+  we as DirectionalLight,
   za as Ps,
 } from '../vendor/three-webgl.js'
 import { smoothStep01 } from '../combat/unit.js'
@@ -105,9 +118,9 @@ import {
   smoothStep,
   easeOutCubic,
   q as TAU,
-} from '../animation/idle.js'
+} from '../animation/idle.ts'
 import { assetUrl } from '../core/assets.ts'
-import { defineGetters } from '../core/exports.js'
+import { defineGetters } from '../core/exports.ts'
 var Tn = {}
 defineGetters(Tn, {
   bridgeEnd: () => Ee,
@@ -126,7 +139,7 @@ defineGetters(Tn, {
   radius: () => Ye,
   shelter: () => ji,
   trimRadius: () => No,
-  upperSpan: () => xe,
+  upperSpan: () => position,
 })
 var Ye = 12,
   fe = 17.5,
@@ -156,7 +169,7 @@ var zn = [
       yaw: Math.PI / 2,
     },
   ],
-  xe = {
+  position = {
     x: -7.7,
     y: 2.14,
     near: 17.5 + 31,
@@ -173,20 +186,20 @@ var zn = [
     width: 1.06,
     flare: 0.121,
   }
-var Wi = xe.y + 0.0365,
+var Wi = position.y + 0.0365,
   pa = Ee - 3
 function fa(n, e) {
   return n * n + e * e <= 17.5 * 17.5 || (Math.abs(n) <= 5.3 * 0.5 && e > 0 && e < Ee)
     ? 0
-    : Math.abs(n - xe.x) > 1.6 || e < xe.end || e > pa || (e > xe.far && e < xe.near)
+    : Math.abs(n - position.x) > 1.6 || e < position.end || e > pa || (e > position.far && e < position.near)
       ? null
       : Wi
 }
-var da = (n) => `
+var clipToFloor = (n) => `
   if (${n}.y > 1.) {
-    if (abs(${n}.x - (${xe.x.toFixed(3)})) > 1.59 ||
-      ${n}.z < ${xe.end.toFixed(3)} || ${n}.z > ${pa.toFixed(3)} ||
-      (${n}.z > ${xe.far.toFixed(3)} && ${n}.z < ${xe.near.toFixed(3)})) { discard; }
+    if (abs(${n}.x - (${position.x.toFixed(3)})) > 1.59 ||
+      ${n}.z < ${position.end.toFixed(3)} || ${n}.z > ${pa.toFixed(3)} ||
+      (${n}.z > ${position.far.toFixed(3)} && ${n}.z < ${position.near.toFixed(3)})) { discard; }
   } else if (length(${n}.xz) > ${(17.5).toFixed(3)} &&
     (abs(${n}.x) > ${(5.3 / 2).toFixed(3)} || ${n}.z < 0. || ${n}.z > ${Ee.toFixed(3)})) { discard; }`
 var ua = Object.freeze({
@@ -195,8 +208,8 @@ var ua = Object.freeze({
   floorAt: fa,
 })
 function ha(n, e) {
-  let o = new Uint8Array(n * n * 4)
-  for (let s = 0; s < o.length; s += 4) ((o[s] = 171), (o[s + 1] = 137), (o[s + 2] = 128))
+  let uint8Array = new Uint8Array(n * n * 4)
+  for (let s = 0; s < uint8Array.length; s += 4) ((uint8Array[s] = 171), (uint8Array[s + 1] = 137), (uint8Array[s + 2] = 128))
   function t([s, i], [p, l], [h, d], g) {
     let m = Math.max(0, Math.floor(Math.min(s, p, h))),
       c = Math.max(0, Math.floor(Math.min(i, l, d))),
@@ -208,19 +221,19 @@ function ha(n, e) {
       b = d - i,
       x = v * b - u * w
     if (!(Math.abs(x) < 1e-6))
-      for (let T = c; T < y; T++)
-        for (let S = m; S < f; S++) {
-          let z = S + 0.5 - s,
-            P = T + 0.5 - i,
+      for (let index = c; index < y; index++)
+        for (let index2 = m; index2 < f; index2++) {
+          let z = index2 + 0.5 - s,
+            P = index + 0.5 - i,
             V = (z * b - P * u) / x,
             M = (P * v - z * w) / x
           if (V < 0 || M < 0 || V + M > 1) continue
-          let k = (T * n + S) * 4,
+          let k = (index * n + index2) * 4,
             F = g * (0.85 + 0.16 * M + 0.1 * e())
-          ;((o[k] = Math.min(255, 255 * F)),
-            (o[k + 1] = Math.min(255, 246 * F * F)),
-            (o[k + 2] = Math.min(255, 213 * F)),
-            (o[k + 3] = 255))
+          ;((uint8Array[k] = Math.min(255, 255 * F)),
+            (uint8Array[k + 1] = Math.min(255, 246 * F * F)),
+            (uint8Array[k + 2] = Math.min(255, 213 * F)),
+            (uint8Array[k + 3] = 255))
         }
   }
   function r(s, i, p, l, h) {
@@ -231,12 +244,12 @@ function ha(n, e) {
       },
       g = [s, i]
     t(d(-0.012, 0.04), d(0.01, 0.05), d(-0.08, -0.36), 0.61)
-    for (let m = -3; m <= 3; m++) {
-      let c = m * 0.615,
-        f = 0.73 - 0.043 * m ** 2,
+    for (let index = -3; index <= 3; index++) {
+      let c = index * 0.615,
+        f = 0.73 - 0.043 * index ** 2,
         y = d(0, f, c)
       for (let v of [1, -1]) {
-        let u = (0.083 - 0.0033 * m ** 2) * v,
+        let u = (0.083 - 0.0033 * index ** 2) * v,
           w = d(u * 1.2, f * 0.39, c),
           b = d(u * 0.95, f * 0.155, c),
           x = h * (v > 0 ? 1 : 0.81)
@@ -249,14 +262,14 @@ function ha(n, e) {
     }
   }
   function a() {
-    let s = new Mt(o, n, n)
+    let dataTexture = new DataTexture(uint8Array, n, n)
     return (
-      (s.generateMipmaps = !0),
-      (s.minFilter = Dt),
-      (s.magFilter = vt),
-      (s.anisotropy = 2),
-      (s.needsUpdate = !0),
-      s
+      (dataTexture.generateMipmaps = !0),
+      (dataTexture.minFilter = Dt),
+      (dataTexture.magFilter = vt),
+      (dataTexture.anisotropy = 2),
+      (dataTexture.needsUpdate = !0),
+      dataTexture
     )
   }
   return {
@@ -268,38 +281,38 @@ function Qo(n) {
   let e = ha(128, n)
   e.draw(66, 43, 110, 0.12, 1.02)
   let o = ha(256, n)
-  for (let t = 0; t < 42; t++) {
-    let r = t * 2.399963,
-      a = 103 * Math.sqrt(t / 42),
-      s = 128 + a * Math.sin(r),
-      i = 128 + a * Math.cos(r),
+  for (let index = 0; index < 42; index++) {
+    let angle = index * 2.399963,
+      a = 103 * Math.sqrt(index / 42),
+      s = 128 + a * Math.sin(angle),
+      i = 128 + a * Math.cos(angle),
       p = (36 + 23 * n()) * (1.07 - 0.0031 * a)
-    o.draw(s, i, p, -r + n() * 1.9 - 0.95, 0.73 + 0.22 * n() + a * 0.0013)
+    o.draw(s, i, p, -angle + n() * 1.9 - 0.95, 0.73 + 0.22 * n() + a * 0.0013)
   }
   return {
     leaf: e.texture(),
     spray: o.texture(),
   }
 }
-function ga(n, e, o, t) {
-  let r = new ge(1, 1, 2, 2).rotateX(-Math.PI / 2),
-    a = r.attributes.position
-  for (let d = 0; d < a.count; d++) a.setY(d, 0.082 - 0.26 * a.getX(d) ** 2 - 0.36 * a.getZ(d) ** 2)
-  r.computeVertexNormals()
+function ga(n, e, o, mapleTime) {
+  let geometry = new ge(1, 1, 2, 2).rotateX(-Math.PI / 2),
+    position2 = geometry.attributes.position
+  for (let index = 0; index < position2.count; index++) position2.setY(index, 0.082 - 0.26 * position2.getX(index) ** 2 - 0.36 * position2.getZ(index) ** 2)
+  geometry.computeVertexNormals()
   let s = {
       map: o,
       alphaTest: 0.29,
       side: be,
     },
-    i = new gt(s),
-    p = new Es({
+    meshLambertMaterial = new MeshLambertMaterial(s),
+    meshDepthMaterial = new MeshDepthMaterial({
       ...s,
       depthPacking: Vs,
     })
-  for (let d of [i, p])
-    ((d.onBeforeCompile = (g) => {
-      ;(d === i &&
-        (g.fragmentShader = g.fragmentShader.replace(
+  for (let d of [meshLambertMaterial, meshDepthMaterial])
+    ((d.onBeforeCompile = (material) => {
+      ;(d === meshLambertMaterial &&
+        (material.fragmentShader = material.fragmentShader.replace(
           '#include <opaque_fragment>',
           `#if NUM_DIR_LIGHTS > 0
             float sunward = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.);
@@ -307,11 +320,11 @@ function ga(n, e, o, t) {
           #endif
           #include <opaque_fragment>`,
         )),
-        (g.uniforms.mapleTime = t),
-        (g.vertexShader =
+        (material.uniforms.mapleTime = mapleTime),
+        (material.vertexShader =
           `uniform float mapleTime;
 ` +
-          g.vertexShader.replace(
+          material.vertexShader.replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
           vec3 centre = instanceMatrix[3].xyz;
@@ -321,21 +334,21 @@ function ga(n, e, o, t) {
           )))
     }),
       (d.customProgramCacheKey = () => 'scarlet-maple-sway'))
-  let l = new zt(r, i, e.length),
-    h = new Ve()
-  ;(e.forEach(({ origin: d, angle: g, pitch: m, tilt: c, width: f, hue: y }, v) => {
-    ;(h.position.copy(d),
-      h.rotation.set(m, g, c, 'YXZ'),
-      h.scale.set(f, f * 0.92, f * 0.82),
-      h.updateMatrix(),
-      l.setMatrixAt(v, h.matrix),
-      l.setColorAt(v, y))
+  let instancedMesh = new InstancedMesh(geometry, meshLambertMaterial, e.length),
+    object3D = new Object3D()
+  ;(e.forEach(({ origin, angle, pitch, tilt, width, hue }, index2) => {
+    ;(object3D.position.copy(origin),
+      object3D.rotation.set(pitch, angle, tilt, 'YXZ'),
+      object3D.scale.set(width, width * 0.92, width * 0.82),
+      object3D.updateMatrix(),
+      instancedMesh.setMatrixAt(index2, object3D.matrix),
+      instancedMesh.setColorAt(index2, hue))
   }),
-    (l.customDepthMaterial = p),
-    (l.name = 'Scarlet maple canopy'),
-    (l.castShadow = !0),
-    (l.receiveShadow = !0),
-    n.add(l))
+    (instancedMesh.customDepthMaterial = meshDepthMaterial),
+    (instancedMesh.name = 'Scarlet maple canopy'),
+    (instancedMesh.castShadow = !0),
+    (instancedMesh.receiveShadow = !0),
+    n.add(instancedMesh))
 }
 function qi() {
   let n = seededRandom(1633),
@@ -346,7 +359,7 @@ function qi() {
       },
       () => n() - 0.5,
     ),
-    t = new Uint8Array(e * e * 4)
+    uint8Array = new Uint8Array(e * e * 4)
   function r(s, i, p) {
     let l = Math.floor(s),
       h = Math.floor(i),
@@ -357,72 +370,72 @@ function qi() {
       f = (y, v) => o[(y & (p - 1)) + e * (v & (p - 1))]
     return (1 - c) * (f(l, h) * (1 - m) + f(l + 1, h) * m) + c * (f(l, h + 1) * (1 - m) + f(l + 1, h + 1) * m)
   }
-  for (let s = 0; s < e * e; s++) {
-    let i = (s % e) / e,
-      p = Math.floor(s / e) / e,
+  for (let index = 0; index < e * e; index++) {
+    let i = (index % e) / e,
+      p = Math.floor(index / e) / e,
       l = r(i * 4, p * 4, 4),
       h = r(i * 16, p * 16, 16),
       d = r(i * 64, p * 64, 64),
-      g = Math.abs(Math.sin(Math.PI * (i * 3 - p * 2 + l * 1.4 + h * 0.26 + d * 0.086 + o[s] * 0.023))),
+      g = Math.abs(Math.sin(Math.PI * (i * 3 - p * 2 + l * 1.4 + h * 0.26 + d * 0.086 + o[index] * 0.023))),
       m = 0.46 * Math.exp(-g * 7) + Math.exp(-g * 61),
-      c = 220 + l * 26 + h * 24 + d * 15 + o[s] * 17 - m * (26 + l * 46)
-    ;((t[s * 4] = Math.min(255, c + 14)),
-      (t[s * 4 + 1] = Math.min(255, c + 1)),
-      (t[s * 4 + 2] = Math.min(255, c - 7 + l * 16)),
-      (t[s * 4 + 3] = 255))
+      c = 220 + l * 26 + h * 24 + d * 15 + o[index] * 17 - m * (26 + l * 46)
+    ;((uint8Array[index * 4] = Math.min(255, c + 14)),
+      (uint8Array[index * 4 + 1] = Math.min(255, c + 1)),
+      (uint8Array[index * 4 + 2] = Math.min(255, c - 7 + l * 16)),
+      (uint8Array[index * 4 + 3] = 255))
   }
-  let a = new Mt(t, e, e)
+  let dataTexture = new DataTexture(uint8Array, e, e)
   return (
-    (a.wrapS = a.wrapT = no),
-    (a.generateMipmaps = !0),
-    (a.colorSpace = Go),
-    (a.anisotropy = 4),
-    (a.minFilter = Ss),
-    (a.magFilter = vt),
-    (a.needsUpdate = !0),
-    a
+    (dataTexture.wrapS = dataTexture.wrapT = no),
+    (dataTexture.generateMipmaps = !0),
+    (dataTexture.colorSpace = Go),
+    (dataTexture.anisotropy = 4),
+    (dataTexture.minFilter = Ss),
+    (dataTexture.magFilter = vt),
+    (dataTexture.needsUpdate = !0),
+    dataTexture
   )
 }
 function ma() {
-  let n = qi()
-  function e(t, r = 0.72) {
-    return new qe({
-      color: t,
-      map: n,
-      roughness: r,
+  let bumpMap = qi()
+  function e(color, roughness = 0.72) {
+    return new MeshStandardMaterial({
+      color,
+      map: bumpMap,
+      roughness,
     })
   }
-  function o(t, r) {
-    return new qe({
-      color: t,
+  function o(color, emissive) {
+    return new MeshStandardMaterial({
+      color,
       metalness: 0.48,
       roughness: 0.29,
-      emissive: r,
+      emissive,
     })
   }
   return {
-    marble: new qe({
+    marble: new MeshStandardMaterial({
       vertexColors: !0,
-      map: n,
+      map: bumpMap,
       roughness: 0.54,
-      bumpMap: n,
+      bumpMap,
       bumpScale: 0.022,
     }),
     ivory: e(16774366),
     stone: e(15128518),
     shadow: e(11575448),
     joints: e(7759460),
-    dark: new qe({
+    dark: new MeshStandardMaterial({
       color: 4929841,
       roughness: 0.62,
     }),
     gold: o(16759892, 3478788),
     aged: o(12088626, 1641220),
     bright: o(16768399, 5974796),
-    distant: new gt({
+    distant: new MeshLambertMaterial({
       color: 13741472,
     }),
-    far: new gt({
+    far: new MeshLambertMaterial({
       color: 9864593,
     }),
   }
@@ -434,20 +447,20 @@ function Nt() {
     t = []
   function r(s, i, p = 0) {
     let l = n.length / 3,
-      h = new le(15853279).multiplyScalar(i)
+      h = new Color(15853279).multiplyScalar(i)
     for (let [d, g, m] of s)
       (n.push(d, g, m), e.push(d * 0.32 + p, m * 0.32 - p * 0.63), o.push(h.r, h.g, h.b))
-    for (let d = 1; d < s.length - 1; d++) t.push(l, l + d, l + d + 1)
+    for (let index = 1; index < s.length - 1; index++) t.push(l, l + index, l + index + 1)
   }
   function a() {
-    let s = new ot()
+    let bufferGeometry = new BufferGeometry()
     return (
-      s.setAttribute('position', new dt(n, 3)),
-      s.setAttribute('uv', new dt(e, 2)),
-      s.setAttribute('color', new dt(o, 3)),
-      s.setIndex(t),
-      s.computeVertexNormals(),
-      s
+      bufferGeometry.setAttribute('position', new dt(n, 3)),
+      bufferGeometry.setAttribute('uv', new dt(e, 2)),
+      bufferGeometry.setAttribute('color', new dt(o, 3)),
+      bufferGeometry.setIndex(t),
+      bufferGeometry.computeVertexNormals(),
+      bufferGeometry
     )
   }
   return {
@@ -455,77 +468,77 @@ function Nt() {
     geometry: a,
   }
 }
-function It(n, e = !0) {
-  let o = new Map(),
+function It(n, receiveShadow = !0) {
+  let map = new Map(),
     t = new qs(),
     r = new Tt(1, 1, 1, 16),
-    a = new Ve(),
-    s = new je()
+    object3D = new Object3D(),
+    matrix4 = new Matrix4()
   function i(g, m, c, f = 0) {
-    s.makeRotationY(f).setPosition(g, m, c)
+    matrix4.makeRotationY(f).setPosition(g, m, c)
   }
   function p(g, m, c, f, y, v = 1, u = 1, w = 1, b = 0, x = 0, T = 0) {
-    ;(a.position.set(c, f, y),
-      a.scale.set(v, u, w),
-      a.rotation.set(T, b, x, 'YXZ'),
-      a.updateMatrix(),
-      o.has(g) || o.set(g, new Map()))
-    let S = o.get(g)
-    ;(S.has(m) || S.set(m, []), S.get(m).push(a.matrix.clone().premultiply(s)))
+    ;(object3D.position.set(c, f, y),
+      object3D.scale.set(v, u, w),
+      object3D.rotation.set(T, b, x, 'YXZ'),
+      object3D.updateMatrix(),
+      map.has(g) || map.set(g, new Map()))
+    let S = map.get(g)
+    ;(S.has(m) || S.set(m, []), S.get(m).push(object3D.matrix.clone().premultiply(matrix4)))
   }
-  let l = (...g) => p(t, ...g),
-    h = (g, m, c, f, y, v) => p(r, g, m, c, f, y, v, y)
+  let box = (...g) => p(t, ...g),
+    post = (g, m, c, f, y, v) => p(r, g, m, c, f, y, v, y)
   function d() {
-    for (let [g, m] of o)
+    for (let [g, m] of map)
       for (let [c, f] of m) {
-        let y = new zt(g, c, f.length)
-        ;(f.forEach((v, u) => y.setMatrixAt(u, v)),
-          (y.castShadow = y.receiveShadow = e),
-          y.computeBoundingSphere(),
-          n.add(y))
+        let instancedMesh = new InstancedMesh(g, c, f.length)
+        ;(f.forEach((v, index) => instancedMesh.setMatrixAt(index, v)),
+          (instancedMesh.castShadow = instancedMesh.receiveShadow = receiveShadow),
+          instancedMesh.computeBoundingSphere(),
+          n.add(instancedMesh))
       }
-    o.clear()
+    map.clear()
   }
   return {
     at: i,
     place: p,
-    box: l,
-    post: h,
+    box,
+    post,
     finish: d,
   }
 }
 function Zo(n = 18) {
-  let e = new Bs()
-  e.moveTo(-1, 0)
-  for (let o = 1; o <= n; o++) {
-    let t = (Math.PI * o) / n
-    e.lineTo(-Math.cos(t), Math.max(0, Math.sin(t)))
+  let context = new Bs()
+  context.moveTo(-1, 0)
+  for (let index = 1; index <= n; index++) {
+    let angle = (Math.PI * index) / n
+    context.lineTo(-Math.cos(angle), Math.max(0, Math.sin(angle)))
   }
   return (
-    e.lineTo(1, 1.16),
-    e.lineTo(-1, 1.16),
-    e.closePath(),
-    new Gs(e, {
+    context.lineTo(1, 1.16),
+    context.lineTo(-1, 1.16),
+    context.closePath(),
+    new Gs(context, {
       depth: 1,
       bevelEnabled: !1,
     }).translate(0, 0, -0.5)
   )
 }
-function Qt(n, e, o, t = !1) {
-  let r = new de(e, o)
-  return ((r.castShadow = t), (r.receiveShadow = !0), n.add(r), r)
+function Qt(n, e, o, castShadow = !1) {
+  let mesh = new Mesh(e, o)
+  return ((mesh.castShadow = castShadow), (mesh.receiveShadow = !0), n.add(mesh), mesh)
 }
 function Ho(n) {
-  let e = new Set()
+  let set = new Set()
   n.traverse((o) => {
-    o.isMesh && e.add(o.material)
+    o.isMesh && set.add(o.material)
   })
-  for (let o of e) {
-    let t = o.onBeforeCompile,
+  for (let o of set) {
+    let onBeforeCompile = o.onBeforeCompile,
       r = o.customProgramCacheKey()
-    ;((o.onBeforeCompile = (a, s) => {
-      ;(t.call(o, a, s),
-        (a.fragmentShader = a.fragmentShader.replace(
+    ;((o.onBeforeCompile = (material, s) => {
+      ;(onBeforeCompile.call(o, material, s),
+        (material.fragmentShader = material.fragmentShader.replace(
           '#include <clipping_planes_fragment>',
           `#include <clipping_planes_fragment>
          float lensDistance = length(vViewPosition);
@@ -539,16 +552,16 @@ function Ho(n) {
       (o.customProgramCacheKey = () => 'clear-sight:' + r))
   }
 }
-var Ui = (n) => n.getObjectByName('Sundial paving')?.material,
-  Li = (n, e) => n.getObjectByName('Fallen and drifting maple leaves')?.material.map ?? Qo(e).leaf,
+var paving = (n) => n.getObjectByName('Sundial paving')?.material,
+  leafSprite = (n, e) => n.getObjectByName('Fallen and drifting maple leaves')?.material.map ?? Qo(e).leaf,
   ya = Object.freeze({
     ...ua,
-    clipToFloor: da,
+    clipToFloor,
     surfaces: Nt,
-    paving: Ui,
-    leafSprite: Li,
+    paving,
+    leafSprite,
   })
-var ao = xe.x,
+var ao = position.x,
   Wt = Ee - 17.5,
   Pn = 20,
   Sn = Wt / Pn,
@@ -563,11 +576,11 @@ function Ri(n, e) {
     p = Math.ceil(i / 0.9),
     l = i / p
   o.box(e.joints, 0, -0.251, s + i / 2, 5.3 + 0.27, 0.49, i)
-  for (let h = 0; h < p; h++) {
-    let d = s + h * l
-    for (let g = 0; g < 5; g++) {
-      let m = -a + (g === 0 ? 0 : g * 1.18 - (h % 2 ? 0.59 : 0)),
-        c = Math.min(a, m + (g === 0 && h % 2 ? 0.59 : 1.18)),
+  for (let index = 0; index < p; index++) {
+    let d = s + index * l
+    for (let index2 = 0; index2 < 5; index2++) {
+      let m = -a + (index2 === 0 ? 0 : index2 * 1.18 - (index % 2 ? 0.59 : 0)),
+        c = Math.min(a, m + (index2 === 0 && index % 2 ? 0.59 : 1.18)),
         f = m + 0.008,
         y = c - 0.008,
         v = d + 0.008,
@@ -592,8 +605,8 @@ function Ri(n, e) {
       o.box(e.aged, h * a, -0.291, $o, 0.418, 0.091, Wt),
       o.box(e.stone, h * a, -0.553, $o, 0.6, 0.228, Wt))
   }
-  for (let h = 0; h < Pn; h++) {
-    let d = 17.5 + h * Sn
+  for (let index3 = 0; index3 < Pn; index3++) {
+    let d = 17.5 + index3 * Sn
     for (let g of [-1, 1])
       (o.box(e.gold, 1.91 * g, 0.011, d, 0.165, 0.007, 0.165, Math.PI / 4),
         o.box(e.dark, 1.91 * g, 0.016, d, 0.095, 0.005, 0.095, Math.PI / 4))
@@ -613,8 +626,8 @@ function Bi(n, e) {
       x = w ? e.stone : m > 0 ? e.distant : e.far,
       T = y * 0.52
     b.at(g, m, c, f)
-    for (let S = 0; S < v; S++) {
-      let z = (S + 0.5) * y,
+    for (let index = 0; index < v; index++) {
+      let z = (index + 0.5) * y,
         P = y * 0.41
       if (
         (b.place(o, x, z, -T - 0.81, 0, P, T, u),
@@ -627,40 +640,40 @@ function Bi(n, e) {
             b.place(t, e.aged, z, -T - 0.81, V * (u * 0.5 + 0.057), P + 0.25, T + 0.22, 1.6),
             b.box(e.gold, z, -0.442, V * (u * 0.5 + 0.09), y, 0.057, 0.088))
     }
-    for (let S = 0; S <= v; S++) {
-      let z = S * y
+    for (let index2 = 0; index2 <= v; index2++) {
+      let z = index2 * y
       ;(b.box(x, z, -22, 0, y * 0.181, 43.58, u),
         b.box(x, z, -T - 0.78, 0, y * 0.24, 0.61, u + 0.5),
         b.box(x, z, -0.411, 0, y * 0.239, 0.646, u + 0.62),
         b.box(w ? e.gold : x, z, -T - 0.39, 0, y * 0.221, 0.158, u + 0.44),
         !w &&
-          S % 3 === 0 &&
+          index2 % 3 === 0 &&
           (b.box(x, z, 0.437, 0, y * 0.157, 0.889, u), b.place(p, x, z, 1.78, 0, 0.54, 2.24, 0.54)))
     }
   }
   let p = new Ls(1, 1, 6)
   ;(i(0, -0.116, 17.5, -Math.PI / 2, Wt / 8, 8, 4.82, !0),
-    i(ao, xe.y, xe.end, -Math.PI / 2, (xe.far - xe.end) / 2, 2, 2.64, !0))
+    i(ao, position.y, position.end, -Math.PI / 2, (position.far - position.end) / 2, 2, 2.64, !0))
   let l = Ee - 3
-  i(ao, xe.y, xe.near, -Math.PI / 2, (l - xe.near) / 6, 6, 2.64, !0)
+  i(ao, position.y, position.near, -Math.PI / 2, (l - position.near) / 6, 6, 2.64, !0)
   let h = seededRandom(461)
   for (let [g, m] of [
-    [xe.end, xe.far],
-    [xe.near, l],
+    [position.end, position.far],
+    [position.near, l],
   ])
     for (let c = g + 0.4; c < m; c += 0.965)
       for (let f of [-1, 1])
-        (r.at(ao, xe.y, c),
+        (r.at(ao, position.y, c),
           r.box(e.aged, f * 1.377, 0.044, 0, 0.218, 0.103, 0.945),
           h() > 0.53 && r.box(e.ivory, f * 1.395, 0.154, 0, 0.214, 0.168, 0.925))
-  r.at(ao, xe.y, (xe.near + xe.far) / 2)
+  r.at(ao, position.y, (position.near + position.far) / 2)
   let d = new jt(1)
-  for (let g = 0; g < 32; g++) {
-    let m = g % 2 ? 1 : -1,
+  for (let index = 0; index < 32; index++) {
+    let m = index % 2 ? 1 : -1,
       c = 0.05 + h() ** 3 * 0.474
     r.place(
       d,
-      g % 4 ? e.stone : e.aged,
+      index % 4 ? e.stone : e.aged,
       (h() - 0.5) * 3,
       -0.6 - h() ** 2 * 8,
       m * (3 + h() * 2),
@@ -687,9 +700,9 @@ function Bi(n, e) {
   ])
     i(...g)
   for (let [g, m, c, f] of [
-    [ao, xe.far - 1, xe.y - 0.14, 3.73],
-    [ao, xe.near + 1, xe.y - 0.14, 3.73],
-    [ao, xe.end + 1, xe.y - 0.14, 3.73],
+    [ao, position.far - 1, position.y - 0.14, 3.73],
+    [ao, position.near + 1, position.y - 0.14, 3.73],
+    [ao, position.end + 1, position.y - 0.14, 3.73],
     [0, 17.5 + Wt / 8, -0.25, 5.62],
     [0, 17.5 + (5 * Wt) / 8, -0.25, 5.62],
     [0, Ee - Wt / 8, -0.25, 5.62],
@@ -697,32 +710,32 @@ function Bi(n, e) {
     s.push([g, c - f * 1.76, m, f, f * 3.6, f, Math.PI / 2])
   return (r.finish(), a.finish(), s)
 }
-async function Jo(n, e, o, t = !1) {
-  let { scene: r } = await zo('app/raid-blockout/scenery/' + e),
-    a = r.children[0],
-    { geometry: s, material: i } = a
-  s.computeBoundingBox()
-  let p = s.boundingBox.getSize(new U()),
-    l = s.boundingBox.getCenter(new U())
-  s.translate(-l.x, -l.y, -l.z)
-  let h = new Ve(),
-    d = new zt(s, i, o.length)
-  ;((d.name = 'Ascent ' + e), (d.castShadow = d.receiveShadow = t))
+async function Jo(n, e, o, receiveShadow = !1) {
+  let { scene } = await zo('app/raid-blockout/scenery/' + e),
+    a = scene.children[0],
+    { geometry, material } = a
+  geometry.computeBoundingBox()
+  let size = geometry.boundingBox.getSize(new Vector3()),
+    center = geometry.boundingBox.getCenter(new Vector3())
+  geometry.translate(-center.x, -center.y, -center.z)
+  let object3D = new Object3D(),
+    instancedMesh = new InstancedMesh(geometry, material, o.length)
+  ;((instancedMesh.name = 'Ascent ' + e), (instancedMesh.castShadow = instancedMesh.receiveShadow = receiveShadow))
   for (let [g, [m, c, f, y, v, u, w]] of o.entries())
-    (h.position.set(m, c, f),
-      h.scale.set(y / p.x, v / p.y, u / p.z),
-      (h.rotation.y = w),
-      h.updateMatrix(),
-      d.setMatrixAt(g, h.matrix))
-  ;(d.computeBoundingSphere(), n.add(d))
+    (object3D.position.set(m, c, f),
+      object3D.scale.set(y / size.x, v / size.y, u / size.z),
+      (object3D.rotation.y = w),
+      object3D.updateMatrix(),
+      instancedMesh.setMatrixAt(g, object3D.matrix))
+  ;(instancedMesh.computeBoundingSphere(), n.add(instancedMesh))
 }
 async function xa(n, e) {
   let o = Bi(n, e)
   Ri(n, e)
   let t = []
-  for (let r = 0; r < Pn; r++)
+  for (let index = 0; index < Pn; index++)
     for (let a of [-1, 1])
-      t.push([a * 2.632, 0.609, 17.5 + Sn * (r + 0.5), Sn + 0.016, 1.204, 0.397, (-a * Math.PI) / 2])
+      t.push([a * 2.632, 0.609, 17.5 + Sn * (index + 0.5), Sn + 0.016, 1.204, 0.397, (-a * Math.PI) / 2])
   await Promise.all([
     Jo(n, 'edge', t, !0),
     Jo(n, 'support', o, !0),
@@ -739,11 +752,11 @@ async function xa(n, e) {
   ])
 }
 function wa(n) {
-  n.fog = new Fs(14852247, 0.0047)
-  let e = new Qs(16764305, 4.82)
-  ;((e.castShadow = !0),
-    e.shadow.mapSize.set(2048, 2048),
-    Object.assign(e.shadow.camera, {
+  n.fog = new FogExp2(14852247, 0.0047)
+  let directionalLight = new DirectionalLight(16764305, 4.82)
+  ;((directionalLight.castShadow = !0),
+    directionalLight.shadow.mapSize.set(2048, 2048),
+    Object.assign(directionalLight.shadow.camera, {
       left: -17.5 - 5,
       right: 17.5 + 5,
       bottom: -26,
@@ -751,28 +764,28 @@ function wa(n) {
       near: 1,
       far: 135,
     }),
-    e.shadow.camera.updateProjectionMatrix(),
-    (e.shadow.bias = -23e-5),
-    (e.shadow.normalBias = 0.022),
-    (e.shadow.radius = 2))
-  let o = new Xs(16773097, 12236011, 1.06)
+    directionalLight.shadow.camera.updateProjectionMatrix(),
+    (directionalLight.shadow.bias = -23e-5),
+    (directionalLight.shadow.normalBias = 0.022),
+    (directionalLight.shadow.radius = 2))
+  let hemisphereLight = new HemisphereLight(16773097, 12236011, 1.06)
   return (
-    n.add(e, e.target, o),
+    n.add(directionalLight, directionalLight.target, hemisphereLight),
     {
       setShadowSize(t) {
-        let r = e.shadow,
+        let shadow = directionalLight.shadow,
           a = t || 1
-        r.mapSize.x !== a &&
-          (r.mapSize.set(a, a), (r.intensity = t ? 1 : 0), (r.autoUpdate = t > 0), (r.needsUpdate = !0))
+        shadow.mapSize.x !== a &&
+          (shadow.mapSize.set(a, a), (shadow.intensity = t ? 1 : 0), (shadow.autoUpdate = t > 0), (shadow.needsUpdate = !0))
       },
-      update({ player: t, dark: r, dawn: a, adjust: s }) {
-        let i = Math.max(0, Math.round((t.z - 17.5) * 4) / 4)
-        ;(e.target.position.set(0, 0, i),
-          e.position.set(-46.2, 17.1, i - 34.2),
-          (o.intensity = 1.06 + a * 0.69 - r * 0.39),
-          o.color.setRGB(0.98 - 0.62 * r, 0.9 - 0.41 * r, 1),
-          e.color.setRGB(1, 0.61 + a * 0.21 + 0.14 * r, 0.29 + a * 0.39 + 0.56 * r),
-          (e.intensity += (4.82 * (1 - 0.84 * r + a * 0.24) - e.intensity) * s))
+      update({ player, dark, dawn, adjust }) {
+        let i = Math.max(0, Math.round((player.z - 17.5) * 4) / 4)
+        ;(directionalLight.target.position.set(0, 0, i),
+          directionalLight.position.set(-46.2, 17.1, i - 34.2),
+          (hemisphereLight.intensity = 1.06 + dawn * 0.69 - dark * 0.39),
+          hemisphereLight.color.setRGB(0.98 - 0.62 * dark, 0.9 - 0.41 * dark, 1),
+          directionalLight.color.setRGB(1, 0.61 + dawn * 0.21 + 0.14 * dark, 0.29 + dawn * 0.39 + 0.56 * dark),
+          (directionalLight.intensity += (4.82 * (1 - 0.84 * dark + dawn * 0.24) - directionalLight.intensity) * adjust))
       },
     }
   )
@@ -791,44 +804,44 @@ var va = [
   [0.59, 6.843, 0.009, 0.012],
 ]
 function Gi(n) {
-  let e = new Ot(va.map(([t, r]) => new U(n * t, r, 0))),
-    o = new Ot(va.map(([, t, r, a]) => new U(r, a, t)))
-  return (t, r, a = 0) => {
-    let s = e.getPoint(t),
-      i = o.getPoint(t),
-      p = e.getTangent(t),
-      l = 1 + 0.044 * Math.cos(r * 10),
-      h = Math.cos(r) * (i.x * l + a)
-    return s.add(new U(p.y * h, -p.x * h, Math.sin(r) * (i.y * l + a)))
+  let catmullRomCurve3 = new CatmullRomCurve3(va.map(([t, r]) => new Vector3(n * t, r, 0))),
+    catmullRomCurve32 = new CatmullRomCurve3(va.map(([, t, r, a]) => new Vector3(r, a, t)))
+  return (t, angle, a = 0) => {
+    let point = catmullRomCurve3.getPoint(t),
+      point2 = catmullRomCurve32.getPoint(t),
+      tangent = catmullRomCurve3.getTangent(t),
+      l = 1 + 0.044 * Math.cos(angle * 10),
+      h = Math.cos(angle) * (point2.x * l + a)
+    return point.add(new Vector3(tangent.y * h, -tangent.x * h, Math.sin(angle) * (point2.y * l + a)))
   }
 }
 function ba(n, e, o) {
-  let t = new ot(),
+  let bufferGeometry = new BufferGeometry(),
     r = [],
     a = [],
     s = [],
     i = 42,
     p = 40
-  for (let l = 0; l <= i; l++)
-    for (let h = 0; h <= p; h++) {
-      let d = l / i,
+  for (let index = 0; index <= i; index++)
+    for (let index2 = 0; index2 <= p; index2++) {
+      let d = index / i,
         g = e + (o - e) * d,
-        m = l * (p + 1) + h
-      ;(r.push(...n(g, (h * TAU) / p).toArray()),
-        a.push(h / p, l / 26),
-        h < p && l < i && s.push(m, m + p + 1, m + 1, m + 1, m + p + 1, m + p + 2))
+        m = index * (p + 1) + index2
+      ;(r.push(...n(g, (index2 * TAU) / p).toArray()),
+        a.push(index2 / p, index / 26),
+        index2 < p && index < i && s.push(m, m + p + 1, m + 1, m + 1, m + p + 1, m + p + 2))
     }
   return (
-    t.setAttribute('position', new dt(r, 3)),
-    t.setAttribute('uv', new dt(a, 2)),
-    t.setIndex(s),
-    t.computeVertexNormals(),
-    t
+    bufferGeometry.setAttribute('position', new dt(r, 3)),
+    bufferGeometry.setAttribute('uv', new dt(a, 2)),
+    bufferGeometry.setIndex(s),
+    bufferGeometry.computeVertexNormals(),
+    bufferGeometry
   )
 }
 function Ma(n) {
   let e = Gi(n),
-    o = (a, s) => new Eo(new Ot(a), Math.max(9, a.length), s, 6),
+    o = (a, s) => new Eo(new CatmullRomCurve3(a), Math.max(9, a.length), s, 6),
     t = (a, s) =>
       Array.from(
         {
@@ -840,14 +853,14 @@ function Ma(n) {
       [ba(e, 0, 0.82), 'ivory'],
       [ba(e, 0.82, 1), 'gold'],
     ]
-  for (let a = 0; a < 10; a++) {
-    let s = ((a + 0.5) * TAU) / 10
+  for (let index = 0; index < 10; index++) {
+    let s = ((index + 0.5) * TAU) / 10
     r.push([
       o(
         t(31, (i) => e(0.058 + 0.86 * i, s + 0.145 * Math.sin(4 * i) * n, 0.014)),
         0.021,
       ),
-      a % 2 ? 'gold' : 'aged',
+      index % 2 ? 'gold' : 'aged',
     ])
   }
   for (let a of [0.069, 0.083, 0.224, 0.474, 0.491, 0.817, 0.843])
@@ -865,18 +878,18 @@ function Ma(n) {
           let h = t(14, (d) => e(p + 0.155 * d, (a * Math.PI) / 2 + l * s * d ** 0.69, 0.041))
           r.push([o(h, 0.026), 'gold'])
         }
-      let i = new Ot(
+      let catmullRomCurve3 = new CatmullRomCurve3(
         [
           [5.09, 0.12, 0.17],
           [4.37, 0.5, 0.19],
           [3.95, 1.2, 0.174],
           [3.71, 2.23, 0.14],
           [3.39, 3.028, 0.17],
-        ].map(([p, l, h]) => new U(p * n, l, h * a)),
+        ].map(([p, l, h]) => new Vector3(p * n, l, h * a)),
       )
-      ;(r.push([new Eo(i, 20, 0.14, 8), 'stone']),
+      ;(r.push([new Eo(catmullRomCurve3, 20, 0.14, 8), 'stone']),
         r.push([
-          new Eo(new Ot(t(18, (p) => i.getPoint(p).add(new U(0, 0.008, 0.128 * a)))), 20, 0.033, 6),
+          new Eo(new CatmullRomCurve3(t(18, (p) => catmullRomCurve3.getPoint(p).add(new Vector3(0, 0.008, 0.128 * a)))), 20, 0.033, 6),
           'gold',
         ]))
     }
@@ -889,32 +902,32 @@ function ka(n, e) {
     r = 2.99008 / 1.46,
     a = Map.groupBy([...Ma(1), ...Ma(-1)], (c) => c[1]),
     s = Array.from(a, ([c, f]) => [$s(f.map((y) => y[0])), c]),
-    i = new ft()
-  ;((i.name = 'Sun gates'), i.scale.setScalar(1.46), n.add(i))
-  let p = It(i),
+    group = new Group()
+  ;((group.name = 'Sun gates'), group.scale.setScalar(1.46), n.add(group))
+  let p = It(group),
     l = new ht(r, 0.064, 10, 120),
     h = new ht(r + 0.081, 0.012, 6, 120),
     d = new Tt(1, 1, 1, 12),
     g = new ut(1),
     m = new jt(1, 1)
-  for (let { x: c, z: f, yaw: y } of zn) {
-    p.at(c / 1.46, 0, f / 1.46, y)
+  for (let { x: c, z: f, yaw } of zn) {
+    p.at(c / 1.46, 0, f / 1.46, yaw)
     for (let [v, u] of s) p.place(v, o[u], 0, 0, 0)
     ;(p.place(l, o.gold, 0, t, 0), p.place(h, o.bright, 0, t, 0))
-    for (let v = 0; v < 48; v++) {
-      let u = (v * TAU) / 48,
-        w = v % 6 === 0
+    for (let index = 0; index < 48; index++) {
+      let angle = (index * TAU) / 48,
+        w = index % 6 === 0
       p.place(
         g,
         w ? o.bright : o.aged,
-        Math.cos(u) * 2.06,
-        t + Math.sin(u) * 2.06,
+        Math.cos(angle) * 2.06,
+        t + Math.sin(angle) * 2.06,
         0,
         w ? 0.137 : 0.079,
         w ? 0.091 : 0.033,
         0.084,
         0,
-        u,
+        angle,
       )
     }
     for (let v of [-1, 1]) {
@@ -928,19 +941,19 @@ function ka(n, e) {
         ;(p.place(d, o.aged, v * 3.02, 3.49, 0.442 * w, 0.337, 0.083, 0.337, 0, 0, Math.PI / 2),
           p.place(d, o.gold, v * 3.02, 3.49, 0.51 * w, 0.236, 0.088, 0.236, 0, 0, Math.PI / 2),
           p.place(m, o.bright, v * 3.02, 3.49, 0.569 * w, 0.135, 0.147, 0.062))
-        for (let b = 0; b < 16; b++) {
-          let x = (TAU * b) / 16
+        for (let index2 = 0; index2 < 16; index2++) {
+          let angle2 = (TAU * index2) / 16
           p.place(
             g,
             o.gold,
-            v * 3.02 + 0.37 * Math.cos(x),
-            3.49 + 0.37 * Math.sin(x),
+            v * 3.02 + 0.37 * Math.cos(angle2),
+            3.49 + 0.37 * Math.sin(angle2),
             0.444 * w,
-            b % 2 ? 0.168 : 0.312,
+            index2 % 2 ? 0.168 : 0.312,
             0.047,
             0.054,
             0,
-            x,
+            angle2,
           )
         }
       }
@@ -948,19 +961,19 @@ function ka(n, e) {
         p.place(g, o.gold, v * 2.316, t, 0, 0.229, 0.187, 0.187),
         p.place(g, o.bright, v * 2.112, t, 0, 0.127, 0.25, 0.129),
         p.box(o.aged, u, 0.498, -0.841, 1.509, 0.155, 0.02))
-      for (let w = -3; w <= 3; w++) p.place(g, o.bright, u + w * 0.2, 0.494, -0.86, 0.081, 0.069, 0.039)
+      for (let index3 = -3; index3 <= 3; index3++) p.place(g, o.bright, u + index3 * 0.2, 0.494, -0.86, 0.081, 0.069, 0.039)
     }
   }
-  ;(p.finish(), Ho(i))
+  ;(p.finish(), Ho(group))
 }
-var Di = `
+var vertexShader = `
   varying vec3 direction;
   void main() {
     direction = position;
     gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.)).xyww;
   }
 `,
-  za = `
+  vertexShader2 = `
   varying vec3 direction;
   varying vec2 weather;
   varying float relief;
@@ -982,41 +995,8 @@ var Di = `
     gl_Position = projectionMatrix * viewMatrix * vec4(pos,1.);
   }
 `,
-  Sa = `
-  uniform sampler2D ridges;
-  uniform sampler2D ocean;
-  uniform float seconds;
-  uniform float loaded;
-  uniform float overview;
-  uniform float night;
-  varying vec3 direction;
-
-  vec2 skyAngles(vec3 ray) {
-    float pitch = asin(clamp(ray.y,-1.,1.));
-    float yaw = atan(ray.x, -ray.z);
-    return vec2(yaw + .793 * sin(yaw) * overview, pitch + (.316 + pitch * .62) * overview);
-  }
-
-  vec3 background(vec2 view) {
-    float angle = view.y;
-    float longitude = view.x * .159154943 + .5;
-    float drift = (1. - smoothstep(.005,.102,angle)) * sin(seconds*.042) * .004;
-    vec2 uv = vec2(longitude + drift, (470. + angle * 977.84797) / 1400.);
-    vec2 dx = dFdx(uv);
-    vec2 dy = dFdy(uv);
-    dx.x -= floor(dx.x + .5);
-    dy.x -= floor(dy.x + .5);
-    vec3 sky = textureGrad(ridges, uv, dx, dy).rgb;
-    float luma = dot(sky,vec3(.213,.715,.072));
-    sky = mix(vec3(luma),sky,1.14);
-    sky *= vec3(1.03,.97,1.046) * (.909 + .22 * smoothstep(.11,.5,luma));
-    sky.g += .088 * max(0.,sky.b - sky.r);
-    sky = mix(max(sky,vec3(.002)), vec3(.003,.021,.039), smoothstep(.76,1.21,angle));
-    vec3 base = mix(vec3(.82,.402,.29), vec3(.008,.05,.093), smoothstep(-.2,.4,angle));
-    return mix(base, sky, loaded);
-  }
-`,
-  Ta =
+  Sa = shaderSource1,
+  fragmentShader =
     Sa +
     `
   varying vec2 weather;
@@ -1041,7 +1021,7 @@ var Di = `
     #include <colorspace_fragment>
   }
 `,
-  Ei =
+  fragmentShader2 =
     Sa +
     `
   void main() {
@@ -1060,7 +1040,7 @@ var Di = `
   }
 `
 function Pa(n) {
-  let e = {
+  let uniforms = {
       seconds: {
         value: 0,
       },
@@ -1081,33 +1061,33 @@ function Pa(n) {
       },
     },
     o = []
-  function t(p, l, h, d) {
-    let g = new ue({
-        uniforms: e,
+  function t(p, l, renderOrder, d) {
+    let shaderMaterial = new ShaderMaterial({
+        uniforms,
         toneMapped: !1,
         ...d,
       }),
-      m = new de(l, g)
-    ;((m.frustumCulled = !1),
-      (m.renderOrder = h),
-      (m.name = p),
-      (m.userData.environment = !0),
-      o.push(m),
-      n.add(m))
+      mesh = new Mesh(l, shaderMaterial)
+    ;((mesh.frustumCulled = !1),
+      (mesh.renderOrder = renderOrder),
+      (mesh.name = p),
+      (mesh.userData.environment = !0),
+      o.push(mesh),
+      n.add(mesh))
   }
   ;(t('Sunset', new Yt(1, 32, 18), 900, {
-    vertexShader: Di,
-    fragmentShader: Ei,
+    vertexShader,
+    fragmentShader: fragmentShader2,
     depthWrite: !1,
     side: bs,
   }),
     t('Cloud sea', new ge(448, 448, 96, 96), 895, {
-      vertexShader: za,
-      fragmentShader: Ta,
+      vertexShader: vertexShader2,
+      fragmentShader,
     }),
     t('Drifting mist', new ge(448, 448, 52, 52), -10, {
-      vertexShader: za,
-      fragmentShader: Ta,
+      vertexShader: vertexShader2,
+      fragmentShader,
       defines: {
         VAPOR: 1,
       },
@@ -1116,61 +1096,61 @@ function Pa(n) {
     }))
   let r = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),
     a = new Ys()
-  function s(p, l, h) {
+  function s(p, l, wrapT) {
     return new Promise((d) => {
       let g = '/app/lion-arena/sky-' + l + '.webp',
-        m = a.load(
+        texture = a.load(
           assetUrl(g),
           () => d(!0),
           void 0,
           () => d(!1),
         )
-      ;((m.colorSpace = Go), (m.wrapS = no), (m.wrapT = h), (e[p].value = m))
+      ;((texture.colorSpace = Go), (texture.wrapS = no), (texture.wrapT = wrapT), (uniforms[p].value = texture))
     })
   }
   async function i() {
     if (typeof document > 'u') return !1
     let p = await Promise.all([s('ridges', 'horizon', Ts), s('ocean', 'sea', no)])
-    return ((e.loaded.value = Number(p.every(Boolean))), !!e.loaded.value)
+    return ((uniforms.loaded.value = Number(p.every(Boolean))), !!uniforms.loaded.value)
   }
   return {
     ready: i(),
     update(p, l, h = 0, d = 0) {
-      ;((e.night.value = d), (e.overview.value = ze.clamp(h, 0, 1)), (e.seconds.value = r?.matches ? 0 : p))
+      ;((uniforms.night.value = d), (uniforms.overview.value = ze.clamp(h, 0, 1)), (uniforms.seconds.value = r?.matches ? 0 : p))
     },
     dispose() {
-      for (let p of o) (n.remove(p), p.geometry.dispose(), p.material.dispose())
-      ;(e.ridges.value?.dispose(), e.ocean.value?.dispose())
+      for (let mesh of o) (n.remove(mesh), mesh.geometry.dispose(), mesh.material.dispose())
+      ;(uniforms.ridges.value?.dispose(), uniforms.ocean.value?.dispose())
     },
   }
 }
-var Oi = new le('#725547'),
-  Yi = new le('#332326'),
-  Aa = new le('#8c862e'),
-  Xi = new le('#90817b'),
+var color2 = new Color('#725547'),
+  color3 = new Color('#332326'),
+  color4 = new Color('#8c862e'),
+  Xi = new Color('#90817b'),
   Va = [13896962, 10684677, 12588036, 16133891, 16729349, 16391682]
 function Ni() {
-  let e = new Uint8Array(65536),
+  let uint8Array = new Uint8Array(65536),
     o = seededRandom(9206)
-  for (let r = 0; r < 128; r++)
-    for (let a = 0; a < 128; a++) {
-      let s = (a + r * 128) * 4,
-        i = (a * TAU) / 128,
-        p = (r * TAU) / 128,
+  for (let index = 0; index < 128; index++)
+    for (let index2 = 0; index2 < 128; index2++) {
+      let s = (index2 + index * 128) * 4,
+        i = (index2 * TAU) / 128,
+        p = (index * TAU) / 128,
         l = i + 0.052 * Math.sin(p * 2 + i * 3) + 0.033 * Math.cos(p * 4 - i * 6),
         h = Math.pow(0.5 + 0.5 * Math.cos(l * 17 - p * 2), 6),
-        d = Math.sin(8 * l + Math.sin(3 * p + l * 3)),
-        g = 202 - 93 * h + 23 * d + 28 * Math.cos(34 * l) + o() * 43
-      ;((e[s] = e[s + 1] = e[s + 2] = Math.min(255, g)), (e[s + 3] = 255))
+        sine = Math.sin(8 * l + Math.sin(3 * p + l * 3)),
+        g = 202 - 93 * h + 23 * sine + 28 * Math.cos(34 * l) + o() * 43
+      ;((uint8Array[s] = uint8Array[s + 1] = uint8Array[s + 2] = Math.min(255, g)), (uint8Array[s + 3] = 255))
     }
-  let t = new Mt(e, 128, 128)
+  let dataTexture = new DataTexture(uint8Array, 128, 128)
   return (
-    (t.generateMipmaps = !0),
-    (t.magFilter = vt),
-    (t.minFilter = Dt),
-    (t.wrapS = t.wrapT = no),
-    (t.needsUpdate = !0),
-    t
+    (dataTexture.generateMipmaps = !0),
+    (dataTexture.magFilter = vt),
+    (dataTexture.minFilter = Dt),
+    (dataTexture.wrapS = dataTexture.wrapT = no),
+    (dataTexture.needsUpdate = !0),
+    dataTexture
   )
 }
 function Ca(n, e, o, t) {
@@ -1181,140 +1161,140 @@ function Ca(n, e, o, t) {
     p = [],
     l = new jt(1, 1),
     h = new jt(1),
-    d = new U(),
-    g = new le(),
-    m = new U(),
-    c = new U(),
-    f = new U(),
-    y = new U()
+    vector3 = new Vector3(),
+    color = new Color(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    y = new Vector3()
   function v(z, P, V = 5, M = 2) {
     let k = r.length / 3,
-      F = new Ot(z),
+      catmullRomCurve3 = new CatmullRomCurve3(z),
       A = z.length - 1,
       C = o() * TAU,
       j = M * A
-    ;(F.getTangent(0, m), c.set(Math.abs(m.y) > 0.9 ? 1 : 0, Math.abs(m.y) > 0.9 ? 0 : 1, 0))
-    for (let W = 0; W <= j; W++) {
-      let I = W / j,
+    ;(catmullRomCurve3.getTangent(0, vector32), vector33.set(Math.abs(vector32.y) > 0.9 ? 1 : 0, Math.abs(vector32.y) > 0.9 ? 0 : 1, 0))
+    for (let index = 0; index <= j; index++) {
+      let I = index / j,
         _ = Math.min(A - 1, Math.floor(I * A)),
         L = ze.lerp(P[_], P[_ + 1], I * A - _)
-      ;(F.getPoint(I, d),
-        F.getTangent(I, m),
-        f.crossVectors(m, c).normalize(),
-        c.crossVectors(f, m).normalize())
-      for (let R = 0; R < V; R++) {
-        let G = (TAU * R) / V + C,
-          Y = G * 4 + I * 4.5,
-          O = Math.cos(Y) * 0.09 + Math.sin(G * 3 - I * 5) * 0.06,
+      ;(catmullRomCurve3.getPoint(I, vector3),
+        catmullRomCurve3.getTangent(I, vector32),
+        vector34.crossVectors(vector32, vector33).normalize(),
+        vector33.crossVectors(vector34, vector32).normalize())
+      for (let index2 = 0; index2 < V; index2++) {
+        let angle = (TAU * index2) / V + C,
+          angle2 = angle * 4 + I * 4.5,
+          O = Math.cos(angle2) * 0.09 + Math.sin(angle * 3 - I * 5) * 0.06,
           X = L * (1 + O)
         if (
-          (y.copy(c).multiplyScalar(Math.cos(G)).addScaledVector(f, Math.sin(G)),
-          g.copy(Yi).lerp(Oi, 0.65 + 1.95 * O + 0.12 * o()),
-          g.multiplyScalar((0.65 + 0.27 * y.y) * (0.55 + 0.45 * Math.min(1, d.y * 2))),
-          y.y > 0.3 && d.y < 0.66 && g.lerp(Aa, (0.66 - d.y) * 0.38 * o()),
-          y.multiplyScalar(X).add(d),
-          p.push(0.39 * Math.sin(G + I * 0.48) + C, 1.5 * I),
+          (y.copy(vector33).multiplyScalar(Math.cos(angle)).addScaledVector(vector34, Math.sin(angle)),
+          color.copy(color3).lerp(color2, 0.65 + 1.95 * O + 0.12 * o()),
+          color.multiplyScalar((0.65 + 0.27 * y.y) * (0.55 + 0.45 * Math.min(1, vector3.y * 2))),
+          y.y > 0.3 && vector3.y < 0.66 && color.lerp(color4, (0.66 - vector3.y) * 0.38 * o()),
+          y.multiplyScalar(X).add(vector3),
+          p.push(0.39 * Math.sin(angle + I * 0.48) + C, 1.5 * I),
           r.push(y.x, y.y, y.z),
-          a.push(g.r * 1.34, g.g * 1.32, g.b * 1.31),
-          W < j)
+          a.push(color.r * 1.34, color.g * 1.32, color.b * 1.31),
+          index < j)
         ) {
-          let Q = k + W * V,
-            J = Q + R,
-            Z = Q + ((R + 1) % V)
+          let Q = k + index * V,
+            J = Q + index2,
+            Z = Q + ((index2 + 1) % V)
           s.push(J, Z, J + V, J + V, Z, Z + V)
         }
       }
     }
   }
-  function u(z, P, V, M = !1) {
-    let k = (P < 0.31 ? h : l).attributes.position,
+  function u(position2, P, angle, M = !1) {
+    let position3 = (P < 0.31 ? h : l).attributes.position,
       F = P * (M ? 0.67 : 0.71 + o() * 0.29),
       A = P * (M ? 0.211 : 0.58 + o() * 0.65),
       C = 0.78 + o() * 0.27
-    for (let j = 0; j < k.count; j++) {
-      let W = k.getX(j),
-        I = k.getY(j),
-        _ = k.getZ(j),
-        L = Math.cos(W * 12 + I * 21 + V) * Math.sin(I * 4.9 - _ * 12),
+    for (let index = 0; index < position3.count; index++) {
+      let W = position3.getX(index),
+        I = position3.getY(index),
+        _ = position3.getZ(index),
+        L = Math.cos(W * 12 + I * 21 + angle) * Math.sin(I * 4.9 - _ * 12),
         R = 1 + L * 0.17,
         G = W * P * R,
         Y = _ * F * R,
         O = ze.smoothstep(I + L * 0.65, 0.18, 0.66)
-      ;(g.copy(Xi).lerp(Aa, M ? 1 : O * 0.82),
-        g.multiplyScalar(C * (0.62 + I * 0.42 + L * 0.23) * (M ? 0.56 : 1)),
+      ;(color.copy(Xi).lerp(color4, M ? 1 : O * 0.82),
+        color.multiplyScalar(C * (0.62 + I * 0.42 + L * 0.23) * (M ? 0.56 : 1)),
         p.push((W + I + _) * 0.147, (_ + W - I) * 1.14),
         s.push(r.length / 3),
         r.push(
-          z.x + G * Math.cos(V) - Y * Math.sin(V),
-          z.y + I * A * R,
-          z.z + Y * Math.cos(V) + G * Math.sin(V),
+          position2.x + G * Math.cos(angle) - Y * Math.sin(angle),
+          position2.y + I * A * R,
+          position2.z + Y * Math.cos(angle) + G * Math.sin(angle),
         ),
-        a.push(g.r, g.g, g.b))
+        a.push(color.r, color.g, color.b))
     }
   }
-  function w(z, P, V) {
+  function w(from, P, V) {
     let M = 7 + Math.floor(V * 3),
       k = TAU * o(),
       F = o() * 0.26
-    for (let A = 0; A < M; A++) {
-      let C = k + A * 2.399963,
-        j = Math.sqrt((A + 0.35) / M) * V,
-        W = Math.cos(C) * j,
-        I = Math.sin(C) * j * 0.88,
-        _ = new U(W, 0.27 - 0.29 * j + o() * 0.14, I).add(P),
-        L = P.clone().lerp(_, 0.58)
-      ;((L.x += 0.063 * Math.sin(C)), (L.y -= 0.094))
-      let R = P.clone().lerp(z, 0.05 + 0.28 * o())
-      v([R, L, _], [0.026, 0.017, 0.0035], 4, 1)
-      for (let G = 0; G < 4; G++) {
-        let Y = C + G * 2.399963,
-          O = G < 1 ? 0 : 0.14 + o() * 0.22,
-          X = G >= 1,
-          Q = new U(O * Math.cos(Y), (X ? 0.08 : -0.055) + o() * 0.21, O * Math.sin(Y)).add(_),
+    for (let index = 0; index < M; index++) {
+      let angle = k + index * 2.399963,
+        j = Math.sqrt((index + 0.35) / M) * V,
+        W = Math.cos(angle) * j,
+        I = Math.sin(angle) * j * 0.88,
+        from2 = new Vector3(W, 0.27 - 0.29 * j + o() * 0.14, I).add(P),
+        position2 = P.clone().lerp(from2, 0.58)
+      ;((position2.x += 0.063 * Math.sin(angle)), (position2.y -= 0.094))
+      let R = P.clone().lerp(from, 0.05 + 0.28 * o())
+      v([R, position2, from2], [0.026, 0.017, 0.0035], 4, 1)
+      for (let index2 = 0; index2 < 4; index2++) {
+        let angle2 = angle + index2 * 2.399963,
+          O = index2 < 1 ? 0 : 0.14 + o() * 0.22,
+          X = index2 >= 1,
+          origin = new Vector3(O * Math.cos(angle2), (X ? 0.08 : -0.055) + o() * 0.21, O * Math.sin(angle2)).add(from2),
           J = X ? 1.07 + F + 0.22 * o() : 0.41 + o() * 0.3,
-          Z = new le(Va[Math.floor(o() * Va.length)])
+          Z = new Color(Va[Math.floor(o() * Va.length)])
         ;(Z.multiplyScalar(J * (0.59 + 0.18 * P.y)),
           i.push({
-            origin: Q,
+            origin,
             hue: Z,
             width: (0.41 + o() * 0.25) * (0.8 + 0.29 * V),
-            angle: Y,
+            angle: angle2,
             tilt: (o() - 0.5) * 1.24,
             pitch: o() * 1.18 - 0.25,
           }))
       }
     }
   }
-  function b(z, P) {
-    let V = Math.atan2(z.x, z.z) + (o() - 0.5) * 0.36,
-      M = Math.cos(V),
-      k = Math.sin(V),
+  function b(position2, P) {
+    let angle = Math.atan2(position2.x, position2.z) + (o() - 0.5) * 0.36,
+      cosine = Math.cos(angle),
+      sine = Math.sin(angle),
       F = (P % 2 ? 1 : -1) * (1.045 + o() * 0.135),
       A = 0.86 + o() * 0.15,
       C = (o() - 0.33) * 0.12,
       j = (_, L, R) => {
         let G = _ * F + L * C
-        return new U(z.x + M * G + k * R, L * A, z.z - k * G + M * R)
+        return new Vector3(position2.x + cosine * G + sine * R, L * A, position2.z - sine * G + cosine * R)
       }
-    u(j(0, -0.046, 0.05), 1.68, -V, !0)
-    for (let _ = 0; _ < 39; _++) {
-      let L = _ * 2.399963,
+    u(j(0, -0.046, 0.05), 1.68, -angle, !0)
+    for (let index = 0; index < 39; index++) {
+      let angle2 = index * 2.399963,
         R = 0.45 + o() * 1.11,
-        G = _ < 8 ? 0.2 + o() * 0.27 : 0.07 + o() * 0.18
-      u(j(Math.cos(L) * R, 0.16 - R * 0.095, Math.sin(L) * R * 0.7), G, L)
+        G = index < 8 ? 0.2 + o() * 0.27 : 0.07 + o() * 0.18
+      u(j(Math.cos(angle2) * R, 0.16 - R * 0.095, Math.sin(angle2) * R * 0.7), G, angle2)
     }
-    for (let _ = 0; _ < 10; _++) {
-      let L = (TAU * _) / 10 + 0.28 * o(),
-        R = Math.cos(L),
-        G = Math.sin(L) * 0.83,
+    for (let index2 = 0; index2 < 10; index2++) {
+      let angle3 = (TAU * index2) / 10 + 0.28 * o(),
+        cosine2 = Math.cos(angle3),
+        G = Math.sin(angle3) * 0.83,
         Y = 1.15 + o() * 0.48
       v(
         [
           j(0.2, 0.57, 0),
-          j(0.38 * R + 0.06, 0.43, G * 0.44),
-          j(0.72 * R + 0.1, 0.22 + o() * 0.1, G * 0.76 + 0.16 * R),
-          j(1.07 * R, 0.14, G + 0.06 * R),
-          j(Y * R - 0.07, -0.04, Y * G),
+          j(0.38 * cosine2 + 0.06, 0.43, G * 0.44),
+          j(0.72 * cosine2 + 0.1, 0.22 + o() * 0.1, G * 0.76 + 0.16 * cosine2),
+          j(1.07 * cosine2, 0.14, G + 0.06 * cosine2),
+          j(Y * cosine2 - 0.07, -0.04, Y * G),
         ],
         [0.18, 0.125, 0.105, 0.065, 0.015],
         8,
@@ -1350,64 +1330,64 @@ function Ca(n, e, o, t) {
     for (let [_, L, R, G, Y] of I) {
       let O = W[_],
         X = 1.3 - _ * 0.1,
-        Q = j(L + o() * 0.32 - 0.16, R + o() * 0.32 - 0.16, G + o() * 0.32 - 0.16),
-        J = O.clone().lerp(Q, 0.35),
-        Z = O.clone().lerp(Q, 0.62)
-      ;((J.y -= 0.084 + 0.12 * o()),
-        (J.x += 0.12 * Math.sin(_ * 1.7)),
-        (Z.z += 0.23 * Math.sign(L)),
-        (Z.y += 0.14 * o()))
-      let B = Z.clone().lerp(Q, 0.65)
+        from = j(L + o() * 0.32 - 0.16, R + o() * 0.32 - 0.16, G + o() * 0.32 - 0.16),
+        position3 = O.clone().lerp(from, 0.35),
+        from2 = O.clone().lerp(from, 0.62)
+      ;((position3.y -= 0.084 + 0.12 * o()),
+        (position3.x += 0.12 * Math.sin(_ * 1.7)),
+        (from2.z += 0.23 * Math.sign(L)),
+        (from2.y += 0.14 * o()))
+      let B = from2.clone().lerp(from, 0.65)
       ;((B.y -= 0.056 + o() * 0.22),
         v(
-          [O, J, Z, B, Q],
+          [O, position3, from2, B, from],
           [0.133, 0.1, 0.072, 0.041, 0.019].map((oe) => oe * X),
           8,
           2,
         ),
-        w(Z, Q, Y))
-      let K = Q.clone().lerp(Z, 0.7)
-      ;((K.y += _ < 7 ? 0.046 : 0.19),
-        (K.z += Math.sign(G) * 0.42),
-        v([J, Z, K], [0.046, 0.031, 0.01]),
-        w(Z, K, Y * 0.69))
+        w(from2, from, Y))
+      let position4 = from.clone().lerp(from2, 0.7)
+      ;((position4.y += _ < 7 ? 0.046 : 0.19),
+        (position4.z += Math.sign(G) * 0.42),
+        v([position3, from2, position4], [0.046, 0.031, 0.01]),
+        w(from2, position4, Y * 0.69))
     }
   }
-  e.forEach((z, P) => b(z.clone().divideScalar(t), P))
+  e.forEach((z, index) => b(z.clone().divideScalar(t), index))
   for (let z of i) (z.origin.multiplyScalar(t), (z.width *= t))
   ;(l.dispose(), h.dispose())
-  let x = new ot()
-  ;(x.setAttribute('position', new dt(r, 3)),
-    x.setAttribute('color', new dt(a, 3)),
-    x.setAttribute('uv', new dt(p, 2)),
-    x.setIndex(s),
-    x.scale(t, t, t),
-    x.computeVertexNormals())
-  let T = new qe({
+  let bufferGeometry = new BufferGeometry()
+  ;(bufferGeometry.setAttribute('position', new dt(r, 3)),
+    bufferGeometry.setAttribute('color', new dt(a, 3)),
+    bufferGeometry.setAttribute('uv', new dt(p, 2)),
+    bufferGeometry.setIndex(s),
+    bufferGeometry.scale(t, t, t),
+    bufferGeometry.computeVertexNormals())
+  let meshStandardMaterial = new MeshStandardMaterial({
       vertexColors: !0,
       roughness: 0.91,
       map: Ni(),
     }),
-    S = new de(x, T)
-  return ((S.name = 'Maples and root stones'), (S.receiveShadow = S.castShadow = !0), n.add(S), i)
+    mesh = new Mesh(bufferGeometry, meshStandardMaterial)
+  return ((mesh.name = 'Maples and root stones'), (mesh.receiveShadow = mesh.castShadow = !0), n.add(mesh), i)
 }
-var qt = ze.smoothstep,
+var smoothstep = ze.smoothstep,
   Fa = [15150085, 16336650, 10422531, 12065033, 13241857, 16740108],
-  Qi = new le('#251e23'),
-  Zi = new le(4.2, 0.74, 0.028),
+  Qi = new Color('#251e23'),
+  Zi = new Color(4.2, 0.74, 0.028),
   An = Ee - 3 - 17.5,
   Hi = 5.3 * 0.5 - 0.25,
   Zt = (12 + 0.474 * (17.5 - 12)) * Math.SQRT1_2,
-  $i = [new U(-Zt, 0, -Zt), new U(Zt, 0, -Zt), new U(Zt, 0, Zt), new U(-Zt, 0, Zt)]
+  $i = [new Vector3(-Zt, 0, -Zt), new Vector3(Zt, 0, -Zt), new Vector3(Zt, 0, Zt), new Vector3(-Zt, 0, Zt)]
 function Ji(n, e, o, t) {
-  let r = new ge(1, 1, 2, 1).rotateX(-Math.PI / 2)
-  ;(r.attributes.position.setY(1, 0.082), r.attributes.position.setY(4, 0.031), r.computeVertexNormals())
-  let a = new gt({
+  let geometry = new ge(1, 1, 2, 1).rotateX(-Math.PI / 2)
+  ;(geometry.attributes.position.setY(1, 0.082), geometry.attributes.position.setY(4, 0.031), geometry.computeVertexNormals())
+  let meshLambertMaterial = new MeshLambertMaterial({
       map: e,
       alphaTest: 0.28,
       side: be,
     }),
-    s = () => new le(Fa[Math.floor(t() * Fa.length)]),
+    s = () => new Color(Fa[Math.floor(t() * Fa.length)]),
     i = [],
     p = [],
     l = Array.from(
@@ -1420,47 +1400,47 @@ function Ji(n, e, o, t) {
       }),
     ),
     [h, d, g] = l,
-    m = new Ve(),
-    c = new le()
-  function f(T, S, z, P) {
+    object3D = new Object3D(),
+    color = new Color()
+  function f(patch, homeX, homeZ, P) {
     i.push({
-      patch: T,
-      x: S,
-      z,
+      patch,
+      x: homeX,
+      z: homeZ,
       y: 0.013 + t() * 0.008,
       size: P,
       spin: t() * TAU,
       hue: s().multiplyScalar(0.63 + t() * 0.62),
       rustled: -1 / 0,
       struck: -1 / 0,
-      homeX: S,
-      homeZ: z,
+      homeX,
+      homeZ,
       dx: 0,
       dz: 0,
       lift: 0,
       glowing: !1,
     })
   }
-  for (let T = 0; T < 1510; T++) {
-    let S = TAU * t(),
-      z = T < 710,
-      P = 0.6 + 0.24 * Math.cos(S * 4) + 0.1 * Math.cos(S * 18),
+  for (let index = 0; index < 1510; index++) {
+    let angle = TAU * t(),
+      z = index < 710,
+      P = 0.6 + 0.24 * Math.cos(angle * 4) + 0.1 * Math.cos(angle * 18),
       V = 17.5 - 0.46 - (z ? 11.7 * P * t() ** 1.8 : (17.5 - 1.5) * t() ** 1.46)
-    f(z ? h : d, Math.cos(S) * V, Math.sin(S) * V, 0.14 + 0.18 * t())
+    f(z ? h : d, Math.cos(angle) * V, Math.sin(angle) * V, 0.14 + 0.18 * t())
   }
-  for (let T = 0; T < 65; T++) {
+  for (let index2 = 0; index2 < 65; index2++) {
     let S = 17.5 + t() * (An - 1),
       z = (t() > 0.5 ? 1 : -1) * (Hi - 1.2 * t() ** 3)
-    for (let P = 0; P < 8; P++) f(g, z + (t() - 0.5) * 0.47, S + t() * 0.96, 0.12 + 0.12 * t())
+    for (let index3 = 0; index3 < 8; index3++) f(g, z + (t() - 0.5) * 0.47, S + t() * 0.96, 0.12 + 0.12 * t())
   }
-  for (let T = 0; T < 124; T++) f(g, (5.3 - 0.4) * (t() - 0.5), 17.5 + t() * An, 0.15 + 0.16 * t())
+  for (let index4 = 0; index4 < 124; index4++) f(g, (5.3 - 0.4) * (t() - 0.5), 17.5 + t() * An, 0.15 + 0.16 * t())
   for (let T = 0; T < 242; T++) {
     let S = T < 95,
       z = T >= 165,
-      P = o[Math.floor(t() * o.length)].origin,
-      V = S ? P.x : z ? -7 + t() * 8 : (2 * t() - 1) * 17.5 - 4,
-      M = S ? P.y : 3.1 + t() * 4.3,
-      k = S ? P.z : z ? 17.5 + t() * An : (2 * t() - 1) * 17.5
+      origin = o[Math.floor(t() * o.length)].origin,
+      V = S ? origin.x : z ? -7 + t() * 8 : (2 * t() - 1) * 17.5 - 4,
+      M = S ? origin.y : 3.1 + t() * 4.3,
+      k = S ? origin.z : z ? 17.5 + t() * An : (2 * t() - 1) * 17.5
     p.push({
       x: V,
       y: M,
@@ -1473,135 +1453,135 @@ function Ji(n, e, o, t) {
       hue: s().multiplyScalar(1.39 + t() * 0.5),
     })
   }
-  let y = new zt(r, a, i.length + p.length)
-  ;((y.name = 'Fallen and drifting maple leaves'), (y.receiveShadow = !0), (y.frustumCulled = !1))
-  let v = y.instanceMatrix.setUsage(Re)
-  n.add(y)
+  let instancedMesh = new InstancedMesh(geometry, meshLambertMaterial, i.length + p.length)
+  ;((instancedMesh.name = 'Fallen and drifting maple leaves'), (instancedMesh.receiveShadow = !0), (instancedMesh.frustumCulled = !1))
+  let v = instancedMesh.instanceMatrix.setUsage(Re)
+  n.add(instancedMesh)
   function u(T, S, z, P, V, M, k, F) {
-    ;(m.position.set(S, z, P),
-      m.scale.setScalar(Math.max(V, 1e-4)),
-      m.rotation.set(M, k, F, 'YXZ'),
-      m.updateMatrix(),
-      y.setMatrixAt(T, m.matrix))
+    ;(object3D.position.set(S, z, P),
+      object3D.scale.setScalar(Math.max(V, 1e-4)),
+      object3D.rotation.set(M, k, F, 'YXZ'),
+      object3D.updateMatrix(),
+      instancedMesh.setMatrixAt(T, object3D.matrix))
   }
-  ;(i.forEach((T, S) => {
-    ;(u(S, T.x, T.y, T.z, T.size, 0, T.spin, 0), y.setColorAt(S, T.hue))
+  ;(i.forEach((position2, S) => {
+    ;(u(S, position2.x, position2.y, position2.z, position2.size, 0, position2.spin, 0), instancedMesh.setColorAt(S, position2.hue))
   }),
-    p.forEach((T, S) => y.setColorAt(i.length + S, T.hue)),
-    y.instanceColor.setUsage(Re))
-  function w(T, S) {
-    let z = Yo(T)
+    p.forEach((T, S) => instancedMesh.setColorAt(i.length + S, T.hue)),
+    instancedMesh.instanceColor.setUsage(Re))
+  function w(position2, S) {
+    let z = Yo(position2)
     if (!z) return
     let P = 7.4 * z
-    for (let V of i) {
-      let M = V.x - T.x,
-        k = V.z - T.z,
+    for (let position3 of i) {
+      let M = position3.x - position2.x,
+        k = position3.z - position2.z,
         F = M * M + k * k
-      if (F > P * P || S - V.struck < 1) continue
-      let A = Math.sqrt(F),
-        C = z * (1 - A / P),
-        j = ((2.3 + 0.8 * Math.cos(V.spin)) * C) / Math.max(0.1, A)
-      ;((V.struck = S + A * 0.031),
-        (V.dx = M * j),
-        (V.dz = k * j),
-        (V.lift = (1.9 + 0.91 * Math.sin(V.spin)) * C))
+      if (F > P * P || S - position3.struck < 1) continue
+      let root = Math.sqrt(F),
+        C = z * (1 - root / P),
+        j = ((2.3 + 0.8 * Math.cos(position3.spin)) * C) / Math.max(0.1, root)
+      ;((position3.struck = S + root * 0.031),
+        (position3.dx = M * j),
+        (position3.dz = k * j),
+        (position3.lift = (1.9 + 0.91 * Math.sin(position3.spin)) * C))
     }
   }
   let b = 0
-  function x(T, S, z, P, V) {
-    if (T < b) for (let A of i) ((A.x = A.homeX), (A.z = A.homeZ), (A.struck = -1 / 0), (A.airborne = !0))
-    if (((b = T), V)) for (let A of V) w(A, T)
+  function x(rustled, position2, position3, P, V) {
+    if (rustled < b) for (let position4 of i) ((position4.x = position4.homeX), (position4.z = position4.homeZ), (position4.struck = -1 / 0), (position4.airborne = !0))
+    if (((b = rustled), V)) for (let A of V) w(A, rustled)
     let M = P?.heat ?? 0,
       k = !1
     if (!v.updateRanges.length) for (let A of l) ((A.first = 1 / 0), (A.end = 0))
     for (let A = 0; A < i.length; A++) {
       let C = i[A]
-      T - C.struck >= 1 &&
+      rustled - C.struck >= 1 &&
         C.struck !== -1 / 0 &&
         ((C.x += C.dx), (C.z += C.dz), (C.struck = -1 / 0), (C.airborne = !0))
-      let { x: j, y: W, z: I, spin: _, size: L } = C,
-        R = S && (j - S.x) ** 2 + (I - S.z) ** 2 < 0.42
-      ;(R && !C.touched && (C.rustled = T), (C.touched = R), T < C.rustled && (C.rustled = -1 / 0))
-      let G = (T - C.rustled) / 0.77,
-        Y = z && I > 17.5 - 0.1 ? I - z.z : -10,
+      let { x: j, y: W, z: I, spin, size } = C,
+        touched = position2 && (j - position2.x) ** 2 + (I - position2.z) ** 2 < 0.42
+      ;(touched && !C.touched && (C.rustled = rustled), (C.touched = touched), rustled < C.rustled && (C.rustled = -1 / 0))
+      let G = (rustled - C.rustled) / 0.77,
+        Y = position3 && I > 17.5 - 0.1 ? I - position3.z : -10,
         X =
           M > 0 && j * j + I * I < 144 && P.reaches(C)
             ? M
             : Y > -1.5 && Y < 5
-              ? qt(Y, -1.5, 0.45) *
-                (1 - qt(Y, 4.4, 5)) *
-                qt(Math.abs(j - z.x) - z.radius, 0, 0.14) *
-                z.strength
+              ? smoothstep(Y, -1.5, 0.45) *
+                (1 - smoothstep(Y, 4.4, 5)) *
+                smoothstep(Math.abs(j - position3.x) - position3.radius, 0, 0.14) *
+                position3.strength
               : 0,
-        Q = T - C.struck,
+        Q = rustled - C.struck,
         J = Q >= 0 && Q < 1
       if (!J && X <= 0 && !C.glowing && G >= 1 && !C.airborne) continue
       ;((C.patch.first = Math.min(C.patch.first, A)),
         (C.patch.end = Math.max(C.patch.end, A + 1)),
         (C.glowing || X > 0) &&
-          (c
+          (color
             .copy(C.hue)
-            .lerp(Zi, qt(X, 0, 0.3))
-            .lerp(Qi, qt(X, 0.32, 0.77)),
-          y.setColorAt(A, c),
+            .lerp(Zi, smoothstep(X, 0, 0.3))
+            .lerp(Qi, smoothstep(X, 0.32, 0.77)),
+          instancedMesh.setColorAt(A, color),
           (k = !0),
           (C.glowing = X > 0)),
         (C.airborne = G < 1 || J))
       let Z = J ? 6.75 * Q * (1 - Q) ** 2 : 0,
         B = J ? 1 - (1 - Q) ** 3 : 0,
         K = G < 1 ? Math.sin(Math.PI * G) : 0,
-        oe = Math.sin(X * Math.PI),
-        ne = K * 0.17 + oe * 0.35
+        sine = Math.sin(X * Math.PI),
+        ne = K * 0.17 + sine * 0.35
       u(
         A,
-        j + ne * Math.sin(_) + B * C.dx,
+        j + ne * Math.sin(spin) + B * C.dx,
         W + ne + Z * C.lift,
-        I + 0.87 * ne * Math.cos(_) + B * C.dz,
-        L * (1 - qt(X, 0.58, 1)),
-        K + oe * 2.55 + Z * _,
-        _ + 3 * ne + Z * C.lift * 4,
-        ne * Math.sin(_) * 5,
+        I + 0.87 * ne * Math.cos(spin) + B * C.dz,
+        size * (1 - smoothstep(X, 0.58, 1)),
+        K + sine * 2.55 + Z * spin,
+        spin + 3 * ne + Z * C.lift * 4,
+        ne * Math.sin(spin) * 5,
       )
     }
     for (let A = 0; A < p.length; A++) {
       let C = p[A],
-        j = (C.phase + T / C.life) % 1,
+        j = (C.phase + rustled / C.life) % 1,
         W = j * C.life,
-        I = C.pitch + W * 1.87,
-        _ = W * C.speed + 0.51 * Math.sin(I),
-        L = C.y * (1 - j) + 0.29 * Math.sin(I),
-        R = qt(j, 0, 0.12) * qt(L, 0, 0.45) * (1 - qt(j, 0.92, 1))
+        angle2 = C.pitch + W * 1.87,
+        _ = W * C.speed + 0.51 * Math.sin(angle2),
+        L = C.y * (1 - j) + 0.29 * Math.sin(angle2),
+        R = smoothstep(j, 0, 0.12) * smoothstep(L, 0, 0.45) * (1 - smoothstep(j, 0.92, 1))
       u(
         i.length + A,
         C.x + _,
         Math.max(0.09, L),
-        C.z + 0.3 * _ + 0.61 * Math.cos(I),
+        C.z + 0.3 * _ + 0.61 * Math.cos(angle2),
         C.size * R,
-        0.92 * Math.sin(I * 1.34),
-        I,
-        0.51 + 1.41 * Math.sin(I * 1.55),
+        0.92 * Math.sin(angle2 * 1.34),
+        angle2,
+        0.51 + 1.41 * Math.sin(angle2 * 1.55),
       )
     }
-    k && (y.instanceColor.needsUpdate = !0)
-    let F = v.itemSize
+    k && (instancedMesh.instanceColor.needsUpdate = !0)
+    let itemSize = v.itemSize
     v.clearUpdateRanges()
-    for (let { first: A, end: C } of l) C > A && v.addUpdateRange(A * F, (C - A) * F)
-    ;(v.addUpdateRange(i.length * F, p.length * F), (v.needsUpdate = !0))
+    for (let { first, end } of l) end > first && v.addUpdateRange(first * itemSize, (end - first) * itemSize)
+    ;(v.addUpdateRange(i.length * itemSize, p.length * itemSize), (v.needsUpdate = !0))
   }
   return x
 }
 function _a(n) {
   let e = seededRandom(15203),
-    { leaf: o, spray: t } = Qo(e),
+    { leaf, spray } = Qo(e),
     r = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),
     a = {
       value: 0,
     },
-    s = new ft()
-  n.add(s)
-  let i = Ca(s, $i, e, 1.25)
-  ;(ga(s, i, t, a), Ho(s))
-  let p = Ji(n, o, i, e)
+    group = new Group()
+  n.add(group)
+  let i = Ca(group, $i, e, 1.25)
+  ;(ga(group, i, spray, a), Ho(group))
+  let p = Ji(n, leaf, i, e)
   return (
     p(0, null, null),
     {
@@ -1614,20 +1594,20 @@ function _a(n) {
 function Ki(n, e) {
   let o = Nt(),
     t = seededRandom(9162),
-    r = (m, c, f = 0) => [Math.sin(c) * m, f, Math.cos(c) * m],
+    r = (m, angle, f = 0) => [Math.sin(angle) * m, f, Math.cos(angle) * m],
     a = [0.42, 1.27, 2.32, 3.53]
   for (let m of [5.76, 9, 12, 17.02, 17.5]) {
     let c = a.at(-1),
       f = Math.ceil((m - c) / 1.51)
-    for (let y = 1; y <= f; y++) a.push(y === f ? m : c + (y * (m - c)) / f)
+    for (let index = 1; index <= f; index++) a.push(index === f ? m : c + (index * (m - c)) / f)
   }
   let s = 0
   for (let [m, c] of a.entries()) {
     let f = m === 0 ? 16 : Math.max(12, Math.round((TAU * c) / 24.36) * 12),
       y = Math.max(2, Math.ceil(216 / f)),
       v = (m % 2) * 0.5
-    for (let u = 0; u < f; u++) {
-      let w = ((u + v) * TAU) / f,
+    for (let index2 = 0; index2 < f; index2++) {
+      let w = ((index2 + v) * TAU) / f,
         b = 0.005 / Math.max(0.6, c),
         x = TAU / f - 2 * b,
         T = (0.917 + t() * 0.11) * (c > 12 ? 0.39 : 1),
@@ -1635,8 +1615,8 @@ function Ki(n, e) {
         z = (t() - 0.5) * 0.002,
         P = s + 0.005,
         V = c - 0.005
-      for (let M = 0; M < y; M++) {
-        let k = w + b + (x * M) / y,
+      for (let index3 = 0; index3 < y; index3++) {
+        let k = w + b + (x * index3) / y,
           F = k + x / y
         o.stone([r(P, k, z), r(V, k, z), r(V, F, z), r(P, F, z)], T, S)
       }
@@ -1663,11 +1643,11 @@ function Ki(n, e) {
     (p(m, c + 0.04, e.joints, 0.002), p(m, c, e.gold, 0.004))
   let l = It(n, !1),
     h = 192
-  for (let m = 0; m < h; m++) {
-    let c = (m * TAU) / h,
-      f = m % 12 === 0,
-      y = f ? 0.082 : m % 3 === 0 ? 0.04 : 0.024,
-      v = f ? 0.66 : m % 3 === 0 ? 0.34 : 0.16
+  for (let index4 = 0; index4 < h; index4++) {
+    let c = (index4 * TAU) / h,
+      f = index4 % 12 === 0,
+      y = f ? 0.082 : index4 % 3 === 0 ? 0.04 : 0.024,
+      v = f ? 0.66 : index4 % 3 === 0 ? 0.34 : 0.16
     if ((l.at(0, 0, 0, c), l.box(e.aged, 0, 0.003, 12 + 0.28 + v / 2, y, 0.008, v), f)) {
       ;(l.box(e.gold, 0, 0.006, 12 + 1.28, 0.24, 0.009, 0.24, Math.PI / 4),
         l.box(e.bright, 0, 0.012, 12 + 1.28, 0.11, 0.008, 0.11, Math.PI / 4))
@@ -1706,12 +1686,12 @@ function ec(n, e) {
     i = 2 * (17.5 - 0.4) * Math.tan(s * 0.5),
     p = i / 2 - 0.36
   function l(h) {
-    let d = h * s
-    o.at(Math.sin(d) * 17.5, 0, Math.cos(d) * 17.5, d)
+    let angle = h * s
+    o.at(Math.sin(angle) * 17.5, 0, Math.cos(angle) * 17.5, angle)
   }
-  for (let h = 0; h < a; h++) {
+  for (let index = 0; index < a; index++) {
     if (
-      (l(h),
+      (l(index),
       o.place(t, e.stone, 0, -3.42, -0.82, p, 2.64, 1.03),
       o.place(r, e.gold, 0, -3.42, -0.245, p, 2.64, 2),
       o.place(r, e.ivory, 0, -3.42, -0.27, p + 0.16, 2.86, 2),
@@ -1720,15 +1700,15 @@ function ec(n, e) {
       o.box(e.ivory, 0, -0.21, -0.36, i, 0.15, 0.85),
       o.box(e.ivory, 0, -0.939, -0.01, 0.3, 0.71, 0.36),
       o.box(e.gold, 0, -1.35, 0, 0.137, 0.19, 0.13),
-      h !== 0)
+      index !== 0)
     ) {
       ;(o.box(e.ivory, 0, 0.048, -0.28, i + 0.04, 0.118, 0.51),
         o.box(e.shadow, 0, 0.188, -0.28, i, 0.192, 0.276),
         o.box(e.ivory, 0, 0.308, -0.28, i + 0.057, 0.108, 0.43),
         o.box(e.gold, 0, 0.243, -0.43, i, 0.036, 0.045))
-      for (let d = -5; d <= 5; d++) o.box(e.stone, (d * i) / 12, 0.172, -0.41, 0.104, 0.147, 0.097)
+      for (let index2 = -5; index2 <= 5; index2++) o.box(e.stone, (index2 * i) / 12, 0.172, -0.41, 0.104, 0.147, 0.097)
     }
-    ;(l(h + 0.5),
+    ;(l(index + 0.5),
       o.box(e.stone, 0, -16.3, -0.8, 0.93, 31.2, 1.42),
       o.box(e.shadow, 0, -17, -0.05, 0.43, 30, 0.19))
     for (let d of [-0.63, -1.12, -3.28, -3.65, -11.8])
@@ -1746,11 +1726,11 @@ function Ia(n) {
   let e = wa(n),
     o = Pa(n),
     t = ma(),
-    r = Promise.all([xa(n, t), o.ready])
+    ready = Promise.all([xa(n, t), o.ready])
   ;(ja(n, t), ka(n, t))
   let a = _a(n)
   return {
-    ready: r,
+    ready,
     setShadowSize: e.setShadowSize,
     dispose: o.dispose,
     update(s) {
@@ -1760,25 +1740,25 @@ function Ia(n) {
     },
   }
 }
-var jn = new U(0, 1, 0),
-  Wa = new re().setFromAxisAngle(jn, -Math.PI * 0.5),
-  tc = new Ae(0, 0, 0, 'YXZ'),
-  Ut = new re(),
-  qa = new re(),
-  _n = new re(),
-  Vn = new U(),
-  tt = new U(),
-  Pt = new U(),
-  Co = new U(),
+var jn = new Vector3(0, 1, 0),
+  Wa = new Quaternion().setFromAxisAngle(jn, -Math.PI * 0.5),
+  euler = new Euler(0, 0, 0, 'YXZ'),
+  quaternion = new Quaternion(),
+  quaternion2 = new Quaternion(),
+  quaternion3 = new Quaternion(),
+  Vn = new Vector3(),
+  tt = new Vector3(),
+  Pt = new Vector3(),
+  Co = new Vector3(),
   rt = class {
-    constructor(e, o, t, r) {
-      ;((this.indices = e),
-        (this.pivot = new U(o, t, r)),
-        (this.position = new U()),
-        (this.orientation = new re()),
-        (this.physical = new re()),
-        (this.last = new re()),
-        (this.rotation = new re()))
+    constructor(indices, o, t, r) {
+      ;((this.indices = indices),
+        (this.pivot = new Vector3(o, t, r)),
+        (this.position = new Vector3()),
+        (this.orientation = new Quaternion()),
+        (this.physical = new Quaternion()),
+        (this.last = new Quaternion()),
+        (this.rotation = new Quaternion()))
     }
     at(e, o) {
       return o.subVectors(e, this.pivot).applyQuaternion(this.rotation).add(this.position)
@@ -1788,23 +1768,23 @@ var jn = new U(0, 1, 0),
     }
     read(e, o, t) {
       ;(e && e.at(this.pivot, this.position),
-        this.physical.copy(o.quaternion).premultiply(_n).normalize(),
+        this.physical.copy(o.quaternion).premultiply(quaternion3).normalize(),
         this.align(this.physical),
         t && this.last.copy(this.orientation))
     }
     recover(e, o, t) {
-      ;(qa.copy(e.physical).invert().multiply(this.physical),
-        this.align(qa.slerp(o, t).premultiply(e.orientation)))
+      ;(quaternion2.copy(e.physical).invert().multiply(this.physical),
+        this.align(quaternion2.slerp(o, t).premultiply(e.orientation)))
     }
     bend(e, o, t, r, a) {
-      ;(e.at(this.pivot, this.position), this.recover(e, Ut.setFromEuler(tc.set(o, t, r)), a))
+      ;(e.at(this.pivot, this.position), this.recover(e, quaternion.setFromEuler(euler.set(o, t, r)), a))
     }
     aim(e, o, t, r) {
       ;(Pt.subVectors(o, this.pivot).applyQuaternion(Wa).normalize(),
-        this.recover(e, Ut.setFromUnitVectors(Pt, t.normalize()), r))
+        this.recover(e, quaternion.setFromUnitVectors(Pt, t.normalize()), r))
     }
     redirect(e, o) {
-      this.align(Ut.setFromUnitVectors(e, Vn.copy(o).normalize()).multiply(this.orientation))
+      this.align(quaternion.setFromUnitVectors(e, Vn.copy(o).normalize()).multiply(this.orientation))
     }
     limit(e, o, t, r) {
       e.at(this.pivot, this.position)
@@ -1816,129 +1796,129 @@ var jn = new U(0, 1, 0),
     clearFloor(e, o) {
       if ((Pt.subVectors(e, this.pivot).applyQuaternion(this.rotation), this.position.y + Pt.y >= o)) return
       let t = Pt.length(),
-        r = clamp((o - this.position.y) / t, -1, 1),
-        a = Math.sqrt(1 - r * r) / Math.max(1e-5, Math.hypot(Pt.x, Pt.z))
-      ;(Vn.set(Pt.x * a, r, Pt.z * a),
-        this.align(Ut.setFromUnitVectors(Pt.normalize(), Vn).multiply(this.orientation)))
+        fraction = clamp((o - this.position.y) / t, -1, 1),
+        a = Math.sqrt(1 - fraction * fraction) / Math.max(1e-5, Math.hypot(Pt.x, Pt.z))
+      ;(Vn.set(Pt.x * a, fraction, Pt.z * a),
+        this.align(quaternion.setFromUnitVectors(Pt.normalize(), Vn).multiply(this.orientation)))
     }
-    write(e, o, t) {
-      for (let r of this.indices)
-        (this.at(tt.fromArray(o.centers, r * 3), tt),
-          t < 1
-            ? (Ut.fromArray(e, r * 8)
-                .slerp(this.rotation, t)
-                .toArray(e, r * 8),
-              Co.fromArray(e, r * 8 + 4)
-                .lerp(tt, t)
-                .toArray(e, r * 8 + 4))
-            : (this.rotation.toArray(e, r * 8), tt.toArray(e, r * 8 + 4)))
+    write(e, o, to2) {
+      for (let indice of this.indices)
+        (this.at(tt.fromArray(o.centers, indice * 3), tt),
+          to2 < 1
+            ? (quaternion.fromArray(e, indice * 8)
+                .slerp(this.rotation, to2)
+                .toArray(e, indice * 8),
+              Co.fromArray(e, indice * 8 + 4)
+                .lerp(tt, to2)
+                .toArray(e, indice * 8 + 4))
+            : (this.rotation.toArray(e, indice * 8), tt.toArray(e, indice * 8 + 4)))
     }
   },
   en = class extends rt {
     constructor(...e) {
       ;(super(...e),
-        (this.socket = new U()),
-        (this.delta = new re()),
-        (this.grasp = new U()),
-        (this.arc = new re()))
+        (this.socket = new Vector3()),
+        (this.delta = new Quaternion()),
+        (this.grasp = new Vector3()),
+        (this.arc = new Quaternion()))
     }
     write(e, o, t) {
-      let r = this.indices[0],
-        a = 8 * r
+      let indice = this.indices[0],
+        a = 8 * indice
       if (
-        (Ut.fromArray(e, a),
+        (quaternion.fromArray(e, a),
         this.socket
           .copy(this.pivot)
-          .sub(tt.fromArray(o.centers, 3 * r))
-          .applyQuaternion(Ut)
+          .sub(tt.fromArray(o.centers, 3 * indice))
+          .applyQuaternion(quaternion)
           .add(tt.fromArray(e, a + 4)),
         this.grasp.lerpVectors(this.socket, this.position, t),
-        this.delta.multiplyQuaternions(this.rotation, Ut.invert()),
+        this.delta.multiplyQuaternions(this.rotation, quaternion.invert()),
         t < 1)
       ) {
         let { x: s, y: i, z: p, w: l } = this.delta,
           h = this.delta.dot(this.arc) < 0 ? -1 : 1
         this.arc.set(h * s, h * i, h * p, h * l)
-        let d = Math.hypot(s, i, p),
-          g = Math.atan2(d, this.arc.w) * t,
-          m = Math.sin(g) / Math.max(1e-8, d)
-        this.delta.set(this.arc.x * m, this.arc.y * m, this.arc.z * m, Math.cos(g))
+        let magnitude = Math.hypot(s, i, p),
+          angle = Math.atan2(magnitude, this.arc.w) * t,
+          m = Math.sin(angle) / Math.max(1e-8, magnitude)
+        this.delta.set(this.arc.x * m, this.arc.y * m, this.arc.z * m, Math.cos(angle))
       } else this.arc.identity()
-      for (let s of this.indices)
-        (Ut.fromArray(e, 8 * s)
+      for (let indice2 of this.indices)
+        (quaternion.fromArray(e, 8 * indice2)
           .premultiply(this.delta)
-          .toArray(e, 8 * s),
-          this.follow(e, 8 * s + 4))
+          .toArray(e, 8 * indice2),
+          this.follow(e, 8 * indice2 + 4))
     }
     follow(e, o) {
       tt.fromArray(e, o).sub(this.socket).applyQuaternion(this.delta).add(this.grasp).toArray(e, o)
     }
   },
-  et = new U(),
-  At = new U(),
-  Ao = new U(),
-  Cn = new U(),
-  Vo = new U(),
-  Ko = new U(),
-  Fn = new U(),
+  et = new Vector3(),
+  At = new Vector3(),
+  Ao = new Vector3(),
+  Cn = new Vector3(),
+  Vo = new Vector3(),
+  Ko = new Vector3(),
+  Fn = new Vector3(),
   tn = class {
-    constructor(e, o, t) {
-      ;((this.top = e),
-        (this.middle = o),
+    constructor(top, middle, t) {
+      ;((this.top = top),
+        (this.middle = middle),
         (this.end = t),
-        (this.first = e.pivot.distanceTo(o.pivot)),
-        (this.second = o.pivot.distanceTo(t.pivot)),
-        (this.upper = new U()),
-        (this.lower = new U()),
-        (this.plant = new U()),
-        (this.guide = new U()))
+        (this.first = top.pivot.distanceTo(middle.pivot)),
+        (this.second = middle.pivot.distanceTo(t.pivot)),
+        (this.upper = new Vector3()),
+        (this.lower = new Vector3()),
+        (this.plant = new Vector3()),
+        (this.guide = new Vector3()))
     }
-    reach(e, o, t, r, a, s) {
-      let { top: i, middle: p, end: l, first: h, second: d, upper: g, lower: m, plant: c } = this
-      ;(e.at(i.pivot, i.position),
-        i.aim(e, p.pivot, g, a),
-        p.aim(e, l.pivot, m, a),
-        Ko.subVectors(p.pivot, i.pivot).applyQuaternion(i.rotation).normalize(),
-        Fn.subVectors(l.pivot, p.pivot).applyQuaternion(p.rotation).normalize(),
-        Vo.copy(i.position).addScaledVector(Ko, h).addScaledVector(Fn, d),
-        Vo.lerp(c, r),
+    reach(e, o, t, to2, a, to3) {
+      let { top, middle, end, first, second, upper, lower, plant } = this
+      ;(e.at(top.pivot, top.position),
+        top.aim(e, middle.pivot, upper, a),
+        middle.aim(e, end.pivot, lower, a),
+        Ko.subVectors(middle.pivot, top.pivot).applyQuaternion(top.rotation).normalize(),
+        Fn.subVectors(end.pivot, middle.pivot).applyQuaternion(middle.rotation).normalize(),
+        Vo.copy(top.position).addScaledVector(Ko, first).addScaledVector(Fn, second),
+        Vo.lerp(plant, to2),
         (Vo.y = Math.max(Vo.y, t)),
-        et.subVectors(Vo, i.position))
-      let f = clamp(et.length(), Math.abs(h - d) + 0.001, h + d)
+        et.subVectors(Vo, top.position))
+      let fraction = clamp(et.length(), Math.abs(first - second) + 0.001, first + second)
       et.normalize()
-      let y = (h * h - d * d + f * f) / (2 * f),
-        v = Math.sqrt(Math.max(0, h * h - y * y))
-      ;(At.copy(Ko).lerp(this.guide, s),
+      let y = (first * first - second * second + fraction * fraction) / (2 * fraction),
+        root = Math.sqrt(Math.max(0, first * first - y * y))
+      ;(At.copy(Ko).lerp(this.guide, to3),
         At.addScaledVector(et, -At.dot(et)),
         At.lengthSq() < 1e-8 &&
-          (Co.set(Math.sign(i.pivot.z), 0, 1).applyQuaternion(e.orientation),
+          (Co.set(Math.sign(top.pivot.z), 0, 1).applyQuaternion(e.orientation),
           At.copy(Co).addScaledVector(et, -Co.dot(et))),
         At.normalize())
-      let u = o - i.position.y - y * et.y
-      if (v * At.y < u) {
+      let u = o - top.position.y - y * et.y
+      if (root * At.y < u) {
         Ao.copy(jn).addScaledVector(et, -et.y)
-        let w = clamp(u / Math.max(v * Ao.length(), 1e-5), -1, 1)
+        let fraction2 = clamp(u / Math.max(root * Ao.length(), 1e-5), -1, 1)
         ;(Ao.normalize(), Cn.crossVectors(et, Ao))
-        let b = Cn.dot(s > 0.5 ? this.guide : At) < 0 ? -1 : 1
+        let b = Cn.dot(to3 > 0.5 ? this.guide : At) < 0 ? -1 : 1
         At.copy(Ao)
-          .multiplyScalar(w)
-          .addScaledVector(Cn, b * Math.sqrt(1 - w * w))
+          .multiplyScalar(fraction2)
+          .addScaledVector(Cn, b * Math.sqrt(1 - fraction2 * fraction2))
       }
-      ;(g.copy(et).multiplyScalar(y).addScaledVector(At, v),
-        m.copy(et).multiplyScalar(f).sub(g),
-        i.redirect(Ko, g),
-        p.position.addVectors(i.position, g),
-        p.redirect(Fn, m),
-        l.position.addVectors(p.position, m))
+      ;(upper.copy(et).multiplyScalar(y).addScaledVector(At, root),
+        lower.copy(et).multiplyScalar(fraction).sub(upper),
+        top.redirect(Ko, upper),
+        middle.position.addVectors(top.position, upper),
+        middle.redirect(Fn, lower),
+        end.position.addVectors(middle.position, lower))
     }
   }
 function Ua(n) {
-  let e = new tn(
+  let leg = new tn(
       new rt(n ? [43, 5] : [6], -0.004, 0.984, n ? -0.102 : 0.095),
       new rt(n ? [44] : [7], -0.011, 0.55, n ? -0.137 : 0.123),
       new rt(n ? [63, 64] : [57, 58], -0.046, 0.123, n ? -0.172 : 0.165),
     ),
-    o = new tn(
+    arm = new tn(
       new rt(n ? [11] : [9], -0.053, 1.425, n ? -0.179 : 0.172),
       new rt(n ? [12] : [13], -0.074, 1.215, n ? -0.333 : 0.326),
       n
@@ -1956,84 +1936,84 @@ function Ua(n) {
           ),
     )
   return {
-    leg: e,
-    arm: o,
+    leg,
+    arm,
     side: n ? 'left' : 'right',
     sign: n ? 1 : -1,
-    toe: new U(0.088, 0.018, n ? -0.179 : 0.172),
-    tip: new U(),
+    toe: new Vector3(0.088, 0.018, n ? -0.179 : 0.172),
+    tip: new Vector3(),
   }
 }
 function La() {
-  let n = new rt([48, 1, 59], -0.018, 1.222, -0.004),
-    e = new rt([47], -0.004, 1.033, -0.004),
-    o = new rt([10, 46, 8, 45], -0.022, 1.258, -0.004),
-    t = new rt([2, 3, 4], -0.046, 1.488, -0.004),
-    r = new U(-0.032, 1.341, -0.004),
-    a = new U(-0.025, 1.579, -0.004),
-    s = [Ua(!0), Ua(!1)],
+  let waist = new rt([48, 1, 59], -0.018, 1.222, -0.004),
+    pelvis = new rt([47], -0.004, 1.033, -0.004),
+    chest = new rt([10, 46, 8, 45], -0.022, 1.258, -0.004),
+    neck = new rt([2, 3, 4], -0.046, 1.488, -0.004),
+    vector3 = new Vector3(-0.032, 1.341, -0.004),
+    vector32 = new Vector3(-0.025, 1.579, -0.004),
+    limbs = [Ua(!0), Ua(!1)],
     i = [
-      [n, null, 'waist'],
-      [e, n, 'pelvis'],
-      [o, n, 'chest'],
-      [t, o, 'neck'],
+      [waist, null, 'waist'],
+      [pelvis, waist, 'pelvis'],
+      [chest, waist, 'chest'],
+      [neck, chest, 'neck'],
     ]
-  for (let { leg: d, arm: g, side: m } of s)
+  for (let { leg, arm, side } of limbs)
     i.push(
-      [d.top, e, m + 'Thigh'],
-      [d.middle, d.top, m + 'Shin'],
-      [d.end, d.middle, m + 'Foot'],
-      [g.top, o, m + 'Arm'],
-      [g.middle, g.top, m + 'Forearm'],
-      [g.end, g.middle, m + 'Hand'],
+      [leg.top, pelvis, side + 'Thigh'],
+      [leg.middle, leg.top, side + 'Shin'],
+      [leg.end, leg.middle, side + 'Foot'],
+      [arm.top, chest, side + 'Arm'],
+      [arm.middle, arm.top, side + 'Forearm'],
+      [arm.end, arm.middle, side + 'Hand'],
     )
   let p
   function l(d, g, m, c) {
-    ;(_n.setFromAxisAngle(jn, -d.yaw), n.position.copy(g).sub(d).applyQuaternion(_n))
+    ;(quaternion3.setFromAxisAngle(jn, -d.yaw), waist.position.copy(g).sub(d).applyQuaternion(quaternion3))
     for (let [f, y, v] of i) f.read(y, m[v], c)
   }
-  function h(d, g, m) {
+  function h(d, g, to2) {
     ;((p ??= new Float32Array(g.stride)), p.set(d))
-    for (let [f] of i) f.write(p, g, m)
+    for (let [f] of i) f.write(p, g, to2)
     let c = g.count * 8
     for (let f of g.keys)
       (f === 'tip' || f === 'base'
-        ? s[1].arm.end.follow(p, c)
+        ? limbs[1].arm.end.follow(p, c)
         : (f === 'hips'
-            ? tt.copy(e.position)
+            ? tt.copy(pelvis.position)
             : f === 'chest'
-              ? o.at(r, tt)
+              ? chest.at(vector3, tt)
               : f === 'head'
-                ? t.at(a, tt)
+                ? neck.at(vector32, tt)
                 : f === 'leftFoot' || f === 'rightFoot'
-                  ? tt.copy(s[f === 'leftFoot' ? 0 : 1].leg.end.position)
+                  ? tt.copy(limbs[f === 'leftFoot' ? 0 : 1].leg.end.position)
                   : tt.fromArray(d, c),
-          Co.fromArray(d, c).lerp(tt, m).toArray(p, c)),
+          Co.fromArray(d, c).lerp(tt, to2).toArray(p, c)),
         (c += 3))
     return p
   }
   return {
-    waist: n,
-    pelvis: e,
-    chest: o,
-    neck: t,
-    limbs: s,
+    waist,
+    pelvis,
+    chest,
+    neck,
+    limbs,
     read: l,
     write: h,
   }
 }
-var xo = new U(0, 1, 0),
+var xo = new Vector3(0, 1, 0),
   Ra = Math.PI * 0.5
-function on(n, e, o) {
-  return lerp(Math.min(n, e), e, o)
+function on(n, to2, fraction) {
+  return lerp(Math.min(n, to2), to2, fraction)
 }
 function Ba() {
   let n = La(),
-    { waist: e, pelvis: o, chest: t, neck: r } = n,
-    a = new U(),
-    s = new re(),
-    i = new re(),
-    p = new Ae(0, 0, 0, 'YXZ'),
+    { waist, pelvis, chest, neck } = n,
+    vector3 = new Vector3(),
+    quaternion4 = new Quaternion(),
+    i = new Quaternion(),
+    euler2 = new Euler(0, 0, 0, 'YXZ'),
     l,
     h,
     d,
@@ -2044,72 +2024,72 @@ function Ba() {
     ;((l = u.player), h !== u.grab && ((g = void 0), (c = 0)), (h = u.grab), (d = w.grip))
   }
   function y(u, w, b) {
-    ;(s.copy(h.ragdoll.parts.waist.quaternion).normalize(),
+    ;(quaternion4.copy(h.ragdoll.parts.waist.quaternion).normalize(),
       g === void 0 &&
-        (a.copy(xo).applyQuaternion(s),
-        (g = Math.hypot(a.x, a.z) > 0.14 ? Math.atan2(a.x, a.z) : u.yaw),
+        (vector3.copy(xo).applyQuaternion(quaternion4),
+        (g = Math.hypot(vector3.x, vector3.z) > 0.14 ? Math.atan2(vector3.x, vector3.z) : u.yaw),
         (m = angleDelta(g, u.yaw))),
       (m += angleDelta(g + m, u.yaw)))
-    let x = smoothStep(b / 0.305),
-      T = smoothStep((b - 0.225) / 0.335),
-      S = smoothStep((b - 0.5) / 0.48),
-      z = T * (1 - S),
+    let fraction = smoothStep(b / 0.305),
+      fraction2 = smoothStep((b - 0.225) / 0.335),
+      fraction3 = smoothStep((b - 0.5) / 0.48),
+      z = fraction2 * (1 - fraction3),
       P = g + m * smoothStep((b - 0.31) / 0.61),
-      V = Ra - 0.645 * T - (Ra - 0.645) * S,
+      V = Ra - 0.645 * fraction2 - (Ra - 0.645) * fraction3,
       M = -u.y,
-      k = smoothStep(b / 0.16),
+      fraction4 = smoothStep(b / 0.16),
       F = smoothStep(b / 0.43),
       A = smoothStep(b / 0.37),
       C = (b - c) * 11
     ;((c = b),
-      i.setFromEuler(p.set(V, P, 0)),
-      s.slerp(i, x),
-      e.align(s.premultiply(i.setFromAxisAngle(xo, -u.yaw))),
-      (e.position.y = lerp(e.position.y, M + 0.273 + 0.216 * T + 0.702 * S, x) + 0.21 * x * (1 - x)),
-      o.bend(e, -0.29 * z, -h.side * 0.16 * z, 0, F),
-      t.bend(e, 0.125 * z, h.side * 0.18 * z, 0.08 * h.side * z, A),
-      r.bend(t, -0.49 * (1 - S), 0, 0, A))
-    for (let { leg: j, arm: W, sign: I, side: _, toe: L, tip: R } of n.limbs) {
-      let G = I * h.side,
+      i.setFromEuler(euler2.set(V, P, 0)),
+      quaternion4.slerp(i, fraction),
+      waist.align(quaternion4.premultiply(i.setFromAxisAngle(xo, -u.yaw))),
+      (waist.position.y = lerp(waist.position.y, M + 0.273 + 0.216 * fraction2 + 0.702 * fraction3, fraction) + 0.21 * fraction * (1 - fraction)),
+      pelvis.bend(waist, -0.29 * z, -h.side * 0.16 * z, 0, F),
+      chest.bend(waist, 0.125 * z, h.side * 0.18 * z, 0.08 * h.side * z, A),
+      neck.bend(chest, -0.49 * (1 - fraction3), 0, 0, A))
+    for (let { leg, arm, sign, side, toe, tip } of n.limbs) {
+      let G = sign * h.side,
         Y = smoothStep((b - 0.41 + 0.07 * G) / 0.33),
-        O = on(j.middle.position.y, M + 0.087, k),
-        X = on(j.end.position.y, M + 0.125, k),
-        Q = on(W.middle.position.y, M + 0.087, k),
-        J = on(W.end.position.y, M + 0.14, k),
-        Z = 0.135 + 0.81 * z + 0.26 * z * G,
-        B = 0.29 + 0.86 * z - 0.12 * z * G
-      ;(j.upper.set(I * (0.18 + 0.25 * z), -Math.cos(Z), Math.sin(Z)),
-        j.lower.set(I * 0.12, -Math.cos(B), -Math.sin(B)),
-        j.guide.set(I * 0.6, -0.19, 1).applyAxisAngle(xo, P - u.yaw),
-        j.plant.set(0.205 * I, M + 0.125, 0.155 * G - 0.066).applyAxisAngle(xo, angleDelta(u.yaw, P) * 0.5),
-        j.reach(o, O, X, Y, F, smoothStep(b / 0.28)),
-        j.end.aim(o, L, j.lower.set(I * 0.16, -0.67, 0.73), F),
-        j.top.limit(o, j.middle.pivot, O, C),
-        j.middle.limit(j.top, j.end.pivot, X, C),
-        j.end.limit(j.middle, L, M + 0.074 - 0.25 * (1 - k), C))
+        O = on(leg.middle.position.y, M + 0.087, fraction4),
+        X = on(leg.end.position.y, M + 0.125, fraction4),
+        Q = on(arm.middle.position.y, M + 0.087, fraction4),
+        J = on(arm.end.position.y, M + 0.14, fraction4),
+        angle = 0.135 + 0.81 * z + 0.26 * z * G,
+        angle2 = 0.29 + 0.86 * z - 0.12 * z * G
+      ;(leg.upper.set(sign * (0.18 + 0.25 * z), -Math.cos(angle), Math.sin(angle)),
+        leg.lower.set(sign * 0.12, -Math.cos(angle2), -Math.sin(angle2)),
+        leg.guide.set(sign * 0.6, -0.19, 1).applyAxisAngle(xo, P - u.yaw),
+        leg.plant.set(0.205 * sign, M + 0.125, 0.155 * G - 0.066).applyAxisAngle(xo, angleDelta(u.yaw, P) * 0.5),
+        leg.reach(pelvis, O, X, Y, F, smoothStep(b / 0.28)),
+        leg.end.aim(pelvis, toe, leg.lower.set(sign * 0.16, -0.67, 0.73), F),
+        leg.top.limit(pelvis, leg.middle.pivot, O, C),
+        leg.middle.limit(leg.top, leg.end.pivot, X, C),
+        leg.end.limit(leg.middle, toe, M + 0.074 - 0.25 * (1 - fraction4), C))
       let K = smoothStep((b - 0.08) / 0.27) * (1 - smoothStep((b - 0.505 + 0.037 * G) / 0.26))
-      ;(W.upper.set(I * (0.57 - 0.27 * S), -0.56 - 0.35 * S, 0.14 - 0.28 * S),
-        W.lower.set(I * (0.11 - 0.36 * K), -0.14 - 0.59 * S, 0.95 - 0.36 * S),
-        W.guide.set(I * 0.85, -0.18, -0.45).applyAxisAngle(xo, P - u.yaw),
-        W.plant.set(0.292 * I, M + 0.154, 0.295 + 0.05 * G).applyAxisAngle(xo, g - u.yaw),
-        W.reach(t, Q, J, K, A, smoothStep(b / 0.21)),
-        W.end.bend(W.middle, -0.31 * K, 0.16 * I, 0, A))
+      ;(arm.upper.set(sign * (0.57 - 0.27 * fraction3), -0.56 - 0.35 * fraction3, 0.14 - 0.28 * fraction3),
+        arm.lower.set(sign * (0.11 - 0.36 * K), -0.14 - 0.59 * fraction3, 0.95 - 0.36 * fraction3),
+        arm.guide.set(sign * 0.85, -0.18, -0.45).applyAxisAngle(xo, P - u.yaw),
+        arm.plant.set(0.292 * sign, M + 0.154, 0.295 + 0.05 * G).applyAxisAngle(xo, g - u.yaw),
+        arm.reach(chest, Q, J, K, A, smoothStep(b / 0.21)),
+        arm.end.bend(arm.middle, -0.31 * K, 0.16 * sign, 0, A))
       let oe = C * 1.32
-      ;(W.top.limit(t, W.middle.pivot, Q, oe),
-        W.middle.limit(W.top, W.end.pivot, J, oe),
-        W.end.limit(W.middle, R.fromArray(w.hands[_].tip), M + 0.102 - 0.6 * (1 - k), C))
+      ;(arm.top.limit(chest, arm.middle.pivot, Q, oe),
+        arm.middle.limit(arm.top, arm.end.pivot, J, oe),
+        arm.end.limit(arm.middle, tip.fromArray(w.hands[side].tip), M + 0.102 - 0.6 * (1 - fraction4), C))
     }
   }
   function v(u, w, b) {
     if (!h?.ragdoll || u !== l) return
-    let { parts: x } = h.ragdoll,
+    let { parts } = h.ragdoll,
       T = h.phase === 'hold',
       S = h.fatal ? 0 : (h.getUp ?? 0),
       z = T ? h.grip : 1 - smoothStep((S - 0.705) / 0.295)
     if (z !== 0)
       return (
         (S <= 0 || S < c) && (c = 0),
-        n.read(u, T && d ? d : x.waist.position, x, !c),
+        n.read(u, T && d ? d : parts.waist.position, parts, !c),
         S > 0 && y(u, b, S),
         n.write(w, b, z)
       )
@@ -2124,64 +2104,64 @@ function oc(n, e) {
   let [o, t, r, a, s] = n.parts,
     i = r.rest.distanceTo(a.rest),
     p = o.rest.distanceTo(t.rest) + t.rest.distanceTo(r.rest),
-    l = new U(),
-    h = new U(),
-    d = new re(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    quaternion4 = new Quaternion(),
     g = Math.sign(o.rest.x),
-    m = [o, t, r].map((c, f) => {
-      let y = n.parts[f + 1]
+    m = [o, t, r].map((link, index) => {
+      let part = n.parts[index + 1]
       return {
-        link: c,
-        next: y,
-        bind: new U().subVectors(y.rest, c.rest).normalize(),
+        link,
+        next: part,
+        bind: new Vector3().subVectors(part.rest, link.rest).normalize(),
       }
     })
   return (c) => {
     let f = o.position.y - a.position.y,
-      y = c * smoothStep((f - 0.62) / 0.48) * (1 - smoothStep((s.position.y - 0.06) / 0.32))
-    if (y <= 0) return
-    let u =
+      to2 = c * smoothStep((f - 0.62) / 0.48) * (1 - smoothStep((s.position.y - 0.06) / 0.32))
+    if (to2 <= 0) return
+    let angle =
       0.15 + 1.04 * smoothStep((1.43 - f) / 0.66) + clamp((o.position.z - a.position.z) * 0.2, -0.25, 0.16)
-    ;(l
-      .set(-0.055 * g, Math.cos(u), -Math.sin(u))
+    ;(vector3
+      .set(-0.055 * g, Math.cos(angle), -Math.sin(angle))
       .normalize()
       .multiplyScalar(i)
       .add(a.position),
-      h.subVectors(o.position, a.position))
-    let w = h.length()
+      vector32.subVectors(o.position, a.position))
+    let w = vector32.length()
     if (w + i > p) {
-      h.divideScalar(w)
+      vector32.divideScalar(w)
       let b = (i ** 2 + w ** 2 - p ** 2) / (2 * w)
-      l.sub(a.position)
-      let x = l.dot(h)
+      vector3.sub(a.position)
+      let x = vector3.dot(vector32)
       ;(x < b &&
-        (l.addScaledVector(h, -x).setLength(Math.sqrt(Math.max(0, i ** 2 - b ** 2))),
-        l.addScaledVector(h, Math.min(i, b))),
-        l.add(a.position))
+        (vector3.addScaledVector(vector32, -x).setLength(Math.sqrt(Math.max(0, i ** 2 - b ** 2))),
+        vector3.addScaledVector(vector32, Math.min(i, b))),
+        vector3.add(a.position))
     }
-    ;(r.position.lerp(l, y), e(n, y))
-    for (let { link: b, next: x, bind: T } of m)
-      (h.subVectors(x.position, b.position).normalize(),
-        d.setFromUnitVectors(T, h).multiply(b.base),
-        b.orientation.slerp(d, y))
+    ;(r.position.lerp(vector3, to2), e(n, to2))
+    for (let { link, next, bind } of m)
+      (vector32.subVectors(next.position, link.position).normalize(),
+        quaternion4.setFromUnitVectors(bind, vector32).multiply(link.base),
+        link.orientation.slerp(quaternion4, to2))
   }
 }
 function Ga(n, e, o) {
   let t = e.filter((i) => !i.front).map((i) => oc(i, o)),
-    r = new Ae(0, 0, 0, 'YXZ'),
-    a = new re()
-  function s(i, p, l, h, d, g) {
-    for (let m = 0; m < 6; m++) {
-      let c = n[m],
-        f = Math.min(m / 3, 1),
-        y = m < 4 ? f : m === 4 ? 1.14 : 1.34
-      ;((c.position.y += lerp(i, p, f)), (c.position.z += y * d), (c.position.x += y * g))
-      let v = l * (m < 4 ? f : 0.46)
-      ;(a.setFromEuler(r.set((i - p) * 0.45, h * f, v)), c.orientation.premultiply(a))
+    euler2 = new Euler(0, 0, 0, 'YXZ'),
+    quaternion4 = new Quaternion()
+  function s(from, to2, l, h, d, g) {
+    for (let index = 0; index < 6; index++) {
+      let c = n[index],
+        f = Math.min(index / 3, 1),
+        y = index < 4 ? f : index === 4 ? 1.14 : 1.34
+      ;((c.position.y += lerp(from, to2, f)), (c.position.z += y * d), (c.position.x += y * g))
+      let v = l * (index < 4 ? f : 0.46)
+      ;(quaternion4.setFromEuler(euler2.set((from - to2) * 0.45, h * f, v)), c.orientation.premultiply(quaternion4))
     }
     for (let m of e) {
       let [c, f] = m.parts,
-        y = m.front ? p + l * c.rest.x : i,
+        y = m.front ? to2 + l * c.rest.x : from,
         v = m.front ? d - h * c.rest.x : 0
       ;((c.position.y += y),
         (c.position.z += v),
@@ -2194,18 +2174,18 @@ function Ga(n, e, o) {
   }
   return (i, p) => {
     if ((!i?.hunt && !i?.profile) || i.phase !== 'fight') return
-    let { attack: l, hunt: h, grab: d } = i,
-      g = l ?? h?.last,
-      m = 1 - (d?.grip ?? 0)
+    let { attack, hunt, grab } = i,
+      g = attack ?? hunt?.last,
+      m = 1 - (grab?.grip ?? 0)
     if (
       g?.hunting &&
       !g.retaliation &&
       !i.boss.recovery?.interrupted &&
       m > 0 &&
-      (l || h.sinceStrike < 0.45)
+      (attack || hunt.sinceStrike < 0.45)
     ) {
-      let c = l ? l.elapsed - l.wind : h.sinceStrike + g.active,
-        f = g.side
+      let c = attack ? attack.elapsed - attack.wind : hunt.sinceStrike + g.active,
+        side = g.side
       if (g.kind === 'pounce') {
         let y = Ht(c + g.airTime, -g.lockAt, -0.13, 0.056),
           v = Ht(c + g.airTime, -0.12, 0.047, 0.21),
@@ -2214,10 +2194,10 @@ function Ga(n, e, o) {
         s(
           -0.153 * y - 0.137 * w,
           -0.11 * y + 0.1 * v - 0.185 * u,
-          -f * 0.09 * u,
+          -side * 0.09 * u,
           0,
           0.128 * v - 0.098 * u,
-          f * 0.067 * u,
+          side * 0.067 * u,
         )
       } else if (g.kind === 'swipe') {
         let y = Ht(c, -g.wind, -0.2, 0.06),
@@ -2225,10 +2205,10 @@ function Ga(n, e, o) {
         s(
           -0.077 * y,
           -0.122 * y - 0.087 * v,
-          f * (0.193 * y - 0.146 * v),
-          f * (0.205 * y - 0.299 * v),
+          side * (0.193 * y - 0.146 * v),
+          side * (0.205 * y - 0.299 * v),
           -0.096 * y + 0.13 * v,
-          -f * (0.149 * y + 0.07 * v),
+          -side * (0.149 * y + 0.07 * v),
         )
       } else if (g.kind === 'rush' || g.kind === 'bite') {
         let y = g.kind === 'rush',
@@ -2237,29 +2217,29 @@ function Ga(n, e, o) {
         s(
           -0.115 * v,
           -0.143 * v,
-          -f * (y ? 0.173 : 0.064) * v,
-          -f * 0.1 * v,
+          -side * (y ? 0.173 : 0.064) * v,
+          -side * 0.1 * v,
           -0.145 * v + 0.114 * u,
-          f * 0.075 * v,
+          side * 0.075 * v,
         )
       }
     }
     for (let c of t) c(m * (1 - p))
   }
 }
-var nc = new Set(['paws', 'hunt']),
-  Da = new Set(['mane', 'orb', 'gate', 'eclipse']),
-  nn = (n) => !!n.hunting || nc.has(n.family),
-  Ea = (n) => !n.hunting && (n.family === 'tail' || Da.has(n.family)),
+var set2 = new Set(['paws', 'hunt']),
+  set3 = new Set(['mane', 'orb', 'gate', 'eclipse']),
+  nn = (n) => !!n.hunting || set2.has(n.family),
+  Ea = (n) => !n.hunting && (n.family === 'tail' || set3.has(n.family)),
   In = (n) => n.family === 'paws' || n.key === 'hunt-swipe' || n.key === 'hunt-bite',
-  Oa = (n) => Da.has(n.family) || n.key === 'fault-line'
-var sn = new U(0, 1, 0)
+  Oa = (n) => set3.has(n.family) || n.key === 'fault-line'
+var sn = new Vector3(0, 1, 0)
 function Wn(n, e, o) {
-  let t = new U(),
-    r = new U(),
-    a = new re(),
-    s = new re(),
-    i = new Ae(0, 0, 0, 'YXZ'),
+  let vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    quaternion4 = new Quaternion(),
+    s = new Quaternion(),
+    euler2 = new Euler(0, 0, 0, 'YXZ'),
     p,
     l,
     h,
@@ -2268,70 +2248,70 @@ function Wn(n, e, o) {
     p = null
   }
   function m(f, y, v, u) {
-    t.set(1, 0, 0).applyQuaternion(f.orientation)
-    let w = clamp(angleDelta(Math.atan2(t.x, t.z), y) * v, -u, u)
-    return (f.orientation.premultiply(a.setFromAxisAngle(sn, w)), w)
+    vector3.set(1, 0, 0).applyQuaternion(f.orientation)
+    let fraction = clamp(angleDelta(Math.atan2(vector3.x, vector3.z), y) * v, -u, u)
+    return (f.orientation.premultiply(quaternion4.setFromAxisAngle(sn, fraction)), fraction)
   }
   function c(f, y, v, u = null) {
-    let { boss: w, player: b, attack: x } = y
-    t.set(1, 0, 0).applyQuaternion(o.orientation)
-    let T = Math.atan2(t.x, t.z),
-      S = -Math.asin(clamp(t.y, -1, 1))
-    ;(p !== w && ((p = w), (l = w.yaw), (h = clamp(T, -0.92, 0.92)), (d = clamp(S, -0.35, 0.48))),
-      (h -= angleDelta(l, w.yaw)),
-      (l = w.yaw))
-    let z = b.x - w.x,
-      P = b.z - w.z,
-      V = z * Math.cos(w.yaw) - P * Math.sin(w.yaw),
-      M = z * Math.sin(w.yaw) + P * Math.cos(w.yaw),
+    let { boss, player, attack } = y
+    vector3.set(1, 0, 0).applyQuaternion(o.orientation)
+    let angle = Math.atan2(vector3.x, vector3.z),
+      S = -Math.asin(clamp(vector3.y, -1, 1))
+    ;(p !== boss && ((p = boss), (l = boss.yaw), (h = clamp(angle, -0.92, 0.92)), (d = clamp(S, -0.35, 0.48))),
+      (h -= angleDelta(l, boss.yaw)),
+      (l = boss.yaw))
+    let z = player.x - boss.x,
+      P = player.z - boss.z,
+      V = z * Math.cos(boss.yaw) - P * Math.sin(boss.yaw),
+      M = z * Math.sin(boss.yaw) + P * Math.cos(boss.yaw),
       k = V - o.position.x,
       F = M - o.position.z,
       C =
         M < 0 && Math.abs(V) < -0.32 * M
-          ? Math.sign(w.gait.turning || h || V || 1) * 1.21
+          ? Math.sign(boss.gait.turning || h || V || 1) * 1.21
           : Math.atan2(k, Math.max(0.14, F)),
       j = u === null ? 1.23 - 0.27 * v : 0.91,
-      W = clamp(C, -j, j),
-      I = w.y + o.position.y + 0.17 - b.y - 1.23,
-      _ = Math.hypot(k, F),
-      L = Math.atan2(I, u === null ? Math.max(0.72, _ - 0.26) : _ + 0.55),
+      fraction = clamp(C, -j, j),
+      I = boss.y + o.position.y + 0.17 - player.y - 1.23,
+      magnitude = Math.hypot(k, F),
+      angle2 = Math.atan2(I, u === null ? Math.max(0.72, magnitude - 0.26) : magnitude + 0.55),
       R = 1 - Math.exp(-f * 23)
-    ;((h += clamp((W - h) * R, -9.7 * f, 9.7 * f)),
-      (d += clamp((clamp(L, -0.96, 0.7) - d) * R, -5.4 * f, 5.4 * f)))
-    let G = x ? x.elapsed - x.wind : 1,
+    ;((h += clamp((fraction - h) * R, -9.7 * f, 9.7 * f)),
+      (d += clamp((clamp(angle2, -0.96, 0.7) - d) * R, -5.4 * f, 5.4 * f)))
+    let G = attack ? attack.elapsed - attack.wind : 1,
       X =
         (1 -
-          (x && ((nn(x) && x.key !== 'burrow') || x.key === 'sun-dog')
+          (attack && ((nn(attack) && attack.key !== 'burrow') || attack.key === 'sun-dog')
             ? smoothStep((G + 0.215) / 0.152) * (1 - smoothStep((G - 0.097) / 0.26))
             : 0) *
-            (x?.kind === 'bite' ? 0.97 : 0.58)) *
+            (attack?.kind === 'bite' ? 0.97 : 0.58)) *
         (1 - (y.grab?.grip ?? 0)),
-      Q = u ?? X * (x?.flight ? 0.71 : 0.94),
+      Q = u ?? X * (attack?.flight ? 0.71 : 0.94),
       J = u === null ? m(n, 0.22 * h, Q * 0.68, 0.192) : 0,
       Z = m(e, 0.55 * h, Q * 0.88, 0.43)
-    ;(r.copy(e.position),
+    ;(vector32.copy(e.position),
       e.position
         .sub(n.position)
         .applyAxisAngle(sn, J * 0.76)
         .add(n.position),
       o.position
-        .sub(r)
+        .sub(vector32)
         .applyAxisAngle(sn, Z * (u === null ? 0.67 : 0.17))
         .add(e.position))
-    let B = clamp(angleDelta(T, h), -1.63, 1.63) * Q,
+    let B = clamp(angleDelta(angle, h), -1.63, 1.63) * Q,
       K = clamp(d - S, -1.11, 0.67) * Q * 0.94
-    ;(t.set(1, 0, 0).applyAxisAngle(sn, h * 0.55),
-      e.orientation.premultiply(a.setFromAxisAngle(t, 0.31 * d * Q)),
-      s.setFromEuler(i.set(S, T, 0)).invert(),
-      a.setFromEuler(i.set(S + K, T + B, 0)).multiply(s),
-      o.orientation.premultiply(a))
+    ;(vector3.set(1, 0, 0).applyAxisAngle(sn, h * 0.55),
+      e.orientation.premultiply(quaternion4.setFromAxisAngle(vector3, 0.31 * d * Q)),
+      s.setFromEuler(euler2.set(S, angle, 0)).invert(),
+      quaternion4.setFromEuler(euler2.set(S + K, angle + B, 0)).multiply(s),
+      o.orientation.premultiply(quaternion4))
   }
   return {
     reset: g,
     update: c,
   }
 }
-var sc = new Set(['break', 'stagger', 'countered', 'defeat', 'tumble', 'roar', 'lock12', 'lock04']),
+var set4 = new Set(['break', 'stagger', 'countered', 'defeat', 'tumble', 'roar', 'lock12', 'lock04']),
   Ya = {
     bite: 0.68,
     pounce: 0.49,
@@ -2344,83 +2324,83 @@ function an(n) {
     : !(n.hunt?.provoked && n.hunt.mode === 'chase' && !n.boss.recovery)
 }
 function rn(n) {
-  let e = n?.boss
+  let boss = n?.boss
   return (
     n?.phase === 'fight' &&
     (n.hunt || n.integrated) &&
     !an(n) &&
-    !e.recovery?.interrupted &&
-    !sc.has(e.motion)
+    !boss.recovery?.interrupted &&
+    !set4.has(boss.motion)
   )
 }
 function qn(n) {
-  let { boss: e, attack: o, predator: t, player: r } = n,
-    a = smoothStep((e.speed - 1.7) / 6.4),
-    s = 1 - smoothStep((distanceBetween(e, r) - 3.5) / 5.7),
-    i = o
-      ? smoothStep(o.elapsed / (o.retaliation ? 0.095 : 0.18)) *
-        (1 - smoothStep((o.elapsed - o.wind - 0.04) / 0.27))
+  let { boss, attack, predator, player } = n,
+    fraction = smoothStep((boss.speed - 1.7) / 6.4),
+    s = 1 - smoothStep((distanceBetween(boss, player) - 3.5) / 5.7),
+    i = attack
+      ? smoothStep(attack.elapsed / (attack.retaliation ? 0.095 : 0.18)) *
+        (1 - smoothStep((attack.elapsed - attack.wind - 0.04) / 0.27))
       : 0
-  return Math.max(0.18 + 0.2 * s + 0.32 * a + 0.1 * t.effort, i, n.grab?.grip ?? 0)
+  return Math.max(0.18 + 0.2 * s + 0.32 * fraction + 0.1 * predator.effort, i, n.grab?.grip ?? 0)
 }
 function Xa(n, e, o, t) {
-  let r = e.attack,
-    a = Ya[r?.kind],
+  let attack = e.attack,
+    a = Ya[attack?.kind],
     s = 0.077 + o * (0.21 + 0.045 * t),
     i = Math.max(n.rotation.x, s)
   if (!a) {
     n.rotation.x = i
     return
   }
-  let { elapsed: p, wind: l } = r,
-    h = l - p,
-    d = r.kind === 'bite',
-    g = r.retaliation ? 0.077 : 0.093,
-    m = d ? smoothStep((g - h) / (g - 0.005)) : smoothStep((0.055 - h) / 0.16),
-    c = smoothStep(p / (l * (r.retaliation ? 0.29 : 0.48))),
-    f = d ? 0 : 0.09,
-    y = 0.077 + lerp((a + (r.retaliation ? 0.12 : 0)) * c, f, m),
-    v = smoothStep(p / (r.retaliation ? 0.08 : 0.13)) * (1 - smoothStep((-h - 0.12) / 0.19))
-  n.rotation.x = lerp(i, y, v)
+  let { elapsed, wind } = attack,
+    h = wind - elapsed,
+    d = attack.kind === 'bite',
+    g = attack.retaliation ? 0.077 : 0.093,
+    fraction = d ? smoothStep((g - h) / (g - 0.005)) : smoothStep((0.055 - h) / 0.16),
+    fraction2 = smoothStep(elapsed / (wind * (attack.retaliation ? 0.29 : 0.48))),
+    to2 = d ? 0 : 0.09,
+    to3 = 0.077 + lerp((a + (attack.retaliation ? 0.12 : 0)) * fraction2, to2, fraction),
+    fraction3 = smoothStep(elapsed / (attack.retaliation ? 0.08 : 0.13)) * (1 - smoothStep((-h - 0.12) / 0.19))
+  n.rotation.x = lerp(i, to3, fraction3)
 }
-function ac(n, e) {
-  let o = new ot(),
-    t = n.attributes.position.clone()
-  ;(o.setIndex(n.index), o.setAttribute('position', t), o.computeVertexNormals())
-  let r = o.attributes.normal.clone()
-  for (let s = 0; s < t.count; s++)
-    t.setXYZ(s, t.getX(s) + e.getX(s), t.getY(s) + e.getY(s), t.getZ(s) + e.getZ(s))
-  o.computeVertexNormals()
-  let a = o.attributes.normal
-  for (let s = 0; s < a.array.length; s++) a.array[s] -= r.array[s]
-  return a
+function ac(geometry, e) {
+  let bufferGeometry = new BufferGeometry(),
+    t = geometry.attributes.position.clone()
+  ;(bufferGeometry.setIndex(geometry.index), bufferGeometry.setAttribute('position', t), bufferGeometry.computeVertexNormals())
+  let r = bufferGeometry.attributes.normal.clone()
+  for (let index = 0; index < t.count; index++)
+    t.setXYZ(index, t.getX(index) + e.getX(index), t.getY(index) + e.getY(index), t.getZ(index) + e.getZ(index))
+  bufferGeometry.computeVertexNormals()
+  let normal = bufferGeometry.attributes.normal
+  for (let index2 = 0; index2 < normal.array.length; index2++) normal.array[index2] -= r.array[index2]
+  return normal
 }
 function Un(n, e) {
   return n.getX(e) < 0.0725 && n.getY(e) > 0.673 && n.getY(e) < 0.856
 }
 function rc(n, e) {
   let o = n.skeleton.bones.indexOf(e),
-    { geometry: t } = n,
-    { position: r, skinIndex: a, uv: s } = t.attributes,
-    i = new uo(new Float32Array(r.count * 3), 3)
-  i.name = 'Snarl'
-  for (let p = 0; p < r.count; p++) {
-    if (a.getX(p) !== o || Un(s, p)) continue
-    let l = r.getX(p),
-      h = r.getY(p),
-      d = r.getZ(p),
+    { geometry } = n,
+    { position: position2, skinIndex, uv: s } = geometry.attributes,
+    bufferAttribute = new BufferAttribute(new Float32Array(position2.count * 3), 3)
+  bufferAttribute.name = 'Snarl'
+  for (let index = 0; index < position2.count; index++) {
+    if (skinIndex.getX(index) !== o || Un(s, index)) continue
+    let l = position2.getX(index),
+      h = position2.getY(index),
+      d = position2.getZ(index),
       g = smoothStep((l - 86) / 8) * (1 - smoothStep((Math.abs(h) - 8) / 6)),
       c =
         smoothStep((d - 84) / 4) *
         (1 - smoothStep((d - 92) / 8)) *
         g *
         (0.3 + 0.7 * smoothStep(Math.abs(h) / 5))
-    i.setXYZ(p, -1.12 * c, h * 0.073 * c, 2.35 * c)
+    bufferAttribute.setXYZ(index, -1.12 * c, h * 0.073 * c, 2.35 * c)
   }
   return (
-    (t.morphTargetsRelative = !0),
-    (t.morphAttributes.position = [i]),
-    (t.morphAttributes.normal = [ac(t, i)]),
+    (geometry.morphTargetsRelative = !0),
+    (geometry.morphAttributes.position = [bufferAttribute]),
+    (geometry.morphAttributes.normal = [ac(geometry, bufferAttribute)]),
     n.updateMorphTargets(),
     n.morphTargetInfluences
   )
@@ -2430,52 +2410,52 @@ function Na(n, e) {
     s = rc(e, r.joint),
     i = r.base.clone().invert(),
     p = i.clone().multiply(a.base),
-    l = new U(1, 0, 0).applyQuaternion(i),
+    l = new Vector3(1, 0, 0).applyQuaternion(i),
     h = a.control.rotation.x,
     d = Wn(o, t, r),
     g = Wn(o, t, r),
-    m = new Ae(0, 0, 0, 'YXZ'),
-    c = new re(),
+    euler2 = new Euler(0, 0, 0, 'YXZ'),
+    quaternion4 = new Quaternion(),
     f,
     y,
-    v = 0,
-    u = 0
+    from = 0,
+    from2 = 0
   function w(P) {
-    s[0] = v * (1 - P)
+    s[0] = from * (1 - P)
   }
   function b() {
-    ;(d.reset(), (f = null), (v = u = 0), w(1))
+    ;(d.reset(), (f = null), (from = from2 = 0), w(1))
   }
   function x() {
     ;(b(), g.reset())
   }
   function T(P, V) {
-    let { side: M, kind: k, damaged: F, wind: A } = P
+    let { side, kind, damaged, wind } = P
     if (V >= 0.38) return
-    let C = smoothStep((V + A) / 0.13) * (1 - smoothStep((V + 0.18) / 0.145)),
+    let C = smoothStep((V + wind) / 0.13) * (1 - smoothStep((V + 0.18) / 0.145)),
       j = smoothStep((V + 0.14) / 0.115) * (1 - smoothStep((V - 0.025) / 0.13)),
       W = smoothStep((V + 0.053) / 0.148) * (1 - smoothStep((V - 0.164) / 0.216)),
-      I = k === 'bite'
-    I && F && f !== P && ((f = P), (y = V))
+      I = kind === 'bite'
+    I && damaged && f !== P && ((f = P), (y = V))
     let _ = f === P ? smoothStep((V - y - 0.014) / 0.103) * (1 - smoothStep((V - 0.15) / 0.23)) : 0,
-      L = M * (I ? 0.185 * C - 0.26 * _ : -0.14 * C + 0.12 * W),
-      R = M * (I ? 0.112 * C - 0.24 * _ : -0.046 * C + 0.215 * W),
+      L = side * (I ? 0.185 * C - 0.26 * _ : -0.14 * C + 0.12 * W),
+      R = side * (I ? 0.112 * C - 0.24 * _ : -0.046 * C + 0.215 * W),
       G = I ? -0.049 * C + 0.067 * j - 0.127 * _ : -0.061 * W
-    ;(c.setFromEuler(m.set(0.48 * G, 0.51 * R, 0.5 * L)),
-      t.position.sub(o.position).applyQuaternion(c).add(o.position),
-      t.orientation.premultiply(c),
-      r.position.sub(o.position).applyQuaternion(c).add(o.position),
-      c.setFromEuler(m.set(G, R, L)),
-      r.orientation.premultiply(c),
+    ;(quaternion4.setFromEuler(euler2.set(0.48 * G, 0.51 * R, 0.5 * L)),
+      t.position.sub(o.position).applyQuaternion(quaternion4).add(o.position),
+      t.orientation.premultiply(quaternion4),
+      r.position.sub(o.position).applyQuaternion(quaternion4).add(o.position),
+      quaternion4.setFromEuler(euler2.set(G, R, L)),
+      r.orientation.premultiply(quaternion4),
       I &&
         ((r.position.z += 0.075 * j - 0.095 * _),
-        (r.position.x -= M * 0.085 * _),
+        (r.position.x -= side * 0.085 * _),
         (t.position.z += 0.038 * j - 0.047 * _)))
   }
   function S(P, V) {
     if (V.phase !== 'fight' || !an(V) || V.grab) return
-    let { age: M, duration: k } = V.boss.reaction,
-      F = smoothStep((M - 0.27) / 0.21) * smoothStep((k - M - 0.08) / 0.29)
+    let { age, duration } = V.boss.reaction,
+      F = smoothStep((age - 0.27) / 0.21) * smoothStep((duration - age - 0.08) / 0.29)
     F > 0 ? g.update(P, V, 0, F * 0.78) : g.reset()
   }
   function z(P, V, M) {
@@ -2484,32 +2464,32 @@ function Na(n, e) {
       return
     }
     g.reset()
-    let { attack: k } = V,
-      F = qn(V)
+    let { attack } = V,
+      to2 = qn(V)
     if (
-      ((v = lerp(v, F, 1 - Math.exp(-P * (F > v ? 21 : 9)))),
+      ((from = lerp(from, to2, 1 - Math.exp(-P * (to2 > from ? 21 : 9)))),
       w(0),
-      k && !Ya[k.kind] && !k.running && !k.coursing)
+      attack && !Ya[attack.kind] && !attack.running && !attack.coursing)
     ) {
-      ;((u = 0), d.update(P, V, M))
+      ;((from2 = 0), d.update(P, V, M))
       return
     }
-    let A = clamp(a.control.rotation.x - h, 0, k?.retaliation ? 0.81 : 0.7)
-    ;(c.setFromAxisAngle(l, A).multiply(p),
-      a.orientation.copy(c),
-      (u = lerp(u, M * (0.6 + 0.4 * F), 1 - Math.exp(-P * 17))),
-      u > 0.001 &&
-        ((o.position.y -= 0.047 * u),
-        (o.position.z += 0.03 * u),
-        o.orientation.premultiply(c.setFromEuler(m.set(0.03 * u, 0, 0))),
-        (t.position.y -= 0.118 * u),
-        (t.position.z += 0.08 * u),
-        t.orientation.premultiply(c.setFromEuler(m.set(0.059 * u, 0, 0))),
-        (r.position.y -= 0.205 * u),
-        (r.position.z += 0.119 * u)),
+    let fraction = clamp(a.control.rotation.x - h, 0, attack?.retaliation ? 0.81 : 0.7)
+    ;(quaternion4.setFromAxisAngle(l, fraction).multiply(p),
+      a.orientation.copy(quaternion4),
+      (from2 = lerp(from2, M * (0.6 + 0.4 * to2), 1 - Math.exp(-P * 17))),
+      from2 > 0.001 &&
+        ((o.position.y -= 0.047 * from2),
+        (o.position.z += 0.03 * from2),
+        o.orientation.premultiply(quaternion4.setFromEuler(euler2.set(0.03 * from2, 0, 0))),
+        (t.position.y -= 0.118 * from2),
+        (t.position.z += 0.08 * from2),
+        t.orientation.premultiply(quaternion4.setFromEuler(euler2.set(0.059 * from2, 0, 0))),
+        (r.position.y -= 0.205 * from2),
+        (r.position.z += 0.119 * from2)),
       d.update(P, V, M))
-    let C = k ?? V.hunt?.last
-    C?.retaliation && T(C, k ? k.elapsed - k.wind : C.active + V.hunt.sinceStrike)
+    let C = attack ?? V.hunt?.last
+    C?.retaliation && T(C, attack ? attack.elapsed - attack.wind : C.active + V.hunt.sinceStrike)
   }
   return {
     reset: x,
@@ -2519,72 +2499,72 @@ function Na(n, e) {
   }
 }
 function Qa(n, e, o) {
-  let { position: t, skinIndex: r, uv: a } = n.geometry.attributes,
+  let { position: position2, skinIndex, uv: a } = n.geometry.attributes,
     s = n.skeleton.bones.indexOf(e),
     i = [null, null]
-  for (let p = 0; p < t.count; p++) {
-    if (r.getX(p) !== s || !Un(a, p)) continue
-    let l = t.getY(p) < 0 ? 0 : 1
+  for (let index = 0; index < position2.count; index++) {
+    if (skinIndex.getX(index) !== s || !Un(a, index)) continue
+    let l = position2.getY(index) < 0 ? 0 : 1
     i[l]
-      ? o * (t.getZ(p) - i[l].z) > 0 && i[l].fromBufferAttribute(t, p)
-      : (i[l] = new U().fromBufferAttribute(t, p))
+      ? o * (position2.getZ(index) - i[l].z) > 0 && i[l].fromBufferAttribute(position2, index)
+      : (i[l] = new Vector3().fromBufferAttribute(position2, index))
   }
   if (!i[0] || !i[1]) throw new Error('Missing canine pair for ' + e.name)
   return i[0].lerp(i[1], 0.5).applyMatrix4(n.bindMatrix).applyMatrix4(n.skeleton.boneInverses[s])
 }
-function Za({ age: n, release: e, shake: o, side: t, local: r }, a) {
-  let s = n - e,
-    i = r.y - 1.29
+function Za({ age, release, shake: shake2, side, local }, a) {
+  let s = age - release,
+    i = local.y - 1.29
   return (
     (a.heave = smoothStep((s + 0.19) / 0.17) * (1 - smoothStep((s - 0.036) / 0.23))),
     (a.opening = smoothStep((s + 0.009) / 0.055) * (1 - smoothStep((s - 0.102) / 0.17))),
-    (a.yaw = clamp(Math.atan2(r.x, r.z - 0.92) * 1.24, -0.95, 0.95)),
+    (a.yaw = clamp(Math.atan2(local.x, local.z - 0.92) * 1.24, -0.95, 0.95)),
     (a.pitch = 0.046 - 0.4 * i - 0.111 * a.heave),
-    (a.roll = -0.245 * o - 0.104 * t * a.heave),
+    (a.roll = -0.245 * shake2 - 0.104 * side * a.heave),
     a
   )
 }
 function Ha(n, e) {
   let [, , o, t, r] = n,
-    a = new U(0, 0.374, -0.074),
-    s = new U(),
-    i = new U(),
+    vector3 = new Vector3(0, 0.374, -0.074),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
     p = {},
-    l = new re(),
-    h = new Ae(0, 0, 0, 'YXZ'),
-    d = new re(),
+    quaternion4 = new Quaternion(),
+    euler2 = new Euler(0, 0, 0, 'YXZ'),
+    d = new Quaternion(),
     g = !1
   function m() {
     ;(g && e.quaternion.copy(d), (g = !1))
   }
   function c(y) {
-    let { grip: v, local: u, shake: w } = y,
-      { pitch: b, yaw: x, roll: T, opening: S } = Za(y, p)
+    let { grip, local, shake: shake2 } = y,
+      { pitch, yaw, roll, opening } = Za(y, p)
     ;(d.copy(e.quaternion),
       (g = !0),
-      (e.rotation.x += (0.39 + 0.32 * S - e.rotation.x) * v),
+      (e.rotation.x += (0.39 + 0.32 * opening - e.rotation.x) * grip),
       e.updateMatrix(),
-      l.setFromEuler(h.set(b, x, T)).multiply(r.base),
-      r.facing.slerp(l, v),
-      i.copy(a).applyMatrix4(e.matrix).multiply(r.scale).applyQuaternion(r.facing),
-      r.target.lerp(i.negate().add(u), v),
-      i.lerpVectors(o.target, r.target, 0.54),
-      (i.x -= 0.06 * w),
-      (i.y += 0.09),
-      t.target.lerp(i, v),
-      l.setFromEuler(h.set(0.47 * b, 0.69 * x, 0.51 * T)).multiply(t.base),
-      t.facing.slerp(l, v),
+      quaternion4.setFromEuler(euler2.set(pitch, yaw, roll)).multiply(r.base),
+      r.facing.slerp(quaternion4, grip),
+      vector33.copy(vector3).applyMatrix4(e.matrix).multiply(r.scale).applyQuaternion(r.facing),
+      r.target.lerp(vector33.negate().add(local), grip),
+      vector33.lerpVectors(o.target, r.target, 0.54),
+      (vector33.x -= 0.06 * shake2),
+      (vector33.y += 0.09),
+      t.target.lerp(vector33, grip),
+      quaternion4.setFromEuler(euler2.set(0.47 * pitch, 0.69 * yaw, 0.51 * roll)).multiply(t.base),
+      t.facing.slerp(quaternion4, grip),
       t.apply(),
       r.apply())
   }
   function f() {
-    s.copy(a).applyMatrix4(e.matrixWorld)
+    vector32.copy(vector3).applyMatrix4(e.matrixWorld)
   }
   return {
     restore: m,
     pose: c,
     track: f,
-    grip: s,
+    grip: vector32,
   }
 }
 function $a(n, e, o, t) {
@@ -2594,85 +2574,85 @@ function $a(n, e, o, t) {
     m = l.base.clone().invert(),
     c = h.rest.clone().sub(l.rest).applyQuaternion(m),
     f = m.clone().multiply(h.base),
-    y = new U(1, 0, 0).applyQuaternion(m),
-    v = new re(),
-    u = new Ae(0, 0, 0, 'YXZ'),
-    w = new U(),
-    b = new U(),
-    x = new U(),
-    T = new U(),
-    S = new U(),
-    z = new U(),
-    P = new U(),
+    y = new Vector3(1, 0, 0).applyQuaternion(m),
+    quaternion4 = new Quaternion(),
+    euler2 = new Euler(0, 0, 0, 'YXZ'),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    S = new Vector3(),
+    z = new Vector3(),
+    P = new Vector3(),
     V = {}
   function M() {
-    ;(P.copy(d).applyMatrix4(l.joint.matrixWorld), P.lerp(b.copy(g).applyMatrix4(h.joint.matrixWorld), 0.5))
+    ;(P.copy(d).applyMatrix4(l.joint.matrixWorld), P.lerp(vector32.copy(g).applyMatrix4(h.joint.matrixWorld), 0.5))
   }
   function k(C, j, W, I, _) {
-    ;(v.setFromEuler(u.set(W, I, _)).multiply(C.base), C.orientation.slerp(v, j))
+    ;(quaternion4.setFromEuler(euler2.set(W, I, _)).multiply(C.base), C.orientation.slerp(quaternion4, j))
   }
-  function F(C, j) {
-    let { front: W, parts: I } = C,
-      _ = W ? i : r,
-      [L, R, G] = I
-    ;(v.copy(_.base).invert().premultiply(_.orientation),
-      b.subVectors(L.rest, _.rest).applyQuaternion(v).add(_.position),
-      W && (b.y -= 0.047))
+  function F(C, to2) {
+    let { front, parts } = C,
+      _ = front ? i : r,
+      [L, R, G] = parts
+    ;(quaternion4.copy(_.base).invert().premultiply(_.orientation),
+      vector32.subVectors(L.rest, _.rest).applyQuaternion(quaternion4).add(_.position),
+      front && (vector32.y -= 0.047))
     let Y = L.rest.distanceTo(R.rest) + R.rest.distanceTo(G.rest),
-      O = b.distanceTo(G.position),
+      O = vector32.distanceTo(G.position),
       X = 0.147,
       Q = Y - X
     if (O > Q) {
       let J = Y - X * Math.exp((Q - O) / X)
-      b.lerp(G.position, 1 - J / O)
+      vector32.lerp(G.position, 1 - J / O)
     }
-    ;(L.position.lerp(b, j), t(C, j))
-    for (let J = 0; J < 2; J++) {
-      let Z = I[J],
-        B = I[J + 1]
-      ;(w.subVectors(B.rest, Z.rest).normalize(),
-        x.subVectors(B.position, Z.position).normalize(),
-        v.setFromUnitVectors(w, x).multiply(Z.base),
-        Z.orientation.slerp(v, j))
+    ;(L.position.lerp(vector32, to2), t(C, to2))
+    for (let index = 0; index < 2; index++) {
+      let part = parts[index],
+        part2 = parts[index + 1]
+      ;(vector3.subVectors(part2.rest, part.rest).normalize(),
+        vector33.subVectors(part2.position, part.position).normalize(),
+        quaternion4.setFromUnitVectors(vector3, vector33).multiply(part.base),
+        part.orientation.slerp(quaternion4, to2))
     }
     C.plant()
   }
   function A(C) {
-    let { age: j, local: W, grip: I, shake: _ } = C,
-      { heave: L, opening: R, pitch: G, yaw: Y, roll: O } = Za(C, V),
-      X = I * smoothStep(j / 0.163),
-      Q = W.y - 1.29,
-      J = 0.757 + 0.024 * Math.sin(26 * j) - 0.035 * Math.abs(_)
-    ;(v.setFromAxisAngle(y, J + 0.365 * R).multiply(f),
-      h.orientation.slerp(v, I),
-      k(l, I, G, Y, O),
-      b.copy(g).multiply(h.scale).applyQuaternion(h.orientation).add(c),
-      b.lerp(w.copy(d).multiply(l.scale), 0.5).applyQuaternion(l.orientation),
-      z.subVectors(W, b),
-      l.position.lerp(z, I),
-      S.set(0.17 * _, 1.405 + 0.291 * Q + 0.083 * L, 0.79 + 0.074 * L),
-      x.subVectors(z, S))
-    let Z = x.length()
-    ;(S.addScaledVector(x, (Z - clamp(Z, 1.025, 1.204)) / Math.max(0.001, Z)),
-      T.set(-0.084 * _, 1.578 + 0.114 * Q + 0.057 * L, -0.89 + 0.063 * L),
-      r.position.lerp(T, X),
-      k(r, X, -0.017 * Q, -0.082 * _, 0.065 * _),
-      b.lerpVectors(T, S, 0.258),
-      (b.y -= 0.074),
-      a.position.lerp(b, X),
-      k(a, X, -0.045 * Q, 0.069 * Y, 0.038 * _),
-      b.lerpVectors(T, S, 0.596),
-      (b.y -= 0.099),
-      s.position.lerp(b, X),
-      k(s, X, -0.087 * Q, 0.198 * Y, 0.017 * _),
-      i.position.lerp(S, X),
-      k(i, X, -0.16 * Q - 0.075 * L, 0.37 * Y, -0.127 * _),
-      b.lerpVectors(S, z, 0.58),
-      (b.x -= 0.067 * _),
-      (b.y += 0.098 + 0.055 * (1 - smoothStep((Z - 1) / 0.19))),
-      p.position.lerp(b, I),
-      k(p, I, 0.47 * G, 0.69 * Y, 0.51 * O))
-    for (let B of e) F(B, X)
+    let { age, local, grip, shake: shake2 } = C,
+      { heave, opening, pitch, yaw, roll } = Za(C, V),
+      to2 = grip * smoothStep(age / 0.163),
+      Q = local.y - 1.29,
+      J = 0.757 + 0.024 * Math.sin(26 * age) - 0.035 * Math.abs(shake2)
+    ;(quaternion4.setFromAxisAngle(y, J + 0.365 * opening).multiply(f),
+      h.orientation.slerp(quaternion4, grip),
+      k(l, grip, pitch, yaw, roll),
+      vector32.copy(g).multiply(h.scale).applyQuaternion(h.orientation).add(c),
+      vector32.lerp(vector3.copy(d).multiply(l.scale), 0.5).applyQuaternion(l.orientation),
+      z.subVectors(local, vector32),
+      l.position.lerp(z, grip),
+      S.set(0.17 * shake2, 1.405 + 0.291 * Q + 0.083 * heave, 0.79 + 0.074 * heave),
+      vector33.subVectors(z, S))
+    let Z = vector33.length()
+    ;(S.addScaledVector(vector33, (Z - clamp(Z, 1.025, 1.204)) / Math.max(0.001, Z)),
+      vector34.set(-0.084 * shake2, 1.578 + 0.114 * Q + 0.057 * heave, -0.89 + 0.063 * heave),
+      r.position.lerp(vector34, to2),
+      k(r, to2, -0.017 * Q, -0.082 * shake2, 0.065 * shake2),
+      vector32.lerpVectors(vector34, S, 0.258),
+      (vector32.y -= 0.074),
+      a.position.lerp(vector32, to2),
+      k(a, to2, -0.045 * Q, 0.069 * yaw, 0.038 * shake2),
+      vector32.lerpVectors(vector34, S, 0.596),
+      (vector32.y -= 0.099),
+      s.position.lerp(vector32, to2),
+      k(s, to2, -0.087 * Q, 0.198 * yaw, 0.017 * shake2),
+      i.position.lerp(S, to2),
+      k(i, to2, -0.16 * Q - 0.075 * heave, 0.37 * yaw, -0.127 * shake2),
+      vector32.lerpVectors(S, z, 0.58),
+      (vector32.x -= 0.067 * shake2),
+      (vector32.y += 0.098 + 0.055 * (1 - smoothStep((Z - 1) / 0.19))),
+      p.position.lerp(vector32, grip),
+      k(p, grip, 0.47 * pitch, 0.69 * yaw, 0.51 * roll))
+    for (let B of e) F(B, to2)
   }
   return {
     grip: P,
@@ -2680,8 +2660,8 @@ function $a(n, e, o, t) {
     pose: A,
   }
 }
-var ic = new U(0, 0, 1),
-  cc = new U(1, 0, 0),
+var ic = new Vector3(0, 0, 1),
+  cc = new Vector3(1, 0, 0),
   Lt = (n, e, o, t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o))),
   lc = [
     {
@@ -2729,149 +2709,149 @@ var ic = new U(0, 0, 1),
   ]
 function Ja(n, e, o, t) {
   let [r, , , a, , , s] = n,
-    i = new U(),
-    p = new U(),
-    l = new U(),
-    h = new re(),
-    d = new re(),
-    g = new Ae(0, 0, 0, 'YXZ')
-  function m(f, y, v, u, w, b) {
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    quaternion4 = new Quaternion(),
+    d = new Quaternion(),
+    euler2 = new Euler(0, 0, 0, 'YXZ')
+  function m(f, y, v, to2, w, b) {
     let [x, T, S, z, P] = f.parts,
-      V = smoothStep(Math.max(b, u, w * 0.5) / 0.62),
+      fraction = smoothStep(Math.max(b, to2, w * 0.5) / 0.62),
       M = S.rest.distanceTo(z.rest),
       k = P.rest.distanceTo(z.rest)
-    ;(l.copy(P.position),
-      P.position.lerp(i.set(y * 0.475, 0.021, -0.89 - v * 0.1), u),
+    ;(vector33.copy(P.position),
+      P.position.lerp(vector3.set(y * 0.475, 0.021, -0.89 - v * 0.1), to2),
       (P.position.y += w * 0.088),
-      l.subVectors(P.position, l),
-      p.set(-y * 0.05, 0.75 + 0.17 * w, -0.66 + 0.24 * w).normalize(),
-      i.copy(P.position).addScaledVector(p, k),
-      z.position.add(l).lerp(i, V),
-      p.set(-y * 0.065, 1, -0.085 - 0.22 * w - 0.225 * u).normalize(),
-      i.copy(z.position).addScaledVector(p, M),
-      S.position.add(l).lerp(i, V),
-      i.copy(T.position),
+      vector33.subVectors(P.position, vector33),
+      vector32.set(-y * 0.05, 0.75 + 0.17 * w, -0.66 + 0.24 * w).normalize(),
+      vector3.copy(P.position).addScaledVector(vector32, k),
+      z.position.add(vector33).lerp(vector3, fraction),
+      vector32.set(-y * 0.065, 1, -0.085 - 0.22 * w - 0.225 * to2).normalize(),
+      vector3.copy(z.position).addScaledVector(vector32, M),
+      S.position.add(vector33).lerp(vector3, fraction),
+      vector3.copy(T.position),
       T.position.set(y * 0.09, 0, 0.75).add(x.position),
       o(f, 1),
-      T.position.lerp(i, 1 - V))
+      T.position.lerp(vector3, 1 - fraction))
   }
-  function c(f, y, v, u, w, b, x) {
-    let { broken: T, front: S, age: z } = y,
-      { parts: P, plant: V } = f,
-      M = f.front,
-      k = Math.sign(P[0].rest.x),
+  function c(f, y, v, u, w, to2, x) {
+    let { broken, front, age } = y,
+      { parts, plant } = f,
+      front2 = f.front,
+      k = Math.sign(parts[0].rest.x),
       F = k !== v,
-      A = T ? v : -v,
-      C = k === (M ? A : -A),
-      j = M ? 0.04 : 0.105,
-      W = M ? 0.18 : T ? 0.26 : 0.2,
-      I = clamp((z - j) / (W - j)),
-      _ = M ? (F ? 0.22 : 0.56) : F ? 0.2 : 0.4,
-      L = M && x?.kind === 'swipe',
+      A = broken ? v : -v,
+      C = k === (front2 ? A : -A),
+      j = front2 ? 0.04 : 0.105,
+      W = front2 ? 0.18 : broken ? 0.26 : 0.2,
+      fraction = clamp((age - j) / (W - j)),
+      _ = front2 ? (F ? 0.22 : 0.56) : F ? 0.2 : 0.4,
+      L = front2 && x?.kind === 'swipe',
       R = L && k === -x.side,
       G = (w - _) / 0.38,
       Y = R && !F ? ra(x, x.elapsed) : 0,
-      O = clamp(Math.max(G, Y)),
-      X = smoothStep((z - W) / (T ? 0.11 : 0.05)),
-      J = (C ? smoothStep(I) : M && T ? X : 0) * (1 - smoothStep(O)),
-      Z = C ? Math.sin(Math.PI * I) ** 2 : 0,
-      B = C ? 1 : M && T ? 0.76 : 0,
-      K = L && !F ? 0 : Math.sin(Math.PI * O) ** 2 * B,
+      fraction2 = clamp(Math.max(G, Y)),
+      fraction3 = smoothStep((age - W) / (broken ? 0.11 : 0.05)),
+      J = (C ? smoothStep(fraction) : front2 && broken ? fraction3 : 0) * (1 - smoothStep(fraction2)),
+      Z = C ? Math.sin(Math.PI * fraction) ** 2 : 0,
+      B = C ? 1 : front2 && broken ? 0.76 : 0,
+      K = L && !F ? 0 : Math.sin(Math.PI * fraction2) ** 2 * B,
       oe = (Z + K) * u,
-      ne = J * (T ? 1 : u * 0.74),
-      D = Math.max(b, ne)
+      to3 = J * (broken ? 1 : u * 0.74),
+      D = Math.max(to2, to3)
     if (D <= 0) return
-    let N = M ? a : r
+    let N = front2 ? a : r
     if (
       (d.copy(N.base).invert().premultiply(N.orientation),
-      i.subVectors(P[0].rest, N.rest).applyQuaternion(d).add(N.position),
-      M && (i.y -= 0.1),
-      P[0].position.lerp(i, D),
-      M)
+      vector3.subVectors(parts[0].rest, N.rest).applyQuaternion(d).add(N.position),
+      front2 && (vector3.y -= 0.1),
+      parts[0].position.lerp(vector3, D),
+      front2)
     ) {
-      let H = k * (0.57 + (F ? 0.12 : 0.04) + X * 0.09),
-        ee = (T && !F ? 1.81 : 1.4) - 0.16 * S + X * 0.13
-      ;(P[1].position.lerp(i.set(H, F ? 0.24 : 0.66, ee - 0.86), b),
-        P[2].position.lerp(i.set(H, F && T ? 0.23 : 0.28, ee), ne),
-        P[3].position.lerp(i.set(H + k * 0.01, 0.16, ee + 0.19), ne))
-      let ce = 4 * b * (1 - b)
-      ;((P[2].position.y += oe * 0.21 + ce * 0.11),
-        (P[3].position.y += oe * 0.18),
+      let H = k * (0.57 + (F ? 0.12 : 0.04) + fraction3 * 0.09),
+        ee = (broken && !F ? 1.81 : 1.4) - 0.16 * front + fraction3 * 0.13
+      ;(parts[1].position.lerp(vector3.set(H, F ? 0.24 : 0.66, ee - 0.86), to2),
+        parts[2].position.lerp(vector3.set(H, F && broken ? 0.23 : 0.28, ee), to3),
+        parts[3].position.lerp(vector3.set(H + k * 0.01, 0.16, ee + 0.19), to3))
+      let ce = 4 * to2 * (1 - to2)
+      ;((parts[2].position.y += oe * 0.21 + ce * 0.11),
+        (parts[3].position.y += oe * 0.18),
         o(f, D),
-        F && (P[1].position.y = Math.max(0.29, P[1].position.y)))
-    } else m(f, k, S, ne, oe, b)
-    for (let H = 0; H < P.length - 1; H++) {
-      let ee = P[H],
-        ce = P[H + 1]
-      ;(p.subVectors(ce.rest, ee.rest).normalize(),
-        l.subVectors(ce.position, ee.position).normalize(),
-        h.setFromUnitVectors(p, l).multiply(ee.base),
-        ee.orientation.slerp(h, 1 - (1 - D) ** 2))
+        F && (parts[1].position.y = Math.max(0.29, parts[1].position.y)))
+    } else m(f, k, front, to3, oe, to2)
+    for (let index = 0; index < parts.length - 1; index++) {
+      let part = parts[index],
+        part2 = parts[index + 1]
+      ;(vector32.subVectors(part2.rest, part.rest).normalize(),
+        vector33.subVectors(part2.position, part.position).normalize(),
+        quaternion4.setFromUnitVectors(vector32, vector33).multiply(part.base),
+        part.orientation.slerp(quaternion4, 1 - (1 - D) ** 2))
     }
-    let se = P.at(-1)
-    se.orientation.slerp(se.base, D).premultiply(h.setFromAxisAngle(cc, 0.33 * oe))
-    let $ = C ? smoothStep((z - W + 0.065) / 0.065) : 1
-    V(M ? 0 : $ * (1 - K) * smoothStep(b / 0.77))
+    let se = parts.at(-1)
+    se.orientation.slerp(se.base, D).premultiply(quaternion4.setFromAxisAngle(cc, 0.33 * oe))
+    let $ = C ? smoothStep((age - W + 0.065) / 0.065) : 1
+    plant(front2 ? 0 : $ * (1 - K) * smoothStep(to2 / 0.77))
   }
   return function (y, v) {
     if (!y || y.age <= 0 || y.age >= y.duration) return
-    let { side: u, front: w, power: b, serial: x, age: T, duration: S, broken: z } = y,
-      P = Math.abs(u) < 0.18 ? (x % 2 ? 1 : -1) : Math.sign(u),
-      V = 0.44 + 0.56 * clamp((b - 0.38) / 0.62),
-      M = z ? 1 : (y.support ?? 1),
-      k = z ? 0.84 + 0.11 * V : (0.27 + 0.3 * M) * V,
-      F = z ? 0.29 : 0.18,
-      A = Math.min(S * 0.54, z ? 0.57 : 0.28),
-      C = 1 - clamp((S - T) / A),
+    let { side, front, power, serial, age, duration, broken } = y,
+      P = Math.abs(side) < 0.18 ? (serial % 2 ? 1 : -1) : Math.sign(side),
+      V = 0.44 + 0.56 * clamp((power - 0.38) / 0.62),
+      M = broken ? 1 : (y.support ?? 1),
+      k = broken ? 0.84 + 0.11 * V : (0.27 + 0.3 * M) * V,
+      F = broken ? 0.29 : 0.18,
+      A = Math.min(duration * 0.54, broken ? 0.57 : 0.28),
+      C = 1 - clamp((duration - age) / A),
       j = v ? smoothStep(v.elapsed / Math.min(0.14, v.wind * 0.33)) : 0,
       W = Lt(C, 0.24, 0.63, 1) * V * (1 - j),
       I = Lt(C, 0.02, 0.39, 0.91) * V * (1 - j),
-      _ = smoothStep((T - F + 0.07) / 0.14) * (1 - smoothStep(C / 0.64)),
-      L = Math.sin(19 * T + x) * 0.012 * _,
-      R = z ? Lt(C, 0, 0.18, 0.44) * (1 - j) : 0,
-      G = P * (0.6 + Math.abs(u) * 0.4 + 0.28 * Math.max(0, -w)),
-      Y = z ? P * V * (0.08 * Lt(T, 0.05, 0.16, 0.31) + 0.091 * Lt(C, 0.17, 0.37, 0.65)) : 0,
+      _ = smoothStep((age - F + 0.07) / 0.14) * (1 - smoothStep(C / 0.64)),
+      L = Math.sin(19 * age + serial) * 0.012 * _,
+      R = broken ? Lt(C, 0, 0.18, 0.44) * (1 - j) : 0,
+      G = P * (0.6 + Math.abs(side) * 0.4 + 0.28 * Math.max(0, -front)),
+      Y = broken ? P * V * (0.08 * Lt(age, 0.05, 0.16, 0.31) + 0.091 * Lt(C, 0.17, 0.37, 0.65)) : 0,
       O,
       X
-    for (let [Z, B] of lc.entries()) {
+    for (let [Z, position2] of lc.entries()) {
       let K = n[Z],
         oe = Z / 5,
-        ne = F + (z ? 0.08 : 0.034) * Math.max(0, 1 - Z / 3),
-        D = clamp((T - 0.054) / (ne - 0.054)),
-        N = lerp(smoothStep(D), D ** 2, 0.68),
-        se = smoothStep((C - 0.06) / (0.69 - oe * 0.21)),
-        $ = k * N * (1 - se)
-      ;(K === a && (O = $), K === r && (X = $))
-      let H = Lt(T, 0, 0.074 + 0.035 * (1 - oe), ne) * V,
-        ee = Lt(T, ne, ne + 0.052, ne + 0.15) * V,
+        ne = F + (broken ? 0.08 : 0.034) * Math.max(0, 1 - Z / 3),
+        fraction = clamp((age - 0.054) / (ne - 0.054)),
+        N = lerp(smoothStep(fraction), fraction ** 2, 0.68),
+        fraction2 = smoothStep((C - 0.06) / (0.69 - oe * 0.21)),
+        fraction3 = k * N * (1 - fraction2)
+      ;(K === a && (O = fraction3), K === r && (X = fraction3))
+      let H = Lt(age, 0, 0.074 + 0.035 * (1 - oe), ne) * V,
+        ee = Lt(age, ne, ne + 0.052, ne + 0.15) * V,
         ce = 0.23 + 0.77 * oe,
         ie = G * (0.07 + oe * 0.36),
-        pe = Math.sin(5.4 * T - 1.6 * oe) * (z ? 0.041 : 0.02) * _,
+        pe = Math.sin(5.4 * age - 1.6 * oe) * (broken ? 0.041 : 0.02) * _,
         ke = (1 - oe) ** 3,
-        Le = Math.max(0, -w) * ke,
-        $e = B.y - Le * 0.05 + ce * L + (ce + 0.66 * ke) * pe
-      i.set(-ie, $e, B.z - w * (0.13 + 0.08 * oe) - Le * 0.107)
-      let _e = z ? $ * (1 - 0.18 * oe ** 4) : $,
-        we = lerp(K.position.y, $e, $)
-      ;(K.position.lerp(i, _e),
+        Le = Math.max(0, -front) * ke,
+        to2 = position2.y - Le * 0.05 + ce * L + (ce + 0.66 * ke) * pe
+      vector3.set(-ie, to2, position2.z - front * (0.13 + 0.08 * oe) - Le * 0.107)
+      let to3 = broken ? fraction3 * (1 - 0.18 * oe ** 4) : fraction3,
+        we = lerp(K.position.y, to2, fraction3)
+      ;(K.position.lerp(vector3, to3),
         (K.position.y = we),
-        (K.position.x += u * (0.17 * W - 0.26 * H) * ce + Y * ke),
+        (K.position.x += side * (0.17 * W - 0.26 * H) * ce + Y * ke),
         (K.position.y += ce * (0.104 * W + 0.074 * ee - 0.075 * H - 0.079 * R)),
-        (K.position.z += (w * -0.26 * H + 0.18 * W) * ce),
-        g.set(B.pitch, B.yaw * G, B.roll * P),
-        h.setFromEuler(g).multiply(K.base),
-        K.orientation.slerp(h, _e),
-        g.set(
+        (K.position.z += (front * -0.26 * H + 0.18 * W) * ce),
+        euler2.set(position2.pitch, position2.yaw * G, position2.roll * P),
+        quaternion4.setFromEuler(euler2).multiply(K.base),
+        K.orientation.slerp(quaternion4, to3),
+        euler2.set(
           -ce * (0.18 * H + 0.19 * I - 0.105 * W),
           G * ce * (0.38 * I - 0.35 * H),
           P * ce * (0.22 * H - 0.18 * W + 0.092 * R),
         ),
-        K.orientation.premultiply(h.setFromEuler(g)))
+        K.orientation.premultiply(quaternion4.setFromEuler(euler2)))
     }
-    let Q = Lt(T, 0.025, 0.142, F + 0.14) * 0.3 + 0.15 * _ + 0.72 * Lt(C, 0, 0.47, 0.91)
+    let Q = Lt(age, 0.025, 0.142, F + 0.14) * 0.3 + 0.15 * _ + 0.72 * Lt(C, 0, 0.47, 0.91)
     s.orientation.slerp(t, O * (1 - j))
-    let J = clamp(1.1 - s.orientation.angleTo(t), 0, Q * V * (1 - j))
-    if ((s.orientation.premultiply(h.setFromAxisAngle(ic, J)), M > 0.001))
+    let fraction4 = clamp(1.1 - s.orientation.angleTo(t), 0, Q * V * (1 - j))
+    if ((s.orientation.premultiply(quaternion4.setFromAxisAngle(ic, fraction4)), M > 0.001))
       for (let Z of e) c(Z, y, P, V * M, C, (Z.front ? O : X) * M, v)
   }
 }
@@ -2944,42 +2924,42 @@ var pc = [
       [0.76, 0.18, -0.47],
     ],
   },
-  uc = new U(1, 0, 0),
-  Ka = new U(0, 0, 1),
+  uc = new Vector3(1, 0, 0),
+  Ka = new Vector3(0, 0, 1),
   wo = (n, e, o) => smoothStep(n / e) * (1 - smoothStep((n - e) / (o - e)))
 function er(n, e) {
   let [o, , , t, , r, a] = n,
     s = [...n, ...e.flatMap((_) => _.parts)],
-    i = new Map(
+    map = new Map(
       s.map((_) => [
         _,
         {
-          point: new U(),
-          facing: new re(),
+          point: new Vector3(),
+          facing: new Quaternion(),
         },
       ]),
     ),
-    p = new re(),
-    l = new re(),
-    h = new Ae(0, 0, 0, 'YXZ'),
-    d = new U(),
-    g = new U(),
-    m = new U(),
-    c = new U(),
+    quaternion4 = new Quaternion(),
+    l = new Quaternion(),
+    euler2 = new Euler(0, 0, 0, 'YXZ'),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
     f = r.base.clone().invert().multiply(a.base),
-    y = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+    matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     v,
     u,
     w,
     b,
     x,
     T
-  function S(_, L, R) {
+  function S(_, L, battle) {
     if (!_ || _.age >= 0.46) return
     if (v !== _) {
       v = _
-      let we = R?.events?.findLast(
-        ({ actor: ve, impact: Se }) => Se && ve && (ve === R.hero || isPrimaryEcho(ve)),
+      let we = battle?.events?.findLast(
+        ({ actor, impact }) => impact && actor && (actor === battle.hero || isPrimaryEcho(actor)),
       )
       if (
         ((u = we?.impact),
@@ -2987,209 +2967,209 @@ function er(n, e) {
         (T = x && we.kind !== 'heavy' && u.weight < 0.58),
         we && isPrimaryEcho(we.actor))
       ) {
-        let ve = yawTowards(R.boss, we.actor) - R.boss.yaw
-        ;((w = Math.cos(ve)), (b = Math.sin(ve)))
+        let angle = yawTowards(battle.boss, we.actor) - battle.boss.yaw
+        ;((w = Math.cos(angle)), (b = Math.sin(angle)))
       } else ((w = _.front), (b = _.side))
     }
-    let { strength: G, age: Y, serial: O, damage: X = 0 } = _,
-      Q = smoothStep((X - 48) / 92),
-      J = u?.overhead ? 1 : _.overhead ? Q : 0,
-      Z = L && L.serial === O ? smoothStep(L.age / 0.062) : 0,
+    let { strength, age, serial, damage = 0 } = _,
+      fraction = smoothStep((damage - 48) / 92),
+      fraction2 = u?.overhead ? 1 : _.overhead ? fraction : 0,
+      Z = L && L.serial === serial ? smoothStep(L.age / 0.062) : 0,
       B = L?.broken ? smoothStep((L.age - 0.08) / 0.14) : 0,
-      K = u ? (0.25 + 0.9 * u.weight) * (u.armored ? 0.55 : 1) : G,
-      oe = K * (1 - lerp(0.61 * Z, 0.38 * B, J)) * (y ? 0.63 : 1),
-      ne = u && !y ? 0.015 + 0.013 * K : 0,
-      D = T ? Y * 2.8 : Y,
+      K = u ? (0.25 + 0.9 * u.weight) * (u.armored ? 0.55 : 1) : strength,
+      oe = K * (1 - lerp(0.61 * Z, 0.38 * B, fraction2)) * (matches ? 0.63 : 1),
+      ne = u && !matches ? 0.015 + 0.013 * K : 0,
+      D = T ? age * 2.8 : age,
       N = D + ne * (1 - clamp(D / 0.067)),
       se = (we, ve) => {
-        let Se = (N - we) / (1 + 0.22 * Q)
-        return oe * (1 + ve * Q) * (wo(Se, 0.056, 0.205) - 0.21 * wo(Se, 0.217, 0.335))
+        let Se = (N - we) / (1 + 0.22 * fraction)
+        return oe * (1 + ve * fraction) * (wo(Se, 0.056, 0.205) - 0.21 * wo(Se, 0.217, 0.335))
       },
       $ = se(0.038, 0.42),
       H = se(0.012, 0.64),
       ee = se(0, 0.98),
-      ce = u ? u.side * (0.32 + 0.16 * u.weight) : (O % 2 ? 1 : -1) * (0.18 + 0.12 * Q),
-      ie = 1 - 0.8 * J,
+      ce = u ? u.side * (0.32 + 0.16 * u.weight) : (serial % 2 ? 1 : -1) * (0.18 + 0.12 * fraction),
+      ie = 1 - 0.8 * fraction2,
       pe = (b + ce * (1 - Math.abs(b))) * ie,
       ke = u ? ce * (1 - Math.abs(b)) * ie : 0,
-      Le = Q * (0.58 + 0.42 * w) * (1 - J),
-      $e = 0.079 + (x ? 0.105 : 0.025) * J
+      Le = fraction * (0.58 + 0.42 * w) * (1 - fraction2),
+      $e = 0.079 + (x ? 0.105 : 0.025) * fraction2
     function _e(we, ve, Se, Je, Oe = 0) {
       ;((we.position.x -= ve * (b * 0.22 * ie + ke * 0.126)),
         (we.position.y += ve * (Oe - $e)),
         (we.position.z -= ve * w * 0.19 * ie),
-        h.set(-ve * Se * (0.51 + w * 0.49), -ve * Je * pe, ve * 0.14 * pe),
-        we.orientation.premultiply(p.setFromEuler(h)))
+        euler2.set(-ve * Se * (0.51 + w * 0.49), -ve * Je * pe, ve * 0.14 * pe),
+        we.orientation.premultiply(quaternion4.setFromEuler(euler2)))
     }
     if (
       (_e(o, $ * 0.15, 0.04, 0.04),
       _e(n[1], $ * 0.31, 0.07, 0.05),
       _e(n[2], H * 0.42, 0.07, 0.06),
       _e(t, H * 0.67, 0.12, 0.09),
-      _e(n[4], H * 0.85, 0.15 - 0.17 * J, 0.14, 0.11 * Le),
-      _e(r, ee, 0.23 - 0.32 * J, 0.27, 0.18 * Le),
-      u && !R.state?.grab && R.state?.attack?.kind !== 'bite')
+      _e(n[4], H * 0.85, 0.15 - 0.17 * fraction2, 0.14, 0.11 * Le),
+      _e(r, ee, 0.23 - 0.32 * fraction2, 0.27, 0.18 * Le),
+      u && !battle.state?.grab && battle.state?.attack?.kind !== 'bite')
     ) {
-      let we = oe * wo(N - 0.021, 0.076, 0.231) * (0.09 + 0.21 * Q),
+      let we = oe * wo(N - 0.021, 0.076, 0.231) * (0.09 + 0.21 * fraction),
         ve = Math.max(0, 1.04 - a.orientation.angleTo(f))
-      a.orientation.premultiply(p.setFromAxisAngle(Ka, Math.min(ve, we)))
+      a.orientation.premultiply(quaternion4.setFromAxisAngle(Ka, Math.min(ve, we)))
     }
     for (let we of e) {
       let ve = we.front ? H * (0.57 + 0.19 * pe * Math.sign(we.parts[0].rest.x)) : $ * 0.12
       ;(_e(we.parts[0], ve, 0.08, 0.07), _e(we.parts[1], ve * 0.35, 0.05, 0.03))
     }
   }
-  let z, P, V, M, k
+  let side, P, V, M, age
   function F(_, L, R) {
-    for (let [G, Y] of i) (Y.point.copy(G.position), Y.facing.copy(G.orientation))
-    ;(i.get(a).facing.premultiply(p.copy(r.orientation).invert()),
-      g.set(0, 1, 0).applyQuaternion(p.copy(t.base).invert().premultiply(t.orientation)),
-      (P = Math.abs(g.x) > 0.84 && t.position.y < 1.12),
-      (z = P ? -Math.sign(g.x) || 1 : Math.sign(_?.side) || 1),
+    for (let [G, Y] of map) (Y.point.copy(G.position), Y.facing.copy(G.orientation))
+    ;(map.get(a).facing.premultiply(quaternion4.copy(r.orientation).invert()),
+      vector32.set(0, 1, 0).applyQuaternion(quaternion4.copy(t.base).invert().premultiply(t.orientation)),
+      (P = Math.abs(vector32.x) > 0.84 && t.position.y < 1.12),
+      (side = P ? -Math.sign(vector32.x) || 1 : Math.sign(_?.side) || 1),
       (V = Math.max(0, L)),
       (M = P ? 0 : clamp(R / 14) * 0.68),
-      (k = 0))
+      (age = 0))
   }
   function A(_, L, R) {
     for (let [G, Y] of pc.entries()) {
       let [O, X, Q, J, Z] = Y.crouch,
         [B, K, oe, ne, D] = Y.rest,
         N = n[G],
-        se = i.get(N),
+        se = map.get(N),
         $ = _ - Y.lag,
-        H = P ? 0 : smoothStep(Math.min(_ / 0.23, ($ + 0.15) / 0.55)),
-        ee = clamp(($ - 0.27) / 0.5),
-        ce = P ? smoothStep(_ / 0.52) : smoothStep(ee),
+        to2 = P ? 0 : smoothStep(Math.min(_ / 0.23, ($ + 0.15) / 0.55)),
+        fraction = clamp(($ - 0.27) / 0.5),
+        from = P ? smoothStep(_ / 0.52) : smoothStep(fraction),
         ie = P ? 0 : wo($ - 0.77, 0.087, 0.27),
         pe = P ? 0 : wo($ - 0.77, 0.059, 0.205),
         ke = N === r ? 0.074 : 0.035
-      ;(m.set(O * z, X, Q), c.set(B * z, K + ie * ke, oe), N.position.copy(se.point).lerp(m, H))
-      let Le = P ? ce : lerp(ce, ee * ee, 0.81),
-        $e = lerp(N.position.y, c.y, Le)
-      ;(N.position.lerp(c, ce),
+      ;(vector33.set(O * side, X, Q), vector34.set(B * side, K + ie * ke, oe), N.position.copy(se.point).lerp(vector33, to2))
+      let fraction2 = P ? from : lerp(from, fraction * fraction, 0.81),
+        $e = lerp(N.position.y, vector34.y, fraction2)
+      ;(N.position.lerp(vector34, from),
         (N.position.y = $e + L + pe * (N === r ? 0.066 : 0.048)),
-        (N.position.x -= z * pe * 0.047),
+        (N.position.x -= side * pe * 0.047),
         (N.position.z += R),
-        p.setFromEuler(h.set(Z, -z * 0.07, J * z)).multiply(N.base),
+        quaternion4.setFromEuler(euler2.set(Z, -side * 0.07, J * side)).multiply(N.base),
         l
-          .setFromEuler(h.set(D - ie * ke, z * (N === r ? 0.18 : -0.06), z * (ne + ie * 0.038)))
+          .setFromEuler(euler2.set(D - ie * ke, side * (N === r ? 0.18 : -0.06), side * (ne + ie * 0.038)))
           .multiply(N.base),
-        N.orientation.copy(se.facing).slerp(p, H).slerp(l, ce))
+        N.orientation.copy(se.facing).slerp(quaternion4, to2).slerp(l, from))
     }
-    ;(a.orientation.copy(i.get(a).facing).slerp(f, smoothStep(_ / 0.59)),
-      a.orientation.multiply(p.setFromAxisAngle(uc, 0.04 * wo(_ - 0.73, 0.12, 0.36))))
+    ;(a.orientation.copy(map.get(a).facing).slerp(f, smoothStep(_ / 0.59)),
+      a.orientation.multiply(quaternion4.setFromAxisAngle(uc, 0.04 * wo(_ - 0.73, 0.12, 0.36))))
   }
-  function C({ parts: _, front: L }, R) {
-    let [G, Y, O] = _,
+  function C({ parts, front }, to2) {
+    let [G, Y, O] = parts,
       X = G.rest.distanceTo(Y.rest),
       Q = Y.rest.distanceTo(O.rest)
-    g.subVectors(O.position, G.position)
-    let J = Math.max(0.001, g.length())
-    g.divideScalar(J)
-    let Z = clamp((X * X - Q * Q + J * J) / (2 * J), -X, X),
-      B = Math.sqrt(Math.max(0, X * X - Z * Z))
-    ;(d.subVectors(Y.position, G.position),
-      (d.z += L ? -0.22 : 0.25),
-      d.addScaledVector(g, -d.dot(g)).normalize(),
-      c.copy(G.position).addScaledVector(g, Z).addScaledVector(d, B),
-      (c.y = Math.max(0.23, c.y)),
-      Y.position.lerp(c, R))
+    vector32.subVectors(O.position, G.position)
+    let J = Math.max(0.001, vector32.length())
+    vector32.divideScalar(J)
+    let fraction = clamp((X * X - Q * Q + J * J) / (2 * J), -X, X),
+      root = Math.sqrt(Math.max(0, X * X - fraction * fraction))
+    ;(vector3.subVectors(Y.position, G.position),
+      (vector3.z += front ? -0.22 : 0.25),
+      vector3.addScaledVector(vector32, -vector3.dot(vector32)).normalize(),
+      vector34.copy(G.position).addScaledVector(vector32, fraction).addScaledVector(vector3, root),
+      (vector34.y = Math.max(0.23, vector34.y)),
+      Y.position.lerp(vector34, to2))
   }
   function j(_, L, R, G) {
-    let { front: Y, parts: O, plant: X } = _,
-      Q = Y ? t : o,
-      J = Math.sign(O[0].rest.x),
-      Z = J === z,
-      B = Y ? fc : dc,
+    let { front, parts, plant } = _,
+      Q = front ? t : o,
+      J = Math.sign(parts[0].rest.x),
+      Z = J === side,
+      B = front ? fc : dc,
       K = Z ? B.upper : B.lower,
-      oe = L - (Y ? 0 : 0.135) - (Z ? 0.066 : 0),
-      ne = P ? 0 : smoothStep(Math.min(L / 0.21, (oe + 0.05) / 0.47)),
-      D = P ? smoothStep(L / 0.51) : smoothStep((oe - 0.28) / 0.61),
-      N = 1 - (1 - ne) * (1 - D)
+      oe = L - (front ? 0 : 0.135) - (Z ? 0.066 : 0),
+      to2 = P ? 0 : smoothStep(Math.min(L / 0.21, (oe + 0.05) / 0.47)),
+      to3 = P ? smoothStep(L / 0.51) : smoothStep((oe - 0.28) / 0.61),
+      to4 = 1 - (1 - to2) * (1 - to3)
     ;(l.copy(Q.base).invert().premultiply(Q.orientation),
-      c.subVectors(O[0].rest, Q.rest).applyQuaternion(l).add(Q.position),
-      O[0].position.copy(i.get(O[0]).point).lerp(c, N),
-      (O[0].position.y += (1 - N) * R),
-      (O[0].position.z += (1 - N) * G))
-    for (let se = 1; se < O.length; se++) {
-      let $ = O[se],
-        H = i.get($)
-      ;(m.fromArray(B.folded[se - 1]),
-        (m.x *= J),
-        c.fromArray(K[se - 1]),
-        (c.x *= z),
-        $.position.copy(H.point).lerp(m, ne).lerp(c, D),
-        ($.position.y += R),
-        ($.position.z += G))
+      vector34.subVectors(parts[0].rest, Q.rest).applyQuaternion(l).add(Q.position),
+      parts[0].position.copy(map.get(parts[0]).point).lerp(vector34, to4),
+      (parts[0].position.y += (1 - to4) * R),
+      (parts[0].position.z += (1 - to4) * G))
+    for (let index = 1; index < parts.length; index++) {
+      let part = parts[index],
+        H = map.get(part)
+      ;(vector33.fromArray(B.folded[index - 1]),
+        (vector33.x *= J),
+        vector34.fromArray(K[index - 1]),
+        (vector34.x *= side),
+        part.position.copy(H.point).lerp(vector33, to2).lerp(vector34, to3),
+        (part.position.y += R),
+        (part.position.z += G))
     }
-    ;(C(_, N), l.setFromAxisAngle(Ka, z * lerp(0.2, 1.51, D)))
-    for (let se = 0; se < O.length; se++) {
-      let $ = O[se],
-        H = O[se + 1]
-      ;(H &&
-        (d.subVectors(H.rest, $.rest).normalize().applyQuaternion(l),
-        g.subVectors(H.position, $.position).normalize(),
-        p.setFromUnitVectors(d, g).multiply(l)),
-        $.orientation
-          .copy(p)
-          .multiply($.base)
-          .slerp(i.get($).facing, 1 - N))
+    ;(C(_, to4), l.setFromAxisAngle(Ka, side * lerp(0.2, 1.51, to3)))
+    for (let index2 = 0; index2 < parts.length; index2++) {
+      let part2 = parts[index2],
+        part3 = parts[index2 + 1]
+      ;(part3 &&
+        (vector3.subVectors(part3.rest, part2.rest).normalize().applyQuaternion(l),
+        vector32.subVectors(part3.position, part2.position).normalize(),
+        quaternion4.setFromUnitVectors(vector3, vector32).multiply(l)),
+        part2.orientation
+          .copy(quaternion4)
+          .multiply(part2.base)
+          .slerp(map.get(part2).facing, 1 - to4))
     }
-    X()
+    plant()
   }
   function W(_, L) {
-    k = Math.max(k, _)
+    age = Math.max(age, _)
     let R = ca(V),
-      G = R > 0 ? V * (1 - clamp(k / R) ** 2) : 0,
-      Y = k - R,
-      O = M * (1 - (1 - clamp(k / 0.77)) ** 2)
-    A(Y, G, O)
-    for (let X of e) j(X, Y, G, O)
+      G = R > 0 ? V * (1 - clamp(age / R) ** 2) : 0,
+      time = age - R,
+      O = M * (1 - (1 - clamp(age / 0.77)) ** 2)
+    A(time, G, O)
+    for (let X of e) j(X, time, G, O)
     return (
       !P &&
         L &&
-        k < 0.38 &&
+        age < 0.38 &&
         S({
           ...L,
           strength: L.strength * 0.8,
           damage: 0,
-          age: k,
+          age,
         }),
       {
-        side: z,
-        time: Y,
+        side,
+        time,
       }
     )
   }
-  let I = Ja(n, e, C, f)
+  let stagger = Ja(n, e, C, f)
   return {
     recoil: S,
-    stagger: I,
+    stagger,
     capture: F,
     collapse: W,
     foldJoint: C,
   }
 }
 function tr(n, e) {
-  let o = e.skeleton.bones.filter((k) => /^bone(?:0[1-9]|1[0-57-9]|2[0-7]|32)_/.test(k.name)),
+  let o = e.skeleton.bones.filter((bone) => /^bone(?:0[1-9]|1[0-57-9]|2[0-7]|32)_/.test(bone.name)),
     t = o.filter((k) => /^bone0[14]_/.test(k.name)),
-    r = e.skeleton.bones.find((k) => k.name.startsWith('bip01_neck_')),
-    a = e.skeleton.bones.find((k) => k.name.startsWith('bip01_head_')),
-    s = e.skeleton.bones.filter((k) => k.name.startsWith('bip01_tail')),
+    r = e.skeleton.bones.find((bone) => bone.name.startsWith('bip01_neck_')),
+    a = e.skeleton.bones.find((bone) => bone.name.startsWith('bip01_head_')),
+    s = e.skeleton.bones.filter((bone) => bone.name.startsWith('bip01_tail')),
     i = [3, 7, 11, 15].map((k) => n.getObjectByName('Tail_' + String(k).padStart(2, '0'))),
-    p = n.getObjectByName('Tail_17'),
-    l = new je(),
-    h = new re(),
-    d = new U(),
-    g = new U(),
-    m = new U(),
-    c = new U(),
-    f = new U(),
-    y = new U(),
-    v = new U(1, 0, 0),
+    objectByName = n.getObjectByName('Tail_17'),
+    matrix4 = new Matrix4(),
+    quaternion4 = new Quaternion(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    f = new Vector3(),
+    y = new Vector3(),
+    v = new Vector3(1, 0, 0),
     u = 0,
-    w = s.map(() => new U()),
-    b = i.map(() => new U()),
+    w = s.map(() => new Vector3()),
+    b = i.map(() => new Vector3()),
     x = [
       [-0.6, -0.5, -0.62],
       [-0.09, -0.59, -0.78],
@@ -3199,110 +3179,110 @@ function tr(n, e) {
     T = n
       .getObjectsByProperty('isBone', !0)
       .filter((k) => k.name.startsWith('Lock_'))
-      .map((k) => ({
-        lock: k,
-        position: k.position.clone(),
-        rotation: k.quaternion.clone(),
-        scale: k.scale.clone(),
+      .map((lock) => ({
+        lock,
+        position: lock.position.clone(),
+        rotation: lock.quaternion.clone(),
+        scale: lock.scale.clone(),
       }))
   function S() {
-    for (let k = 0; k < b.length; k++)
-      (d.setFromMatrixPosition(s[k].matrixWorld),
-        b[k]
-          .setFromMatrixPosition(s[k + 1].matrixWorld)
-          .sub(d)
+    for (let index = 0; index < b.length; index++)
+      (vector3.setFromMatrixPosition(s[index].matrixWorld),
+        b[index]
+          .setFromMatrixPosition(s[index + 1].matrixWorld)
+          .sub(vector3)
           .normalize())
   }
   function z() {
     for (let k of o) k.matrixWorldAutoUpdate = !0
     for (let k of s) k.matrixWorldAutoUpdate = !0
-    p.matrixWorldAutoUpdate = !0
-    for (let { lock: k } of T) k.matrixWorldAutoUpdate = !0
+    objectByName.matrixWorldAutoUpdate = !0
+    for (let { lock } of T) lock.matrixWorldAutoUpdate = !0
   }
   function P(k) {
     let F = k.attack && !k.hunt,
       A = k.spent.length - (F ? 1 : 0)
     if (A <= 0) return
     let C = 1 - (0.32 * A) / (k.spent.length + k.remaining.length)
-    ;(d.setFromMatrixPosition(r.matrixWorld).lerp(g.setFromMatrixPosition(a.matrixWorld), 0.5),
-      l.makeScale(C, C, C).setPosition(d.multiplyScalar(1 - C)))
-    for (let j of o) ((j.matrixWorldAutoUpdate = !1), j.matrixWorld.premultiply(l))
+    ;(vector3.setFromMatrixPosition(r.matrixWorld).lerp(vector32.setFromMatrixPosition(a.matrixWorld), 0.5),
+      matrix4.makeScale(C, C, C).setPosition(vector3.multiplyScalar(1 - C)))
+    for (let j of o) ((j.matrixWorldAutoUpdate = !1), j.matrixWorld.premultiply(matrix4))
   }
-  function V({ time: k }) {
+  function V({ time }) {
     v.set(1, 0, 0).applyQuaternion(n.quaternion)
-    let F = smoothStep(k / 0.41)
-    for (let { lock: A, position: C, rotation: j, scale: W } of T) {
-      if (A.scale.x < 0.01) continue
-      ;(f.copy(A.position).lerp(C, F),
-        h.copy(A.quaternion).slerp(j, F),
-        y.copy(A.scale).lerp(W, F),
-        A.matrixWorld.compose(f, h, y).premultiply(A.parent.matrixWorld),
-        d.setFromMatrixPosition(A.matrixWorld))
-      let I = smoothStep((0.6 - d.y) / 0.38),
-        _ = smoothStep((k - 0.36) / 0.38) * I,
-        L = smoothStep((k - 0.56) / 0.65) * (1 - I),
+    let fraction = smoothStep(time / 0.41)
+    for (let { lock, position: position2, rotation, scale } of T) {
+      if (lock.scale.x < 0.01) continue
+      ;(f.copy(lock.position).lerp(position2, fraction),
+        quaternion4.copy(lock.quaternion).slerp(rotation, fraction),
+        y.copy(lock.scale).lerp(scale, fraction),
+        lock.matrixWorld.compose(f, quaternion4, y).premultiply(lock.parent.matrixWorld),
+        vector3.setFromMatrixPosition(lock.matrixWorld))
+      let fraction2 = smoothStep((0.6 - vector3.y) / 0.38),
+        _ = smoothStep((time - 0.36) / 0.38) * fraction2,
+        L = smoothStep((time - 0.56) / 0.65) * (1 - fraction2),
         R =
           0.046 *
-          Math.sin(19 * (k - 0.74)) *
-          smoothStep((k - 0.46) / 0.28) *
-          (1 - smoothStep((k - 0.76) / 0.49))
+          Math.sin(19 * (time - 0.74)) *
+          smoothStep((time - 0.46) / 0.28) *
+          (1 - smoothStep((time - 0.76) / 0.49))
       ;(y.set(1, 1 - 0.31 * _, 1),
-        h.setFromAxisAngle(v, R - 0.19 * L),
-        l.compose(f.set(0, 0, 0), h, y),
-        (d.y += _ * 0.144),
-        (A.matrixWorldAutoUpdate = !1),
-        A.matrixWorld.premultiply(l).setPosition(d),
-        A.updateMatrixWorld(!0))
+        quaternion4.setFromAxisAngle(v, R - 0.19 * L),
+        matrix4.compose(f.set(0, 0, 0), quaternion4, y),
+        (vector3.y += _ * 0.144),
+        (lock.matrixWorldAutoUpdate = !1),
+        lock.matrixWorld.premultiply(matrix4).setPosition(vector3),
+        lock.updateMatrixWorld(!0))
     }
   }
-  function M(k, F, A) {
-    let C = k?.boss.gait
-    ;(A || (u = clamp((C?.forward ?? 0) * 0.057, 0, 0.7) * (1 - F)),
+  function M(k, to2, A) {
+    let gait = k?.boss.gait
+    ;(A || (u = clamp((gait?.forward ?? 0) * 0.057, 0, 0.7) * (1 - to2)),
       v.set(1, 0, 0).applyQuaternion(n.quaternion))
     for (let _ of t) {
-      d.setFromMatrixPosition(_.matrixWorld)
+      vector3.setFromMatrixPosition(_.matrixWorld)
       let L = _.name.startsWith('bone01'),
-        R = clamp((d.y - n.position.y - 0.12) / (L ? 1.86 : 1.38), 0.31, L ? 0.49 : 0.64)
-      ;(y.set(0.87, R, 0.87),
-        h.setFromAxisAngle(v, 0.14 + u * (A ? 1 - smoothStep(A.time / 0.43) : 1)),
-        l.compose(f.set(0, 0, 0), h, y),
+        fraction = clamp((vector3.y - n.position.y - 0.12) / (L ? 1.86 : 1.38), 0.31, L ? 0.49 : 0.64)
+      ;(y.set(0.87, fraction, 0.87),
+        quaternion4.setFromAxisAngle(v, 0.14 + u * (A ? 1 - smoothStep(A.time / 0.43) : 1)),
+        matrix4.compose(f.set(0, 0, 0), quaternion4, y),
         (_.matrixWorldAutoUpdate = !1),
-        _.matrixWorld.premultiply(l).setPosition(d),
+        _.matrixWorld.premultiply(matrix4).setPosition(vector3),
         _.updateMatrixWorld(!0))
     }
     ;(k?.profile && P(k), A && V(A))
-    for (let _ = 0; _ < s.length; _++) w[_].setFromMatrixPosition(s[_].matrixWorld)
-    d.copy(w[0])
+    for (let index = 0; index < s.length; index++) w[index].setFromMatrixPosition(s[index].matrixWorld)
+    vector3.copy(w[0])
     let j = k?.phase === 'entry' && k.path < 4 && n.position.z > k.arena.upperSpan.end,
       W = Math.min(n.position.y, j ? k.arena.upperSpan.y : 0) + 0.16
-    for (let _ = 0; _ < i.length; _++) {
-      let L = s[_]
-      m.subVectors(w[_ + 1], w[_])
-      let R = m.length()
-      if ((m.normalize(), A)) {
-        let O = smoothStep((A.time - 0.16 - 0.085 * _) / 0.82)
-        ;(f.fromArray(x[_]),
+    for (let index2 = 0; index2 < i.length; index2++) {
+      let L = s[index2]
+      vector33.subVectors(w[index2 + 1], w[index2])
+      let R = vector33.length()
+      if ((vector33.normalize(), A)) {
+        let fraction2 = smoothStep((A.time - 0.16 - 0.085 * index2) / 0.82)
+        ;(f.fromArray(x[index2]),
           (f.x *= A.side),
           f.applyQuaternion(n.quaternion),
-          c.copy(b[_]).lerp(f, O).normalize())
-      } else (c.setFromMatrixPosition(i[_].matrixWorld).sub(d).normalize(), c.lerp(m, F).normalize())
-      let G = A && _ < 3 ? 0.079 : W,
-        Y = clamp((G - d.y) / R, -1, 1)
-      if (c.y < Y) {
-        let O = Math.sqrt(1 - Y * Y) / Math.max(1e-4, Math.hypot(c.x, c.z))
-        c.set(c.x * O, Y, c.z * O)
+          vector34.copy(b[index2]).lerp(f, fraction2).normalize())
+      } else (vector34.setFromMatrixPosition(i[index2].matrixWorld).sub(vector3).normalize(), vector34.lerp(vector33, to2).normalize())
+      let G = A && index2 < 3 ? 0.079 : W,
+        fraction3 = clamp((G - vector3.y) / R, -1, 1)
+      if (vector34.y < fraction3) {
+        let O = Math.sqrt(1 - fraction3 * fraction3) / Math.max(1e-4, Math.hypot(vector34.x, vector34.z))
+        vector34.set(vector34.x * O, fraction3, vector34.z * O)
       }
-      ;(g.copy(d).addScaledVector(c, R),
-        h.setFromUnitVectors(m, c),
+      ;(vector32.copy(vector3).addScaledVector(vector34, R),
+        quaternion4.setFromUnitVectors(vector33, vector34),
         (L.matrixWorldAutoUpdate = !1),
-        L.matrixWorld.premultiply(l.makeRotationFromQuaternion(h)).setPosition(d),
-        d.copy(g))
+        L.matrixWorld.premultiply(matrix4.makeRotationFromQuaternion(quaternion4)).setPosition(vector3),
+        vector3.copy(vector32))
     }
     let I = s.at(-1)
     ;((I.matrixWorldAutoUpdate = !1),
-      I.matrixWorld.setPosition(d),
-      (p.matrixWorldAutoUpdate = !1),
-      p.matrixWorld.setPosition(d))
+      I.matrixWorld.setPosition(vector3),
+      (objectByName.matrixWorldAutoUpdate = !1),
+      objectByName.matrixWorld.setPosition(vector3))
   }
   return {
     update: M,
@@ -3310,78 +3290,78 @@ function tr(n, e) {
     capture: S,
   }
 }
-function hc(n, e) {
-  let o = new ot(),
+function hc(geometry, e) {
+  let bufferGeometry = new BufferGeometry(),
     t = [...new Set(e)],
-    r = new Map(t.map((a, s) => [a, s]))
-  o.setIndex(e.map((a) => r.get(a)))
-  for (let [a, s] of Object.entries(n.attributes)) {
-    let { array: i, itemSize: p, normalized: l } = s,
-      h = new i.constructor(t.length * p)
-    for (let d = 0; d < t.length; d++) {
-      let g = t[d] * p
-      h.set(i.subarray(g, g + p), d * p)
+    map = new Map(t.map((a, index) => [a, index]))
+  bufferGeometry.setIndex(e.map((a) => map.get(a)))
+  for (let [a, s] of Object.entries(geometry.attributes)) {
+    let { array, itemSize, normalized } = s,
+      constructor = new array.constructor(t.length * itemSize)
+    for (let index = 0; index < t.length; index++) {
+      let g = t[index] * itemSize
+      constructor.set(array.subarray(g, g + itemSize), index * itemSize)
     }
-    o.setAttribute(a, new uo(h, p, l))
+    bufferGeometry.setAttribute(a, new BufferAttribute(constructor, itemSize, normalized))
   }
-  return o
+  return bufferGeometry
 }
 function Ln(n, e, o = -1 / 0) {
-  let t = n.geometry,
-    r = t.index.array,
-    a = t.attributes.skinIndex,
-    s = n.skeleton.bones,
+  let geometry = n.geometry,
+    array = geometry.index.array,
+    skinIndex = geometry.attributes.skinIndex,
+    bones = n.skeleton.bones,
     i = []
-  for (let p = 0; p < r.length; p += 3)
-    t.attributes.position.getY(r[p]) > o && e.test(s[a.getX(r[p])].name) && i.push(r[p], r[p + 1], r[p + 2])
+  for (let p = 0; p < array.length; p += 3)
+    geometry.attributes.position.getY(array[p]) > o && e.test(bones[skinIndex.getX(array[p])].name) && i.push(array[p], array[p + 1], array[p + 2])
   return i
 }
 function or(n) {
-  let { position: e } = n.geometry.attributes,
-    o = new U()
-  for (let t = 0; t < e.count; t++) {
-    o.fromBufferAttribute(e, t)
-    let r = smoothStep((Math.abs(o.x) - 0.13) / 0.145),
-      a = smoothStep((o.z - 2.3) / 0.245),
-      s = smoothStep((o.y - 2.29) / 0.25)
-    ;((o.x *= 1.12 + 0.12 * r), (o.y += 0.105 + 0.028 * a + 0.027 * s))
-    let i = (1 - smoothStep(Math.abs(o.x) / 0.12)) * Math.sin(Math.PI * a)
-    ;((o.z += 0.16 + 0.045 * i - 0.035 * a - 0.085 * r - 0.028 * s), e.setXYZ(t, o.x, o.y, o.z))
+  let { position: position2 } = n.geometry.attributes,
+    vector3 = new Vector3()
+  for (let index = 0; index < position2.count; index++) {
+    vector3.fromBufferAttribute(position2, index)
+    let fraction = smoothStep((Math.abs(vector3.x) - 0.13) / 0.145),
+      fraction2 = smoothStep((vector3.z - 2.3) / 0.245),
+      fraction3 = smoothStep((vector3.y - 2.29) / 0.25)
+    ;((vector3.x *= 1.12 + 0.12 * fraction), (vector3.y += 0.105 + 0.028 * fraction2 + 0.027 * fraction3))
+    let i = (1 - smoothStep(Math.abs(vector3.x) / 0.12)) * Math.sin(Math.PI * fraction2)
+    ;((vector3.z += 0.16 + 0.045 * i - 0.035 * fraction2 - 0.085 * fraction - 0.028 * fraction3), position2.setXYZ(index, vector3.x, vector3.y, vector3.z))
   }
   n.geometry.computeVertexNormals()
 }
 function nr(n) {
-  for (let e of n.getObjectsByProperty('isSkinnedMesh', !0)) {
-    let o = e.material.name
+  for (let mesh of n.getObjectsByProperty('isSkinnedMesh', !0)) {
+    let o = mesh.material.name
     if (o === 'Sable') {
-      let t = e.clone()
-      ;((e.visible = !1),
-        (t.geometry = hc(e.geometry, Ln(e, /^(Upper_lid|Lower_lid)_/))),
-        or(t),
-        (t.material = e.material.clone()),
-        (t.material.name = 'Lids'),
-        e.parent.add(t))
+      let mesh2 = mesh.clone()
+      ;((mesh.visible = !1),
+        (mesh2.geometry = hc(mesh.geometry, Ln(mesh, /^(Upper_lid|Lower_lid)_/))),
+        or(mesh2),
+        (mesh2.material = mesh.material.clone()),
+        (mesh2.material.name = 'Lids'),
+        mesh.parent.add(mesh2))
     } else
       o === 'Gold'
-        ? (e.geometry.setIndex(Ln(e, /^Head$/)), e.geometry.translate(0, 0.173, 0.106))
+        ? (mesh.geometry.setIndex(Ln(mesh, /^Head$/)), mesh.geometry.translate(0, 0.173, 0.106))
         : (o === 'Porcelain' || o === 'Inlay' || o === 'Eye') &&
-          (o !== 'Eye' && e.geometry.setIndex(Ln(e, /^Head$/, 1.9)), or(e))
+          (o !== 'Eye' && mesh.geometry.setIndex(Ln(mesh, /^Head$/, 1.9)), or(mesh))
   }
 }
-function sr(n) {
-  ;((n.frustumCulled = !1), (n.castShadow = n.receiveShadow = !0))
-  let e = n.material
-  ;((e.transparent = !1),
-    (e.depthWrite = !0),
-    (e.alphaTest = 0.36),
-    (e.roughness = 0.64),
-    e.normalScale.setScalar(0.72),
-    (e.onBeforeCompile = (o) => {
+function sr(mesh) {
+  ;((mesh.frustumCulled = !1), (mesh.castShadow = mesh.receiveShadow = !0))
+  let material = mesh.material
+  ;((material.transparent = !1),
+    (material.depthWrite = !0),
+    (material.alphaTest = 0.36),
+    (material.roughness = 0.64),
+    material.normalScale.setScalar(0.72),
+    (material.onBeforeCompile = (material2) => {
       let t = `varying float enamelMask;
 `
-      ;((o.vertexShader =
+      ;((material2.vertexShader =
         t +
-        o.vertexShader.replace(
+        material2.vertexShader.replace(
           '#include <begin_vertex>',
           `
       #include <begin_vertex>
@@ -3389,9 +3369,9 @@ function sr(n) {
       enamelMask = dentalIsland && position.x > 89.7 && position.x < 96.7 && position.z < 96. ? 1. : 0.;
     `,
         )),
-        (o.fragmentShader =
+        (material2.fragmentShader =
           t +
-          o.fragmentShader
+          material2.fragmentShader
             .replace(
               '#include <map_fragment>',
               `
@@ -3418,85 +3398,85 @@ function sr(n) {
             )))
     }))
 }
-var Ie = () => new U(),
-  Rn = () => new re(),
+var Ie = () => new Vector3(),
+  Rn = () => new Quaternion(),
   gc = 2,
   mc = 10.5 / 30
 function ar(n, e) {
-  for (let [o, t] of n.parts.entries()) {
-    let r = e.parts[o]
-    ;((t.opposite = r),
-      (r.opposite = t),
-      (t.inverseRest = t.base.clone().invert()),
-      (r.inverseRest = r.base.clone().invert()))
+  for (let [o, opposite] of n.parts.entries()) {
+    let part = e.parts[o]
+    ;((opposite.opposite = part),
+      (part.opposite = opposite),
+      (opposite.inverseRest = opposite.base.clone().invert()),
+      (part.inverseRest = part.base.clone().invert()))
   }
 }
-function yc(n, e, o, t) {
-  let r = e.matrixWorld.clone(),
-    a = n.matrixWorld.clone()
+function yc(control, joint, o, t) {
+  let r = joint.matrixWorld.clone(),
+    a = control.matrixWorld.clone()
   o && r.setPosition(Ie().setFromMatrixPosition(a).add(o))
-  let s = a.invert().multiply(r)
+  let local = a.invert().multiply(r)
   return {
-    control: n,
-    joint: e,
-    local: s,
-    socket: t ? s.clone().invert() : null,
+    control,
+    joint,
+    local,
+    socket: t ? local.clone().invert() : null,
     position: Ie(),
     orientation: Rn(),
     scale: Ie(),
     native: Ie(),
     facing: Rn(),
-    rest: Ie().setFromMatrixPosition(e.matrixWorld),
-    base: Rn().setFromRotationMatrix(new je().extractRotation(e.matrixWorld)),
+    rest: Ie().setFromMatrixPosition(joint.matrixWorld),
+    base: Rn().setFromRotationMatrix(new Matrix4().extractRotation(joint.matrixWorld)),
   }
 }
 function xc(n, e) {
-  let { position: o, skinIndex: t, skinWeight: r } = n.geometry.attributes,
-    a = n.skeleton,
+  let { position: position2, skinIndex, skinWeight } = n.geometry.attributes,
+    skeleton = n.skeleton,
     s = e.slice(-3).map((p) => {
-      let l = a.bones.indexOf(p.joint)
+      let l = skeleton.bones.indexOf(p.joint)
       return {
         j: p,
         index: l,
-        bind: a.boneInverses[l],
-        height: new je(),
+        bind: skeleton.boneInverses[l],
+        height: new Matrix4(),
       }
     }),
     i = []
-  for (let p = 0; p < o.count; p++) {
-    let l = t.getX(p)
+  for (let index = 0; index < position2.count; index++) {
+    let l = skinIndex.getX(index)
     if (l !== s[1].index && l !== s[2].index) continue
-    let h = []
-    for (let d = 0; d < 4; d++) {
-      let g = r.getComponent(p, d)
-      if (!g) continue
-      let m = s.find((c) => c.index === t.getComponent(p, d))
-      h.push({
-        w: g,
+    let influences = []
+    for (let index2 = 0; index2 < 4; index2++) {
+      let component = skinWeight.getComponent(index, index2)
+      if (!component) continue
+      let m = s.find((c) => c.index === skinIndex.getComponent(index, index2))
+      influences.push({
+        w: component,
         pose: m.height.elements,
       })
     }
     i.push({
-      influences: h,
-      local: Ie().fromBufferAttribute(o, p).applyMatrix4(n.bindMatrix),
+      influences,
+      local: Ie().fromBufferAttribute(position2, index).applyMatrix4(n.bindMatrix),
     })
   }
   return (p = 0) => {
-    for (let { j: h, bind: d, height: g } of s) g.compose(h.position, h.orientation, h.scale).multiply(d)
+    for (let { j: h, bind, height } of s) height.compose(h.position, h.orientation, h.scale).multiply(bind)
     let l = -1 / 0
-    for (let { local: h, influences: d } of i) {
+    for (let { local, influences: influences2 } of i) {
       let g = 0
-      for (let { w: m, pose: c } of d) g += m * (c[1] * h.x + c[5] * h.y + c[9] * h.z + c[13])
+      for (let { w: m, pose } of influences2) g += m * (pose[1] * local.x + pose[5] * local.y + pose[9] * local.z + pose[13])
       l = Math.max(l, -g)
     }
     if ((l < 0 && (l = Math.max(-0.09, l) * p), l)) for (let h of s) h.j.position.y += l
   }
 }
-function rr(n, e, o, t) {
+function rr(n, front, o, t) {
   let r = n.toLowerCase() + '_',
-    a = (e ? 'F' : 'H') + n,
+    a = (front ? 'F' : 'H') + n,
     s = (m, c, f, y) => o(r + m, c + '_' + a, f, y),
-    i = e
+    parts = front
       ? [
           s('upperarm', 'Upper', Ie().set(0, 0.19, -0.083)),
           s('forearm', 'Shin', Ie().set(0, 0.058, 0)),
@@ -3510,57 +3490,57 @@ function rr(n, e, o, t) {
           s('foot', 'Paw', Ie().set(0, 0.089, 0), !0),
           s('toe0', 'Paw', Ie().set(0, -0.133, 0.189)),
         ],
-    p = i.slice(0, -1).map((m, c) => {
-      let f = i[c + 1],
-        y = Ie().subVectors(f.rest, m.rest).normalize()
+    p = parts.slice(0, -1).map((m, index) => {
+      let part = parts[index + 1],
+        axis = Ie().subVectors(part.rest, m.rest).normalize()
       return {
         start: m,
-        end: f,
-        axis: y,
+        end: part,
+        axis,
       }
     }),
-    l = i.at(-1),
+    l = parts.at(-1),
     h = Ie()
   function d() {
-    e && i[2].position.lerp(l.position, 0.16)
-    for (let { start: m, end: c, axis: f } of p)
-      (h.subVectors(c.position, m.position).normalize(),
-        m.orientation.setFromUnitVectors(f, h).multiply(m.base))
+    front && parts[2].position.lerp(l.position, 0.16)
+    for (let { start, end, axis } of p)
+      (h.subVectors(end.position, start.position).normalize(),
+        start.orientation.setFromUnitVectors(axis, h).multiply(start.base))
   }
   function g(m) {
-    let c = e ? 0.183 : 0.026,
-      f = smoothStep((l.position.y - c - 0.068) / 0.37),
-      y = m * (1 - f)
+    let c = front ? 0.183 : 0.026,
+      fraction = smoothStep((l.position.y - c - 0.068) / 0.37),
+      y = m * (1 - fraction)
     if (y)
-      for (let v = 0; v < i.length; v++) {
-        let u = i[v],
-          w = y * (v === 0 ? 0.46 : v === 1 ? 0.82 : 1)
-        ;(u.native.lerp(u.position, w),
-          u.facing.slerp(u.orientation, w),
-          v >= 2 && (u.native.y -= y * (e ? 0.025 : 0.012)))
+      for (let index = 0; index < parts.length; index++) {
+        let part = parts[index],
+          to2 = y * (index === 0 ? 0.46 : index === 1 ? 0.82 : 1)
+        ;(part.native.lerp(part.position, to2),
+          part.facing.slerp(part.orientation, to2),
+          index >= 2 && (part.native.y -= y * (front ? 0.025 : 0.012)))
       }
   }
   return {
-    parts: i,
-    front: e,
+    parts,
+    front,
     articulate: d,
     followGallop: g,
-    plant: xc(t, i),
+    plant: xc(t, parts),
   }
 }
 function ir(n, e) {
   nr(n)
-  let o = e.scene,
-    t = o.getObjectByProperty('isSkinnedMesh', !0)
-  ;(sr(t),
-    o.rotation.set(Math.PI, -Math.PI / 2, 0, 'YXZ'),
-    o.scale.setScalar(2.29),
-    o.position.set(0, 0.047, 0.085),
-    n.add(o),
+  let scene = e.scene,
+    objectByProperty = scene.getObjectByProperty('isSkinnedMesh', !0)
+  ;(sr(objectByProperty),
+    scene.rotation.set(Math.PI, -Math.PI / 2, 0, 'YXZ'),
+    scene.scale.setScalar(2.29),
+    scene.position.set(0, 0.047, 0.085),
+    n.add(scene),
     n.updateMatrixWorld(!0))
   let r = [],
     a = (D, N, se, $ = !1) => {
-      let H = t.skeleton.bones.find((ce) => ce.name.startsWith('bip01_' + D + '_')),
+      let H = objectByProperty.skeleton.bones.find((bone) => bone.name.startsWith('bip01_' + D + '_')),
         ee = yc(n.getObjectByName(N), H, se, $)
       return (r.push(ee), ee)
     }
@@ -3573,74 +3553,74 @@ function ir(n, e) {
     i = a('ponytail1', 'Jaw'),
     p = Ie().subVectors(i.rest, s.rest),
     l = s.base.clone().invert(),
-    h = n.getObjectByName('Eclipse'),
-    d = h.matrix.clone(),
-    g = n.getObjectsByProperty('isSkinnedMesh', !0).find((D) => D.material.name === 'Eye').material,
-    m = g.color.clone(),
-    c = new je().makeTranslation(0, 0.16, 0.11),
-    f = s.control.matrixWorld.clone().invert().multiply(c).multiply(s.control.matrixWorld),
+    objectByName = n.getObjectByName('Eclipse'),
+    d = objectByName.matrix.clone(),
+    material = n.getObjectsByProperty('isSkinnedMesh', !0).find((D) => D.material.name === 'Eye').material,
+    m = material.color.clone(),
+    translation = new Matrix4().makeTranslation(0, 0.16, 0.11),
+    f = s.control.matrixWorld.clone().invert().multiply(translation).multiply(s.control.matrixWorld),
     y = r.slice(),
-    v = ['L', 'R'].flatMap((D) => [rr(D, !0, a, t), rr(D, !1, a, t)])
+    v = ['L', 'R'].flatMap((D) => [rr(D, !0, a, objectByProperty), rr(D, !1, a, objectByProperty)])
   ;(ar(v[0], v[2]), ar(v[1], v[3]))
-  let u = Na(y, t),
-    w = er(y, v),
-    b = Ga(y, v, w.foldJoint),
-    x = $a(y, v, t, w.foldJoint),
-    T = new je(),
+  let u = Na(y, objectByProperty),
+    battle = er(y, v),
+    b = Ga(y, v, battle.foldJoint),
+    x = $a(y, v, objectByProperty, battle.foldJoint),
+    matrix4 = new Matrix4(),
     S = !1,
     z = !1,
     P = 0,
     V = 0,
     M = [],
-    k = tr(n, t),
-    F = new go(o),
-    A = new Map(
-      e.animations.map((D) => {
-        let N = F.clipAction(D).play()
-        return ((N.paused = !0), (N.weight = 0), [D.name, N])
+    k = tr(n, objectByProperty),
+    F = new go(scene),
+    map = new Map(
+      e.animations.map((animation) => {
+        let N = F.clipAction(animation).play()
+        return ((N.paused = !0), (N.weight = 0), [animation.name, N])
       }),
     ),
-    C = new je(),
-    j = new je(),
-    W = new re(),
-    I = A.get('idle'),
-    _ = A.get('gallop'),
-    L = A.get('roar'),
-    R = A.get('crouch'),
+    matrix42 = new Matrix4(),
+    matrix43 = new Matrix4(),
+    quaternion4 = new Quaternion(),
+    I = map.get('idle'),
+    _ = map.get('gallop'),
+    L = map.get('roar'),
+    R = map.get('crouch'),
     G = 0,
     Y = 0,
     O = 0,
     X = 0,
     Q = 0
   function J() {
-    S && (g.color.copy(m), (S = z = !1))
+    S && (material.color.copy(m), (S = z = !1))
     for (let D of r)
       ((D.joint.matrixWorldAutoUpdate = !0), D.socket && (D.control.matrixWorldAutoUpdate = !0))
-    ;(k.restore(), (h.matrixWorldAutoUpdate = !0))
+    ;(k.restore(), (objectByName.matrixWorldAutoUpdate = !0))
   }
   function Z() {
     ;(J(), u.reset(), (G = Y = O = X = Q = 0), (L.time = R.time = P = V = 0))
   }
   function B(D, N, se, $) {
-    let H = N?.boss.gait,
-      ee = N?.attack,
-      ce = ee?.flight || se === 'leap' || ee?.kind === 'pounce',
-      ie = H?.forward ?? 0,
-      pe = ce ? 0 : H ? smoothStep((ie - 3.65) / 3.4) * H.weight : se === 'run' ? 1 : 0,
-      ke = se === 'idle' && !N?.attack ? (1 - (H?.weight ?? 0)) * (N?.phase === 'fight' ? 0.25 : 0.92) : 0,
-      Le = ee && (ee.key === 'totality' || ee.key === 'black-rain' || ee.key === 'last-breath'),
-      $e = ee && (ee.key === 'inhale' || ee.key === 'thunderhead'),
-      _e = 1 - (H?.weight ?? 0),
+    let gait = N?.boss.gait,
+      attack = N?.attack,
+      ce = attack?.flight || se === 'leap' || attack?.kind === 'pounce',
+      ie = gait?.forward ?? 0,
+      pe = ce ? 0 : gait ? smoothStep((ie - 3.65) / 3.4) * gait.weight : se === 'run' ? 1 : 0,
+      ke = se === 'idle' && !N?.attack ? (1 - (gait?.weight ?? 0)) * (N?.phase === 'fight' ? 0.25 : 0.92) : 0,
+      Le = attack && (attack.key === 'totality' || attack.key === 'black-rain' || attack.key === 'last-breath'),
+      $e = attack && (attack.key === 'inhale' || attack.key === 'thunderhead'),
+      _e = 1 - (gait?.weight ?? 0),
       we = se === 'roar' ? 1 : Le ? 0.83 * _e : 0,
       ve = se === 'crouch' ? 1 : $e ? 0.8 * _e : 0,
       Se = 1 - Math.exp(-D * (ce ? 36 : 17))
     ;((G += (pe - G) * Se), (Y += (ke - Y) * Se), (O += (we - O) * Se), (X += (ve - X) * Se), (Q += D))
-    let Je = H?.lead < 0 && G > 0.001,
-      Oe = _.getClip().duration,
-      We = H ? H.phase + (Je ? 0.5 : 0) : 0,
+    let Je = gait?.lead < 0 && G > 0.001,
+      duration = _.getClip().duration,
+      We = gait ? gait.phase + (Je ? 0.5 : 0) : 0,
       ye = Math.min(1, G + Y + O + X)
-    ;((I.time = Q % I.getClip().duration), (_.time = H ? (mc + (We * Oe) / gc) % Oe : Q % Oe))
-    let Uo = ee ? 1.47 * clamp(ee.elapsed / ee.wind) + Math.max(0, ee.elapsed - ee.wind) * 1.72 : $
+    ;((I.time = Q % I.getClip().duration), (_.time = gait ? (mc + (We * duration) / gc) % duration : Q % duration))
+    let Uo = attack ? 1.47 * clamp(attack.elapsed / attack.wind) + Math.max(0, attack.elapsed - attack.wind) * 1.72 : $
     ;(we && (L.time = Math.min(L.getClip().duration - 0.001, Uo)),
       ve && (R.time = Math.min(R.getClip().duration - 0.001, Uo)))
     let Ft = Math.max(0.18, ye)
@@ -3650,82 +3630,82 @@ function ir(n, e) {
       (I.weight = Math.max(0, 1 - _.weight - L.weight - R.weight)),
       F.update(0),
       n.updateMatrixWorld(!0),
-      j.copy(n.matrixWorld).invert())
+      matrix43.copy(n.matrixWorld).invert())
     for (let he of r) {
       let Rt = Je && he.opposite ? he.opposite : he
-      ;(C.multiplyMatrices(j, Rt.joint.matrixWorld).decompose(he.native, he.facing, he.scale),
+      ;(matrix42.multiplyMatrices(matrix43, Rt.joint.matrixWorld).decompose(he.native, he.facing, he.scale),
         Rt !== he &&
           ((he.native.x *= -1),
           he.facing.multiply(Rt.inverseRest),
           (he.facing.y *= -1),
           (he.facing.z *= -1),
           he.facing.multiply(he.base)),
-        C.multiplyMatrices(j, he.control.matrixWorld)
+        matrix42.multiplyMatrices(matrix43, he.control.matrixWorld)
           .multiply(he.local)
           .decompose(he.position, he.orientation, he.scale))
     }
-    for (let he of v) (he.articulate(), H && G > 0.001 && !ce && he.followGallop(G / Ft))
-    ;(i.orientation.premultiply(W.copy(s.orientation).invert()),
-      i.facing.premultiply(W.copy(s.facing).invert()))
+    for (let he of v) (he.articulate(), gait && G > 0.001 && !ce && he.followGallop(G / Ft))
+    ;(i.orientation.premultiply(quaternion4.copy(s.orientation).invert()),
+      i.facing.premultiply(quaternion4.copy(s.facing).invert()))
     let yn = N?.phase === 'fight' ? 1 - 0.34 * ye : 1
     for (let he of r)
       he !== i && (he.position.lerp(he.native, ye), he.orientation.slerp(he.facing, he === s ? ye * yn : ye))
     b(N, G)
     for (let he of v) he.plant()
     ;(i.orientation.slerp(i.facing, ye), u.update(D, N, G))
-    let Be = N?.boss.reaction,
-      pt = N?.boss.impact
-    ;(w.stagger(Be, ee?.retaliation ? ee : null),
-      Be?.broken && u.reacquire(D, N),
-      w.recoil(pt, Be, N?.battle),
+    let reaction = N?.boss.reaction,
+      impact = N?.boss.impact
+    ;(battle.stagger(reaction, attack?.retaliation ? attack : null),
+      reaction?.broken && u.reacquire(D, N),
+      battle.recoil(impact, reaction, N?.battle),
       N?.grab?.grip && x.pose(N.grab),
       (P = n.position.y),
       (V = ie),
       oe(N))
   }
   function K(D, N) {
-    if (z && (n.updateWorldMatrix(!0, !1), n.matrixWorld.equals(T))) return
+    if (z && (n.updateWorldMatrix(!0, !1), n.matrixWorld.equals(matrix4))) return
     if (!S) {
-      ;(w.capture(N?.boss.impact, P, V), k.capture(), (M.length = 0))
-      for (let H of A.values())
+      ;(battle.capture(N?.boss.impact, P, V), k.capture(), (M.length = 0))
+      for (let action of map.values())
         M.push({
-          action: H,
-          weight: H.weight,
-          time: H.time,
+          action,
+          weight: action.weight,
+          time: action.time,
         })
     }
     ;((S = !0), k.restore())
-    let se = w.collapse(D, N?.boss.impact),
-      $ = smoothStep((se.time - 0.07) / 0.71)
-    u.relax($)
+    let se = battle.collapse(D, N?.boss.impact),
+      fraction = smoothStep((se.time - 0.07) / 0.71)
+    u.relax(fraction)
     for (let H of M) {
-      let { action: ee, weight: ce, time: ie } = H
-      ;((ee.weight = ce * (1 - $)), ee === I && ((ee.weight += $), (ee.time = ie * (1 - $))))
+      let { action: action2, weight, time } = H
+      ;((action2.weight = weight * (1 - fraction)), action2 === I && ((action2.weight += fraction), (action2.time = time * (1 - fraction))))
     }
     ;(F.update(0),
-      g.color.copy(m).multiplyScalar(1 - 0.993 * smoothStep((se.time - 0.18) / 0.54)),
+      material.color.copy(m).multiplyScalar(1 - 0.993 * smoothStep((se.time - 0.18) / 0.54)),
       n.updateMatrixWorld(!0),
       oe(N, se),
-      se.time >= 1.3 && (T.copy(n.matrixWorld), (z = !0)))
+      se.time >= 1.3 && (matrix4.copy(n.matrixWorld), (z = !0)))
   }
   function oe(D, N) {
-    ;(W.multiplyQuaternions(s.orientation, l),
-      i.position.copy(p).applyQuaternion(W).add(s.position),
+    ;(quaternion4.multiplyQuaternions(s.orientation, l),
+      i.position.copy(p).applyQuaternion(quaternion4).add(s.position),
       i.orientation.premultiply(s.orientation))
     for (let se of r) {
-      let { control: $, joint: H, socket: ee, position: ce, orientation: ie, scale: pe } = se
-      ;((H.matrixWorldAutoUpdate = !1),
-        H.matrixWorld.compose(ce, ie, pe).premultiply(n.matrixWorld),
-        ee && (($.matrixWorldAutoUpdate = !1), $.matrixWorld.multiplyMatrices(H.matrixWorld, ee)))
+      let { control, joint, socket, position: position2, orientation, scale } = se
+      ;((joint.matrixWorldAutoUpdate = !1),
+        joint.matrixWorld.compose(position2, orientation, scale).premultiply(n.matrixWorld),
+        socket && ((control.matrixWorldAutoUpdate = !1), control.matrixWorld.multiplyMatrices(joint.matrixWorld, socket)))
     }
     ;(n.updateMatrixWorld(!0),
-      (h.matrixWorldAutoUpdate = !1),
-      h.matrixWorld.multiplyMatrices(s.control.matrixWorld, f).multiply(N ? d : h.matrix),
+      (objectByName.matrixWorldAutoUpdate = !1),
+      objectByName.matrixWorld.multiplyMatrices(s.control.matrixWorld, f).multiply(N ? d : objectByName.matrix),
       k.update(D, D ? G : 1, N),
       x.track())
   }
   function ne() {
-    ;(F.stopAllAction(), F.uncacheRoot(o), t.material.map.dispose(), t.material.normalMap.dispose())
+    ;(F.stopAllAction(), F.uncacheRoot(scene), objectByProperty.material.map.dispose(), objectByProperty.material.normalMap.dispose())
   }
   return {
     update: B,
@@ -3791,158 +3771,158 @@ function lr(n, e, o) {
     if (e.key === 'the-long-jump') return 1 + (e.elapsed - e.wind) / e.down
   }
 }
-function pr(n, e, o, t) {
+function pr(n, e, position2, position3) {
   let r = mt(e, -0.23, 0.05, 0.46),
     a = mt(e, 0.08, 0.39, 0.74),
     s = mt(e, 0.48, 0.87, 1.14),
     i = mt(e, 0.5, 0.77, 1.05),
     p = n?.side ?? 1
   return (
-    (t.y += 0.164 * r - 0.13 * s),
-    (o.y += 0.126 * s - 0.091 * r),
-    (t.z += 0.135 * a - 0.101 * i),
-    (o.z += 0.197 * i - 0.121 * a),
-    (o.x += 0.103 * p * i),
-    (t.x -= 0.09 * p * s),
+    (position3.y += 0.164 * r - 0.13 * s),
+    (position2.y += 0.126 * s - 0.091 * r),
+    (position3.z += 0.135 * a - 0.101 * i),
+    (position2.z += 0.197 * i - 0.121 * a),
+    (position2.x += 0.103 * p * i),
+    (position3.x -= 0.09 * p * s),
     -0.15 * r + 0.136 * s
   )
 }
-function fr(n, e, o, t, r, a) {
-  let { front: s, side: i, seat: p } = n,
-    l = (e?.side ?? 1) === i,
+function fr(n, e, o, position2, position3, a) {
+  let { front, side, seat } = n,
+    l = (e?.side ?? 1) === side,
     h = !!e?.ascent,
     d = h && e.elapsed < e.ascent.peak,
     g = h && !d,
-    m = o - (l ? 0 : s ? 0.068 : 0.052),
-    c = g ? 1 : smoothStep((m + (s ? 0.29 : 0.08)) / (s ? 0.24 : 0.23)),
-    f = d ? 0 : smoothStep((o - (s ? 0.77 : 0.81)) / (s ? 0.214 : 0.27)),
-    y = c * (1 - f)
-  if (y < 0.001) return
-  let v = s ? smoothStep((m - 0.055) / 0.33) : smoothStep((m + 0.056) / 0.29),
-    u = s ? mt(m, -0.25, 0.037, 0.38) : mt(m, 0.41, 0.765, 1.17),
-    w = v * (1 - smoothStep((m - (s ? 0.54 : 0.32)) / (s ? 0.51 : 0.39))),
-    b = s ? mt(m, 0.46, 0.655, 0.9) : mt(m, 0.49, 0.787, 1.1),
-    x = h ? (d ? smoothStep((o - 0.56) / 0.44) : 1 - smoothStep(o / 0.31)) : 0,
-    T = s ? 1.52 + 1.18 * w - 0.92 * u - 0.28 * b : -1.49 - 1.38 * w + 0.98 * u,
-    S = s ? 0.16 + 0.68 * u + 0.74 * w + 0.24 * b : 0.69 * w + 0.86 * b,
-    z = s ? 1.14 * u - 0.37 * w + 0.43 * b : 1.69 * w + 0.72 * b
+    m = o - (l ? 0 : front ? 0.068 : 0.052),
+    c = g ? 1 : smoothStep((m + (front ? 0.29 : 0.08)) / (front ? 0.24 : 0.23)),
+    f = d ? 0 : smoothStep((o - (front ? 0.77 : 0.81)) / (front ? 0.214 : 0.27)),
+    weight = c * (1 - f)
+  if (weight < 0.001) return
+  let v = front ? smoothStep((m - 0.055) / 0.33) : smoothStep((m + 0.056) / 0.29),
+    u = front ? mt(m, -0.25, 0.037, 0.38) : mt(m, 0.41, 0.765, 1.17),
+    w = v * (1 - smoothStep((m - (front ? 0.54 : 0.32)) / (front ? 0.51 : 0.39))),
+    b = front ? mt(m, 0.46, 0.655, 0.9) : mt(m, 0.49, 0.787, 1.1),
+    fraction = h ? (d ? smoothStep((o - 0.56) / 0.44) : 1 - smoothStep(o / 0.31)) : 0,
+    from = front ? 1.52 + 1.18 * w - 0.92 * u - 0.28 * b : -1.49 - 1.38 * w + 0.98 * u,
+    from2 = front ? 0.16 + 0.68 * u + 0.74 * w + 0.24 * b : 0.69 * w + 0.86 * b,
+    angle = front ? 1.14 * u - 0.37 * w + 0.43 * b : 1.69 * w + 0.72 * b
   return (
-    (T = lerp(T, s ? 1.42 : -0.82, x)),
-    (S = lerp(S, s ? 0.86 : 0.13, x)),
-    (z = lerp(z, s ? 0.54 : 0.24, x)),
-    (t.z = lerp(t.z, T + (l ? 0.11 : -0.14), y)),
-    (t.y = lerp(t.y, p + S + (l ? 0 : 0.135) * (1 - x), y)),
-    (t.x = lerp(t.x, i * (0.44 + 0.18 * b + 0.085 * w), y)),
-    s || ((r.z += (a.raw.z - n.upper.raw.z - 0.048) * y), (r.y += (a.raw.y - n.upper.raw.y - 0.037) * y)),
+    (from = lerp(from, front ? 1.42 : -0.82, fraction)),
+    (from2 = lerp(from2, front ? 0.86 : 0.13, fraction)),
+    (angle = lerp(angle, front ? 0.54 : 0.24, fraction)),
+    (position2.z = lerp(position2.z, from + (l ? 0.11 : -0.14), weight)),
+    (position2.y = lerp(position2.y, seat + from2 + (l ? 0 : 0.135) * (1 - fraction), weight)),
+    (position2.x = lerp(position2.x, side * (0.44 + 0.18 * b + 0.085 * w), weight)),
+    front || ((position3.z += (a.raw.z - n.upper.raw.z - 0.048) * weight), (position3.y += (a.raw.y - n.upper.raw.y - 0.037) * weight)),
     {
-      angle: z,
-      weight: y,
-      yaw: i * (0.18 * u - 0.105 * w),
+      angle,
+      weight,
+      yaw: side * (0.18 * u - 0.105 * w),
     }
   )
 }
-function dr(n, e, o, t) {
+function dr(n, e, position2, t) {
   if (!e || e.running || e.coursing || e.flight || (!cr.has(e.key) && !vc.has(e.key))) return
-  let { front: r, side: a, seat: s } = n,
-    p = (e.side ?? (e.id % 2 ? 1 : -1)) === a,
-    l = cr.has(e.key) && p && r,
+  let { front, side, seat } = n,
+    p = (e.side ?? (e.id % 2 ? 1 : -1)) === side,
+    l = cr.has(e.key) && p && front,
     h = e.elapsed - e.wind,
     d = Math.min(0.76, e.wind * 0.72),
-    g = r ? (p ? 0.22 : 0) : p ? 0.085 : 0.35,
+    g = front ? (p ? 0.22 : 0) : p ? 0.085 : 0.35,
     m = l ? mt(h / d, -0.87, -0.28, 0.06) : mt(h / d, -1 + g, -0.8 + g, -0.57 + g),
     c = smoothStep((h / d + 0.96 - g) / 0.39) * (1 - smoothStep((h - 0.04) / 0.3)),
     f = mt(h, -0.16, 0.027, 0.33),
-    y = (r ? 0.29 : 0.23) * (p ? 1 : -1),
-    v = (1 - t) * Math.max(m, c, f)
-  if (v < 0.005) return
+    y = (front ? 0.29 : 0.23) * (p ? 1 : -1),
+    weight = (1 - t) * Math.max(m, c, f)
+  if (weight < 0.005) return
   let u = l ? 0.59 * f + 0.18 * m : y * c
   return (
-    (o.y = Math.max(o.y, s + (l ? 0.97 : r ? 0.3 : 0.21) * m * (1 - t))),
-    (o.x += a * (0.16 * c + 0.135 * m) * (1 - t)),
-    (o.z += (u - (l ? 0.22 : 0.11) * m) * (1 - t)),
+    (position2.y = Math.max(position2.y, seat + (l ? 0.97 : front ? 0.3 : 0.21) * m * (1 - t))),
+    (position2.x += side * (0.16 * c + 0.135 * m) * (1 - t)),
+    (position2.z += (u - (l ? 0.22 : 0.11) * m) * (1 - t)),
     {
       angle: (l ? 0.87 : 0.54) * m - 0.16 * f,
-      weight: v,
-      yaw: a * 0.14 * c,
+      weight,
+      yaw: side * 0.14 * c,
     }
   )
 }
-var it = () => new U(),
-  ur = new U(0, 1, 0),
-  bc = new U(1, 0, 0),
-  hr = new U(1, 1, 1)
+var it = () => new Vector3(),
+  ur = new Vector3(0, 1, 0),
+  bc = new Vector3(1, 0, 0),
+  hr = new Vector3(1, 1, 1)
 function gr(n) {
   let e = [],
-    o = new Map(),
-    t = new je(),
-    r = new re(),
-    a = new Ae(),
-    s = new je()
+    map = new Map(),
+    matrix4 = new Matrix4(),
+    quaternion4 = new Quaternion(),
+    euler2 = new Euler(),
+    matrix42 = new Matrix4()
   function i(d) {
-    let g = n.getObjectByName(d),
-      m = o.get(g.parent),
-      c = it(),
-      f = new re(),
-      y = it(),
-      v = it(),
-      u = new re(),
-      w = new je(),
-      b = new je(),
+    let objectByName = n.getObjectByName(d),
+      m = map.get(objectByName.parent),
+      raw = it(),
+      f = new Quaternion(),
+      scale = it(),
+      target = it(),
+      u = new Quaternion(),
+      matrix43 = new Matrix4(),
+      matrix44 = new Matrix4(),
       x = it(),
-      T = new re(),
+      T = new Quaternion(),
       S = it()
     function z() {
-      ;(x.copy(g.position),
-        T.copy(g.quaternion),
-        S.copy(g.scale),
-        w.compose(x, T, S),
-        m && w.premultiply(m.original),
-        w.decompose(c, f, y),
+      ;(x.copy(objectByName.position),
+        T.copy(objectByName.quaternion),
+        S.copy(objectByName.scale),
+        matrix43.compose(x, T, S),
+        m && matrix43.premultiply(m.original),
+        matrix43.decompose(raw, f, scale),
         f.normalize(),
-        v.copy(c),
+        target.copy(raw),
         u.copy(f),
-        b.copy(w))
+        matrix44.copy(matrix43))
     }
     function P() {
-      ;(g.position.copy(x), g.quaternion.copy(T), g.scale.copy(S))
+      ;(objectByName.position.copy(x), objectByName.quaternion.copy(T), objectByName.scale.copy(S))
     }
     function V() {
-      ;(b.compose(v, u, y),
-        t.copy(b),
-        m && t.premultiply(s.copy(m.pose).invert()),
-        t.decompose(g.position, g.quaternion, g.scale),
-        g.quaternion.normalize())
+      ;(matrix44.compose(target, u, scale),
+        matrix4.copy(matrix44),
+        m && matrix4.premultiply(matrix42.copy(m.pose).invert()),
+        matrix4.decompose(objectByName.position, objectByName.quaternion, objectByName.scale),
+        objectByName.quaternion.normalize())
     }
     function M(F, A, C, j = 0, W = 0, I = 0) {
-      ;(v.set(F, A, C).add(c), u.premultiply(r.setFromEuler(a.set(j, W, I, 'YXZ'))), V())
+      ;(target.set(F, A, C).add(raw), u.premultiply(quaternion4.setFromEuler(euler2.set(j, W, I, 'YXZ'))), V())
     }
     z()
     let k = {
       name: d,
-      node: g,
-      raw: c,
+      node: objectByName,
+      raw,
       orientation: f,
-      target: v,
+      target,
       facing: u,
-      scale: y,
-      original: w,
-      pose: b,
-      rest: c.clone(),
+      scale,
+      original: matrix43,
+      pose: matrix44,
+      rest: raw.clone(),
       base: f.clone(),
       sample: z,
       restore: P,
       apply: V,
       offset: M,
     }
-    return (e.push(k), o.set(g, k), k)
+    return (e.push(k), map.set(objectByName, k), k)
   }
-  let p = i('Root'),
-    l = lionSpine.map(i),
-    h = ['FL', 'FR', 'HL', 'HR'].map((d) => Mc(d, i))
+  let base = i('Root'),
+    spine = lionSpine.map(i),
+    legs = ['FL', 'FR', 'HL', 'HR'].map((d) => Mc(d, i))
   return {
-    base: p,
-    spine: l,
-    legs: h,
+    base,
+    spine,
+    legs,
     sample() {
       for (let d of e) d.sample()
     },
@@ -3952,108 +3932,108 @@ function gr(n) {
   }
 }
 function Mc(n, e) {
-  let [o, t, r, a] = ['Upper', 'Shin', 'Hock', 'Paw'].map((V) => e(V + '_' + n)),
-    s = n[0] === 'F',
-    i = n[1] === 'L' ? 1 : -1,
-    p = s ? 0.168 : 0.159,
-    l = o.rest.distanceTo(t.rest),
-    h = t.rest.distanceTo(r.rest),
-    d = r.rest.distanceTo(a.rest),
+  let [upper, shin, hock, paw] = ['Upper', 'Shin', 'Hock', 'Paw'].map((V) => e(V + '_' + n)),
+    front = n[0] === 'F',
+    side = n[1] === 'L' ? 1 : -1,
+    seat = front ? 0.168 : 0.159,
+    l = upper.rest.distanceTo(shin.rest),
+    h = shin.rest.distanceTo(hock.rest),
+    d = hock.rest.distanceTo(paw.rest),
     g = it(),
-    m = it(),
-    c = it(),
-    f = it(),
+    vector = it(),
+    position2 = it(),
+    from = it(),
     y = it(),
     v = it(),
-    u = new re(),
-    w = new re(),
-    b = new re(),
-    x = s ? 1.193 : -1.383,
-    T = it(),
+    quaternion4 = new Quaternion(),
+    w = new Quaternion(),
+    b = new Quaternion(),
+    origin = front ? 1.193 : -1.383,
+    anchor = it(),
     S = {
       id: n,
-      upper: o,
-      shin: t,
-      hock: r,
-      paw: a,
-      side: i,
-      front: s,
-      seat: p,
-      origin: x,
-      anchor: T,
+      upper,
+      shin,
+      hock,
+      paw,
+      side,
+      front,
+      seat,
+      origin,
+      anchor,
       grounded: !1,
       solve: P,
     }
-  function z(V, M, k) {
+  function z(V, M, to2) {
     ;(v.subVectors(M.raw, V.raw).normalize(),
       y.subVectors(M.target, V.target).normalize(),
-      V.facing.copy(V.orientation).premultiply(u.setFromUnitVectors(v, y)),
-      k > 0 &&
+      V.facing.copy(V.orientation).premultiply(quaternion4.setFromUnitVectors(v, y)),
+      to2 > 0 &&
         (v.subVectors(M.rest, V.rest).normalize(),
-        u.setFromUnitVectors(v, y).multiply(V.base),
-        V.facing.slerp(u, k)),
-      V.scale.lerp(hr, k),
+        quaternion4.setFromUnitVectors(v, y).multiply(V.base),
+        V.facing.slerp(quaternion4, to2)),
+      V.scale.lerp(hr, to2),
       V.apply())
   }
-  function P(V, M, k, F, A, C) {
-    let j = V.z - x
-    ;(a.target.copy(V),
-      a.facing.slerp(w.setFromAxisAngle(bc, k).multiply(a.base).premultiply(b.setFromAxisAngle(ur, F)), M),
-      a.scale.lerp(hr, M))
-    let W = clamp((V.y - p) * 1.7),
-      I = clamp(j * (s ? 0.24 : 0.054), -0.255, 0.255)
-    ;(o.target.add(C),
-      (o.target.x += clamp((V.x - o.rest.x) * 0.23, -0.13, 0.13) * M),
-      (o.target.z += M * I),
-      (o.target.y += M * (s ? 0.09 : 0.047) * W),
-      g.subVectors(r.raw, a.raw).normalize())
-    let _ = s
-      ? clamp(-0.24 - 0.79 * j + 0.23 * W, -1.32, 0.89)
-      : clamp(-0.17 - 0.95 * j - (0.08 + 0.99 * clamp((j + 0.77) / 0.58)) * W, -1.34, 1.3)
-    ;(f.set(-0.04 * i, Math.cos(_), Math.sin(_)).applyAxisAngle(ur, F),
-      g.lerp(f, M).normalize(),
-      r.target.copy(V).addScaledVector(g, d),
-      c.subVectors(r.target, o.target))
-    let L = c.length() - l - h + 0.017
+  function P(position3, to2, k, F, A, C) {
+    let j = position3.z - origin
+    ;(paw.target.copy(position3),
+      paw.facing.slerp(w.setFromAxisAngle(bc, k).multiply(paw.base).premultiply(b.setFromAxisAngle(ur, F)), to2),
+      paw.scale.lerp(hr, to2))
+    let fraction = clamp((position3.y - seat) * 1.7),
+      fraction2 = clamp(j * (front ? 0.24 : 0.054), -0.255, 0.255)
+    ;(upper.target.add(C),
+      (upper.target.x += clamp((position3.x - upper.rest.x) * 0.23, -0.13, 0.13) * to2),
+      (upper.target.z += to2 * fraction2),
+      (upper.target.y += to2 * (front ? 0.09 : 0.047) * fraction),
+      g.subVectors(hock.raw, paw.raw).normalize())
+    let angle = front
+      ? clamp(-0.24 - 0.79 * j + 0.23 * fraction, -1.32, 0.89)
+      : clamp(-0.17 - 0.95 * j - (0.08 + 0.99 * clamp((j + 0.77) / 0.58)) * fraction, -1.34, 1.3)
+    ;(from.set(-0.04 * side, Math.cos(angle), Math.sin(angle)).applyAxisAngle(ur, F),
+      g.lerp(from, to2).normalize(),
+      hock.target.copy(position3).addScaledVector(g, d),
+      position2.subVectors(hock.target, upper.target))
+    let L = position2.length() - l - h + 0.017
     if (L > 0) {
-      let Q = clamp(L / (d + 0.04))
-      ;(g.lerp(f.subVectors(o.target, a.target).normalize(), Q).normalize(),
-        r.target.copy(V).addScaledVector(g, d),
-        c.subVectors(r.target, o.target))
-      let J = Math.max(0, c.length() - l - h + 0.009)
-      ;(o.target.addScaledVector(c.normalize(), Math.min(A ? 0.28 : 0.2, J)),
-        c.subVectors(r.target, o.target))
+      let fraction3 = clamp(L / (d + 0.04))
+      ;(g.lerp(from.subVectors(upper.target, paw.target).normalize(), fraction3).normalize(),
+        hock.target.copy(position3).addScaledVector(g, d),
+        position2.subVectors(hock.target, upper.target))
+      let J = Math.max(0, position2.length() - l - h + 0.009)
+      ;(upper.target.addScaledVector(position2.normalize(), Math.min(A ? 0.28 : 0.2, J)),
+        position2.subVectors(hock.target, upper.target))
     }
-    let R = Math.max(c.length(), 0.01)
-    c.normalize()
-    let G = clamp(R, Math.abs(l - h) + 0.005, l + h - 0.001),
-      Y = (l * l - h * h + G * G) / (2 * G),
-      O = Math.sqrt(Math.max(1e-4, l * l - Y * Y))
-    ;(m.subVectors(t.raw, o.raw),
-      f.subVectors(r.raw, o.raw).normalize(),
-      m.addScaledVector(f, -m.dot(f)).normalize())
-    let X = s ? -1 : 1
-    ;(m.lerp(f.set(i * 0.093, c.z * X, -c.y * X).normalize(), M),
-      m.addScaledVector(c, -m.dot(c)).normalize(),
-      t.target
-        .copy(o.target)
-        .addScaledVector(c, (Y * R) / G)
-        .addScaledVector(m, O),
-      z(o, t, M),
-      z(t, r, M),
-      z(r, a, M),
-      a.apply())
+    let R = Math.max(position2.length(), 0.01)
+    position2.normalize()
+    let fraction4 = clamp(R, Math.abs(l - h) + 0.005, l + h - 0.001),
+      Y = (l * l - h * h + fraction4 * fraction4) / (2 * fraction4),
+      root = Math.sqrt(Math.max(1e-4, l * l - Y * Y))
+    ;(vector.subVectors(shin.raw, upper.raw),
+      from.subVectors(hock.raw, upper.raw).normalize(),
+      vector.addScaledVector(from, -vector.dot(from)).normalize())
+    let X = front ? -1 : 1
+    ;(vector.lerp(from.set(side * 0.093, position2.z * X, -position2.y * X).normalize(), to2),
+      vector.addScaledVector(position2, -vector.dot(position2)).normalize(),
+      shin.target
+        .copy(upper.target)
+        .addScaledVector(position2, (Y * R) / fraction4)
+        .addScaledVector(vector, root),
+      z(upper, shin, to2),
+      z(shin, hock, to2),
+      z(hock, paw, to2),
+      paw.apply())
   }
   return S
 }
-var Vt = () => new U(),
-  mr = new U(0, 1, 0)
-function yr(n, e, o) {
+var Vt = () => new Vector3(),
+  mr = new Vector3(0, 1, 0)
+function yr(bone, frequency, drag) {
   return {
-    bone: n,
-    frequency: e,
-    drag: o,
-    saved: new re(),
+    bone,
+    frequency,
+    drag,
+    saved: new Quaternion(),
     bend: Vt(),
     rate: Vt(),
   }
@@ -4082,13 +4062,13 @@ function xr(n) {
     a = Vt(),
     s = Vt(),
     i = Vt(),
-    p = Vt(),
+    position2 = Vt(),
     l = Vt(),
-    h = new re(),
-    d = new re()
+    quaternion4 = new Quaternion(),
+    d = new Quaternion()
   function g() {
     if (t) {
-      for (let f of e) for (let y of f.links) y.bone.quaternion.copy(y.saved)
+      for (let f of e) for (let link of f.links) link.bone.quaternion.copy(link.saved)
       t = !1
     }
   }
@@ -4096,7 +4076,7 @@ function xr(n) {
     ;(g(), (o = !1))
     for (let f of e) {
       f.velocity.setScalar(0)
-      for (let y of f.links) (y.bend.setScalar(0), y.rate.setScalar(0))
+      for (let link of f.links) (link.bend.setScalar(0), link.rate.setScalar(0))
     }
   }
   function c(f, y) {
@@ -4108,9 +4088,9 @@ function xr(n) {
       x = b ? clamp(y.boss.speed / 13.9) : 0,
       T = 1 + x * 0.92
     for (let S of e) {
-      let z = S.links[0].bone,
-        P = z.parent.scale.x < 0.03
-      ;(r.setFromMatrixPosition(z.matrixWorld),
+      let bone = S.links[0].bone,
+        P = bone.parent.scale.x < 0.03
+      ;(r.setFromMatrixPosition(bone.matrixWorld),
         o && !P
           ? a
               .subVectors(r, S.last)
@@ -4120,34 +4100,34 @@ function xr(n) {
         S.last.copy(r),
         s.subVectors(a, S.velocity).clampLength(0, 7.8),
         S.velocity.copy(a))
-      for (let V of S.links) {
-        let { bone: M, rate: k, bend: F, frequency: A, drag: C } = V
-        if ((V.saved.copy(M.quaternion), P)) continue
-        ;(h.setFromRotationMatrix(M.matrixWorld).normalize().invert(),
-          p
+      for (let link of S.links) {
+        let { bone: bone2, rate, bend, frequency, drag } = link
+        if ((link.saved.copy(bone2.quaternion), P)) continue
+        ;(quaternion4.setFromRotationMatrix(bone2.matrixWorld).normalize().invert(),
+          position2
             .copy(s)
-            .applyQuaternion(h)
-            .multiplyScalar(-C * 8),
-          i.crossVectors(mr, p),
-          k.add(i),
-          p
+            .applyQuaternion(quaternion4)
+            .multiplyScalar(-drag * 8),
+          i.crossVectors(mr, position2),
+          rate.add(i),
+          position2
             .copy(a)
-            .applyQuaternion(h)
-            .multiplyScalar(-C * 0.13 * T),
-          x && (p.x += 0.031 * x * Math.sin(11.7 * y.time + S.seed)),
-          (p.z +=
+            .applyQuaternion(quaternion4)
+            .multiplyScalar(-drag * 0.13 * T),
+          x && (position2.x += 0.031 * x * Math.sin(11.7 * y.time + S.seed)),
+          (position2.z +=
             w * (0.017 * Math.sin(y.time * 4.1 + S.seed) + 0.012 * Math.cos(y.time * 6.3 + S.seed * 0.43))),
-          l.crossVectors(mr, p),
-          V !== S.links[0] && l.addScaledVector(S.links[0].bend, 0.39))
-        let j = Math.exp(-(b ? 1.09 : 1.24) * A * u)
-        for (let I = 0; I < v; I++)
-          (k
-            .addScaledVector(l, u * A ** 2)
-            .addScaledVector(F, -u * A ** 2)
+          l.crossVectors(mr, position2),
+          link !== S.links[0] && l.addScaledVector(S.links[0].bend, 0.39))
+        let j = Math.exp(-(b ? 1.09 : 1.24) * frequency * u)
+        for (let index = 0; index < v; index++)
+          (rate
+            .addScaledVector(l, u * frequency ** 2)
+            .addScaledVector(bend, -u * frequency ** 2)
             .multiplyScalar(j),
-            F.addScaledVector(k, u).clampLength(0, 0.22))
-        let W = F.length()
-        W > 1e-5 && M.quaternion.multiply(d.setFromAxisAngle(i.copy(F).normalize(), W))
+            bend.addScaledVector(rate, u).clampLength(0, 0.22))
+        let W = bend.length()
+        W > 1e-5 && bone2.quaternion.multiply(d.setFromAxisAngle(i.copy(bend).normalize(), W))
       }
     }
     o = t = !0
@@ -4158,7 +4138,7 @@ function xr(n) {
     update: c,
   }
 }
-var { clamp: ro, smoothstep: ct, lerp: wr, damp: cn } = ze,
+var { clamp: clamp2, smoothstep: smoothstep2, lerp: lerp2, damp } = ze,
   vr = {
     lock06: [0, 9, 23, 34],
     tail: [0, 10, 33, 45],
@@ -4173,16 +4153,16 @@ var { clamp: ro, smoothstep: ct, lerp: wr, damp: cn } = ze,
     0.193, 0.152, 0.137,
   ],
   Bn = 24,
-  Gn = new U(0, 1, 0)
+  Gn = new Vector3(0, 1, 0)
 function Tc(n, e) {
-  let o = new Map(),
-    t = n[0].bone.parent,
-    r = [t.parent, t, ...n.map((i) => i.bone)],
-    a = new re(),
-    s = new re()
+  let map = new Map(),
+    parent = n[0].bone.parent,
+    r = [parent.parent, parent, ...n.map((i) => i.bone)],
+    quaternion4 = new Quaternion(),
+    s = new Quaternion()
   for (let i of e) {
     if (!vr[i.name]) continue
-    let p = r.map((d) => i.tracks.find((g) => g.name === d.name + '.quaternion')?.createInterpolant()),
+    let p = r.map((d) => i.tracks.find((track) => track.name === d.name + '.quaternion')?.createInterpolant()),
       l = Math.round(i.duration * Bn) + 1,
       h = Array.from(
         {
@@ -4190,65 +4170,65 @@ function Tc(n, e) {
         },
         () => [],
       )
-    for (let d = 0; d < l; d++) {
-      a.identity()
-      for (let g = 0; g < r.length; g++) {
-        let m = p[g]?.evaluate(d / Bn)
-        ;(a.multiply(m ? s.fromArray(m) : r[g].quaternion),
-          g >= 2 && h[d].push(Gn.clone().applyQuaternion(a)))
+    for (let index = 0; index < l; index++) {
+      quaternion4.identity()
+      for (let index2 = 0; index2 < r.length; index2++) {
+        let m = p[index2]?.evaluate(index / Bn)
+        ;(quaternion4.multiply(m ? s.fromArray(m) : r[index2].quaternion),
+          index2 >= 2 && h[index].push(Gn.clone().applyQuaternion(quaternion4)))
       }
     }
-    o.set(i.name, h)
+    map.set(i.name, h)
   }
-  return o
+  return map
 }
 function Sc(n, e) {
   return n === 'tail'
-    ? e - 1.13 * ct(e, 12, 20) * (1 - ct(e, 27, 34))
+    ? e - 1.13 * smoothstep2(e, 12, 20) * (1 - smoothstep2(e, 27, 34))
     : n === 'lock16'
-      ? e + 4.49 * ct(e, 14, 22) * (1 - ct(e, 25, 35))
+      ? e + 4.49 * smoothstep2(e, 14, 22) * (1 - smoothstep2(e, 25, 35))
       : e
 }
 function Pc(n, e, o, t) {
-  let r = ro(e, 0, n.length - 1),
+  let r = clamp2(e, 0, n.length - 1),
     a = Math.floor(r),
     s = r - a
   t.set(0, 0, 0)
-  for (let i = -2; i <= 3; i++) {
-    let p = n[ro(a + i, 0, n.length - 1)][o]
-    t.addScaledVector(p, Math.exp(-0.61 * (i - s) ** 2))
+  for (let index = -2; index <= 3; index++) {
+    let p = n[clamp2(a + index, 0, n.length - 1)][o]
+    t.addScaledVector(p, Math.exp(-0.61 * (index - s) ** 2))
   }
   return t.normalize()
 }
 function Ac(n, e, o, t, r) {
-  let { tangent: a, velocity: s } = n,
+  let { tangent, velocity } = n,
     i = Math.exp(-o * t)
-  ;(r.subVectors(a, e),
-    s.addScaledVector(r, o),
-    a
+  ;(r.subVectors(tangent, e),
+    velocity.addScaledVector(r, o),
+    tangent
       .copy(e)
       .addScaledVector(r, i)
-      .addScaledVector(s, t * i),
-    s.multiplyScalar(i).addScaledVector(e, o).addScaledVector(a, -o),
-    a.lengthSq() < 1e-4 && a.copy(e),
-    a.normalize(),
-    s.addScaledVector(a, -a.dot(s)))
+      .addScaledVector(velocity, t * i),
+    velocity.multiplyScalar(i).addScaledVector(e, o).addScaledVector(tangent, -o),
+    tangent.lengthSq() < 1e-4 && tangent.copy(e),
+    tangent.normalize(),
+    velocity.addScaledVector(tangent, -tangent.dot(velocity)))
 }
 function Vc(n, e, o) {
-  let t = ro((o + n.padding - e) / n.length, -1, 1),
-    { tangent: r, velocity: a } = n
-  if (r.y >= t) return
-  let s = Math.hypot(r.x, r.z)
-  ;(s < 1e-6 && r.set(0, 0, -1),
-    r.multiplyScalar(Math.sqrt(1 - t * t) / (s < 1e-6 ? 1 : s)),
-    (r.y = t),
-    (a.y = Math.max(0, a.y)))
+  let t = clamp2((o + n.padding - e) / n.length, -1, 1),
+    { tangent, velocity } = n
+  if (tangent.y >= t) return
+  let magnitude = Math.hypot(tangent.x, tangent.z)
+  ;(magnitude < 1e-6 && tangent.set(0, 0, -1),
+    tangent.multiplyScalar(Math.sqrt(1 - t * t) / (magnitude < 1e-6 ? 1 : magnitude)),
+    (tangent.y = t),
+    (velocity.y = Math.max(0, velocity.y)))
 }
-function Cc(n, e) {
-  if (n.boss.motion === 'lock12') return Math.min(0, e.y)
+function Cc(n, position2) {
+  if (n.boss.motion === 'lock12') return Math.min(0, position2.y)
   if (n.phase !== 'entry' || n.path >= 4) return 0
-  let { upperSpan: o } = n.arena
-  return n.path === 3 && e.z < o.end ? 0 : o.y
+  let { upperSpan } = n.arena
+  return n.path === 3 && position2.z < upperSpan.end ? 0 : upperSpan.y
 }
 function br(n, e = []) {
   let o = Array.from(
@@ -4257,27 +4237,27 @@ function br(n, e = []) {
       },
       (P, V) => n.getObjectByName('Tail_' + String(V).padStart(2, '0')),
     ),
-    t = o.map((P, V) => ({
-      bone: P,
-      length: o[V + 1]?.position.length() ?? 0.392,
-      padding: zc[V],
-      rest: P.quaternion.clone(),
-      restAxis: Gn.clone().applyQuaternion(P.quaternion),
-      saved: P.quaternion.clone(),
-      tangent: new U(),
-      velocity: new U(),
+    t = o.map((bone, index) => ({
+      bone,
+      length: o[index + 1]?.position.length() ?? 0.392,
+      padding: zc[index],
+      rest: bone.quaternion.clone(),
+      restAxis: Gn.clone().applyQuaternion(bone.quaternion),
+      saved: bone.quaternion.clone(),
+      tangent: new Vector3(),
+      velocity: new Vector3(),
     })),
     r = Tc(t, e),
-    a = new re(),
-    s = new re(),
-    i = new re(),
-    p = new re(),
-    l = new re(),
-    h = new U(),
-    d = new U(),
-    g = new U(),
-    m = new U(),
-    c = new U(),
+    quaternion4 = new Quaternion(),
+    s = new Quaternion(),
+    i = new Quaternion(),
+    p = new Quaternion(),
+    l = new Quaternion(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    c = new Vector3(),
     f = !0,
     y = !1,
     v = 0,
@@ -4295,62 +4275,62 @@ function br(n, e = []) {
     ;(T(), (f = !0), (u = w = b = x = v = 0))
   }
   function z(P, V) {
-    let { motion: M, motionTime: k } = V.boss,
-      F = ro(P, 0, 0.08),
+    let { motion, motionTime } = V.boss,
+      F = clamp2(P, 0, 0.08),
       A = Cc(V, n.position),
-      C = k * Bn,
-      j = Sc(M, C) + 0.53,
-      W = r.get(M),
-      I = vr[M],
-      _ = I ? ct(C, I[0], I[1]) * (1 - ct(C, I[2], I[3])) : 0,
-      L = M === 'lock16' ? ct(C, 18, 22) * (1 - ct(C, 24, 29)) : 0,
-      R = ct(n.position.y - A, 0.1, 1.45),
-      G = M === 'defeat' ? ct(k, 0.34, 1.8) : 0,
+      C = motionTime * Bn,
+      j = Sc(motion, C) + 0.53,
+      W = r.get(motion),
+      I = vr[motion],
+      _ = I ? smoothstep2(C, I[0], I[1]) * (1 - smoothstep2(C, I[2], I[3])) : 0,
+      L = motion === 'lock16' ? smoothstep2(C, 18, 22) * (1 - smoothstep2(C, 24, 29)) : 0,
+      R = smoothstep2(n.position.y - A, 0.1, 1.45),
+      G = motion === 'defeat' ? smoothstep2(motionTime, 0.34, 1.8) : 0,
       Y = V.phase === 'fight' && V.hunt,
       X =
         Y && (Y.mode === 'watch' || Y.mode === 'stalk')
-          ? Y.side * Math.sin(Math.PI * ro(Y.age / 0.59, 0, 1)) ** 2
+          ? Y.side * Math.sin(Math.PI * clamp2(Y.age / 0.59, 0, 1)) ** 2
           : 0
-    ;(d.setFromMatrixPosition(o[0].matrixWorld),
+    ;(vector32.setFromMatrixPosition(o[0].matrixWorld),
       n.getWorldQuaternion(i),
       o[0].parent.getWorldQuaternion(p),
-      g.subVectors(d, h).applyQuaternion(l.copy(i).invert()))
-    let Q = f || g.lengthSq() > 16
-    Q || F === 0 ? g.set(0, 0, 0) : g.multiplyScalar(1 / F)
-    let J = Math.max(M === 'run' ? 0.84 : 0, ct(Math.abs(g.z), 1.1, 7.3), R)
-    ;((u = Q ? J : cn(u, J, 8.4, F)),
-      (w = cn(w, ro(g.y * 0.075, -0.42, 0.42), 9.6, F)),
-      (x = cn(x, ro(-g.x * 0.115, -0.77, 0.77), 8, F)),
-      (b = cn(b, V.attack && !V.attack.resolved ? 1 : 0, 7, F)),
+      vector33.subVectors(vector32, vector3).applyQuaternion(l.copy(i).invert()))
+    let Q = f || vector33.lengthSq() > 16
+    Q || F === 0 ? vector33.set(0, 0, 0) : vector33.multiplyScalar(1 / F)
+    let J = Math.max(motion === 'run' ? 0.84 : 0, smoothstep2(Math.abs(vector33.z), 1.1, 7.3), R)
+    ;((u = Q ? J : damp(u, J, 8.4, F)),
+      (w = damp(w, clamp2(vector33.y * 0.075, -0.42, 0.42), 9.6, F)),
+      (x = damp(x, clamp2(-vector33.x * 0.115, -0.77, 0.77), 8, F)),
+      (b = damp(b, V.attack && !V.attack.resolved ? 1 : 0, 7, F)),
       (v += F * (1 + b * 0.19 + u * 0.57) * (1 - G)),
-      h.copy(d))
-    let Z = d.y
-    for (let B = 0; B < t.length; B++) {
-      let K = t[B],
-        { bone: oe, tangent: ne } = K
-      K.saved.copy(oe.quaternion)
-      let D = B / (t.length - 1),
-        N = ct(D, 0.61, 1),
+      vector3.copy(vector32))
+    let Z = vector32.y
+    for (let index = 0; index < t.length; index++) {
+      let K = t[index],
+        { bone, tangent } = K
+      K.saved.copy(bone.quaternion)
+      let D = index / (t.length - 1),
+        N = smoothstep2(D, 0.61, 1),
         se = Math.sin(2.51 * v - 3.46 * D) + 0.53 * Math.sin(1.47 * v - 5.27 * D + 0.64),
-        H =
+        angle =
           (0.12 + D * 0.56) * (1 - 0.66 * u) * (1 - G) * se + x * (0.22 + 0.65 * D) + G * 0.52 + N * X * 0.74,
         ee = -0.19 - 1.04 * Math.sin(Math.PI * D ** 0.76) + 0.98 * N,
         ce = -0.32 - 0.208 * Math.sin(4.18 * D) + 0.34 * N + 0.16 * R,
-        ie = wr(ee, ce, u) - w * D + 0.14 * b - G * 0.76 + (1 - G) * 0.094 * D * Math.sin(3.2 * v - 5.8 * D),
-        pe = Math.cos(ie)
-      ;(c.set(pe * Math.sin(H), Math.sin(ie), -pe * Math.cos(H)),
+        angle2 = lerp2(ee, ce, u) - w * D + 0.14 * b - G * 0.76 + (1 - G) * 0.094 * D * Math.sin(3.2 * v - 5.8 * D),
+        cosine = Math.cos(angle2)
+      ;(c.set(cosine * Math.sin(angle), Math.sin(angle2), -cosine * Math.cos(angle)),
         c.applyQuaternion(i),
         _ > 0 &&
-          (W ? Pc(W, j, B, m).applyQuaternion(i) : m.copy(Gn).transformDirection(oe.matrixWorld),
-          L > 0 && ((m.y -= 0.14 * L * (0.65 + D)), m.normalize()),
-          a.setFromUnitVectors(c, m),
-          c.applyQuaternion(s.identity().slerp(a, _))),
-        Q ? (ne.copy(c), K.velocity.set(0, 0, 0)) : Ac(K, c, wr(32 - 21 * D, 65 - 14 * D, _), F, g),
+          (W ? Pc(W, j, index, vector34).applyQuaternion(i) : vector34.copy(Gn).transformDirection(bone.matrixWorld),
+          L > 0 && ((vector34.y -= 0.14 * L * (0.65 + D)), vector34.normalize()),
+          quaternion4.setFromUnitVectors(c, vector34),
+          c.applyQuaternion(s.identity().slerp(quaternion4, _))),
+        Q ? (tangent.copy(c), K.velocity.set(0, 0, 0)) : Ac(K, c, lerp2(32 - 21 * D, 65 - 14 * D, _), F, vector33),
         Vc(K, Z, A),
-        (Z += ne.y * K.length),
-        g.copy(ne).applyQuaternion(l.copy(p).invert()),
-        oe.quaternion.setFromUnitVectors(K.restAxis, g).multiply(K.rest),
-        p.multiply(oe.quaternion))
+        (Z += tangent.y * K.length),
+        vector33.copy(tangent).applyQuaternion(l.copy(p).invert()),
+        bone.quaternion.setFromUnitVectors(K.restAxis, vector33).multiply(K.rest),
+        p.multiply(bone.quaternion))
     }
     ;((f = !1), (y = !0))
   }
@@ -4360,11 +4340,11 @@ function br(n, e = []) {
     update: z,
   }
 }
-function Fc(n) {
+function Fc(leg) {
   return {
-    leg: n,
-    contact: new U(),
-    start: new U(),
+    leg,
+    contact: new Vector3(),
+    start: new Vector3(),
     heading: 0,
     from: 0,
     lift: 0,
@@ -4372,47 +4352,47 @@ function Fc(n) {
     yaw: 0,
   }
 }
-function Dn(n, e, o, t, r, a, s) {
-  let i = Math.sin(t),
-    p = Math.cos(t)
-  n.set(e + p * r + i * s, a, o - i * r + p * s)
+function Dn(n, e, o, angle, r, a, s) {
+  let sine = Math.sin(angle),
+    cosine = Math.cos(angle)
+  n.set(e + cosine * r + sine * s, a, o - sine * r + cosine * s)
 }
 function _c(n, e) {
-  let { boss: o, attack: t, phase: r } = n
-  return r !== 'fight' || o.y > 0.045 || o.y < -0.045 || o.recovery?.interrupted || t?.flight
+  let { boss, attack, phase } = n
+  return phase !== 'fight' || boss.y > 0.045 || boss.y < -0.045 || boss.recovery?.interrupted || attack?.flight
     ? !1
     : n.grab
       ? !0
       : !(
           (e != null && e > -0.42) ||
-          (t &&
-            !t.coursing &&
-            (t.key === 'gold-claw' ||
-              t.key === 'hunt-swipe' ||
-              t.key === 'furrows' ||
-              t.kind === 'bite' ||
-              t.key === 'sun-dog') &&
-            t.wind - t.elapsed < 0.49)
+          (attack &&
+            !attack.coursing &&
+            (attack.key === 'gold-claw' ||
+              attack.key === 'hunt-swipe' ||
+              attack.key === 'furrows' ||
+              attack.kind === 'bite' ||
+              attack.key === 'sun-dog') &&
+            attack.wind - attack.elapsed < 0.49)
         )
 }
 function Mr(n) {
   let e = n.map(Fc),
-    o = new Map(e.map((z) => [z.leg, z])),
-    t = new U(),
+    map = new Map(e.map((z) => [z.leg, z])),
+    vector3 = new Vector3(),
     r = null,
     a = 0,
     s = 0,
     i = 0,
-    p = 0,
-    l = 0,
-    h = 0,
-    d = 0,
+    from = 0,
+    from2 = 0,
+    from3 = 0,
+    progress = 0,
     g = 0,
     m = 0,
     c = 0,
     f = !1,
     y = 0,
-    v = {
+    action = {
       weight: 0,
       bank: 0,
       beat: 0,
@@ -4420,71 +4400,71 @@ function Mr(n) {
     }
   function u() {
     ;((r = null),
-      (v.weight = v.bank = v.beat = v.side = 0),
-      (d = h = p = l = g = m = c = 0),
+      (action.weight = action.bank = action.beat = action.side = 0),
+      (progress = from3 = from = from2 = g = m = c = 0),
       (f = !1),
       (y = 0))
   }
-  function w(z, P) {
-    return e.some(({ leg: V, contact: M }) =>
-      (V.front ? V.side : -V.side) !== P
+  function w(position2, P) {
+    return e.some(({ leg, contact }) =>
+      (leg.front ? leg.side : -leg.side) !== P
         ? !1
-        : (Dn(t, z.x, z.z, z.yaw, V.side * (V.front ? 0.42 : 0.405), V.seat, V.origin),
-          t.distanceToSquared(M) > 0.09 ** 2),
+        : (Dn(vector3, position2.x, position2.z, position2.yaw, leg.side * (leg.front ? 0.42 : 0.405), leg.seat, leg.origin),
+          vector3.distanceToSquared(contact) > 0.09 ** 2),
     )
   }
   function b(z, P, V = 0) {
     ;((g = P), (y = V), (m = 0))
-    let M = Math.hypot(p, l)
-    c = V ? 0.18 : clamp(0.506 / Math.max(0.1, Math.max(Math.abs(h), Math.abs(z)) + M * 0.32), 0.128, 0.245)
+    let magnitude = Math.hypot(from, from2)
+    c = V ? 0.18 : clamp(0.506 / Math.max(0.1, Math.max(Math.abs(from3), Math.abs(z)) + magnitude * 0.32), 0.128, 0.245)
     for (let k of e) (k.start.copy(k.contact), (k.from = k.heading))
   }
-  function x(z, P) {
-    let { leg: V, start: M, contact: k, from: F } = P,
-      { side: A, front: C, origin: j, seat: W } = V,
-      I = C ? A === g : A !== g,
-      _ = C ? 0 : 0.12,
-      L = clamp((m / c - _) / 0.88),
-      R = smoothStep(L)
+  function x(position2, P) {
+    let { leg, start, contact, from: from4 } = P,
+      { side, front, origin, seat } = leg,
+      I = front ? side === g : side !== g,
+      _ = front ? 0 : 0.12,
+      fraction = clamp((m / c - _) / 0.88),
+      fraction2 = smoothStep(fraction)
     if (((P.lift = 0), I)) {
       let G = y ? 0 : c * (1 - m / c + 0.47),
-        Y = z.yaw + clamp(h * G, -0.75, 0.75),
-        O = C ? 0.42 : 0.405,
-        X = y ? j : j + (C ? 0.045 : -0.03) * A * Math.sign(h)
-      Dn(t, z.x + p * G, z.z + l * G, Y, A * (O + (y ? 0 : 0.069)), W, X)
-      let Q = Math.sin(Math.PI * L) ** 1.48
-      k.copy(M).lerp(t, R)
-      let J = Math.hypot(t.x - M.x, t.z - M.z),
-        Z = (C ? 0.31 : 0.24) * clamp(J / 0.78, 0.37, 1)
+        Y = position2.yaw + clamp(from3 * G, -0.75, 0.75),
+        O = front ? 0.42 : 0.405,
+        X = y ? origin : origin + (front ? 0.045 : -0.03) * side * Math.sign(from3)
+      Dn(vector3, position2.x + from * G, position2.z + from2 * G, Y, side * (O + (y ? 0 : 0.069)), seat, X)
+      let Q = Math.sin(Math.PI * fraction) ** 1.48
+      contact.copy(start).lerp(vector3, fraction2)
+      let magnitude = Math.hypot(vector3.x - start.x, vector3.z - start.z),
+        Z = (front ? 0.31 : 0.24) * clamp(magnitude / 0.78, 0.37, 1)
       P.lift = Q * Z
-      let B = Q * A * (C ? 0.118 : 0.092)
-      ;((k.x += Math.cos(z.yaw) * B),
-        (k.z -= Math.sin(z.yaw) * B),
-        (P.heading = F + angleDelta(F, Y) * R),
-        (P.angle = Q * (0.25 + 0.39 * Math.cos(L * Math.PI))))
+      let B = Q * side * (front ? 0.118 : 0.092)
+      ;((contact.x += Math.cos(position2.yaw) * B),
+        (contact.z -= Math.sin(position2.yaw) * B),
+        (P.heading = from4 + angleDelta(from4, Y) * fraction2),
+        (P.angle = Q * (0.25 + 0.39 * Math.cos(fraction * Math.PI))))
     } else P.angle = 0
-    P.yaw = angleDelta(z.yaw, P.heading)
+    P.yaw = angleDelta(position2.yaw, P.heading)
   }
   function T(z, P, V) {
-    let { boss: M } = P,
+    let { boss } = P,
       k = r !== P,
-      F = !k && z > 0 ? angleDelta(i, M.yaw) / z : 0,
-      A = k ? 0 : M.x - a,
-      C = k ? 0 : M.z - s,
+      F = !k && z > 0 ? angleDelta(i, boss.yaw) / z : 0,
+      A = k ? 0 : boss.x - a,
+      C = k ? 0 : boss.z - s,
       j = !k && z > 0 ? Math.hypot(A, C) / z : 0,
       W = P.battle.freeze > 0
-    if ((k && u(), (r = P), (a = M.x), (s = M.z), (i = M.yaw), z <= 0 || W)) return v
-    let I = 1 - Math.exp(-z * 27)
-    ;((p = lerp(p, A / z, I)), (l = lerp(l, C / z, I)), (h = lerp(h, clamp(F, -5, 5), I)))
+    if ((k && u(), (r = P), (a = boss.x), (s = boss.z), (i = boss.yaw), z <= 0 || W)) return action
+    let fraction = 1 - Math.exp(-z * 27)
+    ;((from = lerp(from, A / z, fraction)), (from2 = lerp(from2, C / z, fraction)), (from3 = lerp(from3, clamp(F, -5, 5), fraction)))
     let _ = _c(P, V) && j < 4.65,
-      L = _ && Math.abs(F) > (f ? 0.28 : 0.63) && Math.abs(h) > 0.21
+      L = _ && Math.abs(F) > (f ? 0.28 : 0.63) && Math.abs(from3) > 0.21
     if (L && !f) {
       f = !0
       for (let Y of e) {
-        let { leg: O } = Y,
-          X = clamp(O.paw.raw.x, -0.73, 0.73),
-          Q = clamp(O.paw.raw.z, O.origin - 0.46, O.origin + 0.46)
-        ;(Dn(Y.contact, M.x - A, M.z - C, M.yaw - F * z, X, O.seat, Q), (Y.heading = M.yaw - F * z))
+        let { leg } = Y,
+          fraction2 = clamp(leg.paw.raw.x, -0.73, 0.73),
+          fraction3 = clamp(leg.paw.raw.z, leg.origin - 0.46, leg.origin + 0.46)
+        ;(Dn(Y.contact, boss.x - A, boss.z - C, boss.yaw - F * z, fraction2, leg.seat, fraction3), (Y.heading = boss.yaw - F * z))
       }
       b(F, Math.sign(F))
     }
@@ -4493,40 +4473,40 @@ function Mr(n) {
         m >= c &&
         (L
           ? b(F, -g)
-          : _ && j < 1.25 && y < 2 && w(M, -g)
+          : _ && j < 1.25 && y < 2 && w(boss, -g)
             ? b(0, -g, y + 1)
-            : _ && j < 1.25 && !y && w(M, g)
+            : _ && j < 1.25 && !y && w(boss, g)
               ? b(0, g, 2)
               : (f = !1)),
       _ || (f = !1),
-      (d = clamp(d + (Math.sign((f ? 1 : 0) - d) * z) / (f ? 0.065 : _ ? 0.13 : 0.082))),
-      (v.weight = smoothStep(d)),
+      (progress = clamp(progress + (Math.sign((f ? 1 : 0) - progress) * z) / (f ? 0.065 : _ ? 0.13 : 0.082))),
+      (action.weight = smoothStep(progress)),
       f)
     ) {
       m = Math.min(c, m + z)
-      for (let Y of e) x(M, Y)
+      for (let Y of e) x(boss, Y)
     }
     let G = c > 0 ? Math.sin((Math.PI * m) / c) : 0
-    return ((v.bank = v.weight * clamp(h / 2.5, -1, 1)), (v.beat = G * v.weight), (v.side = g * v.beat), v)
+    return ((action.bank = action.weight * clamp(from3 / 2.5, -1, 1)), (action.beat = G * action.weight), (action.side = g * action.beat), action)
   }
-  function S(z, P, V, M) {
-    if (!v.weight) return
-    let k = o.get(z),
-      F = k.contact.x - P.x,
-      A = k.contact.z - P.z,
-      C = Math.sin(P.yaw),
-      j = Math.cos(P.yaw),
-      W = F * j - A * C,
-      I = F * C + A * j
-    t.set(W, z.seat - (z.front ? 0.027 : 0.008) + k.lift, I)
-    let _ = Math.hypot(W - z.side * 0.43, I - z.origin),
-      L = v.weight * (1 - smoothStep((_ - 0.99) / 0.43))
+  function S(z, position2, V, M) {
+    if (!action.weight) return
+    let k = map.get(z),
+      F = k.contact.x - position2.x,
+      A = k.contact.z - position2.z,
+      sine = Math.sin(position2.yaw),
+      cosine = Math.cos(position2.yaw),
+      W = F * cosine - A * sine,
+      I = F * sine + A * cosine
+    vector3.set(W, z.seat - (z.front ? 0.027 : 0.008) + k.lift, I)
+    let magnitude = Math.hypot(W - z.side * 0.43, I - z.origin),
+      to2 = action.weight * (1 - smoothStep((magnitude - 0.99) / 0.43))
     return (
-      L === 1 && (z.anchor.copy(k.contact), (z.grounded = k.lift < 0.015)),
-      V.lerp(t, L),
-      (M.yaw = lerp(M.yaw, k.yaw, L)),
-      (M.angle = lerp(M.angle, k.angle, L)),
-      L
+      to2 === 1 && (z.anchor.copy(k.contact), (z.grounded = k.lift < 0.015)),
+      V.lerp(vector3, to2),
+      (M.yaw = lerp(M.yaw, k.yaw, to2)),
+      (M.angle = lerp(M.angle, k.angle, to2)),
+      to2
     )
   }
   return {
@@ -4543,14 +4523,14 @@ function jc(n) {
 function Ic(n, e) {
   let o = []
   function t(l, h = 'quaternion') {
-    let d = n.getObjectByName(l),
-      g = d[h]
+    let objectByName = n.getObjectByName(l),
+      g = objectByName[h]
     return (
       o.push({
         value: g,
         saved: g.clone(),
       }),
-      d
+      objectByName
     )
   }
   let r = t('Jaw'),
@@ -4563,48 +4543,48 @@ function Ic(n, e) {
       lower: t('Lower_lid_' + l, 'position'),
     }))
   for (let l of a) {
-    let { eye: h, upper: d, lower: g } = l
+    let { eye, upper, lower } = l
     ;(o.push({
-      value: h.scale,
-      saved: h.scale.clone(),
+      value: eye.scale,
+      saved: eye.scale.clone(),
     }),
-      (l.closedUpper = d.position.z + 0.032),
-      (l.closedLower = g.position.z - 0.017))
+      (l.closedUpper = upper.position.z + 0.032),
+      (l.closedLower = lower.position.z - 0.017))
   }
   let s = !1
   function i() {
-    if (s) for (let { saved: l, value: h } of o) h.copy(l)
+    if (s) for (let { saved, value } of o) value.copy(saved)
     s = !1
   }
   function p(l, h, d, g) {
-    let m = l.boss.impact,
-      c = m && m.age < 0.24 && !l.grab ? (m.strength ?? 0) * (1 - smoothStep((m.age - 0.04) / 0.2)) : 0,
+    let impact = l.boss.impact,
+      c = impact && impact.age < 0.24 && !l.grab ? (impact.strength ?? 0) * (1 - smoothStep((impact.age - 0.04) / 0.2)) : 0,
       f = rn(l)
     if (!f && !c) return
-    let { attack: y, predator: v, battle: u } = l,
-      w = u.clock,
+    let { attack, predator, battle } = l,
+      clock = battle.clock,
       b = f ? qn(l) : 0,
-      x = clamp(d - h.gaze, -0.48, 0.48),
-      T = y ? smoothStep(y.elapsed / 0.14) : 1 - smoothStep((v?.sinceStrike ?? 1) / 0.28)
-    for (let { saved: V, value: M } of o) V.copy(M)
+      fraction = clamp(d - h.gaze, -0.48, 0.48),
+      T = attack ? smoothStep(attack.elapsed / 0.14) : 1 - smoothStep((predator?.sinceStrike ?? 1) / 0.28)
+    for (let { saved, value } of o) saved.copy(value)
     ;((s = !0), f && Xa(r, l, b, g))
     let S = 0.24 * T + 0.14 * h.crouch + 0.26 * b,
       z = Math.max(0.49 * T, 0.36 * h.crouch, 0.52 * h.brake, 0.57 * b),
-      P = jc(w)
-    for (let { side: V, ear: M, eye: k, upper: F, lower: A, cheek: C, closedUpper: j, closedLower: W } of a) {
-      let I = (w + (V > 0 ? 0.17 : 1.24)) % (V > 0 ? 3.15 : 4.7),
+      P = jc(clock)
+    for (let { side, ear, eye: eye2, upper: upper2, lower: lower2, cheek, closedUpper, closedLower } of a) {
+      let I = (clock + (side > 0 ? 0.17 : 1.24)) % (side > 0 ? 3.15 : 4.7),
         _ = Math.sin(Math.PI * clamp(I / 0.18)) ** 2 * (1 - b),
-        L = c * (1 + 0.24 * V * (m?.side ?? 0))
-      ;((M.rotation.x += S + 0.18 * _ + 0.46 * L),
-        (M.rotation.z += V * (0.6 * S - 0.11 * _) - h.gaze * 0.18),
-        (k.position.x += 0.027 * x),
-        (k.position.z += h.pitch * 0.029))
+        L = c * (1 + 0.24 * side * (impact?.side ?? 0))
+      ;((ear.rotation.x += S + 0.18 * _ + 0.46 * L),
+        (ear.rotation.z += side * (0.6 * S - 0.11 * _) - h.gaze * 0.18),
+        (eye2.position.x += 0.027 * fraction),
+        (eye2.position.z += h.pitch * 0.029))
       let R = Math.max(P, smoothStep((L - 0.26) / 0.62))
-      ;((F.position.z = lerp(Math.min(j, F.position.z + 0.025 * z), j, R)),
-        (A.position.z = lerp(Math.max(W, A.position.z - 0.013 * z), W, R)))
-      let G = smoothStep(1 - (A.position.z - F.position.z) / 0.024)
-      ;(G > 0 && ((k.scale.z *= 1 - G * 0.999), e && k.translateZ(0.098 * G)),
-        (C.rotation.y += V * (0.13 * T + 0.095 * b - 0.083 * h.rush + 0.013 * g)))
+      ;((upper2.position.z = lerp(Math.min(closedUpper, upper2.position.z + 0.025 * z), closedUpper, R)),
+        (lower2.position.z = lerp(Math.max(closedLower, lower2.position.z - 0.013 * z), closedLower, R)))
+      let fraction2 = smoothStep(1 - (lower2.position.z - upper2.position.z) / 0.024)
+      ;(fraction2 > 0 && ((eye2.scale.z *= 1 - fraction2 * 0.999), e && eye2.translateZ(0.098 * fraction2)),
+        (cheek.rotation.y += side * (0.13 * T + 0.095 * b - 0.083 * h.rush + 0.013 * g)))
     }
   }
   return {
@@ -4620,50 +4600,50 @@ function kr(n, e) {
       t[i] = 0
   }
   r()
-  function a(i, p, l) {
+  function a(i, p, angle) {
     if (!rn(p)) return (r(), o.update(p, t, 0, 0), t)
-    let { boss: h, player: d, hunt: g, attack: m } = p,
-      { mode: c, effort: f, accel: y } = g,
-      v = 1 - Math.exp(-i * 10.8),
-      u = c === 'stalk' ? 1 : c === 'circle' ? 0.72 : c === 'watch' ? 0.49 : c === 'chase' ? 0.46 : 0
-    if (m?.retaliation) {
-      let L = m.kind === 'bite',
-        R = smoothStep((m.elapsed - m.wind + (L ? 0.19 : 0.13)) / 0.14),
-        G = lerp(L ? 0.77 : 1, L ? 0.09 : 0.31, R)
-      t.crouch = lerp(t.crouch, G, 1 - Math.exp(-i * 26))
-    } else t.crouch = lerp(t.crouch, u, 1 - Math.exp(-i * 6.8))
-    ;((t.drive = lerp(t.drive, clamp(y / 5.2), v)), (t.brake = lerp(t.brake, clamp(-y / 7), v)))
-    let w = m?.kind === 'rush' ? 1 : 0
-    t.rush = lerp(t.rush, w, v)
-    let b = m ?? g.last,
-      x = b && (m ? m.elapsed - m.wind : g.sinceStrike + b.active),
+    let { boss, player, hunt, attack } = p,
+      { mode, effort, accel } = hunt,
+      fraction = 1 - Math.exp(-i * 10.8),
+      to2 = mode === 'stalk' ? 1 : mode === 'circle' ? 0.72 : mode === 'watch' ? 0.49 : mode === 'chase' ? 0.46 : 0
+    if (attack?.retaliation) {
+      let L = attack.kind === 'bite',
+        fraction2 = smoothStep((attack.elapsed - attack.wind + (L ? 0.19 : 0.13)) / 0.14),
+        to3 = lerp(L ? 0.77 : 1, L ? 0.09 : 0.31, fraction2)
+      t.crouch = lerp(t.crouch, to3, 1 - Math.exp(-i * 26))
+    } else t.crouch = lerp(t.crouch, to2, 1 - Math.exp(-i * 6.8))
+    ;((t.drive = lerp(t.drive, clamp(accel / 5.2), fraction)), (t.brake = lerp(t.brake, clamp(-accel / 7), fraction)))
+    let to4 = attack?.kind === 'rush' ? 1 : 0
+    t.rush = lerp(t.rush, to4, fraction)
+    let b = attack ?? hunt.last,
+      x = b && (attack ? attack.elapsed - attack.wind : hunt.sinceStrike + b.active),
       T = b?.damaged && x >= 0 ? smoothStep(x / 0.08) * (1 - smoothStep((x - 0.08) / 0.39)) : 0,
       S = b && !b.damaged && x > 0 ? smoothStep(x / 0.21) * (1 - smoothStep((x - 0.21) / 0.38)) : 0,
       z = b?.kind === 'swipe' ? b.side : 0,
       P = b?.side ?? 1,
-      V = 1 - Math.exp(-i * 24)
-    ;((t.brace = lerp(t.brace, T, V)),
-      (t.reach = lerp(t.reach, S, V)),
+      fraction3 = 1 - Math.exp(-i * 24)
+    ;((t.brace = lerp(t.brace, T, fraction3)),
+      (t.reach = lerp(t.reach, S, fraction3)),
       (t.twist = z * t.reach * 0.17 + P * t.brace * 0.11))
-    let M = m ? smoothStep((x + 0.28) / 0.2) : 1 - smoothStep((g.sinceStrike ?? 1) / 0.19),
-      k = distanceBetween(d, h),
-      F = Math.atan2(Math.sin(l) * k, Math.max(0.86, Math.cos(l) * k - 1.48)),
-      A = Math.abs(l) > 2.62 ? Math.sign(t.gaze || l) * 0.87 : F,
-      C = 1 - M * (m?.kind === 'bite' ? 0.91 : 0.59),
+    let M = attack ? smoothStep((x + 0.28) / 0.2) : 1 - smoothStep((hunt.sinceStrike ?? 1) / 0.19),
+      distance = distanceBetween(player, boss),
+      angle2 = Math.atan2(Math.sin(angle) * distance, Math.max(0.86, Math.cos(angle) * distance - 1.48)),
+      A = Math.abs(angle) > 2.62 ? Math.sign(t.gaze || angle) * 0.87 : angle2,
+      C = 1 - M * (attack?.kind === 'bite' ? 0.91 : 0.59),
       j = clamp(A * 0.94, -0.94, 0.94) * C
     t.gaze += clamp((j - t.gaze) * (1 - Math.exp(-i * 17.8)), -8.6 * i, 8.6 * i)
-    let W = Math.atan2(h.y + 0.82 - 0.37 * t.crouch - d.y, Math.max(1.15, k - 1.8))
-    t.pitch = lerp(t.pitch, clamp(W - 0.047, -0.2, 0.3) * (1 - M), v)
-    let I = h.gait.breath ?? 0,
-      _ = Math.sin(I) + 0.16 * Math.sin(I * 2 - 0.7)
+    let angle3 = Math.atan2(boss.y + 0.82 - 0.37 * t.crouch - player.y, Math.max(1.15, distance - 1.8))
+    t.pitch = lerp(t.pitch, clamp(angle3 - 0.047, -0.2, 0.3) * (1 - M), fraction)
+    let angle4 = boss.gait.breath ?? 0,
+      _ = Math.sin(angle4) + 0.16 * Math.sin(angle4 * 2 - 0.7)
     return (
-      (t.breath = (0.016 + 0.027 * f) * _ * (1 - 0.72 * M)),
+      (t.breath = (0.016 + 0.027 * effort) * _ * (1 - 0.72 * M)),
       o.update(p, t, clamp(A, -1.25, 1.25), _),
       t
     )
   }
-  function s(i, p, l, h, d) {
-    ;((t.gaze = l), (t.pitch = d))
+  function s(i, p, gaze, h, pitch) {
+    ;((t.gaze = gaze), (t.pitch = pitch))
     let g = Math.exp(-i * 15)
     ;((t.crouch *= g),
       (t.drive *= g),
@@ -4699,61 +4679,61 @@ var Wc = {
   Bc = [0.865, 0.84, 0.74, 0.59, 0.48, 0.37, 0.315, 0.27, 0.21, 0.153, 0.1, 0.055, 0.021, 0.005, 0],
   yt = (n, e, o, t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o)))
 function zr(n, e) {
-  let o = clamp(e, 0, n.length - 1),
-    t = Math.floor(o)
-  return lerp(n[t], n[t + 1] ?? n[t], o - t)
+  let fraction = clamp(e, 0, n.length - 1),
+    t = Math.floor(fraction)
+  return lerp(n[t], n[t + 1] ?? n[t], fraction - t)
 }
 function Sr(n, e, o, t) {
-  let { motion: r, motionTime: a, gait: s, recovery: i } = n
-  if ((e?.running && (r = 'run'), r === 'run' || r === 'walk')) {
-    let p = t.get(r).getClip().duration
-    a = (s.phase % 1) * p
-  } else if (r === 'leap' && !e) {
+  let { motion, motionTime, gait, recovery } = n
+  if ((e?.running && (motion = 'run'), motion === 'run' || motion === 'walk')) {
+    let duration = t.get(motion).getClip().duration
+    motionTime = (gait.phase % 1) * duration
+  } else if (motion === 'leap' && !e) {
     let p = o === 3 ? 1.27 : 0.95
-    a = a < 0.57 ? ((a / 0.57) * 16) / 24 : (16 + 17 * clamp((a - 0.57) / p)) / 24 + Math.max(0, a - 0.57 - p)
-  } else if (i && r !== 'defeat' && r !== 'roar') {
-    let p = t.get(r).getClip().duration,
-      l = clamp(i.time / i.duration)
-    if (r === 'tumble')
-      a =
-        i.time < 0.39
-          ? i.time
-          : i.time < 1.86
-            ? lerp(0.39, 2.65, (i.time - 0.39) / 1.47)
-            : lerp(2.65, p, clamp((i.time - 1.86) / 0.74))
+    motionTime = motionTime < 0.57 ? ((motionTime / 0.57) * 16) / 24 : (16 + 17 * clamp((motionTime - 0.57) / p)) / 24 + Math.max(0, motionTime - 0.57 - p)
+  } else if (recovery && motion !== 'defeat' && motion !== 'roar') {
+    let duration2 = t.get(motion).getClip().duration,
+      fraction = clamp(recovery.time / recovery.duration)
+    if (motion === 'tumble')
+      motionTime =
+        recovery.time < 0.39
+          ? recovery.time
+          : recovery.time < 1.86
+            ? lerp(0.39, 2.65, (recovery.time - 0.39) / 1.47)
+            : lerp(2.65, duration2, clamp((recovery.time - 1.86) / 0.74))
     else {
-      let h = Math.min(i.clipTime, p),
-        d = Math.min((p - h) * 1.29, Math.max(0.14, i.duration - 0.045))
-      ;((a = lerp(h, p, clamp(i.time / Math.max(0.001, d)))),
-        (a >= p - 0.075 || l > 0.94) && l > 0.15 && ((r = 'idle'), (a = i.time)))
+      let h = Math.min(recovery.clipTime, duration2),
+        d = Math.min((duration2 - h) * 1.29, Math.max(0.14, recovery.duration - 0.045))
+      ;((motionTime = lerp(h, duration2, clamp(recovery.time / Math.max(0.001, d)))),
+        (motionTime >= duration2 - 0.075 || fraction > 0.94) && fraction > 0.15 && ((motion = 'idle'), (motionTime = recovery.time)))
     }
   }
   return {
-    motion: r,
-    time: a,
+    motion,
+    time: motionTime,
   }
 }
-function Tr(n, e, o, t) {
-  let { front: r, side: a, seat: s, id: i, origin: p } = n,
+function Tr(n, e, o, fraction) {
+  let { front, side, seat, id: i, origin } = n,
     l = e.lead < 0 ? 0.5 : 0,
-    h = aa(r, a === (e.lead ?? 1)),
-    d = (e.phase + l * t + 1 - lerp(Wc[i], h, t)) % 1,
-    g = lerp(0.59, 0.233, t),
-    m = clamp((d - g) / (1 - g)),
-    c = smoothStep(m),
-    f = Math.sin(Math.PI * m) ** 1.44,
-    y = (g * 0.5 - d + c) / Math.max(0.8, e.step),
-    v = t * f * Math.sin((m - 0.5) * Math.PI),
-    u = y * e.forward + v * (r ? 0.44 : 0.55),
-    w = e.turning * y,
-    b = a * (r ? 0.409 : 0.389) + e.side * y,
-    x = b * Math.cos(w) + p * Math.sin(w) + f * a * 0.092,
-    T = p * Math.cos(w) - b * Math.sin(w) + clamp(u, -1.14, 1.14)
+    to2 = aa(front, side === (e.lead ?? 1)),
+    d = (e.phase + l * fraction + 1 - lerp(Wc[i], to2, fraction)) % 1,
+    g = lerp(0.59, 0.233, fraction),
+    fraction2 = clamp((d - g) / (1 - g)),
+    fraction3 = smoothStep(fraction2),
+    f = Math.sin(Math.PI * fraction2) ** 1.44,
+    y = (g * 0.5 - d + fraction3) / Math.max(0.8, e.step),
+    v = fraction * f * Math.sin((fraction2 - 0.5) * Math.PI),
+    u = y * e.forward + v * (front ? 0.44 : 0.55),
+    yaw = e.turning * y,
+    b = side * (front ? 0.409 : 0.389) + e.side * y,
+    x = b * Math.cos(yaw) + origin * Math.sin(yaw) + f * side * 0.092,
+    T = origin * Math.cos(yaw) - b * Math.sin(yaw) + clamp(u, -1.14, 1.14)
   return (
-    o.set(x, s + f * (r ? 0.218 + 0.438 * t : 0.178 + 0.371 * t), T),
+    o.set(x, seat + f * (front ? 0.218 + 0.438 * fraction : 0.178 + 0.371 * fraction), T),
     {
-      angle: f * (0.46 + t * 0.5) * (0.58 + Math.cos(m * Math.PI)),
-      yaw: w,
+      angle: f * (0.46 + fraction * 0.5) * (0.58 + Math.cos(fraction2 * Math.PI)),
+      yaw,
       contact: d < g,
     }
   )
@@ -4769,270 +4749,270 @@ function Gc(n) {
 }
 function Pr(n, e, o = !1) {
   let t = gr(n),
-    r = o ? null : Ha(t.spine, n.getObjectByName('Jaw')),
+    maul = o ? null : Ha(t.spine, n.getObjectByName('Jaw')),
     a = xr(n),
     s = br(n, e),
     i = kr(n, o),
     p = Mr(t.legs),
     [l, h, d, g, m] = t.spine,
-    c = new U(),
-    f = new U(),
-    y = new U(),
-    v = new U(),
-    u = new U(),
-    w = new U(),
-    b = new U(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    u = new Vector3(),
+    w = new Vector3(),
+    b = new Vector3(),
     x = !1,
-    T = new U(),
-    S = 0,
-    z = 0
+    T = new Vector3(),
+    from = 0,
+    from2 = 0
   function P() {
-    ;(r?.restore(), i.restore(), s.restore(), a.restore(), x && t.restore(), (x = !1))
+    ;(maul?.restore(), i.restore(), s.restore(), a.restore(), x && t.restore(), (x = !1))
   }
   function V() {
-    ;(P(), i.reset(), p.reset(), s.reset(), a.reset(), (S = z = 0))
-    for (let F of t.legs) ((F.grounded = !1), (F.previousStep = null))
+    ;(P(), i.reset(), p.reset(), s.reset(), a.reset(), (from = from2 = 0))
+    for (let leg of t.legs) ((leg.grounded = !1), (leg.previousStep = null))
   }
-  function M(F, A, C, j) {
-    let W = Math.cos(A.yaw),
-      I = Math.sin(A.yaw)
+  function M(F, position2, C, j) {
+    let cosine = Math.cos(position2.yaw),
+      sine = Math.sin(position2.yaw)
     if (!C || j < 0.18) {
       F.grounded = !1
       return
     }
-    F.grounded || (F.anchor.set(A.x + W * c.x + I * c.z, F.seat, A.z - I * c.x + W * c.z), (F.grounded = !0))
-    let _ = F.anchor.x - A.x,
-      L = F.anchor.z - A.z
-    y.set(W * _ - I * L, F.seat, I * _ + W * L)
-    let R = y.distanceTo(c),
-      G = smoothStep((j - 0.18) / 0.59) * (1 - smoothStep((R - 0.18) / 0.57))
-    c.lerp(y, G)
+    F.grounded || (F.anchor.set(position2.x + cosine * vector3.x + sine * vector3.z, F.seat, position2.z - sine * vector3.x + cosine * vector3.z), (F.grounded = !0))
+    let _ = F.anchor.x - position2.x,
+      L = F.anchor.z - position2.z
+    vector33.set(cosine * _ - sine * L, F.seat, sine * _ + cosine * L)
+    let R = vector33.distanceTo(vector3),
+      to2 = smoothStep((j - 0.18) / 0.59) * (1 - smoothStep((R - 0.18) / 0.57))
+    vector3.lerp(vector33, to2)
   }
   function k(F, A, C) {
-    let { boss: j, attack: W, player: I, path: _ } = A,
-      { gait: L, recovery: R } = j,
-      G = Uc.has(j.motion) || j.motion === 'lock12',
-      Y = A.battle.clock,
-      O = A.hunt && A.phase === 'fight' && !R?.interrupted,
-      X = lr(j, W, _),
+    let { boss, attack, player, path } = A,
+      { gait, recovery } = boss,
+      G = Uc.has(boss.motion) || boss.motion === 'lock12',
+      clock = A.battle.clock,
+      O = A.hunt && A.phase === 'fight' && !recovery?.interrupted,
+      X = lr(boss, attack, path),
       Q = X == null ? 0 : Math.sin(Math.PI * clamp(X)),
       J = O ? A.hunt.last : null,
-      Z = W ? W.elapsed - W.wind : J ? J.active + A.hunt.sinceStrike : (R?.time ?? 0),
-      B = W?.key ?? J?.key ?? R?.move,
-      K = Lc.has(B) && !R?.interrupted,
+      Z = attack ? attack.elapsed - attack.wind : J ? J.active + A.hunt.sinceStrike : (recovery?.time ?? 0),
+      B = attack?.key ?? J?.key ?? recovery?.move,
+      K = Lc.has(B) && !recovery?.interrupted,
       oe = B === 'gold-claw' || B === 'hunt-swipe',
       ne =
-        O && W?.kind === 'pounce'
-          ? yt(Z + W.airTime, -0.34, -0.16, 0)
-          : W
-            ? yt(Z, O ? -Math.min(0.73, W.wind) : -0.73, -0.29, -0.076)
+        O && attack?.kind === 'pounce'
+          ? yt(Z + attack.airTime, -0.34, -0.16, 0)
+          : attack
+            ? yt(Z, O ? -Math.min(0.73, attack.wind) : -0.73, -0.29, -0.076)
             : 0,
-      D = W || J || (R && !R.interrupted) ? yt(Z, -0.165, 0.045, 0.33) : 0,
+      D = attack || J || (recovery && !recovery.interrupted) ? yt(Z, -0.165, 0.045, 0.33) : 0,
       N = K ? yt(Z, -0.016, 0.116, 0.418) : 0,
       se = K ? yt(Z, 0.07, 0.247, 0.55) : 0,
       $ = O && (B === 'pounce' || B === 'hunt-pounce'),
-      H = $ && W ? yt(W.elapsed / W.lockAt, 0.21, 0.57, 0.84) : 0,
+      H = $ && attack ? yt(attack.elapsed / attack.lockAt, 0.21, 0.57, 0.84) : 0,
       ee = $ ? yt(Z, -0.033, 0.116, 0.33) : 0,
-      ce = L.weight * (1 - 0.79 * Math.max(H, ee)),
-      ie = ce * L.gallop,
+      ce = gait.weight * (1 - 0.79 * Math.max(H, ee)),
+      ie = ce * gait.gallop,
       pe = ce - ie,
-      ke = (L.phase + (L.lead < 0 ? 0.5 * L.gallop : 0)) * TAU,
-      Le = Math.cos(ke - 0.38 * TAU),
-      $e = Math.sin(ke + 0.13),
-      _e = Math.cos(ke - 0.14 * TAU),
-      we = Math.cos(ke - 0.65 * TAU),
-      ve = pe * Math.sin(ke * 2 - 0.43),
-      Se = L.lean,
-      Je = angleDelta(j.yaw, yawTowards(j, I)),
-      Oe = qc.has(C.motion) && !W
+      angle = (gait.phase + (gait.lead < 0 ? 0.5 * gait.gallop : 0)) * TAU,
+      cosine = Math.cos(angle - 0.38 * TAU),
+      sine = Math.sin(angle + 0.13),
+      cosine2 = Math.cos(angle - 0.14 * TAU),
+      cosine3 = Math.cos(angle - 0.65 * TAU),
+      ve = pe * Math.sin(angle * 2 - 0.43),
+      lean = gait.lean,
+      angle2 = angleDelta(boss.yaw, yawTowards(boss, player)),
+      Oe = qc.has(C.motion) && !attack
     t.sample()
-    let We = p.update(F, A, X),
-      ye = O ? i.update(F, A, Je) : null,
-      Uo = A.integrated && A.phase === 'fight' && !G && !R?.interrupted,
-      Ft = 1 - Math.exp(-F * 11)
-    if (ye) ((S = ye.gaze), (z = ye.pitch))
+    let action = p.update(F, A, X),
+      ye = O ? i.update(F, A, angle2) : null,
+      Uo = A.integrated && A.phase === 'fight' && !G && !recovery?.interrupted,
+      fraction = 1 - Math.exp(-F * 11)
+    if (ye) ((from = ye.gaze), (from2 = ye.pitch))
     else if (Uo) {
-      let Be = I.x - j.x,
-        pt = I.z - j.z,
-        he = Math.max(0.61, Be * Math.sin(j.yaw) + pt * Math.cos(j.yaw) - m.raw.z),
-        Rt = Be * Math.cos(j.yaw) - pt * Math.sin(j.yaw) - m.raw.x
+      let Be = player.x - boss.x,
+        pt = player.z - boss.z,
+        he = Math.max(0.61, Be * Math.sin(boss.yaw) + pt * Math.cos(boss.yaw) - m.raw.z),
+        Rt = Be * Math.cos(boss.yaw) - pt * Math.sin(boss.yaw) - m.raw.x
       T.set(0, 1, 0).applyQuaternion(m.orientation)
-      let Lo = Math.atan2(T.x, T.z),
-        Ro = Math.abs(Je) > 2.62 ? Math.sign(S || Je) * 0.68 : Math.atan2(Rt, he),
-        Kt = clamp(angleDelta(Lo, Ro), -0.96, 0.96),
-        eo = W?.flight ? 0.48 : 1 - 0.32 * D
-      S = lerp(S, Kt * eo, Ft)
-      let xn = Math.atan2(j.y + m.raw.y - I.y - 1.36, Math.hypot(he, Rt))
-      ;((z = lerp(z, clamp(xn - 0.14, -0.24, 0.24) * eo, Ft)), i.track(F, A, S, Kt, z))
+      let angle3 = Math.atan2(T.x, T.z),
+        Ro = Math.abs(angle2) > 2.62 ? Math.sign(from || angle2) * 0.68 : Math.atan2(Rt, he),
+        fraction2 = clamp(angleDelta(angle3, Ro), -0.96, 0.96),
+        eo = attack?.flight ? 0.48 : 1 - 0.32 * D
+      from = lerp(from, fraction2 * eo, fraction)
+      let angle4 = Math.atan2(boss.y + m.raw.y - player.y - 1.36, Math.hypot(he, Rt))
+      ;((from2 = lerp(from2, clamp(angle4 - 0.14, -0.24, 0.24) * eo, fraction)), i.track(F, A, from, fraction2, from2))
     } else
-      ((S = lerp(S, clamp(Je, -0.88, 0.88) * (Oe ? 0.74 : 0.52), Ft)),
-        (z *= 1 - Ft),
-        j.impact?.age < 0.24 && A.phase === 'fight' && i.track(F, A, S, S, z))
-    let yn = ye ? ye.breath : Math.sin(Y * 2.91) * 0.018
+      ((from = lerp(from, clamp(angle2, -0.88, 0.88) * (Oe ? 0.74 : 0.52), fraction)),
+        (from2 *= 1 - fraction),
+        boss.impact?.age < 0.24 && A.phase === 'fight' && i.track(F, A, from, from, from2))
+    let yn = ye ? ye.breath : Math.sin(clock * 2.91) * 0.018
     if (((x = !0), !G)) {
-      let Be = 0.077 * ie * Le,
-        pt = Oe ? smoothStep(L.weight) * 0.072 : 0,
-        he = pe * 0.071 * Math.sin(ke + 0.64),
+      let Be = 0.077 * ie * cosine,
+        pt = Oe ? smoothStep(gait.weight) * 0.072 : 0,
+        he = pe * 0.071 * Math.sin(angle + 0.64),
         Rt = ne * 0.108 - D * 0.135 + N * 0.086,
-        Lo = (W?.side ?? 1) * ne,
-        ps = -Le * ie * 0.102,
-        Ro = ie * (0.181 * Le - 0.026)
-      ;(v.set(
-        -Se * 0.072 - he * 0.76,
-        -0.082 * ie * _e - 0.038 * ve - 0.081 * ne - 0.102 * se - pt * 0.45,
+        Lo = (attack?.side ?? 1) * ne,
+        ps = -cosine * ie * 0.102,
+        Ro = ie * (0.181 * cosine - 0.026)
+      ;(vector34.set(
+        -lean * 0.072 - he * 0.76,
+        -0.082 * ie * cosine2 - 0.038 * ve - 0.081 * ne - 0.102 * se - pt * 0.45,
         -Ro + 0.047 * D - 0.046 * ne,
       ),
         u.set(
-          Se * 0.131 + he - 0.042 * Lo,
-          -0.122 * ie * we + 0.037 * ve - 0.049 * ne - 0.074 * D - 0.09 * N + yn - pt,
+          lean * 0.131 + he - 0.042 * Lo,
+          -0.122 * ie * cosine3 + 0.037 * ve - 0.049 * ne - 0.074 * D - 0.09 * N + yn - pt,
           Ro - Rt + 0.083 * Q,
         ),
         ye &&
-          ((v.y -= 0.169 * ye.crouch + 0.13 * ye.drive + 0.095 * ye.brake),
-          (v.z += 0.1 * ye.brake - 0.048 * ye.drive),
+          ((vector34.y -= 0.169 * ye.crouch + 0.13 * ye.drive + 0.095 * ye.brake),
+          (vector34.z += 0.1 * ye.brake - 0.048 * ye.drive),
           (u.y += 0.285 * H + 0.36 * ee),
           oe && (u.y += 0.226 * yt(Z, -0.09, 0.11, 0.36)),
           (B === 'vice' || B === 'hunt-bite') && (u.y += 0.094 * yt(Z, -0.13, 0, 0.17)),
           (u.y -= 0.271 * ye.crouch + 0.123 * ye.brake + 0.24 * ye.rush + 0.059 * ye.reach),
           (u.z += 0.063 * ye.crouch + 0.097 * ye.drive + 0.127 * ye.reach - 0.138 * ye.brace),
           (u.x -= ye.twist * 0.54)),
-        (v.x += We.bank * 0.17 + We.side * 0.075),
-        (v.z -= 0.067 * We.beat),
-        (v.y -= We.weight * 0.115 + 0.094 * We.beat),
-        (u.x += 0.046 * We.bank - 0.105 * We.side),
-        (u.z += We.weight * 0.08),
-        (u.y -= We.weight * 0.126 + 0.063 * We.beat))
-      let Kt = !O && X != null ? pr(W, X, v, u) : 0,
-        eo = j.recoil,
-        xn = eo ? Math.sin(Math.PI * Math.sqrt(clamp(eo.age / eo.duration))) * eo.strength : 0,
-        bo = A.integrated && !(o && j.impact) ? Math.max(xn, 0.33 * j.flash) : 0
-      ;((u.z -= Math.cos(Je) * 0.158 * bo),
-        (u.x -= Math.sin(Je) * 0.158 * bo),
+        (vector34.x += action.bank * 0.17 + action.side * 0.075),
+        (vector34.z -= 0.067 * action.beat),
+        (vector34.y -= action.weight * 0.115 + 0.094 * action.beat),
+        (u.x += 0.046 * action.bank - 0.105 * action.side),
+        (u.z += action.weight * 0.08),
+        (u.y -= action.weight * 0.126 + 0.063 * action.beat))
+      let Kt = !O && X != null ? pr(attack, X, vector34, u) : 0,
+        recoil = boss.recoil,
+        xn = recoil ? Math.sin(Math.PI * Math.sqrt(clamp(recoil.age / recoil.duration))) * recoil.strength : 0,
+        bo = A.integrated && !(o && boss.impact) ? Math.max(xn, 0.33 * boss.flash) : 0
+      ;((u.z -= Math.cos(angle2) * 0.158 * bo),
+        (u.x -= Math.sin(angle2) * 0.158 * bo),
         (u.y -= 0.069 * bo),
         l.offset(
-          v.x,
-          v.y,
-          v.z,
+          vector34.x,
+          vector34.y,
+          vector34.z,
           -Be - 0.046 * ne + 0.055 * se + Kt * 0.64,
-          -Se * 0.13 - 0.051 * $e * ie - We.bank * 0.175,
-          0.06 * Se + 0.039 * pe * Math.sin(ke),
+          -lean * 0.13 - 0.051 * sine * ie - action.bank * 0.175,
+          0.06 * lean + 0.039 * pe * Math.sin(angle),
         ),
         h.offset(
-          lerp(v.x, u.x, 0.32),
-          lerp(v.y, u.y, 0.32) + ps,
-          lerp(v.z, u.z, 0.32),
-          -0.023 * ie * Le + Kt,
-          Se * 0.053,
-          -0.04 * Se,
+          lerp(vector34.x, u.x, 0.32),
+          lerp(vector34.y, u.y, 0.32) + ps,
+          lerp(vector34.z, u.z, 0.32),
+          -0.023 * ie * cosine + Kt,
+          lean * 0.053,
+          -0.04 * lean,
         ),
         d.offset(
           u.x,
           u.y,
           u.z,
           Be + 0.045 * ne + 0.095 * N + Kt - 0.108 * bo,
-          S * 0.24 + 0.07 * Se - (ye?.twist ?? 0),
-          -0.163 * Se - 0.061 * pe * Math.sin(ke) - 0.041 * Lo + We.side * 0.088,
+          from * 0.24 + 0.07 * lean - (ye?.twist ?? 0),
+          -0.163 * lean - 0.061 * pe * Math.sin(angle) - 0.041 * Lo + action.side * 0.088,
         ))
-      let fs = 0.061 * ie * we + 0.036 * D + 0.046 * N + 0.59 * Kt - 0.14 * bo,
+      let fs = 0.061 * ie * cosine3 + 0.036 * D + 0.046 * N + 0.59 * Kt - 0.14 * bo,
         ds = 0.45 * ie * u.y,
         us = ye ? 0.145 * ye.crouch + 0.144 * ye.rush + 0.063 * ye.drive - 0.207 * H - 0.11 * ee : 0
       ;(g.offset(
-        u.x + S * 0.11,
+        u.x + from * 0.11,
         u.y - ds - 0.055 * ie - us * 0.5,
         u.z + 0.041 * ie,
         fs,
-        S * 0.51,
-        -Se * 0.081,
+        from * 0.51,
+        -lean * 0.081,
       ),
         m.offset(
-          u.x + S * 0.26,
+          u.x + from * 0.26,
           u.y - ds * 1.66 - 0.136 * ie - 0.049 * ne - 0.061 * N + 0.032 * Q - us,
-          u.z + 0.078 * ie - 0.06 * S * S,
-          fs - 0.033 * Q + 0.038 * ne + z,
-          S - (ye?.twist ?? 0),
-          -0.063 * Se,
+          u.z + 0.078 * ie - 0.06 * from * from,
+          fs - 0.033 * Q + 0.038 * ne + from2,
+          from - (ye?.twist ?? 0),
+          -0.063 * lean,
         ),
-        A.grab?.grip && r?.pose(A.grab))
-      for (let Pe of t.legs) {
-        let { front: _t, side: Bo, seat: lo, paw: hs } = Pe,
-          Si = _t ? u : v
-        if ((f.copy(Si), O)) {
-          let Ze = ia(Pe, c, A),
-            oo = A.grab?.grip
-          ;(oo && ((c.y = lerp(c.y, lo, oo)), (Ze.angle *= 1 - oo)),
-            M(Pe, j, (Ze.contact || oo) && c.y < lo + 0.028, 1),
-            p.step(Pe, j, c, Ze),
-            (Pe.previousStep ??= {
-              goal: new U(),
+        A.grab?.grip && maul?.pose(A.grab))
+      for (let leg of t.legs) {
+        let { front, side, seat, paw } = leg,
+          Si = front ? u : vector34
+        if ((vector32.copy(Si), O)) {
+          let Ze = ia(leg, vector3, A),
+            grip = A.grab?.grip
+          ;(grip && ((vector3.y = lerp(vector3.y, seat, grip)), (Ze.angle *= 1 - grip)),
+            M(leg, boss, (Ze.contact || grip) && vector3.y < seat + 0.028, 1),
+            p.step(leg, boss, vector3, Ze),
+            (leg.previousStep ??= {
+              goal: new Vector3(),
               angle: 0,
               yaw: 0,
             }),
-            Pe.previousStep.goal.copy(c),
-            (Pe.previousStep.angle = Ze.angle),
-            (Pe.previousStep.yaw = Ze.yaw),
-            Pe.solve(c, 1, Ze.angle, Ze.yaw, ie > 0.2 || W?.flight, f))
+            leg.previousStep.goal.copy(vector3),
+            (leg.previousStep.angle = Ze.angle),
+            (leg.previousStep.yaw = Ze.yaw),
+            leg.solve(vector3, 1, Ze.angle, Ze.yaw, ie > 0.2 || attack?.flight, vector32))
           continue
         }
-        c.copy(hs.raw)
-        let Pi = _t && ((oe && Bo > 0) || B === 'furrows'),
-          Ai = smoothStep((c.y - lo - 0.03) / 0.25),
-          Mo = Pi ? L.weight * (1 - Ai) : L.weight,
-          Bt = Tr(Pe, L, w, 0),
-          wn = Tr(Pe, L, b, 1)
-        c.lerp(w.lerp(b, L.gallop), Mo)
-        let Gt = lerp(Bt.angle, wn.angle, L.gallop),
-          to = lerp(Bt.yaw, wn.yaw, L.gallop),
-          gs = L.gallop > 0.5 ? wn.contact : Bt.contact,
-          wt = Mo,
-          po = X != null ? fr(Pe, W, X, c, f, l) : dr(Pe, W, c, Mo)
+        vector3.copy(paw.raw)
+        let Pi = front && ((oe && side > 0) || B === 'furrows'),
+          fraction3 = smoothStep((vector3.y - seat - 0.03) / 0.25),
+          to2 = Pi ? gait.weight * (1 - fraction3) : gait.weight,
+          Bt = Tr(leg, gait, w, 0),
+          wn = Tr(leg, gait, b, 1)
+        vector3.lerp(w.lerp(b, gait.gallop), to2)
+        let Gt = lerp(Bt.angle, wn.angle, gait.gallop),
+          yaw = lerp(Bt.yaw, wn.yaw, gait.gallop),
+          gs = gait.gallop > 0.5 ? wn.contact : Bt.contact,
+          from3 = to2,
+          po = X != null ? fr(leg, attack, X, vector3, vector32, l) : dr(leg, attack, vector3, to2)
         if (
           (po &&
-            ((wt = lerp(wt, 1, po.weight)),
+            ((from3 = lerp(from3, 1, po.weight)),
             (Gt = lerp(Gt, po.angle, po.weight)),
-            (to = lerp(to, po.yaw, po.weight)),
+            (yaw = lerp(yaw, po.yaw, po.weight)),
             (gs = !1)),
-          !A.hunt && oe && _t && Bo === 1 && ((c.z += D * 0.135), (c.x -= D * 0.106)),
-          !A.hunt && oe && !(_t && Bo === 1))
+          !A.hunt && oe && front && side === 1 && ((vector3.z += D * 0.135), (vector3.x -= D * 0.106)),
+          !A.hunt && oe && !(front && side === 1))
         ) {
-          let Ze = _t ? -0.14 : Bo > 0 ? 0.056 : 0.155,
-            oo = clamp((Z + 0.34 - Ze) / 0.39),
-            vn = Math.sin(oo * Math.PI)
-          ;((c.y += vn * 0.23),
-            (c.z += 0.32 * Math.sin(TAU * (oo - 0.5))),
-            (wt = Math.max(wt, vn)),
-            (Gt = 0.42 * vn))
+          let Ze = front ? -0.14 : side > 0 ? 0.056 : 0.155,
+            fraction4 = clamp((Z + 0.34 - Ze) / 0.39),
+            sine2 = Math.sin(fraction4 * Math.PI)
+          ;((vector3.y += sine2 * 0.23),
+            (vector3.z += 0.32 * Math.sin(TAU * (fraction4 - 0.5))),
+            (from3 = Math.max(from3, sine2)),
+            (Gt = 0.42 * sine2))
         }
-        if (B === 'overrun' && W && Z >= 0) {
-          let Ze = smoothStep((Z - (_t ? 0.015 : 0.16)) / (_t ? 0.198 : 0.22))
-          ;((c.z += (_t ? 0.13 : -0.157) * Math.sin(Math.PI * Ze)),
-            _t || (c.y += 0.123 * Math.sin(Math.PI * Ze) ** 2))
+        if (B === 'overrun' && attack && Z >= 0) {
+          let Ze = smoothStep((Z - (front ? 0.015 : 0.16)) / (front ? 0.198 : 0.22))
+          ;((vector3.z += (front ? 0.13 : -0.157) * Math.sin(Math.PI * Ze)),
+            front || (vector3.y += 0.123 * Math.sin(Math.PI * Ze) ** 2))
         }
-        let Vi = gs && Mo > 0.18 && c.y < lo + 0.051
+        let Vi = gs && to2 > 0.18 && vector3.y < seat + 0.051
         if (
-          (M(Pe, j, Vi, Mo),
-          j.y < 0.2 && c.y < lo - 0.002 && (c.y = lo),
-          wt < 0.001 && !We.weight && c.distanceToSquared(hs.raw) < 1e-6 && f.lengthSq() < 1e-5)
+          (M(leg, boss, Vi, to2),
+          boss.y < 0.2 && vector3.y < seat - 0.002 && (vector3.y = seat),
+          from3 < 0.001 && !action.weight && vector3.distanceToSquared(paw.raw) < 1e-6 && vector32.lengthSq() < 1e-5)
         )
           continue
-        let fo = Pe.previousStep ? 1 - smoothStep((W?.elapsed ?? R?.time ?? A.endAge) / 0.16) : 0
+        let to3 = leg.previousStep ? 1 - smoothStep((attack?.elapsed ?? recovery?.time ?? A.endAge) / 0.16) : 0
         if (
-          (fo > 0
-            ? (c.lerp(Pe.previousStep.goal, fo),
-              (wt = lerp(wt, 1, fo)),
-              (Gt = lerp(Gt, Pe.previousStep.angle, fo)),
-              (to = lerp(to, Pe.previousStep.yaw, fo)))
-            : (Pe.previousStep = null),
-          We.weight)
+          (to3 > 0
+            ? (vector3.lerp(leg.previousStep.goal, to3),
+              (from3 = lerp(from3, 1, to3)),
+              (Gt = lerp(Gt, leg.previousStep.angle, to3)),
+              (yaw = lerp(yaw, leg.previousStep.yaw, to3)))
+            : (leg.previousStep = null),
+          action.weight)
         ) {
-          ;((Bt.angle = Gt), (Bt.yaw = to))
-          let Ze = p.step(Pe, j, c, Bt)
-          ;((wt = lerp(wt, 1, Ze)), (Gt = Bt.angle), (to = Bt.yaw))
+          ;((Bt.angle = Gt), (Bt.yaw = yaw))
+          let Ze = p.step(leg, boss, vector3, Bt)
+          ;((from3 = lerp(from3, 1, Ze)), (Gt = Bt.angle), (yaw = Bt.yaw))
         }
-        Pe.solve(c, wt, Gt, to, ie > 0.2 && !fo, f)
+        leg.solve(vector3, from3, Gt, yaw, ie > 0.2 && !to3, vector32)
       }
     }
     if (
-      (((!O && C.motion === 'pounce') || (C.motion === 'leap' && !W)) &&
+      (((!O && C.motion === 'pounce') || (C.motion === 'leap' && !attack)) &&
         (t.base.node.position.z += Gc(C.time * 24)),
       C.motion === 'tumble')
     ) {
@@ -5040,10 +5020,10 @@ function Pr(n, e, o = !1) {
         pt = Be < 64 ? zr(Rc, Be) : zr(Bc, Be - 64)
       t.base.node.position.y += pt + 0.095 * yt(Be, 6.6, 8.4, 12.8) + 0.035 * yt(Be, 64, 68, 72)
     }
-    if (R?.drop) {
-      let Be = clamp(Math.sqrt((2 * R.drop) / 22), 0.16, 0.52),
-        pt = 1 - clamp(R.time / Be) ** 2
-      t.base.node.position.y += R.drop * pt
+    if (recovery?.drop) {
+      let Be = clamp(Math.sqrt((2 * recovery.drop) / 22), 0.16, 0.52),
+        pt = 1 - clamp(recovery.time / Be) ** 2
+      t.base.node.position.y += recovery.drop * pt
     }
     ;(n.updateMatrixWorld(!0), s.update(F, A), a.update(F, A))
   }
@@ -5051,78 +5031,78 @@ function Pr(n, e, o = !1) {
     restore: P,
     reset: V,
     update: k,
-    maul: r,
+    maul,
   }
 }
 var En = new Set(['idle', 'walk', 'run'])
 function Dc(n, e) {
-  let o = new Map()
+  let map = new Map()
   for (let t of ['claw', 'pounce', 'lock02']) {
-    let r = e.get(t).getClip(),
-      a = r.tracks.filter((s) => !s.name.startsWith('Lock_'))
-    o.set(t, n.clipAction(new Os(t, r.duration, a)))
+    let clip = e.get(t).getClip(),
+      a = clip.tracks.filter((track) => !track.name.startsWith('Lock_'))
+    map.set(t, n.clipAction(new Os(t, clip.duration, a)))
   }
   return (
-    o.set('clawRight', n.clipAction(Ar(o.get('claw').getClip()))),
-    o.set('counteredRight', n.clipAction(Ar(e.get('countered').getClip()))),
-    o
+    map.set('clawRight', n.clipAction(Ar(map.get('claw').getClip()))),
+    map.set('counteredRight', n.clipAction(Ar(e.get('countered').getClip()))),
+    map
   )
 }
 function Ar(n) {
   let e = n.clone()
-  for (let o of e.tracks) {
-    if (/^(Silk|Thread|Tail)_/.test(o.name)) continue
-    o.name = o.name.replace(/(_[FH]?)([LR])\./, (r, a, s) => a + (s === 'L' ? 'R.' : 'L.'))
-    let t = o.values
-    if (o.name.endsWith('.position')) for (let r = 0; r < t.length; r += 3) t[r] *= -1
-    else if (o.name.endsWith('.quaternion'))
+  for (let track of e.tracks) {
+    if (/^(Silk|Thread|Tail)_/.test(track.name)) continue
+    track.name = track.name.replace(/(_[FH]?)([LR])\./, (r, a, s) => a + (s === 'L' ? 'R.' : 'L.'))
+    let t = track.values
+    if (track.name.endsWith('.position')) for (let r = 0; r < t.length; r += 3) t[r] *= -1
+    else if (track.name.endsWith('.quaternion'))
       for (let r = 0; r < t.length; r += 4) ((t[r + 1] *= -1), (t[r + 2] *= -1))
   }
   return e
 }
 function Ec() {
-  let e = new Uint8Array(65536)
-  for (let r = 0; r < 16384; r++) {
-    let a = ((r % 128) + 0.5) / 128 - 0.5,
-      s = (Math.floor(r / 128) + 0.5) / 128 - 0.5,
+  let uint8Array = new Uint8Array(65536)
+  for (let index = 0; index < 16384; index++) {
+    let a = ((index % 128) + 0.5) / 128 - 0.5,
+      s = (Math.floor(index / 128) + 0.5) / 128 - 0.5,
       i = Math.hypot(a, s) * 0.51,
-      p = Math.atan2(s, a),
-      l = 0.7 + 0.18 * Math.cos(p * 7) + 0.12 * Math.cos(p * 23),
+      angle = Math.atan2(s, a),
+      l = 0.7 + 0.18 * Math.cos(angle * 7) + 0.12 * Math.cos(angle * 23),
       h = Math.exp(-(((i - 0.114) / 0.006) ** 2)),
       d = Math.exp(-Math.max(0, i - 0.114) * 33) * l,
       g = ze.smoothstep(i, 0.104, 0.113)
-    e.set([255, 90 + 125 * h, 12 + 97 * h, Math.min(255, (255 * h + 127 * d) * g)], r * 4)
+    uint8Array.set([255, 90 + 125 * h, 12 + 97 * h, Math.min(255, (255 * h + 127 * d) * g)], index * 4)
   }
-  let o = new Mt(e, 128, 128)
-  ;((o.magFilter = vt), (o.minFilter = Dt), (o.generateMipmaps = !0), (o.needsUpdate = !0))
-  let t = new Is(
-    new js({
-      map: o,
+  let dataTexture = new DataTexture(uint8Array, 128, 128)
+  ;((dataTexture.magFilter = vt), (dataTexture.minFilter = Dt), (dataTexture.generateMipmaps = !0), (dataTexture.needsUpdate = !0))
+  let sprite = new Sprite(
+    new SpriteMaterial({
+      map: dataTexture,
       transparent: !0,
       blending: De,
       depthWrite: !1,
-      color: new le(2.65, 2.34, 1.67),
+      color: new Color(2.65, 2.34, 1.67),
     }),
   )
-  return (t.scale.setScalar(0.51), t)
+  return (sprite.scale.setScalar(0.51), sprite)
 }
 async function Vr(n = new Js(), e = !1) {
-  let [{ scene: o, animations: t }, r] = await Promise.all([
+  let [{ scene, animations }, r] = await Promise.all([
       zo('app/bosses/lion/lion', n),
       e ? zo('app/bosses/lion/base', n) : null,
     ]),
-    a = o.getObjectByName('Eclipse'),
+    objectByName = scene.getObjectByName('Eclipse'),
     s
-  o.traverse((M) => {
+  scene.traverse((mesh) => {
     if (
-      M.isSkinnedMesh &&
-      ((M.frustumCulled = !1),
-      (M.castShadow = M.receiveShadow = !0),
-      M.material.name === 'Sable'
-        ? (M.material.color.setRGB(1.74, 1.81, 2.03),
-          (M.material.roughness = 0.52),
-          (M.material.onBeforeCompile = (k) => {
-            k.fragmentShader = k.fragmentShader.replace(
+      mesh.isSkinnedMesh &&
+      ((mesh.frustumCulled = !1),
+      (mesh.castShadow = mesh.receiveShadow = !0),
+      mesh.material.name === 'Sable'
+        ? (mesh.material.color.setRGB(1.74, 1.81, 2.03),
+          (mesh.material.roughness = 0.52),
+          (mesh.material.onBeforeCompile = (material) => {
+            material.fragmentShader = material.fragmentShader.replace(
               '#include <opaque_fragment>',
               `
           float edge = pow(1. - saturate(dot(normalize(vViewPosition), normal)), 3.);
@@ -5132,40 +5112,40 @@ async function Vr(n = new Js(), e = !1) {
         `,
             )
           }))
-        : (M.material.name === 'Gold' || M.material.name === 'Silk') &&
-          (M.material.name === 'Silk' && (s = M),
-          M.material.color.multiplyScalar(1.26),
-          M.material.emissive.setRGB(0.098, 0.041, 0.004)),
-      M.material.name === 'Eclipse' || M.material.name === 'Eye')
+        : (mesh.material.name === 'Gold' || mesh.material.name === 'Silk') &&
+          (mesh.material.name === 'Silk' && (s = mesh),
+          mesh.material.color.multiplyScalar(1.26),
+          mesh.material.emissive.setRGB(0.098, 0.041, 0.004)),
+      mesh.material.name === 'Eclipse' || mesh.material.name === 'Eye')
     ) {
-      let k = M.material.name === 'Eye',
-        F = k ? new le(2.2, 1.9, 1.6) : new le(591114)
-      ;(M.material.dispose(),
-        (M.material = new He({
-          name: M.material.name,
-          color: F,
-          vertexColors: k,
+      let vertexColors = mesh.material.name === 'Eye',
+        color = vertexColors ? new Color(2.2, 1.9, 1.6) : new Color(591114)
+      ;(mesh.material.dispose(),
+        (mesh.material = new MeshBasicMaterial({
+          name: mesh.material.name,
+          color,
+          vertexColors,
           side: be,
         })))
     }
   })
   let i = Ec()
-  a.add(i)
-  let p = r && ir(o, r),
-    l = Pr(o, t, !!p),
-    h = p?.grip ?? l.maul.grip,
-    d = t.find((M) => M.name === 'lock10')
-  d.tracks = d.tracks.filter((M) => M.name !== 'Root.quaternion')
-  let g = new go(o),
-    m = new Map(t.map((M) => [M.name, g.clipAction(M)])),
-    c = Dc(g, m),
+  objectByName.add(i)
+  let p = r && ir(scene, r),
+    l = Pr(scene, animations, !!p),
+    grip = p?.grip ?? l.maul.grip,
+    d = animations.find((animation) => animation.name === 'lock10')
+  d.tracks = d.tracks.filter((track) => track.name !== 'Root.quaternion')
+  let g = new go(scene),
+    map = new Map(animations.map((animation) => [animation.name, g.clipAction(animation)])),
+    c = Dc(g, map),
     f = Array.from(
       {
         length: 48,
       },
-      (M, k) => o.getObjectByName('Lock_' + String(k + 1).padStart(2, '0')),
+      (M, k) => scene.getObjectByName('Lock_' + String(k + 1).padStart(2, '0')),
     ),
-    y = new Map(),
+    map2 = new Map(),
     v,
     u,
     w,
@@ -5173,24 +5153,24 @@ async function Vr(n = new Js(), e = !1) {
     x
   function T(M) {
     let k = f[M - 1]
-    !k || y.has(k) || (y.set(k, k.scale.clone()), k.scale.setScalar(1e-4))
+    !k || map2.has(k) || (map2.set(k, k.scale.clone()), k.scale.setScalar(1e-4))
   }
   function S() {
-    for (let [M, k] of y) M.scale.copy(k)
+    for (let [M, k] of map2) M.scale.copy(k)
   }
   function z() {
     ;(p?.reset(),
       l.reset(),
       S(),
-      y.clear(),
+      map2.clear(),
       g.stopAllAction(),
       (u = v = void 0),
       (i.material.rotation = 0),
       P(0))
   }
-  function P(M, k = 'idle', F, A) {
-    if (((s.visible = !A?.profile || y.size < f.length), p && (A?.phase === 'victory' || k === 'defeat'))) {
-      ;((x = A?.phase === 'victory' ? Math.max(A.endAge, F ?? 0) : (F ?? x + M)), p.collapse(x, A))
+  function P(M, motion = 'idle', time, A) {
+    if (((s.visible = !A?.profile || map2.size < f.length), p && (A?.phase === 'victory' || motion === 'defeat'))) {
+      ;((x = A?.phase === 'victory' ? Math.max(A.endAge, time ?? 0) : (time ?? x + M)), p.collapse(x, A))
       return
     }
     ;((x = 0), p?.restore(), l.restore(), S())
@@ -5201,15 +5181,15 @@ async function Vr(n = new Js(), e = !1) {
             time: A.boss.motionTime,
           }
         : A
-          ? Sr(A.boss, A.attack, A.path, m)
+          ? Sr(A.boss, A.attack, A.path, map)
           : {
-              motion: k,
-              time: F,
+              motion,
+              time,
             }
-    ;((k = C.motion), (F = C.time))
+    ;((motion = C.motion), (time = C.time))
     let j = A?.hunt && (A.attack ?? A.hunt.last),
-      W = j?.side < 0 && (k === 'claw' || k === 'countered'),
-      _ = (j && c.get(W ? k + 'Right' : k)) || m.get(k) || m.get('idle')
+      W = j?.side < 0 && (motion === 'claw' || motion === 'countered'),
+      _ = (j && c.get(W ? motion + 'Right' : motion)) || map.get(motion) || map.get('idle')
     v !== _ &&
       (u?.stop(),
       (u = v),
@@ -5217,29 +5197,29 @@ async function Vr(n = new Js(), e = !1) {
       (v.paused = !0),
       (w = u ? 0 : 1),
       (b = 0))
-    let L = v.getClip().duration
-    if (((b = Math.max(0, F ?? b + M)), (v.time = En.has(v.getClip().name) ? b % L : Math.min(b, L)), u)) {
-      let R = u.getClip()
-      u.time = En.has(R.name) ? (u.time + M) % R.duration : Math.min(u.time + M, R.duration)
-      let G = k === 'idle' ? 0.26 : k === 'tumble' ? 0.1 : En.has(R.name) ? 0.166 : 0.154
+    let duration = v.getClip().duration
+    if (((b = Math.max(0, time ?? b + M)), (v.time = En.has(v.getClip().name) ? b % duration : Math.min(b, duration)), u)) {
+      let clip = u.getClip()
+      u.time = En.has(clip.name) ? (u.time + M) % clip.duration : Math.min(u.time + M, clip.duration)
+      let G = motion === 'idle' ? 0.26 : motion === 'tumble' ? 0.1 : En.has(clip.name) ? 0.166 : 0.154
       w = Math.min(1, w + M / G)
       let Y = ze.smoothstep(w, 0, 1)
       ;(u.setEffectiveWeight(1 - Y), v.setEffectiveWeight(Y), w === 1 && (u.stop(), (u = void 0)))
     }
     g.update(0)
-    for (let [R, G] of y) (G.copy(R.scale), R.scale.setScalar(1e-4))
+    for (let [R, G] of map2) (G.copy(R.scale), R.scale.setScalar(1e-4))
     ;(A && l.update(M, A, C),
-      p?.update(M, A, k, b),
-      p || (A || o.updateMatrixWorld(!0), l.maul.track()),
+      p?.update(M, A, motion, b),
+      p || (A || scene.updateMatrixWorld(!0), l.maul.track()),
       (i.material.rotation += M * 0.38))
   }
   function V() {
     ;(p?.dispose(),
       l.reset(),
       g.stopAllAction(),
-      g.uncacheRoot(o),
-      o.traverse((M) => {
-        M.isSkinnedMesh && (M.geometry.dispose(), M.material.dispose(), M.skeleton.dispose())
+      g.uncacheRoot(scene),
+      scene.traverse((mesh) => {
+        mesh.isSkinnedMesh && (mesh.geometry.dispose(), mesh.material.dispose(), mesh.skeleton.dispose())
       }),
       i.material.map.dispose(),
       i.material.dispose())
@@ -5247,60 +5227,39 @@ async function Vr(n = new Js(), e = !1) {
   return (
     P(0),
     {
-      root: o,
-      orb: a,
-      grip: h,
+      root: scene,
+      orb: objectByName,
+      grip,
       update: P,
       spend: T,
       reset: z,
       dispose: V,
-      runClip: m.get('run').getClip(),
+      runClip: map.get('run').getClip(),
     }
   )
 }
 function Cr(n) {
-  let e = n?.shade
-  return e
+  let shade = n?.shade
+  return shade
     ? {
         heat: ze.smoothstep(n.elapsed - n.wind, -0.45, 0.06),
-        reaches: (o) => !Xt(e, o) && !Xt(n.cover, o),
+        reaches: (o) => !Xt(shade, o) && !Xt(n.cover, o),
       }
     : null
 }
 var On = (n) => !!((n?.key === 'totality' || n?.flood) && n.resolved)
 function Fr(n, e) {
   if (n.profile && n.phase === 'exposed') return 0.62
-  let { attack: o } = n
-  if (o?.key === 'black-noon' || o?.key === 'duskfall') return 0.93
-  if (On(o)) return 0.52
+  let { attack } = n
+  if (attack?.key === 'black-noon' || attack?.key === 'duskfall') return 0.93
+  if (On(attack)) return 0.52
   let t = n.phase === 'fight' && (!n.hunt || n.integrated) ? 0.19 : 0
-  return Math.max(t + e * 0.6, o?.resolved && Oa(o) ? 0.54 : 0)
+  return Math.max(t + e * 0.6, attack?.resolved && Oa(attack) ? 0.54 : 0)
 }
-var Yn = `
-  vec3 flame(float kind,float move) {
-    if(kind==1.) return vec3(.024,.69,1.28);
-    if(kind==2.) return vec3(1.55,.73,.023);
-    if(kind==3.) return vec3(.21,1.17,.76);
-    if(move<7.) return vec3(1.41,.135,.012);
-    if(move<13.) return vec3(1.53,.295,.021);
-    if(move<19.) return vec3(1.3,.07,.108);
-    if(move<25.) return vec3(1.48,.181,.016);
-    if(move<31.) return vec3(.65,.059,1.47);
-    if(move<37.) return vec3(1.47,.282,.074);
-    if(move==41. || move==44. || move==47.) return vec3(.41,.127,1.49);
-    return vec3(1.38,.048,.275);
-  }
-  vec3 core(float kind,float move) {
-    if(kind==1.) return vec3(.63,1.25,1.55);
-    if(kind==2.) return vec3(1.52,1.26,.66);
-    if(kind==3.) return vec3(.74,1.42,1.29);
-    if(move>=37. || (move>=26. && move<=30.)) return vec3(1.51,.73,1.28);
-    return vec3(1.54,.84,.31);
-  }
-`,
+var Yn = shaderSource2,
   ln = 144,
   _r = 64,
-  Oc = ({ radius: n }) =>
+  Oc = ({ radius }) =>
     Yn +
     `
   attribute vec4 origin, bounds, state;
@@ -5356,7 +5315,7 @@ var Yn = `
     }
     mat2 rot=mat2(origin.w,-origin.z,origin.z,origin.w);
     vec2 ground=origin.xy+rot*(edge+lateral);
-    if(dot(ground,ground)>${(n + 0.6) ** 2}){
+    if(dot(ground,ground)>${(radius + 0.6) ** 2}){
       gl_Position=vec4(2.,2.,2.,1.);
       return;
     }
@@ -5376,7 +5335,7 @@ var Yn = `
     gl_Position=projectionMatrix*eye;
   }
 `,
-  Yc = `
+  fragmentShader3 = `
   varying vec2 coord;
   varying vec3 emission;
   varying float opacity, shard;
@@ -5392,26 +5351,26 @@ var Yn = `
   }
 `
 function jr(n, e) {
-  let o = new nt(),
-    t = new ge(2, 2)
-  ;(o.setIndex(t.index), o.setAttribute('position', t.attributes.position))
+  let instancedBufferGeometry = new InstancedBufferGeometry(),
+    geometry = new ge(2, 2)
+  ;(instancedBufferGeometry.setIndex(geometry.index), instancedBufferGeometry.setAttribute('position', geometry.attributes.position))
   function r(y) {
-    let v = new kt(new Float32Array(_r * 4), 4, !1, ln)
-    return (o.setAttribute(y, v.setUsage(Re)), v)
+    let instancedBufferAttribute = new InstancedBufferAttribute(new Float32Array(_r * 4), 4, !1, ln)
+    return (instancedBufferGeometry.setAttribute(y, instancedBufferAttribute.setUsage(Re)), instancedBufferAttribute)
   }
   let a = r('origin'),
     s = r('bounds'),
     i = r('state'),
-    p = new de(
-      o,
-      new ue({
+    mesh = new Mesh(
+      instancedBufferGeometry,
+      new ShaderMaterial({
         uniforms: {
           arenaRadius: {
             value: e.radius,
           },
         },
         vertexShader: Oc(e),
-        fragmentShader: Yc,
+        fragmentShader: fragmentShader3,
         transparent: !0,
         blending: De,
         depthWrite: !1,
@@ -5419,21 +5378,21 @@ function jr(n, e) {
         forceSinglePass: !0,
       }),
     )
-  ;((p.name = 'Lion \xB7 fire showers'),
-    (p.frustumCulled = !1),
-    (p.visible = !1),
-    (p.renderOrder = 6),
-    n.add(p))
+  ;((mesh.name = 'Lion \xB7 fire showers'),
+    (mesh.frustumCulled = !1),
+    (mesh.visible = !1),
+    (mesh.renderOrder = 6),
+    n.add(mesh))
   let l,
-    h = 0,
+    born = 0,
     d = 0,
-    g = 0,
-    m = new Set(),
+    edge = 0,
+    set = new Set(),
     c = []
   function f(y, v, u, w, b, x) {
     if (d >= _r) return
-    let { x: T, z: S, yaw: z = 0 } = y
-    ;(a.setXYZW(d, T, S, Math.sin(z), Math.cos(z)),
+    let { x: T, z: S, yaw = 0 } = y
+    ;(a.setXYZW(d, T, S, Math.sin(yaw), Math.cos(yaw)),
       y.shape === 'arc'
         ? s.setXYZW(d, y.outer, y.inner ?? 0, y.arc ?? Math.PI, x)
         : s.setXYZW(d, y.width, y.length, 0, x),
@@ -5442,71 +5401,36 @@ function jr(n, e) {
   }
   return {
     begin(y, v) {
-      ;(v < h && (c.length = 0), (v < h || l !== y) && m.clear(), (l = y), (h = v), (g = d = 0))
+      ;(v < born && (c.length = 0), (v < born || l !== y) && set.clear(), (l = y), (born = v), (edge = d = 0))
     },
-    add(y, v, u) {
-      let w = v === 1 ? 0.29 : Math.min(1.37, 0.51 + u * 0.27)
-      ;(f(y, v, l.id, l.elapsed, -Math.min(2.4, u), g),
+    add(y, kind, u) {
+      let power = kind === 1 ? 0.29 : Math.min(1.37, 0.51 + u * 0.27)
+      ;(f(y, kind, l.id, l.elapsed, -Math.min(2.4, u), edge),
         y.active &&
-          !m.has(g) &&
-          (m.add(g),
+          !set.has(edge) &&
+          (set.add(edge),
           c.push({
             zone: {
               ...y,
             },
-            kind: v,
+            kind,
             id: l.id,
-            born: h,
-            power: w,
-            edge: g,
+            born,
+            power,
+            edge,
           })),
-        g++)
+        edge++)
     },
     flush() {
-      for (; c.length && h - c[0].born > 0.89;) c.shift()
-      for (let y of c) f(y.zone, y.kind, y.id, h - y.born, y.power, y.edge)
-      ;((p.visible = d > 0),
-        (o.instanceCount = d * ln),
+      for (; c.length && born - c[0].born > 0.89;) c.shift()
+      for (let y of c) f(y.zone, y.kind, y.id, born - y.born, y.power, y.edge)
+      ;((mesh.visible = d > 0),
+        (instancedBufferGeometry.instanceCount = d * ln),
         d && (a.needsUpdate = s.needsUpdate = i.needsUpdate = !0))
     },
   }
 }
-var Xc = `
-  uniform float seconds, progress;
-  attribute vec4 origin;
-  attribute vec4 bounds;
-  attribute vec4 state;
-  varying vec2 local;
-  varying vec2 floorPoint;
-  varying vec4 shape;
-  varying vec4 phase;
-
-  void main() {
-    shape = bounds;
-    phase = state;
-    bool roundEdge = shape.z > 0.;
-    float halfLength = shape.y * .5;
-    float height = .032;
-    #ifdef WALL
-      local = uv;
-      height = mix(height,phase.z,uv.y);
-      float angle = position.x * shape.z;
-      local.x *= roundEdge ? 2.*shape.z*shape.x : shape.y;
-      vec2 normalEdge = roundEdge ? vec2(sin(angle),cos(angle)) : vec2(1.,0.);
-      vec2 p = roundEdge ? normalEdge*shape.x : vec2(shape.w,uv.x*shape.y);
-      float stream = local.x*1.54 - seconds*3.74 - uv.y*3.9;
-      float drift = sin(stream)+.38*sin(stream*2.2+uv.y*6.);
-      float plume = uv.y*min(1.,phase.z)*(.13+.16*progress);
-      p += normalEdge*plume*drift;
-      height *= 1.+uv.y*.11*sin(local.x*2.28+seconds*5.2)*step(.51,phase.z);
-    #else
-      vec2 p = roundEdge ? position.xy*(shape.x+.58) : position.xy*vec2(shape.x+.58,halfLength+.58)+vec2(0.,halfLength);
-      local = p;
-    #endif
-    floorPoint = origin.xy + mat2(origin.w,-origin.z,origin.z,origin.w) * p;
-    gl_Position = projectionMatrix * viewMatrix * vec4(floorPoint.x,height,floorPoint.y,1.);
-  }
-`,
+var vertexShader3 = vertexSource3,
   Te = `
   float ember(vec2 p) {
     vec3 n=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -5544,7 +5468,7 @@ var Xc = `
   vec3 tint() { return flame(phase.x,moveId); }
   vec3 peak() { return core(phase.x,moveId); }
 `,
-  Nc = ({ radius: n }) =>
+  Nc = ({ radius }) =>
     qr +
     Xn +
     `
@@ -5605,7 +5529,7 @@ var Xc = `
     return 1.-smoothstep(.68,1.09,length((p-center)/span));
   }
   void main(){
-    if(dot(floorPoint,floorPoint)>${(n + 0.024) ** 2}) discard;
+    if(dot(floorPoint,floorPoint)>${(radius + 0.024) ** 2}) discard;
     bool roundEdge=shape.z>0.;
     float r=length(local);
     float a=atan(local.x,local.y+.000001);
@@ -5709,11 +5633,11 @@ var Xc = `
     #include <colorspace_fragment>
   }
 `,
-  Qc = ({ radius: n }) =>
+  Qc = ({ radius }) =>
     qr +
     `
   void main() {
-    if(dot(floorPoint,floorPoint)>${(n + 0.024) ** 2}) discard;
+    if(dot(floorPoint,floorPoint)>${(radius + 0.024) ** 2}) discard;
     float h=local.y;
     float x=local.x+moveId;
     float drift=x-seconds*2.75;
@@ -5761,26 +5685,26 @@ var Xc = `
     #include <colorspace_fragment>
   }
 `
-function Ir(n, e, o, t) {
+function Ir(n, e, uniforms, t) {
   let r = t ? 64 : 32,
-    a = new nt(),
-    s = new ge(2, 2, t ? 112 : 1, t ? 8 : 1)
-  a.setIndex(s.index)
-  for (let h of ['position', 'uv']) a.setAttribute(h, s.attributes[h])
+    instancedBufferGeometry = new InstancedBufferGeometry(),
+    geometry = new ge(2, 2, t ? 112 : 1, t ? 8 : 1)
+  instancedBufferGeometry.setIndex(geometry.index)
+  for (let h of ['position', 'uv']) instancedBufferGeometry.setAttribute(h, geometry.attributes[h])
   let i = ['origin', 'bounds', 'state'].map((h) => {
-      let d = new kt(new Float32Array(r * 4), 4)
-      return (d.setUsage(Re), a.setAttribute(h, d), d)
+      let instancedBufferAttribute = new InstancedBufferAttribute(new Float32Array(r * 4), 4)
+      return (instancedBufferAttribute.setUsage(Re), instancedBufferGeometry.setAttribute(h, instancedBufferAttribute), instancedBufferAttribute)
     }),
-    p = new de(
-      a,
-      new ue({
-        uniforms: o,
+    mesh = new Mesh(
+      instancedBufferGeometry,
+      new ShaderMaterial({
+        uniforms,
         defines: t
           ? {
               WALL: 1,
             }
           : {},
-        vertexShader: Xc,
+        vertexShader: vertexShader3,
         fragmentShader: t ? Qc(e) : Nc(e),
         transparent: !0,
         side: be,
@@ -5788,24 +5712,24 @@ function Ir(n, e, o, t) {
         forceSinglePass: !0,
       }),
     )
-  ;((p.name = t ? 'Lion \xB7 moving edges' : 'Lion \xB7 threat outlines'),
-    (p.renderOrder = t ? 5 : 3),
-    (p.frustumCulled = !1),
-    n.add(p))
-  let l = 0
+  ;((mesh.name = t ? 'Lion \xB7 moving edges' : 'Lion \xB7 threat outlines'),
+    (mesh.renderOrder = t ? 5 : 3),
+    (mesh.frustumCulled = !1),
+    n.add(mesh))
+  let instanceCount = 0
   return {
     add(h, d, g = 0, m = 0) {
-      let { x: c, z: f, yaw: y = 0, active: v = !1 } = h
-      ;(i[0].setXYZW(l, c, f, Math.sin(y), Math.cos(y)),
+      let { x: c, z: f, yaw = 0, active = !1 } = h
+      ;(i[0].setXYZW(instanceCount, c, f, Math.sin(yaw), Math.cos(yaw)),
         h.shape === 'arc'
-          ? i[1].setXYZW(l, h.outer, h.inner ?? 0, h.arc ?? Math.PI, 0)
-          : i[1].setXYZW(l, h.width, h.length, 0, m),
-        i[2].setXYZW(l, d, Number(v), g, 0),
-        l++)
+          ? i[1].setXYZW(instanceCount, h.outer, h.inner ?? 0, h.arc ?? Math.PI, 0)
+          : i[1].setXYZW(instanceCount, h.width, h.length, 0, m),
+        i[2].setXYZW(instanceCount, d, Number(active), g, 0),
+        instanceCount++)
     },
     flush() {
-      if (((a.instanceCount = l), (p.visible = l > 0), l)) for (let h of i) h.needsUpdate = !0
-      l = 0
+      if (((instancedBufferGeometry.instanceCount = instanceCount), (mesh.visible = instanceCount > 0), instanceCount)) for (let h of i) h.needsUpdate = !0
+      instanceCount = 0
     },
   }
 }
@@ -5816,7 +5740,7 @@ var Wr = {
     safe: 3,
     guide: 4,
   },
-  Zc = new Map([
+  map3 = new Map([
     ['snare', 0.89],
     ['thunderhead', 2.8],
     ['molt', 2.1],
@@ -5831,38 +5755,38 @@ var Wr = {
     ['pinwheel', 2.7],
     ['last-breath', 2.47],
   ])
-function Nn({ radius: n }, e, o) {
+function Nn({ radius }, e, o) {
   if (e.sunMarks)
-    for (let r of e.sunMarks) {
-      let a = la(r, e.elapsed)
+    for (let sunMark of e.sunMarks) {
+      let a = la(sunMark, e.elapsed)
       a && o(a)
     }
   if (e.zones) {
     if (e.key === 'fault-line') {
       let r = 0
       for (; r < e.zones.length;) {
-        let a = e.zones[r],
+        let zone = e.zones[r],
           s = r + 1
-        for (; s < e.zones.length && e.zones[s].active === a.active;) s++
-        let { x: i, z: p, yaw: l, width: h, kind: d, shape: g, active: m } = a
+        for (; s < e.zones.length && e.zones[s].active === zone.active;) s++
+        let { x: i, z: p, yaw, width, kind, shape, active } = zone
         ;(o({
           x: i,
           z: p,
-          yaw: l,
-          width: h,
-          kind: d,
-          shape: g,
-          active: m,
-          length: a.length * (s - r),
+          yaw,
+          width,
+          kind,
+          shape,
+          active,
+          length: zone.length * (s - r),
         }),
           (r = s))
       }
       return
     }
-    for (let r of e.zones) r.kind !== 'flood' && o(r)
+    for (let zone2 of e.zones) zone2.kind !== 'flood' && o(zone2)
     return
   }
-  let t = e.resolved
+  let resolved = e.resolved
   if (e.track) {
     if (
       (o({
@@ -5870,17 +5794,17 @@ function Nn({ radius: n }, e, o) {
         shape: 'strip',
         width: e.reach,
         kind: 'high',
-        active: t,
+        active: resolved,
       }),
-      e.key === 'black-noon' && !t)
+      e.key === 'black-noon' && !resolved)
     ) {
-      let { x: r, z: a, yaw: s } = e.track,
+      let { x: r, z: a, yaw: yaw2 } = e.track,
         i = e.wave ?? -4
       o({
-        x: r + Math.sin(s) * i - Math.cos(s) * n * 2,
-        z: a + Math.cos(s) * i + Math.sin(s) * n * 2,
-        yaw: s + Math.PI / 2,
-        length: n * 4,
+        x: r + Math.sin(yaw2) * i - Math.cos(yaw2) * radius * 2,
+        z: a + Math.cos(yaw2) * i + Math.sin(yaw2) * radius * 2,
+        yaw: yaw2 + Math.PI / 2,
+        length: radius * 4,
         width: To.width / 2,
         shape: 'strip',
         kind: 'low',
@@ -5896,7 +5820,7 @@ function Nn({ radius: n }, e, o) {
       arc: e.arc ?? Math.PI,
       kind:
         e.key === 'gold-claw' || e.key === 'hunt-swipe' ? 'gold' : e.key === 'tail-scythe' ? 'low' : 'high',
-      active: t,
+      active: resolved,
     })
 }
 function Ur(n, e) {
@@ -5930,7 +5854,7 @@ function Ur(n, e) {
     h = [s, i, p, l],
     d
   function g(m) {
-    let { key: c } = d,
+    let { key } = d,
       f = Wr[m.kind],
       y = m.kind === 'low'
     if (
@@ -5941,19 +5865,19 @@ function Ur(n, e) {
           : y || m.kind === 'guide'
             ? t.add(m, f)
             : s.push(m),
-      f >= 3 || (c === 'scissors' && m.shape === 'arc'))
+      f >= 3 || (key === 'scissors' && m.shape === 'arc'))
     )
       return
     let v = m.shape === 'arc',
-      u = Zc.get(c),
+      u = map3.get(key),
       w = Math.max(1.48, u ?? 0),
       b = m.active ? 1 : 0.19 + 0.81 * o.progress.value,
-      x = y ? (c === 'tail-scythe' ? 0.38 : To.height) : Math.max(1.08, w * b)
+      x = y ? (key === 'tail-scythe' ? 0.38 : To.height) : Math.max(1.08, w * b)
     ;(a.add(m, f, x),
-      !(c === 'fracture' && !m.active && !y) &&
+      !(key === 'fracture' && !m.active && !y) &&
         (v || u || y
           ? (r.add(m, f, x),
-            c === 'halo' &&
+            key === 'halo' &&
               r.add(
                 {
                   ...m,
@@ -6006,10 +5930,10 @@ var Fo = 111,
     'black-noon',
     'the-long-jump',
   ]),
-  $c = new le(1, 0.245, 0.026),
-  Jc = new le(0.427, 0.079, 1),
-  Kc = new le(0.058, 0.65, 1),
-  e0 = new le(1, 0.054, 0.093),
+  $c = new Color(1, 0.245, 0.026),
+  Jc = new Color(0.427, 0.079, 1),
+  Kc = new Color(0.058, 0.65, 1),
+  e0 = new Color(1, 0.054, 0.093),
   t0 = new Set(['tail-scythe', 'black-noon', 'compass-rose']),
   o0 = new Set([
     'snare',
@@ -6040,61 +5964,8 @@ function Lr(n) {
 function fn(n, e) {
   return n.track?.yaw ?? n.direction ?? e.yaw ?? 0
 }
-var a0 = `
-  uniform float seconds, force, outflow, spin, span, scatter;
-  uniform vec3 shoulder, crest, forward;
-  uniform float gesture;
-  varying vec4 flame;
-  varying float distanceFade;
-  vec3 samplePath(float u,float side,float tier,float phase,float fan){
-    vec3 lateral=vec3(forward.z,0.,-forward.x)*side;
-    float bow=sin(u*3.14159);
-    float stream=phase+u*6.5-seconds*5.3;
-    float a=(.12+tier*.97+u*.63+spin)*3.14159;
-    float spread=.26+u*span*(1.2+.24*fan+.19*sin(stream*.68));
-    float lift=sin(a)*(.53+fan*.25)+tier*.94-.34;
-    float curl=sin(a*.91+phase*.27)*bow;
-    vec3 start=mix(shoulder,crest,tier*.77)+lateral*(.58-tier*.24);
-    vec3 p=start+lateral*(spread*(1.-.39*tier)+bow*curl*.4);
-    p.y+=span*(u*lift+bow*(.45+tier*.33))+.09*bow*sin(stream*1.41);
-    p+=forward*span*(.21*bow*cos(stream)-u*(.56+.51*fan)+outflow*u*u*1.42);
-    p.y+=scatter*u*u*.87;
-    if(gesture==1.){
-      float theta=side*(.63+u*4.2+tier*1.45)+seconds*1.88;
-      float reach=.35+span*(.32*bow+u*(.32+.56*fan));
-      vec3 orbit=shoulder+vec3(cos(theta)*reach,.13+span*u*(.33+.74*tier),sin(theta)*reach);
-      orbit.y+=sin(theta*2.+tier)*.32+outflow*1.8*u;
-      p=mix(start,orbit,smoothstep(0.,.54,u));
-    }else if(gesture==2.){
-      float curlAngle=u*4.4+phase+seconds*1.9;
-      p=start+lateral*(.41+span*u*fan*.74+.54*bow*cos(curlAngle));
-      p.y+=span*(u*(.67+.8*tier)+bow*sin(curlAngle)*.16);
-      p-=forward*(.85+fan)*u;
-    }else if(gesture==3.){
-      p=start+lateral*(.21+u*span*(.69+tier*.28)+.31*bow*sin(stream));
-      p.y+=span*(bow*(.27+.41*fan)-u*(1.-tier)*.55);
-      p-=forward*u*span*(.91+fan);
-    }
-    return p;
-  }
-  void main(){
-    float id=float(gl_InstanceID);
-    float side=mod(id,2.)*2.-1.;
-    float tier=floor(id*.5)/8.;
-    float phase=id*17.213+spin*3.1;
-    float fan=fract(phase*.186);
-    float u=mix(outflow*.41,1.,uv.x);
-    vec4 p=viewMatrix*vec4(samplePath(u,side,tier,phase,fan),1.);
-    vec4 next=viewMatrix*vec4(samplePath(u+.01,side,tier,phase,fan),1.);
-    vec2 tangent=next.xy*p.z-p.xy*next.z;
-    vec2 perp=vec2(tangent.y,-tangent.x)/max(.00001,length(tangent));
-    float width=span*(.058+.129*fan)*pow(max(0.,sin(uv.x*3.141593)),.62);
-    p.xy+=perp*position.y*width;
-    flame=vec4(uv.x,position.y,phase,fan);
-    distanceFade=smoothstep(.58,2.63,-p.z)*(.56+.44*smoothstep(2.84,5.65,-p.z));
-    gl_Position=projectionMatrix*p;
-  }`,
-  r0 =
+var vertexShader4 = vertexSource4,
+  fragmentShader4 =
     Te +
     `
   uniform vec3 hue;
@@ -6123,29 +5994,29 @@ var a0 = `
     gl_FragColor=vec4(body,opacity);
     #include <colorspace_fragment>
   }`
-function i0(n, e) {
-  let o = new ge(2, 2, 46, 1),
-    t = new nt()
-  ;(t.setIndex(o.index),
-    t.setAttribute('position', o.attributes.position),
-    t.setAttribute('uv', o.attributes.uv),
-    (t.instanceCount = 18))
-  let r = new ue({
-      uniforms: e,
-      vertexShader: a0,
-      fragmentShader: r0,
+function i0(n, uniforms) {
+  let geometry = new ge(2, 2, 46, 1),
+    instancedBufferGeometry = new InstancedBufferGeometry()
+  ;(instancedBufferGeometry.setIndex(geometry.index),
+    instancedBufferGeometry.setAttribute('position', geometry.attributes.position),
+    instancedBufferGeometry.setAttribute('uv', geometry.attributes.uv),
+    (instancedBufferGeometry.instanceCount = 18))
+  let shaderMaterial = new ShaderMaterial({
+      uniforms,
+      vertexShader: vertexShader4,
+      fragmentShader: fragmentShader4,
       transparent: !0,
       depthWrite: !1,
       side: be,
       forceSinglePass: !0,
       toneMapped: !1,
     }),
-    a = new de(t, r)
-  return ((a.name = 'Solar prominences'), (a.frustumCulled = !1), (a.renderOrder = 5), n.add(a), a)
+    mesh = new Mesh(instancedBufferGeometry, shaderMaterial)
+  return ((mesh.name = 'Solar prominences'), (mesh.frustumCulled = !1), (mesh.renderOrder = 5), n.add(mesh), mesh)
 }
-function c0(n, e) {
-  let o = new ue({
-      uniforms: e,
+function c0(n, uniforms) {
+  let shaderMaterial = new ShaderMaterial({
+      uniforms,
       transparent: !0,
       depthWrite: !1,
       toneMapped: !1,
@@ -6183,8 +6054,8 @@ function c0(n, e) {
         #include <colorspace_fragment>
       }`,
     }),
-    t = new de(new ge(2, 2), o)
-  return ((t.name = 'Crown eclipse'), (t.renderOrder = 6), n.add(t), t)
+    mesh = new Mesh(new ge(2, 2), shaderMaterial)
+  return ((mesh.name = 'Crown eclipse'), (mesh.renderOrder = 6), n.add(mesh), mesh)
 }
 function Rr(n, e) {
   let o = {
@@ -6210,23 +6081,23 @@ function Rr(n, e) {
         value: 0,
       },
       shoulder: {
-        value: new U(),
+        value: new Vector3(),
       },
       crest: {
-        value: new U(),
+        value: new Vector3(),
       },
       forward: {
-        value: new U(),
+        value: new Vector3(),
       },
       hue: {
-        value: new le(),
+        value: new Color(),
       },
     },
     t = i0(n, o),
     r = c0(n, o),
-    a = new le(0.27, 0.099, 0.011),
-    s = new ho(16754762, 0, 8, 2),
-    i = e.root.getObjectByName('Chest'),
+    color = new Color(0.27, 0.099, 0.011),
+    pointLight = new PointLight(16754762, 0, 8, 2),
+    objectByName = e.root.getObjectByName('Chest'),
     p = e.root
       .getObjectsByProperty('isSkinnedMesh', !0)
       .filter((h) => ['Inlay', 'Gold', 'Silk'].includes(h.material.name))
@@ -6235,9 +6106,9 @@ function Rr(n, e) {
         base: h.material.emissive.clone(),
         power: h.material.name === 'Silk' ? 2.6 : h.material.name === 'Inlay' ? 1.36 : 0.23,
       })),
-    l = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
   return (
-    n.add(s),
+    n.add(pointLight),
     (h, d) => {
       let g = h.hunt && !h.integrated ? null : h.attack,
         m = g ? clamp(g.elapsed / g.wind) : 0,
@@ -6249,21 +6120,21 @@ function Rr(n, e) {
           smoothStep((g?.elapsed ?? 0) / 0.16) *
           (1 - c) *
           y *
-          (l ? 0.64 : 1)
+          (matches ? 0.64 : 1)
       ;((t.visible = v > 0.015), (r.visible = t.visible && e.orb.visible))
-      for (let { material: w, base: b, power: x } of p)
-        (w.emissive.copy(b),
+      for (let { material, base, power } of p)
+        (material.emissive.copy(base),
           g &&
-            w.emissive
+            material.emissive
               .copy(_o(g.key))
-              .multiplyScalar(v * x)
-              .add(b),
-          h.profile && w.name === 'Silk' && w.emissive.add(a))
-      if (((s.intensity = 0), h.profile && h.phase === 'exposed'))
+              .multiplyScalar(v * power)
+              .add(base),
+          h.profile && material.name === 'Silk' && material.emissive.add(color))
+      if (((pointLight.intensity = 0), h.profile && h.phase === 'exposed'))
         return (
-          s.position.set(h.sun.x, 0.94, h.sun.z),
-          s.color.setHex(16757829),
-          (s.intensity = l ? 4 : 4 + 0.45 * Math.sin(4 * h.time)),
+          pointLight.position.set(h.sun.x, 0.94, h.sun.z),
+          pointLight.color.setHex(16757829),
+          (pointLight.intensity = matches ? 4 : 4 + 0.45 * Math.sin(4 * h.time)),
           0
         )
       if (!t.visible) return 0
@@ -6278,92 +6149,21 @@ function Rr(n, e) {
         (u.spin.value = (g.id % 5) * 0.14 - 0.21 + m * 0.23),
         u.forward.value.set(Math.sin(h.boss.yaw), 0, Math.cos(h.boss.yaw)),
         u.hue.value.copy(_o(g.key)),
-        u.shoulder.value.setFromMatrixPosition(i.matrixWorld),
+        u.shoulder.value.setFromMatrixPosition(objectByName.matrixWorld),
         u.crest.value.setFromMatrixPosition(e.orb.matrixWorld),
         r.position.copy(u.crest.value),
         r.quaternion.copy(d.quaternion),
         r.scale.setScalar(0.84 + 0.89 * v + 0.8 * c),
-        s.position.copy(u.crest.value).addScaledVector(u.forward.value, -0.72),
-        (s.position.y += 0.67),
-        s.color.copy(u.hue.value),
-        (s.intensity = v * v * (f ? 33 : 16)),
+        pointLight.position.copy(u.crest.value).addScaledVector(u.forward.value, -0.72),
+        (pointLight.position.y += 0.67),
+        pointLight.color.copy(u.hue.value),
+        (pointLight.intensity = v * v * (f ? 33 : 16)),
         v
       )
     }
   )
 }
-var l0 = `
-  attribute vec4 blast, tint, fan;
-  varying vec2 local;
-  varying vec3 heat;
-  varying vec4 particle;
-  vec4 random4(float k){
-    vec4 v=fract((k+.7)*vec4(.1031,.103,.0973,.1099));
-    v+=dot(v,v.wzxy+33.33);
-    return fract((v.xxyz+v.yzzw)*v.zywx);
-  }
-  void main(){
-    float id=mod(float(gl_InstanceID),BURST_COUNT);
-    vec4 seed=random4(id+fan.z);
-    float size=blast.w;
-    float t=fan.x-seed.x*.064;
-    float kind=id<28. ? 0. : id<52. ? 1. : 2.;
-    float life=kind<.5 ? .26+seed.x*.26 : kind<1.5 ? .6+seed.x*.64 : .35+seed.y*.83;
-    float age=clamp(t/life,0.,1.);
-    if(t<0. || age>=1. || (size<.65 && mod(id,2.)>.5)){
-      gl_Position=vec4(2.,2.,2.,1.);
-      return;
-    }
-    float angle=fan.y+(seed.z-.5)*fan.w;
-    vec2 dir=vec2(sin(angle),cos(angle));
-    float impulse=1.-pow(1.-age,3.);
-    float lift=seed.w;
-    float speed=seed.y*.7+.3;
-    float plume=tint.a;
-    vec3 at=blast.xyz;
-    vec2 across=vec2(1.,0.);
-    vec2 extent;
-    vec3 velocity=vec3(0.);
-    if(kind<.5){
-      float h=mix(.95+lift*3.4,2.+4.7*lift,plume);
-      float d=mix(3.2+3.15*speed,.3+1.6*speed,plume);
-      velocity=vec3(dir.x*d,h,dir.y*d)*size;
-      float swell=impulse*(1.-age*age);
-      at+=velocity*(impulse-.5*swell);
-      extent=vec2(size*(.14+.31*seed.x)*(1.-age*.67),swell*.5);
-    }else if(kind<1.5){
-      float d=mix(.62+3.94*speed,.32+1.88*speed,plume);
-      at.xz+=dir*size*(.32+d*impulse);
-      at.y+=size*((.19+.8*seed.w)*age+(.24+plume*1.47)*impulse);
-      float r=(.44+seed.w*.74)*(.25+impulse)*size;
-      extent=vec2(r,r*(.54+.42*lift+plume*.52));
-    }else{
-      float d=(3.+seed.x*12.)*(1.-.54*plume);
-      float h=1.65+seed.w*8.+plume*3.;
-      velocity=vec3(dir.x*d*exp(-t*1.95),h-t*21.,dir.y*d*exp(-t*1.95))*size;
-      at.xz+=dir*d*size*(1.-exp(-t*1.95))/1.95;
-      at.y+=size*t*(h-t*10.5);
-      extent=vec2(max(.012,size*(.014+seed.z*.023)),(.016+.024*seed.y)*(1.-age*.7));
-    }
-    vec4 pos=viewMatrix*vec4(at,1.);
-    if(kind<.5 || kind>1.5){
-      vec3 vel=mat3(viewMatrix)*velocity;
-      vec2 axis=vel.xy-pos.xy*vel.z/min(-.01,pos.z);
-      float projected=length(axis);
-      across=vec2(axis.y,-axis.x)/max(projected,.001);
-      extent.y*=projected;
-      extent.x=max(extent.x,-pos.z*.00084);
-    }
-    vec2 move=position.xy*extent;
-    pos.xy+=across*move.x+vec2(-across.y,across.x)*move.y;
-    float vis=smoothstep(.75,3.75,-pos.z);
-    if(kind<.5)vis*=.64+.36*seed.w;
-    if(kind>1.5)vis*=smoothstep(-.04,.14,at.y);
-    particle=vec4(kind,age,seed.y*139.4,vis);
-    local=position.xy;
-    heat=tint.rgb;
-    gl_Position=projectionMatrix*pos;
-  }`,
+var l0 = vertexSource5,
   p0 =
     Te +
     `
@@ -6416,15 +6216,15 @@ var l0 = `
   }`
 function Br(n, e, o) {
   let t = o ? 64 : 192,
-    r = new ge(2, 2),
-    a = new nt()
-  ;(a.setIndex(r.index), a.setAttribute('position', r.attributes.position))
+    geometry = new ge(2, 2),
+    instancedBufferGeometry = new InstancedBufferGeometry()
+  ;(instancedBufferGeometry.setIndex(geometry.index), instancedBufferGeometry.setAttribute('position', geometry.attributes.position))
   let s = ['blast', 'tint', 'fan'].map((g) => {
-      let m = new kt(new Float32Array(e * 4), 4, !1, t)
-      return (a.setAttribute(g, m.setUsage(Re)), m)
+      let instancedBufferAttribute = new InstancedBufferAttribute(new Float32Array(e * 4), 4, !1, t)
+      return (instancedBufferGeometry.setAttribute(g, instancedBufferAttribute.setUsage(Re)), instancedBufferAttribute)
     }),
     [i, p, l] = s,
-    h = new ue({
+    shaderMaterial = new ShaderMaterial({
       defines: {
         BURST_COUNT: t + '.0',
       },
@@ -6434,37 +6234,37 @@ function Br(n, e, o) {
       depthWrite: !1,
       toneMapped: !1,
     }),
-    d = new de(a, h)
+    mesh = new Mesh(instancedBufferGeometry, shaderMaterial)
   return (
-    (d.frustumCulled = !1),
-    (d.name = 'Solar ejecta'),
-    (d.visible = !1),
-    (d.renderOrder = 6),
-    n.add(d),
+    (mesh.frustumCulled = !1),
+    (mesh.name = 'Solar ejecta'),
+    (mesh.visible = !1),
+    (mesh.renderOrder = 6),
+    n.add(mesh),
     (g) => {
       let m = 0
-      for (let c of g)
-        c.age >= 1.24 ||
-          c.age < 0 ||
-          (i.setXYZW(m, c.x, c.y, c.z, c.size),
-          p.setXYZW(m, c.hue.r, c.hue.g, c.hue.b, c.vertical),
-          l.setXYZW(m++, c.age, c.yaw, c.seed, c.angle))
-      if (((a.instanceCount = m * t), (d.visible = m > 0), m)) for (let c of s) c.needsUpdate = !0
+      for (let position2 of g)
+        position2.age >= 1.24 ||
+          position2.age < 0 ||
+          (i.setXYZW(m, position2.x, position2.y, position2.z, position2.size),
+          p.setXYZW(m, position2.hue.r, position2.hue.g, position2.hue.b, position2.vertical),
+          l.setXYZW(m++, position2.age, position2.yaw, position2.seed, position2.angle))
+      if (((instancedBufferGeometry.instanceCount = m * t), (mesh.visible = m > 0), m)) for (let c of s) c.needsUpdate = !0
     }
   )
 }
 function Xe(n, e, o, t, r) {
-  let a = new zt(o, t, r)
+  let instancedMesh = new InstancedMesh(o, t, r)
   return (
-    (a.name = e),
-    a.instanceMatrix.setUsage(Re),
-    a.setColorAt(0, new le()),
-    a.instanceColor.setUsage(Re),
-    (a.frustumCulled = !1),
-    (a.count = 0),
-    (a.visible = !1),
-    n.add(a),
-    a
+    (instancedMesh.name = e),
+    instancedMesh.instanceMatrix.setUsage(Re),
+    instancedMesh.setColorAt(0, new Color()),
+    instancedMesh.instanceColor.setUsage(Re),
+    (instancedMesh.frustumCulled = !1),
+    (instancedMesh.count = 0),
+    (instancedMesh.visible = !1),
+    n.add(instancedMesh),
+    instancedMesh
   )
 }
 function Ce(n, e) {
@@ -6481,42 +6281,42 @@ function Zn(n, e, o) {
     s = [],
     i = [],
     p = []
-  for (let l = 0; l < o; l++) {
-    let h = ((l + 0.36 * e()) * TAU) / o,
+  for (let index = 0; index < o; index++) {
+    let angle = ((index + 0.36 * e()) * TAU) / o,
       d = 0.38 + e() * 0.17,
-      g = Math.sin(h) * d,
-      m = Math.cos(h) * d,
+      g = Math.sin(angle) * d,
+      m = Math.cos(angle) * d,
       c = 0.84 + e() * 0.12
     ;(a.push([g * c, 0, m * c]),
       s.push([g, -0.026 - e() * 0.054, m]),
       i.push([g * (0.82 + 0.31 * e()), -0.11 - 0.34 * e(), m * (0.84 + 0.25 * e())]),
       p.push([g * 0.71, -1.55, m * 0.79]))
   }
-  for (let l = 0; l < o; l++) {
-    let h = (l + 1) % o
-    ;(t.stone([[0, 0, 0], a[l], a[h]], 0.97, r),
-      t.stone([a[l], s[l], s[h], a[h]], 0.61 + e() * 0.42, r),
-      t.stone([s[l], i[l], s[h]], 0.39 + e() * 0.23, r),
-      t.stone([s[h], i[l], i[h]], 0.24 + e() * 0.32, r),
-      t.stone([i[l], p[l], p[h], i[h]], 0.12 + 0.12 * e(), r))
+  for (let index2 = 0; index2 < o; index2++) {
+    let h = (index2 + 1) % o
+    ;(t.stone([[0, 0, 0], a[index2], a[h]], 0.97, r),
+      t.stone([a[index2], s[index2], s[h], a[h]], 0.61 + e() * 0.42, r),
+      t.stone([s[index2], i[index2], s[h]], 0.39 + e() * 0.23, r),
+      t.stone([s[h], i[index2], i[h]], 0.24 + e() * 0.32, r),
+      t.stone([i[index2], p[index2], p[h], i[h]], 0.12 + 0.12 * e(), r))
   }
   return t.geometry()
 }
 function Hn(n, e) {
   let o =
     e.paving(n)?.clone() ??
-    new qe({
+    new MeshStandardMaterial({
       vertexColors: !0,
       roughness: 0.57,
     })
   return (
     (o.flatShading = !0),
-    (o.onBeforeCompile = (t) => {
+    (o.onBeforeCompile = (material) => {
       let r = `varying vec3 slabPoint, heat;
 `
-      ;((t.vertexShader =
+      ;((material.vertexShader =
         r +
-        t.vertexShader.replace(
+        material.vertexShader.replace(
           '#include <color_vertex>',
           `
       vColor = vec4(color, 1.);
@@ -6524,9 +6324,9 @@ function Hn(n, e) {
       heat = instanceColor;
     `,
         )),
-        (t.fragmentShader =
+        (material.fragmentShader =
           r +
-          t.fragmentShader.replace(
+          material.fragmentShader.replace(
             '#include <emissivemap_fragment>',
             `
       #include <emissivemap_fragment>
@@ -6550,20 +6350,20 @@ function Hn(n, e) {
 }
 function f0(n) {
   let e = []
-  for (let o = 0; o < Qn; o++) {
-    let t = ((o + n() * 0.62) * TAU) / Qn,
+  for (let index = 0; index < Qn; index++) {
+    let angle = ((index + n() * 0.62) * TAU) / Qn,
       r = n() > 0.4,
-      a = 1.57 + 0.72 * n(),
-      s = 0.04 + 0.076 * n(),
-      i = t + 0.54 * (n() - 0.5),
-      p = 0.56 + 0.45 * n()
+      reach = 1.57 + 0.72 * n(),
+      delay = 0.04 + 0.076 * n(),
+      yaw = angle + 0.54 * (n() - 0.5),
+      width = 0.56 + 0.45 * n()
     ;(e.push({
-      angle: t,
-      yaw: i,
-      reach: a,
-      delay: s,
-      width: p,
-      variant: o % jo,
+      angle,
+      yaw,
+      reach,
+      delay,
+      width,
+      variant: index % jo,
       depth: 0.91 + 0.53 * n(),
       height: (r ? 0.52 : 0.2) + n() * 0.49,
       tilt: 0.32 + 0.49 * n(),
@@ -6573,12 +6373,12 @@ function f0(n) {
     }),
       r &&
         e.push({
-          angle: t + 0.17,
-          yaw: i + 0.39,
-          reach: a + 0.6,
-          delay: s + 0.04,
-          width: p * 0.46,
-          variant: (o + 1) % jo,
+          angle: angle + 0.17,
+          yaw: yaw + 0.39,
+          reach: reach + 0.6,
+          delay: delay + 0.04,
+          width: width * 0.46,
+          variant: (index + 1) % jo,
           depth: 0.48 + 0.23 * n(),
           height: 0.16 + n() * 0.3,
           tilt: 0.44 + n() * 0.28,
@@ -6590,17 +6390,17 @@ function f0(n) {
   return e
 }
 function Gr(n, e, o) {
-  let { radius: t, surfaces: r } = e,
+  let { radius, surfaces } = e,
     a = seededRandom(7127),
     s = Hn(n, e),
-    i = new Uint16Array(jo),
+    uint16Array = new Uint16Array(jo),
     p = Array.from(
       {
         length: jo,
       },
       (g, m) => {
-        let c = Xe(n, 'Fractured paving', Zn(r, a, 5 + m), s, o * Math.ceil(Qn / jo) * 2)
-        return ((c.castShadow = c.receiveShadow = !0), c)
+        let mesh = Xe(n, 'Fractured paving', Zn(surfaces, a, 5 + m), s, o * Math.ceil(Qn / jo) * 2)
+        return ((mesh.castShadow = mesh.receiveShadow = !0), mesh)
       },
     ),
     l = Array.from(
@@ -6609,36 +6409,36 @@ function Gr(n, e, o) {
       },
       () => f0(a),
     ),
-    h = new Ve(),
-    d = new le()
+    object3D = new Object3D(),
+    color = new Color()
   return function (m) {
-    i.fill(0)
-    for (let [c, f] of m.entries())
-      if (!(f.stone !== !0 || !(f.age >= 0 && f.age < 1.42)))
+    uint16Array.fill(0)
+    for (let [c, position2] of m.entries())
+      if (!(position2.stone !== !0 || !(position2.age >= 0 && position2.age < 1.42)))
         for (let y of l[c]) {
-          let v = f.age - y.delay
+          let v = position2.age - y.delay
           if (v <= 0) continue
-          let u = 1 - smoothStep((f.age - y.settle) / (1.42 - y.settle)),
+          let u = 1 - smoothStep((position2.age - y.settle) / (1.42 - y.settle)),
             w = u * easeOutCubic(v / y.speed) * (1 - 0.18 * smoothStep((v - y.speed) / 0.19)),
-            b = y.angle + f.yaw,
-            x = Math.min(y.height * f.size, 1.03 - 0.17 * f.size * y.depth * y.tilt),
+            angle = y.angle + position2.yaw,
+            x = Math.min(y.height * position2.size, 1.03 - 0.17 * position2.size * y.depth * y.tilt),
             T = x * y.tilt * 0.56,
-            S = clamp(y.reach * Math.sqrt(f.size), 1.45, 3 - T),
-            z = Math.sin(b),
-            P = Math.cos(b),
-            V = f.x + z * S,
-            M = f.z + P * S,
+            fraction = clamp(y.reach * Math.sqrt(position2.size), 1.45, 3 - T),
+            sine = Math.sin(angle),
+            cosine = Math.cos(angle),
+            V = position2.x + sine * fraction,
+            M = position2.z + cosine * fraction,
             k = smoothStep((v + 0.04) / 0.072) * u * (0.26 + 1.17 * Math.exp(-3.2 * v))
-          if ((d.copy(f.hue).multiplyScalar(k), Math.hypot(V, M) > t - T - 0.61 * y.depth * f.size)) continue
-          ;(h.position.set(V + z * T * w, -0.045 + x * w, M + P * T * w),
-            h.rotation.set(y.tilt * w, y.yaw + f.yaw, y.roll * w, 'YXZ'),
-            h.scale.set(y.width * f.size, Math.max(0.49, x), y.depth * f.size),
-            h.updateMatrix())
+          if ((color.copy(position2.hue).multiplyScalar(k), Math.hypot(V, M) > radius - T - 0.61 * y.depth * position2.size)) continue
+          ;(object3D.position.set(V + sine * T * w, -0.045 + x * w, M + cosine * T * w),
+            object3D.rotation.set(y.tilt * w, y.yaw + position2.yaw, y.roll * w, 'YXZ'),
+            object3D.scale.set(y.width * position2.size, Math.max(0.49, x), y.depth * position2.size),
+            object3D.updateMatrix())
           let F = p[y.variant],
-            A = i[y.variant]++
-          ;(F.setMatrixAt(A, h.matrix), F.setColorAt(A, d))
+            A = uint16Array[y.variant]++
+          ;(F.setMatrixAt(A, object3D.matrix), F.setColorAt(A, color))
         }
-    for (let [c, f] of p.entries()) Ce(f, i[c])
+    for (let [c, f] of p.entries()) Ce(f, uint16Array[c])
   }
 }
 var d0 = new Set(['thunderhead', 'molt', 'fracture']),
@@ -6646,10 +6446,10 @@ var d0 = new Set(['thunderhead', 'molt', 'fracture']),
   h0 = new Set(['skewer', 'falling-leaf', 'false-moon', 'needles-eye']),
   dn = 24
 function Dr(n, e) {
-  let { innerRing: o, outerRing: t, radius: r } = e,
-    a = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+  let { innerRing, outerRing, radius } = e,
+    matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     s = seededRandom(8241),
-    i = Br(n, dn, a),
+    i = Br(n, dn, matches),
     p = Gr(n, e, dn),
     l = Array.from(
       {
@@ -6659,17 +6459,17 @@ function Dr(n, e) {
         age: 10,
       }),
     ),
-    h = {
-      center: new U(),
+    impulse2 = {
+      center: new Vector3(),
       age: 2,
       strength: 0,
     },
-    d = new ho(16747317, 0, 11, 2)
-  n.add(d)
+    pointLight = new PointLight(16747317, 0, 11, 2)
+  n.add(pointLight)
   let g = 0,
     m,
     c = 0
-  function f(T, S, z, P, V, M, k, F, A = !1, C = 0) {
+  function f(T, S, z, P, strength, vertical, yaw, angle, stone = !1, C = 0) {
     let j = l[g++ % dn]
     if (
       (Object.assign(j, {
@@ -6677,128 +6477,128 @@ function Dr(n, e) {
         y: S,
         z,
         age: -C,
-        size: V * (a ? 0.71 : 1),
+        size: strength * (matches ? 0.71 : 1),
         hue: _o(P),
         seed: s() * 64,
-        vertical: M,
-        yaw: k,
-        angle: F,
-        stone: A,
+        vertical,
+        yaw,
+        angle,
+        stone,
       }),
-      C || V < 0.42)
+      C || strength < 0.42)
     )
       return
-    ;(h.age > 0.21 || h.strength < V) && (h.center.set(T, S + 0.43, z), (h.age = 0), (h.strength = V))
-    let W = 96 * V * V * (a ? 0.23 : 1)
-    d.intensity < W && (d.position.set(T, S + 1.16, z), d.color.copy(j.hue), (d.intensity = W))
+    ;(impulse2.age > 0.21 || impulse2.strength < strength) && (impulse2.center.set(T, S + 0.43, z), (impulse2.age = 0), (impulse2.strength = strength))
+    let intensity = 96 * strength * strength * (matches ? 0.23 : 1)
+    pointLight.intensity < intensity && (pointLight.position.set(T, S + 1.16, z), pointLight.color.copy(j.hue), (pointLight.intensity = intensity))
   }
   function y(T, S, z, P, V) {
-    for (let M = 0; M < P; M++) {
-      let k = (M * TAU) / P,
-        F = st(S, k, z)
-      distanceBetween(Ke, F) > r ||
-        f(F.x, 0.08, F.z, T, 0.49, 0.64, k + (V ? Math.PI : 0), 1.19, !1, 0.056 * (M % 3))
+    for (let index = 0; index < P; index++) {
+      let k = (index * TAU) / P,
+        position2 = st(S, k, z)
+      distanceBetween(Ke, position2) > radius ||
+        f(position2.x, 0.08, position2.z, T, 0.49, 0.64, k + (V ? Math.PI : 0), 1.19, !1, 0.056 * (index % 3))
     }
   }
   function v(T) {
-    let S = T.shade
-    for (let z = 0; z < 6; z++) {
-      let P = z * 2.4,
-        V = S.width + P * S.flare + 0.61
+    let shade = T.shade
+    for (let index = 0; index < 6; index++) {
+      let P = index * 2.4,
+        V = shade.width + P * shade.flare + 0.61
       for (let M of [-1, 1]) {
-        let k = st(S, S.yaw, P, M * V)
-        if (distanceBetween(Ke, k) > r || Xt(T.cover, k)) continue
-        let F = distanceBetween(T.gate, k),
-          A = (2 * F) / (Fo + Math.sqrt(Math.max(0, Fo ** 2 - 4 * pn * F)))
-        f(k.x, 0.095, k.z, 'totality', 0.45, 0.23, S.yaw + M * 0.86, 1.36, !1, A)
+        let position2 = st(shade, shade.yaw, P, M * V)
+        if (distanceBetween(Ke, position2) > radius || Xt(T.cover, position2)) continue
+        let distance = distanceBetween(T.gate, position2),
+          A = (2 * distance) / (Fo + Math.sqrt(Math.max(0, Fo ** 2 - 4 * pn * distance)))
+        f(position2.x, 0.095, position2.z, 'totality', 0.45, 0.23, shade.yaw + M * 0.86, 1.36, !1, A)
       }
     }
   }
-  function u(T, S) {
+  function u(T, position2) {
     if (!T || u0.has(T.key)) return
     if (T.shade) return v(T)
-    if (T.key === 'halo') return y(T.key, Ke, (o + t) * 0.5, 16, !1)
-    if (T.key === 'high-water') return y(T.key, Ke, r - 0.49, 16, !0)
+    if (T.key === 'halo') return y(T.key, Ke, (innerRing + outerRing) * 0.5, 16, !1)
+    if (T.key === 'high-water') return y(T.key, Ke, radius - 0.49, 16, !0)
     if (h0.has(T.key)) {
       let C = T.key === 'false-moon'
       return f(T.target.x, 0.091, T.target.z, T.key, C ? 1.31 : 0.88, C ? 0.12 : 0.79, T.direction, TAU, C)
     }
-    let z = fn(T, S),
+    let angle = fn(T, position2),
       P = $t.has(T.key),
       V = d0.has(T.key),
       M = T.hunting ? 0.57 : P ? 1.23 : V ? 0.95 : In(T) ? 0.59 : 0.72,
       k = P ? 0.87 : In(T) ? 2.26 : 1.27,
-      F = S.x + Math.sin(z) * k,
-      A = S.z + Math.cos(z) * k
+      F = position2.x + Math.sin(angle) * k,
+      A = position2.z + Math.cos(angle) * k
     if (
-      (f(F, 0.085, A, T.key, M, P ? 0.04 : V ? 0.49 : 0.21, z, P || V ? TAU : 2.34, P && !T.hunting),
+      (f(F, 0.085, A, T.key, M, P ? 0.04 : V ? 0.49 : 0.21, angle, P || V ? TAU : 2.34, P && !T.hunting),
       T.key === 'thunderhead' || T.key === 'last-breath')
     ) {
       let C = T.key === 'thunderhead' ? 6 : 4
-      for (let j = 1; j <= C; j++) {
-        let W = j * 2.5,
-          I = st(T.origin, z, W, (j % 2 ? 1 : -1) * W * 0.14)
-        if (distanceBetween(Ke, I) > r) break
-        let _ = T.key === 'thunderhead' ? (W / T.reach) * T.active : j * 0.087
-        f(I.x, 0.1, I.z, T.key, 0.53, 0.81, z, 2.4, !1, _)
+      for (let index = 1; index <= C; index++) {
+        let W = index * 2.5,
+          position3 = st(T.origin, angle, W, (index % 2 ? 1 : -1) * W * 0.14)
+        if (distanceBetween(Ke, position3) > radius) break
+        let _ = T.key === 'thunderhead' ? (W / T.reach) * T.active : index * 0.087
+        f(position3.x, 0.1, position3.z, T.key, 0.53, 0.81, angle, 2.4, !1, _)
       }
     }
   }
-  function w(T, S, z, P, V) {
-    f(S.x, S.y + 0.075, S.z, T.key, P, 0.06, z, 1.95, V)
+  function w(T, position2, z, P, V) {
+    f(position2.x, position2.y + 0.075, position2.z, T.key, P, 0.06, z, 1.95, V)
   }
   function b(T, S) {
-    let z = S.attack
-    ;((h.age += T), (d.intensity *= Math.exp(-12 * T)))
+    let attack = S.attack
+    ;((impulse2.age += T), (pointLight.intensity *= Math.exp(-12 * T)))
     for (let P of l) P.age < 1.5 && (P.age += T)
-    if ((z !== m && ((c = 0), (m = z)), z?.key === 'fault-line' && z.live)) {
-      let P = z.length / z.count
-      for (; c < z.count && c <= z.progress * (z.count + 2);) {
-        let V = st(z.origin, z.direction, (c++ + 0.5) * P)
-        distanceBetween(Ke, V) <= r && f(V.x, 0.08, V.z, 'fault-line', 0.51, 0.46, z.direction, TAU)
+    if ((attack !== m && ((c = 0), (m = attack)), attack?.key === 'fault-line' && attack.live)) {
+      let P = attack.length / attack.count
+      for (; c < attack.count && c <= attack.progress * (attack.count + 2);) {
+        let position2 = st(attack.origin, attack.direction, (c++ + 0.5) * P)
+        distanceBetween(Ke, position2) <= radius && f(position2.x, 0.08, position2.z, 'fault-line', 0.51, 0.46, attack.direction, TAU)
       }
     }
     if (
-      (z?.key === 'stone-skip' &&
-        z.live &&
-        z.objects.length > 1 &&
+      (attack?.key === 'stone-skip' &&
+        attack.live &&
+        attack.objects.length > 1 &&
         c === 0 &&
-        (c++, f(z.end.x, 0.09, z.end.z, 'stone-skip', 1.05, 0.28, z.direction, 2.42, !0)),
-      z?.key === 'duskfall' &&
-        z.live &&
-        z.ceiling <= 0.121 &&
+        (c++, f(attack.end.x, 0.09, attack.end.z, 'stone-skip', 1.05, 0.28, attack.direction, 2.42, !0)),
+      attack?.key === 'duskfall' &&
+        attack.live &&
+        attack.ceiling <= 0.121 &&
         c === 0 &&
-        (c++, y(z.key, Ke, o - 0.19, 12, !1), f(0, 0.08, 0, 'duskfall', 1.51, 0.21, z.direction, TAU, !0)),
-      z?.key === 'black-rain' && z.rain)
+        (c++, y(attack.key, Ke, innerRing - 0.19, 12, !1), f(0, 0.08, 0, 'duskfall', 1.51, 0.21, attack.direction, TAU, !0)),
+      attack?.key === 'black-rain' && attack.rain)
     )
-      for (; c < z.waves && z.elapsed >= z.wind + c * z.interval;) {
-        for (let P = c; P < z.rain.length; P += z.waves) {
-          let V = z.rain[P]
-          f(V.x, 0.059, V.z, z.key, 0.45, 0.95, 0, TAU)
+      for (; c < attack.waves && attack.elapsed >= attack.wind + c * attack.interval;) {
+        for (let P = c; P < attack.rain.length; P += attack.waves) {
+          let position3 = attack.rain[P]
+          f(position3.x, 0.059, position3.z, attack.key, 0.45, 0.95, 0, TAU)
         }
         c++
       }
-    if (z?.key === 'sunspots' && z.live && c === 0) {
+    if (attack?.key === 'sunspots' && attack.live && c === 0) {
       c++
-      for (let P of z.objects) f(P.x, 0.08, P.z, z.key, 0.55, 0.78, 0, TAU)
+      for (let object of attack.objects) f(object.x, 0.08, object.z, attack.key, 0.55, 0.78, 0, TAU)
     }
-    for (let P of S.battle.events)
-      !P.technique &&
-        P.kind === 'finish' &&
+    for (let event of S.battle.events)
+      !event.technique &&
+        event.kind === 'finish' &&
         !(S.hunt && !S.integrated) &&
-        f(P.x, 0.11, P.z, 'black-noon', 1.27, 0.33, P.actor.yaw, TAU, !0)
+        f(event.x, 0.11, event.z, 'black-noon', 1.27, 0.33, event.actor.yaw, TAU, !0)
     ;(p(l), i(l))
   }
   function x() {
     for (let T of l) T.age = 10
-    ;((h.age = 2), (h.strength = 0), (d.intensity = g = c = 0), (m = null), p(l), i(l))
+    ;((impulse2.age = 2), (impulse2.strength = 0), (pointLight.intensity = g = c = 0), (m = null), p(l), i(l))
   }
   return {
     impact: u,
     paw: w,
     update: b,
     reset: x,
-    impulse: h,
+    impulse: impulse2,
   }
 }
 var g0 = new Set([
@@ -6812,8 +6612,8 @@ var g0 = new Set([
     'skewer',
   ]),
   m0 = new Set(['fault-line', 'thunderhead', 'molt', 'black-marble', 'halo', 'duskfall'])
-function y0(n, { radius: e }) {
-  let o = new ue({
+function y0(n, { radius }) {
+  let shaderMaterial = new ShaderMaterial({
       transparent: !0,
       depthWrite: !1,
       toneMapped: !1,
@@ -6833,7 +6633,7 @@ function y0(n, { radius: e }) {
       varying vec2 local, world;
       varying vec3 pulse;
       void main(){
-        if(length(world)>${e.toFixed(2)}) discard;
+        if(length(world)>${radius.toFixed(2)}) discard;
         float age=pulse.x, slash=pulse.y, palette=pulse.z;
         vec2 p=local;
         float r=length(p);
@@ -6893,17 +6693,17 @@ function y0(n, { radius: e }) {
         #include <colorspace_fragment>
       }`,
     }),
-    t = Xe(n, 'Impact fractures', new ge(2, 2).rotateX(-Math.PI / 2), o, 6)
+    t = Xe(n, 'Impact fractures', new ge(2, 2).rotateX(-Math.PI / 2), shaderMaterial, 6)
   return ((t.renderOrder = 2), t)
 }
 function Er(n, e, o) {
-  let { radius: t } = e,
+  let { radius } = e,
     r = y0(n, e),
     a = Xe(
       n,
       'Splintered marble',
       new Rs(1),
-      new qe({
+      new MeshStandardMaterial({
         roughness: 0.71,
         metalness: 0.14,
       }),
@@ -6926,50 +6726,50 @@ function Er(n, e, o) {
       }),
     ),
     p = seededRandom(42991),
-    l = new Ve(),
-    h = new le(),
-    d = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+    object3D = new Object3D(),
+    color = new Color(),
+    matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     g = 0,
     m = 0
-  function c(w, b, x, T) {
-    f(w.x, w.z, b, 0.42 + 2.52 * x, 2, T)
+  function c(position2, b, x, T) {
+    f(position2.x, position2.z, b, 0.42 + 2.52 * x, 2, T)
   }
-  function f(w, b, x, T, S, z) {
+  function f(w, b, angle, reach, slash, palette) {
     Object.assign(i[m++ % i.length], {
       age: 0,
       x: w,
       z: b,
-      angle: x,
-      reach: T,
-      slash: S,
-      palette: z,
+      angle,
+      reach,
+      slash,
+      palette,
     })
-    let P = Math.min(1.25, T * 0.19),
-      V = Math.floor((d ? 12 : 42) * P),
-      M = S === 2
+    let P = Math.min(1.25, reach * 0.19),
+      V = Math.floor((matches ? 12 : 42) * P),
+      M = slash === 2
     o.scatter(
       {
         x: w,
         z: b,
         y: M ? 0 : 0.02,
       },
-      Math.sin(x),
-      Math.cos(x),
+      Math.sin(angle),
+      Math.cos(angle),
       P,
       M,
     )
-    for (let k = 0; k < V; k++) {
-      let F = x + (p() - 0.5) * (M ? 1.79 : S ? 2.6 : TAU),
+    for (let index = 0; index < V; index++) {
+      let angle2 = angle + (p() - 0.5) * (M ? 1.79 : slash ? 2.6 : TAU),
         A = p(),
         C = p(),
         j = P * (3.3 + C * 9.7),
         W = 0.24 + P * p()
       Object.assign(s[g++ % s.length], {
         age: -0.06 * A,
-        x: w + W * Math.sin(F),
-        z: b + W * Math.cos(F),
-        dx: j * Math.sin(F),
-        dz: j * Math.cos(F),
+        x: w + W * Math.sin(angle2),
+        z: b + W * Math.cos(angle2),
+        dx: j * Math.sin(angle2),
+        dz: j * Math.cos(angle2),
         up: (1.9 + 5.4 * A) * P,
         size: (0.044 + p() ** 3 * 0.207) * P,
         shape: 0.23 + p() * 0.49,
@@ -6978,19 +6778,19 @@ function Er(n, e, o) {
       })
     }
   }
-  function y(w, b) {
+  function y(w, position2) {
     if (!w) return
     let x = g0.has(w.key),
       T = $t.has(w.key)
     if (!x && !T && !m0.has(w.key)) return
-    let S = fn(w, b),
+    let angle = fn(w, position2),
       z = x ? Math.min(3.7, (w.reach ?? 4.1) * 0.52) : T ? 0.87 : 1.53,
       P = T ? (w.hunting ? 3.19 : 5.89) : x ? 3.36 : 4.23
     return (
       f(
-        w.key === 'skewer' ? w.target.x : b.x + Math.sin(S) * z,
-        w.key === 'skewer' ? w.target.z : b.z + Math.cos(S) * z,
-        S,
+        w.key === 'skewer' ? w.target.x : position2.x + Math.sin(angle) * z,
+        w.key === 'skewer' ? w.target.z : position2.z + Math.cos(angle) * z,
+        angle,
         P,
         x,
         w.key === 'black-noon' || w.key === 'tail-scythe',
@@ -6999,56 +6799,56 @@ function Er(n, e, o) {
     )
   }
   function v(w, b) {
-    for (let T of b) {
-      if (T.technique) {
-        let S = Yo(T)
+    for (let position2 of b) {
+      if (position2.technique) {
+        let S = Yo(position2)
         if (!S) continue
-        let z = T.actor.weapon,
-          P = z === 'scythe' || z === 'dual-swords' || z === 'nodachi',
-          V = z === 'bow' || z === 'staff' || z === 'dual-swords'
-        f(T.x, T.z, T.actor.yaw, (d ? 3.5 : 6.4) * S, P, z === 'scythe' ? 2 : +V)
+        let weapon = position2.actor.weapon,
+          P = weapon === 'scythe' || weapon === 'dual-swords' || weapon === 'nodachi',
+          V = weapon === 'bow' || weapon === 'staff' || weapon === 'dual-swords'
+        f(position2.x, position2.z, position2.actor.yaw, (matches ? 3.5 : 6.4) * S, P, weapon === 'scythe' ? 2 : +V)
         continue
       }
-      ;(T.kind === 'finish' && f(T.x, T.z, T.actor.yaw, 7.47, !1, !0),
-        T.kind === 'land' &&
-          T.actor?.side === 'hero' &&
-          T.actor.trail &&
-          f(T.x, T.z, T.actor.yaw, 2.57, !0, !0))
+      ;(position2.kind === 'finish' && f(position2.x, position2.z, position2.actor.yaw, 7.47, !1, !0),
+        position2.kind === 'land' &&
+          position2.actor?.side === 'hero' &&
+          position2.actor.trail &&
+          f(position2.x, position2.z, position2.actor.yaw, 2.57, !0, !0))
     }
     let x = 0
-    for (let T of i) {
-      let S = T.age
-      S >= 1.77 ||
-        ((T.age += w),
-        l.position.set(T.x, 0.024 + 3e-4 * x, T.z),
-        l.rotation.set(0, T.angle, 0),
-        T.slash === 2 ? l.scale.set(T.reach * 0.62, 1, T.reach) : l.scale.setScalar(T.reach),
-        l.updateMatrix(),
-        r.setMatrixAt(x, l.matrix),
-        r.setColorAt(x++, h.setRGB(S, +T.slash, +T.palette)))
+    for (let position3 of i) {
+      let age = position3.age
+      age >= 1.77 ||
+        ((position3.age += w),
+        object3D.position.set(position3.x, 0.024 + 3e-4 * x, position3.z),
+        object3D.rotation.set(0, position3.angle, 0),
+        position3.slash === 2 ? object3D.scale.set(position3.reach * 0.62, 1, position3.reach) : object3D.scale.setScalar(position3.reach),
+        object3D.updateMatrix(),
+        r.setMatrixAt(x, object3D.matrix),
+        r.setColorAt(x++, color.setRGB(age, +position3.slash, +position3.palette)))
     }
     ;(Ce(r, x), (x = 0))
-    for (let T of s) {
-      if (T.age > 1.33) continue
-      T.age += w
-      let S = T.age
-      if (S < 0) continue
-      let z = T.up / 10.8,
-        P = Math.max(0, S - z),
-        V = (1 - Math.exp(-3.4 * Math.min(S, z))) / 3.4 + 0.072 * (1 - Math.exp(-3.1 * P)),
-        M = T.x + T.dx * V,
-        k = T.z + T.dz * V
-      if (M * M + k * k > t * t) continue
-      let F = P ? Math.max(0, P * (T.up * 0.32 - 10.8 * P)) : S * (T.up - 10.8 * S),
-        A = T.size * (1 - smoothStep((P - 0.16) / 0.31))
+    for (let position4 of s) {
+      if (position4.age > 1.33) continue
+      position4.age += w
+      let age2 = position4.age
+      if (age2 < 0) continue
+      let z = position4.up / 10.8,
+        P = Math.max(0, age2 - z),
+        V = (1 - Math.exp(-3.4 * Math.min(age2, z))) / 3.4 + 0.072 * (1 - Math.exp(-3.1 * P)),
+        M = position4.x + position4.dx * V,
+        k = position4.z + position4.dz * V
+      if (M * M + k * k > radius * radius) continue
+      let F = P ? Math.max(0, P * (position4.up * 0.32 - 10.8 * P)) : age2 * (position4.up - 10.8 * age2),
+        A = position4.size * (1 - smoothStep((P - 0.16) / 0.31))
       if (!A) continue
-      l.position.set(M, F + A * 0.34, k)
-      let C = T.spin * (S - P + 0.39 * Math.min(0.22, P))
-      ;(l.rotation.set(C, T.spin + C * 0.53, C * 0.73),
-        l.scale.set(A, A * T.shape, A * 0.81),
-        l.updateMatrix(),
-        a.setMatrixAt(x, l.matrix),
-        a.setColorAt(x++, h.setHex(T.tone)))
+      object3D.position.set(M, F + A * 0.34, k)
+      let C = position4.spin * (age2 - P + 0.39 * Math.min(0.22, P))
+      ;(object3D.rotation.set(C, position4.spin + C * 0.53, C * 0.73),
+        object3D.scale.set(A, A * position4.shape, A * 0.81),
+        object3D.updateMatrix(),
+        a.setMatrixAt(x, object3D.matrix),
+        a.setColorAt(x++, color.setHex(position4.tone)))
     }
     Ce(a, x)
   }
@@ -7067,8 +6867,8 @@ function Er(n, e, o) {
 var x0 = new Set(['gold-claw', 'hunt-swipe']),
   w0 = new Set(['headlong', 'cutoff', 'hunt-rush'])
 function Or(n, e, o, t) {
-  let r = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
-    a = {
+  let matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+    position2 = {
       x: 0,
       y: 0,
       z: 0,
@@ -7097,57 +6897,57 @@ function Or(n, e, o, t) {
             : ((s = v), (g = !0), (p = 3), (i = h ? 0.55 : d ? 0.46 : 0.16), !0))
   }
   function f() {
-    let { tip: v, velocity: u } = n.slash(),
-      w = t(v.x, v.z)
-    if (w === null || v.y > w + 0.066) {
+    let { tip, velocity } = n.slash(),
+      w = t(tip.x, tip.z)
+    if (w === null || tip.y > w + 0.066) {
       g || (p = 0)
       return
     }
     if (g) {
-      ;((g = !1), (a.x = v.x), (a.y = w), (a.z = v.z))
+      ;((g = !1), (position2.x = tip.x), (position2.y = w), (position2.z = tip.z))
       let S = s.hunting ? 0.31 : 0.68
-      if ((n.scatter(a, u.x, u.z, S * (r ? 0.45 : 1), !0), !s.hunting)) {
-        let z = Math.atan2(u.x, u.z)
-        if ((o.paw(s, a, z, S, !1), !r)) return 0.032
+      if ((n.scatter(position2, velocity.x, velocity.z, S * (matches ? 0.45 : 1), !0), !s.hunting)) {
+        let angle = Math.atan2(velocity.x, velocity.z)
+        if ((o.paw(s, position2, angle, S, !1), !matches)) return 0.032
       }
       return
     }
-    let b = v.x - a.x,
-      x = v.z - a.z,
-      T = Math.hypot(b, x)
-    if (!(T < 0.078)) {
-      if (T > 0.81) {
+    let b = tip.x - position2.x,
+      x = tip.z - position2.z,
+      magnitude = Math.hypot(b, x)
+    if (!(magnitude < 0.078)) {
+      if (magnitude > 0.81) {
         p = 0
         return
       }
-      ;((a.x = v.x), (a.z = v.z), n.scrape(a, b, x, T, 0.92, !0), r || n.scatter(a, b, x, 0.29, !0))
+      ;((position2.x = tip.x), (position2.z = tip.z), n.scrape(position2, b, x, magnitude, 0.92, !0), matches || n.scatter(position2, b, x, 0.29, !0))
     }
   }
   function y(v, u) {
     if (!p) return 0
-    let { paws: w } = n,
-      { boss: b, battle: x } = u
+    let { paws: paws2 } = n,
+      { boss, battle } = u
     if (
-      (x.freeze || (i -= v),
-      !w || i <= 0 || u.phase !== 'fight' || b.motion === 'countered' || (u.attack && u.attack !== s))
+      (battle.freeze || (i -= v),
+      !paws2 || i <= 0 || u.phase !== 'fight' || boss.motion === 'countered' || (u.attack && u.attack !== s))
     )
       return (m(), 0)
     if (h) return f() ?? 0
     let T = 0
-    for (let S = 0; S < 2; S++) {
-      let z = 1 << S,
-        P = w[S]
+    for (let index = 0; index < 2; index++) {
+      let z = 1 << index,
+        P = paws2[index]
       if (!(z & p) || !P.planted || (d && P.plantAge > 0.07)) continue
       p &= ~z
-      let { sole: V, side: M, drop: k } = P,
+      let { sole, side, drop } = P,
         F = l && !s.hunting,
-        C = (F ? 1 : l ? 0.77 : d ? 0.52 : 0.8) * (0.87 + 0.13 * Math.min(1, k * 0.16)),
-        j = b.yaw + M * (d ? 0.73 : 0.44),
-        W = C * (r ? 0.68 : 1),
+        C = (F ? 1 : l ? 0.77 : d ? 0.52 : 0.8) * (0.87 + 0.13 * Math.min(1, drop * 0.16)),
+        j = boss.yaw + side * (d ? 0.73 : 0.44),
+        W = C * (matches ? 0.68 : 1),
         I = s.key === 'black-noon' || s.key === 'compass-rose'
-      ;(e.gouge(V, j, W, I), d || o.paw(s, V, j, C * (g ? 0.8 : 0.6), g && F && !r))
-      let _ = Math.hypot(V.x - u.player.x, V.z - u.player.z)
-      ;(g && !r && (T = 0.094 * C * Math.min(1, 7 / Math.max(1, _))), (g = !1))
+      ;(e.gouge(sole, j, W, I), d || o.paw(s, sole, j, C * (g ? 0.8 : 0.6), g && F && !matches))
+      let magnitude = Math.hypot(sole.x - u.player.x, sole.z - u.player.z)
+      ;(g && !matches && (T = 0.094 * C * Math.min(1, 7 / Math.max(1, magnitude))), (g = !1))
     }
     return T
   }
@@ -7161,7 +6961,7 @@ function Or(n, e, o, t) {
   )
 }
 function Yr(n, e) {
-  let o = new ue({
+  let shaderMaterial = new ShaderMaterial({
       transparent: !0,
       depthWrite: !1,
       vertexShader: `
@@ -7202,7 +7002,7 @@ function Yr(n, e) {
       }`,
     }),
     t = 48,
-    r = Xe(n, 'Contact shadows and scrapes', new ge(1, 1).rotateX(-Math.PI / 2), o, t + 8)
+    r = Xe(n, 'Contact shadows and scrapes', new ge(1, 1).rotateX(-Math.PI / 2), shaderMaterial, t + 8)
   r.renderOrder = -2
   let a = Array.from(
       {
@@ -7212,39 +7012,39 @@ function Yr(n, e) {
         life: 0,
       }),
     ),
-    s = new Ve(),
-    i = new le(),
+    object3D = new Object3D(),
+    color = new Color(),
     p = 0,
     l = 0
   function h(c, f, y, v, u, w, b, x = !1) {
     y === null ||
       b < 0.001 ||
-      (s.position.set(c, y + 0.028, f),
-      (s.rotation.y = v),
-      s.scale.set(u, 1, w),
-      s.updateMatrix(),
-      r.setMatrixAt(l, s.matrix),
-      r.setColorAt(l++, i.setRGB(b, +x, c + f)))
+      (object3D.position.set(c, y + 0.028, f),
+      (object3D.rotation.y = v),
+      object3D.scale.set(u, 1, w),
+      object3D.updateMatrix(),
+      r.setMatrixAt(l, object3D.matrix),
+      r.setColorAt(l++, color.setRGB(b, +x, c + f)))
   }
-  function d(c, f, y, v, u, w = !1) {
-    let b = a[p++ % t]
-    ;((b.life = b.duration = 0.48 + u * 0.75),
-      (b.x = c.x - f * 0.5),
-      (b.z = c.z - y * 0.5),
-      (b.y = c.y),
-      (b.yaw = Math.atan2(f, y)),
-      (b.length = w ? v + 0.18 : v * 1.7 + 0.29),
-      (b.claw = w),
-      (b.force = u))
+  function d(position2, f, y, v, force, claw = !1) {
+    let position3 = a[p++ % t]
+    ;((position3.life = position3.duration = 0.48 + force * 0.75),
+      (position3.x = position2.x - f * 0.5),
+      (position3.z = position2.z - y * 0.5),
+      (position3.y = position2.y),
+      (position3.yaw = Math.atan2(f, y)),
+      (position3.length = claw ? v + 0.18 : v * 1.7 + 0.29),
+      (position3.claw = claw),
+      (position3.force = force))
   }
   function g(c) {
-    for (let f of a) {
-      if (f.life <= 0) continue
-      let y = Math.max(0, f.life - c) / f.duration
-      ;((f.life -= c),
-        f.claw
-          ? h(f.x, f.z, f.y, f.yaw, 0.39, f.length, y * 0.9 * f.force, 2)
-          : h(f.x, f.z, f.y, f.yaw, 0.51, f.length, y * 0.61 * f.force, !0))
+    for (let position2 of a) {
+      if (position2.life <= 0) continue
+      let y = Math.max(0, position2.life - c) / position2.duration
+      ;((position2.life -= c),
+        position2.claw
+          ? h(position2.x, position2.z, position2.y, position2.yaw, 0.39, position2.length, y * 0.9 * position2.force, 2)
+          : h(position2.x, position2.z, position2.y, position2.yaw, 0.51, position2.length, y * 0.61 * position2.force, !0))
     }
     ;(Ce(r, l), (l = 0))
   }
@@ -7267,25 +7067,25 @@ function v0() {
       },
       () => e(),
     ),
-    t = new Uint8Array(64 ** 2)
+    uint8Array = new Uint8Array(64 ** 2)
   function r(s, i) {
     let p = Math.floor(s),
       l = Math.floor(i),
       h = (d, g) => o[(d & 63) + 64 * (g & 63)]
     return ze.lerp(ze.lerp(h(p, l), h(p + 1, l), s - p), ze.lerp(h(p, l + 1), h(p + 1, l + 1), s - p), i - l)
   }
-  for (let s = 0; s < t.length; s++) {
-    let i = ((s % 64) + 0.5) / 64,
-      p = (Math.floor(s / 64) + 0.5) / 64,
+  for (let index = 0; index < uint8Array.length; index++) {
+    let i = ((index % 64) + 0.5) / 64,
+      p = (Math.floor(index / 64) + 0.5) / 64,
       l = 0.56 * r(5 * i, 5 * p) + 0.3 * r(13 * i, 13 * p) + 0.14 * r(32 * i, 32 * p),
       h = Math.hypot(i - 0.5, p - 0.5) * 2
-    t[s] = clamp((1 - h) * (l * 1.88 + 0.19) + (l - 0.5) * 0.39) * 255
+    uint8Array[index] = clamp((1 - h) * (l * 1.88 + 0.19) + (l - 0.5) * 0.39) * 255
   }
-  let a = new Mt(t, 64, 64, As)
-  return ((a.generateMipmaps = !0), (a.minFilter = Dt), (a.magFilter = vt), (a.needsUpdate = !0), a)
+  let dataTexture = new DataTexture(uint8Array, 64, 64, As)
+  return ((dataTexture.generateMipmaps = !0), (dataTexture.minFilter = Dt), (dataTexture.magFilter = vt), (dataTexture.needsUpdate = !0), dataTexture)
 }
 function b0() {
-  return new ue({
+  return new ShaderMaterial({
     uniforms: {
       noiseField: {
         value: v0(),
@@ -7339,89 +7139,89 @@ function Xr(n, e, o) {
       n,
       'Marble shards',
       new ut(1),
-      new gt({
+      new MeshLambertMaterial({
         flatShading: !0,
       }),
       r.length,
     ),
-    i = new Ve(),
-    p = new le(),
+    object3D = new Object3D(),
+    color = new Color(),
     l = [12886924, 16307626, 11175024, 9729128, 7231317],
     h = 0,
     d = 0
-  function g(f, y, v, u, w = !1) {
+  function g(position2, y, v, u, w = !1) {
     let b = w ? 1 : Math.ceil(3.5 * u),
       x = Math.ceil((w ? 3 : 12) * u),
-      T = Math.atan2(y, v)
-    for (let S = 0; S < x + b; S++) {
-      let z = S < b,
-        P = z ? t[h++ % t.length] : r[d++ % r.length],
-        V = T + (o() - 0.5) * (w ? 1.27 : 1.86 + u * 4.4),
+      angle = Math.atan2(y, v)
+    for (let index = 0; index < x + b; index++) {
+      let z = index < b,
+        position3 = z ? t[h++ % t.length] : r[d++ % r.length],
+        angle2 = angle + (o() - 0.5) * (w ? 1.27 : 1.86 + u * 4.4),
         M = 0.09 + o() * 0.15,
         k = (z ? 0.43 : 0.93) * (1.2 + 5.4 * u) * (0.55 + 0.6 * o())
-      ;((P.x = f.x + Math.sin(V) * M),
-        (P.z = f.z + Math.cos(V) * M),
-        (P.base = f.y),
-        (P.fresh = !0),
-        (P.y = f.y + (z ? 0.056 : 0.038)),
-        (P.vx = Math.sin(V) * k),
-        (P.vz = Math.cos(V) * k),
-        (P.vy = z ? 0.18 + u * 0.58 : (0.46 + u * 3.45) * (0.48 + o())),
-        (P.angle = o() * TAU),
-        (P.spin = (o() - 0.5) * (z ? 2 : 37)),
-        (P.size = (z ? 0.88 : 0.059) * (0.22 + u) * (0.54 + o() * 0.68)),
-        (P.strength = (w ? 0.66 : 1) * (0.24 + 0.48 * u)),
-        (P.life = P.duration = 0.21 + o() * 0.19 + u * (z ? 0.52 : 0.42)),
-        (P.tone = z ? 0.81 + o() * 0.33 : l[Math.floor(o() * l.length)]))
+      ;((position3.x = position2.x + Math.sin(angle2) * M),
+        (position3.z = position2.z + Math.cos(angle2) * M),
+        (position3.base = position2.y),
+        (position3.fresh = !0),
+        (position3.y = position2.y + (z ? 0.056 : 0.038)),
+        (position3.vx = Math.sin(angle2) * k),
+        (position3.vz = Math.cos(angle2) * k),
+        (position3.vy = z ? 0.18 + u * 0.58 : (0.46 + u * 3.45) * (0.48 + o())),
+        (position3.angle = o() * TAU),
+        (position3.spin = (o() - 0.5) * (z ? 2 : 37)),
+        (position3.size = (z ? 0.88 : 0.059) * (0.22 + u) * (0.54 + o() * 0.68)),
+        (position3.strength = (w ? 0.66 : 1) * (0.24 + 0.48 * u)),
+        (position3.life = position3.duration = 0.21 + o() * 0.19 + u * (z ? 0.52 : 0.42)),
+        (position3.tone = z ? 0.81 + o() * 0.33 : l[Math.floor(o() * l.length)]))
     }
   }
   function m(f) {
     let y = 0,
       v = Math.exp(-f * 3.4)
-    for (let u of t) {
-      if (u.life <= 0) continue
-      let w = u.fresh ? 0 : f
-      if (((u.fresh = !1), (u.life -= w), u.life <= 0)) continue
-      let b = 1 - u.life / u.duration
-      ;((u.x += (u.vx + 0.4 * b) * w),
-        (u.y += u.vy * w),
-        (u.z += u.vz * w),
-        (u.vx *= v),
-        (u.vz *= v),
-        (u.vy *= Math.sqrt(v)),
-        (u.angle += u.spin * w))
-      let x = u.size * (0.39 + 1.31 * Math.sqrt(b))
-      ;(i.position.set(u.x, u.y, u.z),
-        i.rotation.set(0, 0, u.angle),
-        i.scale.set(x, x * 0.88, 1),
-        i.updateMatrix(),
-        a.setMatrixAt(y, i.matrix),
-        a.setColorAt(y++, p.setRGB(u.strength * (1 - b) ** 1.7, u.tone, 0)))
+    for (let position2 of t) {
+      if (position2.life <= 0) continue
+      let w = position2.fresh ? 0 : f
+      if (((position2.fresh = !1), (position2.life -= w), position2.life <= 0)) continue
+      let b = 1 - position2.life / position2.duration
+      ;((position2.x += (position2.vx + 0.4 * b) * w),
+        (position2.y += position2.vy * w),
+        (position2.z += position2.vz * w),
+        (position2.vx *= v),
+        (position2.vz *= v),
+        (position2.vy *= Math.sqrt(v)),
+        (position2.angle += position2.spin * w))
+      let x = position2.size * (0.39 + 1.31 * Math.sqrt(b))
+      ;(object3D.position.set(position2.x, position2.y, position2.z),
+        object3D.rotation.set(0, 0, position2.angle),
+        object3D.scale.set(x, x * 0.88, 1),
+        object3D.updateMatrix(),
+        a.setMatrixAt(y, object3D.matrix),
+        a.setColorAt(y++, color.setRGB(position2.strength * (1 - b) ** 1.7, position2.tone, 0)))
     }
     ;(Ce(a, y), (y = 0))
-    for (let u of r) {
-      if (u.life <= 0) continue
-      let w = u.fresh ? 0 : f
-      if (((u.fresh = !1), (u.life -= w), u.life <= 0)) continue
-      ;((u.x += u.vx * w),
-        (u.z += u.vz * w),
-        (u.y += w * (u.vy - 10.5 * w)),
-        (u.vy -= w * 21),
-        u.y < u.base + u.size * 0.3 &&
-          e.floorAt(u.x, u.z) === u.base &&
-          ((u.y = u.base + u.size * 0.3),
-          (u.vy = -u.vy * 0.32),
-          (u.vx *= 0.61),
-          (u.vz *= 0.61),
-          (u.spin *= 0.49)),
-        (u.angle += u.spin * w))
-      let b = u.size * clamp(u.life * 6)
-      ;(i.position.set(u.x, u.y, u.z),
-        i.rotation.set(u.angle, u.angle * 0.58, u.angle * 0.43),
-        i.scale.set(b, 0.47 * b, 0.79 * b),
-        i.updateMatrix(),
-        s.setMatrixAt(y, i.matrix),
-        s.setColorAt(y++, p.setHex(u.tone)))
+    for (let position3 of r) {
+      if (position3.life <= 0) continue
+      let w = position3.fresh ? 0 : f
+      if (((position3.fresh = !1), (position3.life -= w), position3.life <= 0)) continue
+      ;((position3.x += position3.vx * w),
+        (position3.z += position3.vz * w),
+        (position3.y += w * (position3.vy - 10.5 * w)),
+        (position3.vy -= w * 21),
+        position3.y < position3.base + position3.size * 0.3 &&
+          e.floorAt(position3.x, position3.z) === position3.base &&
+          ((position3.y = position3.base + position3.size * 0.3),
+          (position3.vy = -position3.vy * 0.32),
+          (position3.vx *= 0.61),
+          (position3.vz *= 0.61),
+          (position3.spin *= 0.49)),
+        (position3.angle += position3.spin * w))
+      let b = position3.size * clamp(position3.life * 6)
+      ;(object3D.position.set(position3.x, position3.y, position3.z),
+        object3D.rotation.set(position3.angle, position3.angle * 0.58, position3.angle * 0.43),
+        object3D.scale.set(b, 0.47 * b, 0.79 * b),
+        object3D.updateMatrix(),
+        s.setMatrixAt(y, object3D.matrix),
+        s.setColorAt(y++, color.setHex(position3.tone)))
     }
     Ce(s, y)
   }
@@ -7443,7 +7243,7 @@ var Jt = 40,
         length: Jt,
       },
       () => ({
-        p: new U(),
+        p: new Vector3(),
       }),
     ),
   M0 = `
@@ -7510,22 +7310,22 @@ var Jt = 40,
     #include <colorspace_fragment>
   }`
 function Nr(n, e) {
-  let o = new ot(),
+  let bufferGeometry = new BufferGeometry(),
     t = e * (Jt + 2)
   function r(f, y) {
-    let v = new uo(new Float32Array(t * 2 * y), y)
-    return (v.setUsage(Re), o.setAttribute(f, v), v)
+    let bufferAttribute = new BufferAttribute(new Float32Array(t * 2 * y), y)
+    return (bufferAttribute.setUsage(Re), bufferGeometry.setAttribute(f, bufferAttribute), bufferAttribute)
   }
   let a = r('position', 3),
     s = r('line', 3),
     i = r('edge', 4),
     p = []
-  for (let f = 0; f < t - 1; f++) {
-    let y = f * 2
+  for (let index = 0; index < t - 1; index++) {
+    let y = index * 2
     p.push(y, y + 1, y + 2, y + 1, y + 3, y + 2)
   }
-  o.setIndex(p)
-  let l = new ue({
+  bufferGeometry.setIndex(p)
+  let shaderMaterial = new ShaderMaterial({
     uniforms: {
       seconds: {
         value: 0,
@@ -7538,31 +7338,31 @@ function Nr(n, e) {
     vertexShader: M0,
     fragmentShader: k0,
   })
-  l.forceSinglePass = !0
-  let h = new de(o, l)
-  ;((h.name = 'Claw and tail trails'),
-    (h.frustumCulled = !1),
-    (h.visible = !1),
-    (h.renderOrder = 5),
-    n.add(h))
-  let d = new U(),
+  shaderMaterial.forceSinglePass = !0
+  let mesh = new Mesh(bufferGeometry, shaderMaterial)
+  ;((mesh.name = 'Claw and tail trails'),
+    (mesh.frustumCulled = !1),
+    (mesh.visible = !1),
+    (mesh.renderOrder = 5),
+    n.add(mesh))
+  let vector3 = new Vector3(),
     g = 0
   function m(f, y, v, u) {
     if (y < 2) return
     let w = v + (u + 1) * 0.023
-    for (let b = -1; b <= y; b++) {
-      let x = Math.max(0, Math.min(b, y - 1)),
-        { p: T, width: S, u: z, light: P } = f[x]
-      d.subVectors(f[Math.min(x + 1, y - 1)].p, f[Math.max(0, x - 1)].p)
-      let V = b === x ? Math.max(1e-4, S) : 0
-      for (let M = 0; M < 2; M++)
-        (a.setXYZ(g, T.x, T.y, T.z), s.setXYZ(g, d.x, d.y, d.z), i.setXYZW(g++, M ? V : -V, z, P, w))
+    for (let index2 = -1; index2 <= y; index2++) {
+      let x = Math.max(0, Math.min(index2, y - 1)),
+        { p: position2, width, u: z, light } = f[x]
+      vector3.subVectors(f[Math.min(x + 1, y - 1)].p, f[Math.max(0, x - 1)].p)
+      let V = index2 === x ? Math.max(1e-4, width) : 0
+      for (let index3 = 0; index3 < 2; index3++)
+        (a.setXYZ(g, position2.x, position2.y, position2.z), s.setXYZ(g, vector3.x, vector3.y, vector3.z), i.setXYZW(g++, index3 ? V : -V, z, light, w))
     }
   }
   function c(f) {
-    ;((l.uniforms.seconds.value += f),
-      (h.visible = g > 0),
-      h.visible && (o.setDrawRange(0, (g / 2 - 1) * 6), (a.needsUpdate = s.needsUpdate = i.needsUpdate = !0)),
+    ;((shaderMaterial.uniforms.seconds.value += f),
+      (mesh.visible = g > 0),
+      mesh.visible && (bufferGeometry.setDrawRange(0, (g / 2 - 1) * 6), (a.needsUpdate = s.needsUpdate = i.needsUpdate = !0)),
       (g = 0))
   }
   return {
@@ -7629,7 +7429,7 @@ var $n = {
     width: 0.32,
     throw: 0.56,
   },
-  es = new Map([
+  map4 = new Map([
     ['gold-claw', $n],
     ['hunt-swipe', Jn],
     ['vice', Io],
@@ -7647,7 +7447,7 @@ for (let n of [
   'the-long-jump',
   'hunt-pounce',
 ])
-  es.set(n, z0)
+  map4.set(n, z0)
 for (let n of [
   'stone-skip',
   'fault-line',
@@ -7659,76 +7459,76 @@ for (let n of [
   'glass-house',
   'pinwheel',
 ])
-  es.set(n, Kn)
+  map4.set(n, Kn)
 function Qr(n) {
   let e = un(),
-    o = new U(),
-    t = [new U(), new U()],
+    vector3 = new Vector3(),
+    t = [new Vector3(), new Vector3()],
     r,
     a,
-    s,
+    angle,
     i,
     p,
     l
   function h(c, f, y) {
     let v = c.elapsed - c.wind,
-      u = es.get(c.key)
+      u = map4.get(c.key)
     if (!u) return
     let w = v - (u.impact ?? 0)
     if (
       !(w < -0.218 || w > 0.39) &&
       (c !== r && ((r = c), (a = u), (i = y === 1 && u !== vo ? -1 : 1), (l = !1)), (p = w), !l)
     )
-      if (((l = p >= 0), (s = f.root.rotation.y), o.copy(f.root.position), u === Io))
+      if (((l = p >= 0), (angle = f.root.rotation.y), vector3.copy(f.root.position), u === Io))
         t[0].set(0, 0.36, 0).applyMatrix4(f.jaw.matrixWorld)
       else if (u === vo) t[0].set(0, 0.62, -0.37).applyMatrix4(f.head.matrixWorld)
       else
-        for (let b = 0; b < 2; b++) {
-          let x = f.paws[(u === hn ? 2 : 0) + b]
-          t[b].set(0, 0.345, -0.018).applyMatrix4(x.toes[1].matrixWorld)
+        for (let index = 0; index < 2; index++) {
+          let paw = f.paws[(u === hn ? 2 : 0) + index]
+          t[index].set(0, 0.345, -0.018).applyMatrix4(paw.toes[1].matrixWorld)
         }
   }
-  function d(c, f, y, v) {
-    let { span: u, fall: w, curl: b, bow: x, width: T } = a,
+  function d(position2, f, y, v) {
+    let { span, fall, curl, bow, width } = a,
       S = a === $n || a === Jn,
       z = a === Io,
       P = p - Math.abs(y) * 0.023,
-      V = smoothStep((P + 0.211) / 0.254),
-      M = smoothStep((P - 0.035) / 0.32)
-    if (V < 0.003 || M >= 1) return
+      fraction = smoothStep((P + 0.211) / 0.254),
+      fraction2 = smoothStep((P - 0.035) / 0.32)
+    if (fraction < 0.003 || fraction2 >= 1) return
     let k = 1 - (1 - clamp((P + 0.045) / 0.41)) ** 2,
-      F = Math.cos(s),
-      A = Math.sin(s),
-      C = (c.x - o.x) * F - (c.z - o.z) * A,
+      cosine = Math.cos(angle),
+      sine = Math.sin(angle),
+      C = (position2.x - vector3.x) * cosine - (position2.z - vector3.z) * sine,
       j = 0,
-      W = Math.max(0.72, c.y)
+      W = Math.max(0.72, position2.y)
     S
-      ? ((j = clamp((-f * C) / u, -0.6, 0.6)), (W = Math.max(0.82, c.y + w * j - b * j * j)))
+      ? ((j = clamp((-f * C) / span, -0.6, 0.6)), (W = Math.max(0.82, position2.y + fall * j - curl * j * j)))
       : a === hn || a === vo
-        ? ((j = -0.4), (W = c.y - 0.16))
-        : z || ((j = clamp((1.09 - c.y) / w, -0.59, 0.76)), (W = c.y + w * j))
-    let I = (y === 0 ? 1 : 0.64) * smoothStep(V / 0.28),
+        ? ((j = -0.4), (W = position2.y - 0.16))
+        : z || ((j = clamp((1.09 - position2.y) / fall, -0.59, 0.76)), (W = position2.y + fall * j))
+    let I = (y === 0 ? 1 : 0.64) * smoothStep(fraction / 0.28),
       _ = S ? 0.414 : 0.32,
       L = a.throw * k
-    for (let R = 0; R < Jt; R++) {
-      let G = e[R],
-        Y = R / (Jt - 1),
-        O = lerp(0.035 * Math.abs(y) + M * 0.79, V, Y),
+    for (let index = 0; index < Jt; index++) {
+      let G = e[index],
+        fraction3 = index / (Jt - 1),
+        O = lerp(0.035 * Math.abs(y) + fraction2 * 0.79, fraction, fraction3),
         X = O * 2 - 1,
         Q = _ * y * (0.7 + 0.54 * Math.sin(Math.PI * O)),
-        J = -u * (X - j) * f,
-        Z = W - w * X + b * X * X,
-        B = x * (j * j - X * X) + L * (1 - 0.65 * X * X)
+        J = -span * (X - j) * f,
+        Z = W - fall * X + curl * X * X,
+        B = bow * (j * j - X * X) + L * (1 - 0.65 * X * X)
       ;(S
         ? ((Z += Q + 0.16 * k), (B += 0.51 * Q), (J -= 0.54 * k * f))
         : z
           ? ((J += f * 0.4), (Z = W + (y === 0 ? 0.91 : -0.65) * (0.68 - X)), (B += 0.31))
           : ((J += f * (Q + 0.29 * k)), (B += (a === hn ? -0.88 : 0.61) * (X - j) + 0.23 * Q)),
-        G.p.set(c.x + F * J + A * B, Math.max(0.045, Z), c.z - A * J + F * B))
-      let K = Math.sin(Math.PI * Y)
+        G.p.set(position2.x + cosine * J + sine * B, Math.max(0.045, Z), position2.z - sine * J + cosine * B))
+      let sine2 = Math.sin(Math.PI * fraction3)
       ;((G.u = O),
-        (G.width = T * I * Math.sqrt(K) * (0.77 + 0.55 * Y) * (1 - 0.46 * M)),
-        (G.light = (1 - M) * Math.min(1, V * 4) * Math.min(1, K * 5.2)))
+        (G.width = width * I * Math.sqrt(sine2) * (0.77 + 0.55 * fraction3) * (1 - 0.46 * fraction2)),
+        (G.light = (1 - fraction2) * Math.min(1, fraction * 4) * Math.min(1, sine2 * 5.2)))
     }
     n.write(e, Jt, 2, v)
   }
@@ -7742,9 +7542,9 @@ function Qr(n) {
         let u = t[a === vo || i === 1 ? 0 : 1]
         ;(d(u, i, 1, 4), d(u, i, 0, 5))
       } else
-        for (let u = 0; u < 2; u++) {
-          let w = t[a === Io ? 0 : u]
-          ;(d(w, u ? -1 : 1, 1, 6 + u), d(w, u ? -1 : 1, 0, 8 + u))
+        for (let index = 0; index < 2; index++) {
+          let w = t[a === Io ? 0 : index]
+          ;(d(w, index ? -1 : 1, 1, 6 + index), d(w, index ? -1 : 1, 0, 8 + index))
         }
     }
   }
@@ -7763,21 +7563,21 @@ var T0 = new Set(['pounce', 'hunt-pounce', 'bank-shot', 'black-noon', 'the-long-
   $r = () => ({
     data: un().map((n) => ({
       ...n,
-      anchor: new U(),
+      anchor: new Vector3(),
     })),
     length: 0,
   })
-function Jr(n, e, o, t, r) {
-  let { data: a, length: s } = n
-  if (s && e.distanceToSquared(a[0].anchor) < 15e-6) return
-  ;(s < 2 || a[1].age - a[0].age >= 0.016) && (a.unshift(a.pop()), (n.length = Math.min(s + 1, Jt)))
-  let i = a[0]
-  ;(i.anchor.copy(e), (i.age = 0), (i.power = o), (i.yaw = t), (i.life = r))
+function Jr(n, e, power, yaw, life) {
+  let { data, length } = n
+  if (length && e.distanceToSquared(data[0].anchor) < 15e-6) return
+  ;(length < 2 || data[1].age - data[0].age >= 0.016) && (data.unshift(data.pop()), (n.length = Math.min(length + 1, Jt)))
+  let i = data[0]
+  ;(i.anchor.copy(e), (i.age = 0), (i.power = power), (i.yaw = yaw), (i.life = life))
 }
 function Kr(n, e) {
-  let { data: o } = n
-  for (let t = 0; t < n.length; t++) o[t].age += e
-  for (; n.length && o[n.length - 1].age >= o[n.length - 1].life;) n.length--
+  let { data } = n
+  for (let index = 0; index < n.length; index++) data[index].age += e
+  for (; n.length && data[n.length - 1].age >= data[n.length - 1].life;) n.length--
 }
 function ei(n) {
   let e = Nr(n, Zr + Hr + S0),
@@ -7794,86 +7594,86 @@ function ei(n) {
       },
       $r,
     ),
-    a = new U(),
+    vector3 = new Vector3(),
     s = 0
-  function i(g, m, c, f, y = !1) {
+  function i(g, m, c, f, tail = !1) {
     let v = t[g]
-    ;(a.set(0, c, -0.018).applyMatrix4(m.matrixWorld),
-      (a.y = Math.max(a.y, 0.055)),
-      Jr(v, a, f, 0, y ? 0.27 : 0.176),
-      (v.tail = y))
+    ;(vector3.set(0, c, -0.018).applyMatrix4(m.matrixWorld),
+      (vector3.y = Math.max(vector3.y, 0.055)),
+      Jr(v, vector3, f, 0, tail ? 0.27 : 0.176),
+      (v.tail = tail))
   }
   function p(g, m, c, f) {
     for (let y of t) Kr(y, g)
     if (m) {
-      let { key: y, wind: v, elapsed: u } = m,
-        w = u - v,
-        b = u / v
-      y === 'tail-scythe' && b > 0.7 && w <= 0.15 && i(0, c.tail, 0.326, 1, !0)
-      let x = (y === 'gold-claw' || y === 'hunt-swipe') && b > 0.7 && w < (m.hunting ? 0.22 : 0.11),
-        T = y === 'furrows' && b > 0.68 && w < 0.6,
-        S = y === 'mule-kick' && b > 0.72 && w < 0.08,
-        z = T0.has(y) && w > -0.34 && w < 0.042
+      let { key, wind, elapsed } = m,
+        w = elapsed - wind,
+        b = elapsed / wind
+      key === 'tail-scythe' && b > 0.7 && w <= 0.15 && i(0, c.tail, 0.326, 1, !0)
+      let x = (key === 'gold-claw' || key === 'hunt-swipe') && b > 0.7 && w < (m.hunting ? 0.22 : 0.11),
+        T = key === 'furrows' && b > 0.68 && w < 0.6,
+        S = key === 'mule-kick' && b > 0.72 && w < 0.08,
+        z = T0.has(key) && w > -0.34 && w < 0.042
       if (x || T || S || z) {
         let P = (x ? 1 : 0.76) * clamp((b - 0.68) * 6.5)
-        for (let V = 0; V < (x ? 1 : 2); V++) {
-          let M = c.paws[V + (S ? 2 : x ? f : 0)]
-          for (let k = 0; k < 4; k++) i(V * 4 + k, M.toes[k], S ? 0.318 : 0.347, P)
+        for (let index = 0; index < (x ? 1 : 2); index++) {
+          let paw = c.paws[index + (S ? 2 : x ? f : 0)]
+          for (let index2 = 0; index2 < 4; index2++) i(index * 4 + index2, paw.toes[index2], S ? 0.318 : 0.347, P)
         }
       }
     }
-    for (let y = 0; y < t.length; y++) {
-      let { data: v, length: u, tail: w } = t[y]
-      for (let b = 0; b < u; b++) {
-        let x = v[b]
+    for (let index3 = 0; index3 < t.length; index3++) {
+      let { data, length, tail } = t[index3]
+      for (let index4 = 0; index4 < length; index4++) {
+        let x = data[index4]
         ;(x.p.copy(x.anchor),
           (x.u = x.age / x.life),
-          (x.light = x.power * (1 - x.u) * clamp((u - b - 1) / 1.8)),
-          (x.width = (w ? 0.47 : 0.078) * x.light))
+          (x.light = x.power * (1 - x.u) * clamp((length - index4 - 1) / 1.8)),
+          (x.width = (tail ? 0.47 : 0.078) * x.light))
       }
-      e.write(v, u, w ? 2 : 0, y)
+      e.write(data, length, tail ? 2 : 0, index3)
     }
   }
   function l(g, m, c, f) {
-    let y = f?.flight,
+    let flight = f?.flight,
       v = f?.key === 'headlong' || f?.key === 'hunt-rush' || f?.key === 'cutoff',
-      u = Math.max(smoothStep((c - 2.4) / 5.7), y ? 0.89 : 0, v ? 0.69 * smoothStep((c - 0.8) / 3) : 0)
-    for (let w = 0; w < r.length; w++) {
-      let b = r[w]
+      u = Math.max(smoothStep((c - 2.4) / 5.7), flight ? 0.89 : 0, v ? 0.69 * smoothStep((c - 0.8) / 3) : 0)
+    for (let index = 0; index < r.length; index++) {
+      let b = r[index]
       Kr(b, g)
-      let x = m.mane[w],
-        T = x ? null : m.paws[w - m.mane.length],
-        S = w % 2 ? -1 : 1,
-        z = T ? T.ankle : x(),
-        P = Math.floor(w / 2)
-      if (u > 0.035 && z) {
-        b.bone !== z && ((b.length = 0), (b.bone = z))
+      let x = m.mane[index],
+        T = x ? null : m.paws[index - m.mane.length],
+        S = index % 2 ? -1 : 1,
+        bone = T ? T.ankle : x(),
+        P = Math.floor(index / 2)
+      if (u > 0.035 && bone) {
+        b.bone !== bone && ((b.length = 0), (b.bone = bone))
         let k = T ? smoothStep((T.point.y - 0.035) / 0.37) : 1,
           F = u * (T ? 0.17 + 0.83 * k : 1)
-        a.setFromMatrixPosition(z.matrixWorld)
+        vector3.setFromMatrixPosition(bone.matrixWorld)
         let A = T ? 0.18 + 0.1 * u : 0.37 + u * 0.21 - 0.052 * P + 0.028 * S
-        Jr(b, a, F, m.root.rotation.y, Math.min(A, 9 / Math.max(1, c)))
+        Jr(b, vector3, F, m.root.rotation.y, Math.min(A, 9 / Math.max(1, c)))
       }
-      let { data: V, length: M } = b
-      for (let k = 0; k < M; k++) {
-        let F = V[k],
-          A = clamp(F.age / F.life)
-        F.u = A
-        let C = A * (6.7 + 0.81 * P) - s * 8.6 + 1.99 * w,
-          j = A * F.power * (T ? 0.67 : 1.32),
-          W = S * j * (0.61 + 0.34 * Math.sin(C)),
+      let { data, length } = b
+      for (let index2 = 0; index2 < length; index2++) {
+        let F = data[index2],
+          fraction = clamp(F.age / F.life)
+        F.u = fraction
+        let angle = fraction * (6.7 + 0.81 * P) - s * 8.6 + 1.99 * index,
+          j = fraction * F.power * (T ? 0.67 : 1.32),
+          W = S * j * (0.61 + 0.34 * Math.sin(angle)),
           I = -j * (0.73 + 0.13 * P),
-          _ = j * (0.32 + 0.31 * Math.cos(C * 1.39) + 0.14 * Math.sin(2.3 * C)),
-          L = Math.cos(F.yaw),
-          R = Math.sin(F.yaw)
-        F.p.set(F.anchor.x + L * W + R * I, Math.max(0.065, F.anchor.y + _), F.anchor.z - R * W + L * I)
-        let G = clamp((M - k - 1) / 3),
-          Y = 0.86 + 0.14 * Math.sin(C * 1.7)
-        ;((F.light = F.power * (1 - smoothStep(A)) * G),
+          _ = j * (0.32 + 0.31 * Math.cos(angle * 1.39) + 0.14 * Math.sin(2.3 * angle)),
+          cosine = Math.cos(F.yaw),
+          sine = Math.sin(F.yaw)
+        F.p.set(F.anchor.x + cosine * W + sine * I, Math.max(0.065, F.anchor.y + _), F.anchor.z - sine * W + cosine * I)
+        let fraction2 = clamp((length - index2 - 1) / 3),
+          Y = 0.86 + 0.14 * Math.sin(angle * 1.7)
+        ;((F.light = F.power * (1 - smoothStep(fraction)) * fraction2),
           (F.width =
-            (T ? 0.16 : 0.31 - 0.033 * P) * Y * Math.sqrt(F.light) * (0.67 + 0.6 * Math.sin(Math.PI * A))))
+            (T ? 0.16 : 0.31 - 0.033 * P) * Y * Math.sqrt(F.light) * (0.67 + 0.6 * Math.sin(Math.PI * fraction))))
       }
-      e.write(V, M, 1, w)
+      e.write(data, length, 1, index)
     }
   }
   function h(g, m, c, f, y) {
@@ -7890,24 +7690,24 @@ function ei(n) {
     reset: d,
   }
 }
-var ti = ze.smoothstep
+var smoothstep3 = ze.smoothstep
 function oi(n, e) {
   let o, t, r, a, s, i, p
   function l() {
     ;((o = t = s = !1), (a = r = i = p = 0))
   }
   function h(m, c, f) {
-    let { boss: y, battle: v, attack: u, phase: w } = m,
-      b = y.gait?.turning ?? 0
+    let { boss, battle, attack, phase } = m,
+      b = boss.gait?.turning ?? 0
     if (
-      ((t = v?.freeze > 0),
-      (o = w === 'fight' && c > 0 && y.y < 0.1 && !y.gait?.airborne && !u?.flight && !t),
+      ((t = battle?.freeze > 0),
+      (o = phase === 'fight' && c > 0 && boss.y < 0.1 && !boss.gait?.airborne && !attack?.flight && !t),
       !o)
     )
       return
     p = Math.max(0, p - c)
     let x = Math.abs(b)
-    if (((r = Math.max(ti(x, 1.75, 2.79), ti(x * f, 3.8, 6.45))), r < 0.12)) {
+    if (((r = Math.max(smoothstep3(x, 1.75, 2.79), smoothstep3(x * f, 3.8, 6.45))), r < 0.12)) {
       ;((i += c), i > 0.125 && (a = 0))
       return
     }
@@ -7915,38 +7715,38 @@ function oi(n, e) {
     let T = -Math.sign(b)
     a !== T && ((a = T), (s = !1))
   }
-  function d(m, c, f, y) {
+  function d(battle, c, f, y) {
     if (!o || !c.front) return !1
-    let { boss: v } = m,
-      { reaction: u, yaw: w } = v,
-      b,
-      x,
+    let { boss } = battle,
+      { reaction, yaw } = boss,
+      dragForce,
+      angle,
       T
-    if (u) {
-      let { age: P, serial: V, broken: M, side: k, front: F } = u
-      if (c.braced === u || (!M && (u.power < 0.56 || u.support < 0.35))) return !1
-      let A = Math.abs(k) < 0.18 ? (V % 2 ? 1 : -1) : Math.sign(k),
+    if (reaction) {
+      let { age, serial, broken, side, front } = reaction
+      if (c.braced === reaction || (!broken && (reaction.power < 0.56 || reaction.support < 0.35))) return !1
+      let A = Math.abs(side) < 0.18 ? (serial % 2 ? 1 : -1) : Math.sign(side),
         C = c.side === -A
-      if (!M && !C) return !1
-      let j = M && C,
+      if (!broken && !C) return !1
+      let j = broken && C,
         W = j ? 0.278 : 0.168
-      if (P < W) return f && P > W - 0.05
-      if (P > W + 0.105) return !1
-      ;((c.braced = u),
-        (b = (0.38 + 0.36 * u.power) * (j ? 1.14 : M ? 0.64 : 0.91)),
-        (x = w + Math.atan2(k, F) + Math.PI),
-        (!M || j) && (T = 'brace'))
+      if (age < W) return f && age > W - 0.05
+      if (age > W + 0.105) return !1
+      ;((c.braced = reaction),
+        (dragForce = (0.38 + 0.36 * reaction.power) * (j ? 1.14 : broken ? 0.64 : 0.91)),
+        (angle = yaw + Math.atan2(side, front) + Math.PI),
+        (!broken || j) && (T = 'brace'))
     } else {
       if (s || p || r < 0.29 || c.side !== a || (!f && y < 0.43)) return !1
-      ;((s = !0), (b = 0.26 + 0.27 * r), (x = w + a * Math.PI * 0.5), (T = 'scuff'))
+      ;((s = !0), (dragForce = 0.26 + 0.27 * r), (angle = yaw + a * Math.PI * 0.5), (T = 'scuff'))
     }
-    let { sole: S, drag: z } = c
+    let { sole, drag } = c
     return (
-      e.kick(S, Math.sin(x), Math.cos(x), b),
-      z.copy(S),
+      e.kick(sole, Math.sin(angle), Math.cos(angle), dragForce),
+      drag.copy(sole),
       (c.dragTime = 0.143),
-      (c.dragForce = b),
-      T && (!p || T === 'brace') && (m.emit(T, S, 0.53 + 0.64 * b), (p = T === 'brace' ? 0.37 : 0.26)),
+      (c.dragForce = dragForce),
+      T && (!p || T === 'brace') && (battle.emit(T, sole, 0.53 + 0.64 * dragForce), (p = T === 'brace' ? 0.37 : 0.26)),
       !0
     )
   }
@@ -7957,15 +7757,15 @@ function oi(n, e) {
       return
     }
     m.dragTime -= c
-    let { drag: y, sole: v, dragForce: u } = m,
-      w = v.x - y.x,
-      b = v.z - y.z,
-      x = Math.hypot(w, b)
-    x < 0.055 ||
-      x > 0.52 ||
-      (n.scrape(v, w, b, x, u, !0),
-      m.dragTime > 0.06 && x > 0.095 && e.kick(v, w, b, u * 0.52, !0),
-      y.copy(v))
+    let { drag, sole, dragForce } = m,
+      w = sole.x - drag.x,
+      b = sole.z - drag.z,
+      magnitude = Math.hypot(w, b)
+    magnitude < 0.055 ||
+      magnitude > 0.52 ||
+      (n.scrape(sole, w, b, magnitude, dragForce, !0),
+      m.dragTime > 0.06 && magnitude > 0.095 && e.kick(sole, w, b, dragForce * 0.52, !0),
+      drag.copy(sole))
   }
   return (
     l(),
@@ -7977,15 +7777,15 @@ function oi(n, e) {
     }
   )
 }
-var Ue = () => new U(),
-  lt = ze.smoothstep
-function P0(n) {
-  let e = (p) => n.getObjectByName(p),
-    o = ['FL', 'FR', 'HL', 'HR'].map((p, l) => ({
+var Ue = () => new Vector3(),
+  smoothstep4 = ze.smoothstep
+function P0(root) {
+  let e = (p) => root.getObjectByName(p),
+    paws2 = ['FL', 'FR', 'HL', 'HR'].map((p, index) => ({
       ankle: e('Paw_' + p),
       toes: [1, 2, 3, 4].map((h) => e('Toe' + h + '_' + p)),
-      front: l < 2,
-      side: l % 2 ? -1 : 1,
+      front: index < 2,
+      side: index % 2 ? -1 : 1,
       drag: Ue(),
       dragTime: 0,
       dragForce: 0,
@@ -8001,16 +7801,16 @@ function P0(n) {
       plantAge: 0,
       braking: 0,
     })),
-    t = e('Chest'),
-    r = e('Jaw') ?? t,
-    a = e('Head') ?? t
+    chest = e('Chest'),
+    jaw = e('Jaw') ?? chest,
+    head = e('Head') ?? chest
   function s(p, l) {
     let h = e('Thread_' + p),
       d = e('Lock_' + p),
       g = e('Wave_' + l)
     return () => (d?.scale.x < 0.03 ? g : h)
   }
-  let i = [
+  let mane = [
     s('03', '01_L'),
     s('04', '01_R'),
     s('13', '03_L'),
@@ -8019,122 +7819,122 @@ function P0(n) {
     s('22', '00_R'),
   ]
   return {
-    root: n,
-    paws: o,
+    root,
+    paws: paws2,
     tail: e('Tail_17'),
-    chest: t,
+    chest,
     hips: e('Pelvis'),
-    mane: i,
-    jaw: r,
-    head: a,
-    place: A0(n),
+    mane,
+    jaw,
+    head,
+    place: A0(root),
   }
 }
 function A0(n) {
-  let e = n.getObjectByName('Chest'),
+  let objectByName = n.getObjectByName('Chest'),
     o = n
       .getObjectsByProperty('isSkinnedMesh', !0)
       .filter((d) => d.visible && ['Coat', 'Porcelain'].includes(d.material.name)),
     t = [
-      [n.getObjectByName('Head') ?? e, 0.77],
-      [e, 1.05],
+      [n.getObjectByName('Head') ?? objectByName, 0.77],
+      [objectByName, 1.05],
       [n.getObjectByName('Pelvis'), 0.78],
     ],
-    r = Ue(),
+    position2 = Ue(),
     a = Ue(),
-    s = Ue(),
+    position3 = Ue(),
     i = Ue(),
-    p = Ue()
+    position4 = Ue()
   function l(d, g, m) {
     g.chest ? i.copy(g.chest) : i.set(g.x, g.y + 1.3, g.z)
     let c = 1 / 0,
-      f
+      joint
     for (let [T, S] of t) {
-      ;(r.setFromMatrixPosition(T.matrixWorld), a.subVectors(i, r))
+      ;(position2.setFromMatrixPosition(T.matrixWorld), a.subVectors(i, position2))
       let z = a.length()
-      z - S >= c || ((f = T), (c = z - S), s.copy(r).addScaledVector(a.normalize(), Math.min(S, z * 0.85)))
+      z - S >= c || ((joint = T), (c = z - S), position3.copy(position2).addScaledVector(a.normalize(), Math.min(S, z * 0.85)))
     }
     let y = {
       ...d,
-      x: s.x,
-      y: s.y,
-      z: s.z,
-      joint: f,
+      x: position3.x,
+      y: position3.y,
+      z: position3.z,
+      joint,
     }
     if (!m || !d.impact || !o.length) return y
-    let { side: v, overhead: u } = d.impact,
-      w = g.displayYaw ?? g.yaw,
-      b = d.kind === 'bolt' || u ? 0 : (v ?? 0) * 0.145
-    ;(r.copy(s),
-      (r.x += Math.cos(w) * b),
-      (r.z -= Math.sin(w) * b),
-      (r.y += u ? 0.3 : Math.max(-0.25, Math.min(0.25, (d.y - r.y) * 0.54))))
+    let { side, overhead } = d.impact,
+      angle = g.displayYaw ?? g.yaw,
+      b = d.kind === 'bolt' || overhead ? 0 : (side ?? 0) * 0.145
+    ;(position2.copy(position3),
+      (position2.x += Math.cos(angle) * b),
+      (position2.z -= Math.sin(angle) * b),
+      (position2.y += overhead ? 0.3 : Math.max(-0.25, Math.min(0.25, (d.y - position2.y) * 0.54))))
     let x = 1.21
-    for (let T of o) {
-      let S = T.geometry.attributes.position.count,
-        z = Math.ceil(S / (T.material.name === 'Coat' ? 256 : 64))
-      for (let P = 0; P < S; P += z) {
-        T.getVertexPosition(P, p).applyMatrix4(T.matrixWorld)
-        let V = p.distanceToSquared(r)
-        V >= x || ((x = V), (y.coat = T), (y.vertex = P), (y.x = p.x), (y.y = p.y), (y.z = p.z))
+    for (let coat of o) {
+      let S = coat.geometry.attributes.position.count,
+        z = Math.ceil(S / (coat.material.name === 'Coat' ? 256 : 64))
+      for (let vertex = 0; vertex < S; vertex += z) {
+        coat.getVertexPosition(vertex, position4).applyMatrix4(coat.matrixWorld)
+        let V = position4.distanceToSquared(position2)
+        V >= x || ((x = V), (y.coat = coat), (y.vertex = vertex), (y.x = position4.x), (y.y = position4.y), (y.z = position4.z))
       }
     }
     return y
   }
   let h = []
   return function (g, m) {
-    let { boss: c, player: f, battle: y } = g
-    ;(c.chest?.setFromMatrixPosition(e.matrixWorld), (h.length = 0))
-    for (let v of y.events)
-      if (!(g.hunt && v.actor === c && v.kind === 'death'))
+    let { boss, player, battle } = g
+    ;(boss.chest?.setFromMatrixPosition(objectByName.matrixWorld), (h.length = 0))
+    for (let event of battle.events)
+      if (!(g.hunt && event.actor === boss && event.kind === 'death'))
         if (
-          v.kind === 'parry' &&
-          c.motion === 'countered' &&
+          event.kind === 'parry' &&
+          boss.motion === 'countered' &&
           m &&
-          Math.hypot(m.tip.x - f.x, m.tip.z - f.z) < 1.6
+          Math.hypot(m.tip.x - player.x, m.tip.z - player.z) < 1.6
         )
           h.push({
-            ...v,
+            ...event,
             x: m.tip.x,
             y: m.tip.y,
             z: m.tip.z,
           })
         else if (
-          (v.kind === 'hit' ||
-            v.kind === 'heavy' ||
-            v.kind === 'bolt' ||
-            v.kind === 'cut' ||
-            v.kind === 'finish') &&
-          (v.actor === f || v.actor?.side === 'hero') &&
-          Math.hypot(v.x - c.x, v.z - c.z) < 0.61
+          (event.kind === 'hit' ||
+            event.kind === 'heavy' ||
+            event.kind === 'bolt' ||
+            event.kind === 'cut' ||
+            event.kind === 'finish') &&
+          (event.actor === player || event.actor?.side === 'hero') &&
+          Math.hypot(event.x - boss.x, event.z - boss.z) < 0.61
         )
-          h.push(l(v, v.actor, g.profile))
-        else if (v.kind === 'hurt' || v.kind === 'parry') {
-          f.chest ? r.copy(f.chest) : r.set(f.x, f.y + 1.18, f.z)
-          let u = v.kind === 'parry' ? 0.49 : 0.15
+          h.push(l(event, event.actor, g.profile))
+        else if (event.kind === 'hurt' || event.kind === 'parry') {
+          player.chest ? position2.copy(player.chest) : position2.set(player.x, player.y + 1.18, player.z)
+          let u = event.kind === 'parry' ? 0.49 : 0.15
           h.push({
-            ...v,
-            x: r.x + Math.sin(f.yaw) * u,
-            y: r.y,
-            z: r.z + Math.cos(f.yaw) * u,
+            ...event,
+            x: position2.x + Math.sin(player.yaw) * u,
+            y: position2.y,
+            z: position2.z + Math.cos(player.yaw) * u,
           })
-        } else h.push(v)
+        } else h.push(event)
     return h
   }
 }
 function ni(n, e, o) {
-  let { floorAt: t } = e,
+  let { floorAt } = e,
     r = Yr(n, e),
     a = Xr(n, e, o),
     s = oi(r, a),
     i = ei(n),
     p = Ue(),
-    l = Ue(),
+    position2 = Ue(),
     h = Ue(),
-    d = Ue(),
-    g = Ue(),
+    position3 = Ue(),
+    position4 = Ue(),
     m = Ue(),
-    c = Ue(),
+    from = Ue(),
     f = Ue(),
     y = {
       tip: Ue(),
@@ -8145,7 +7945,7 @@ function ni(n, e, o) {
     w = !1,
     b = 0
   function x(A, C, j, W, I, _) {
-    let L = t(A.x, A.z)
+    let L = floorAt(A.x, A.z)
     if (L === null) return
     let R = Math.max(0, A.y - L - _),
       G = 1 + R * 0.19
@@ -8153,134 +7953,134 @@ function ni(n, e, o) {
   }
   function T(A, C) {
     if (!C) return x(A, A.yaw, 1.88, 1.48, 0.69, 0)
-    let { point: j, age: W, release: I, land: _ } = C,
-      L = lt(W, I, _ - 0.1),
-      R = C.phase === 'ground' ? (1 - lt(j.y, 0.4, 1.17)) * (1 - C.getUp) : L,
+    let { point, age, release, land } = C,
+      L = smoothstep4(age, release, land - 0.1),
+      R = C.phase === 'ground' ? (1 - smoothstep4(point.y, 0.4, 1.17)) * (1 - C.getUp) : L,
       G = A.yaw + angleDelta(A.yaw, C.yaw + Math.PI) * R,
-      Y = lt(W, 0, 0.16) * (1 - L),
+      Y = smoothstep4(age, 0, 0.16) * (1 - L),
       O = 1.18 - 0.85 * R - 0.43 * Y
-    x(j, G, 1.88 - 0.22 * R, 1.48 + 1.41 * R, 0.69 + 0.16 * R, O)
+    x(point, G, 1.88 - 0.22 * R, 1.48 + 1.41 * R, 0.69 + 0.16 * R, O)
   }
-  function S(A, C, j, W, I, _) {
-    let { front: L, sole: R } = A,
-      G = lt(j, 1, 10),
-      Y = lt(W, 0.7, 7.7),
-      O = (L ? 1 : 0.8) * (0.18 + 0.42 * G + 0.28 * Y + 0.21 * _),
-      X = I ? (L ? 0.55 : 0.32) + 0.23 * Y : O * 0.22,
-      Q = L && _ > 0.32,
+  function S(A, battle, j, W, I, _) {
+    let { front, sole } = A,
+      G = smoothstep4(j, 1, 10),
+      Y = smoothstep4(W, 0.7, 7.7),
+      O = (front ? 1 : 0.8) * (0.18 + 0.42 * G + 0.28 * Y + 0.21 * _),
+      X = I ? (front ? 0.55 : 0.32) + 0.23 * Y : O * 0.22,
+      Q = front && _ > 0.32,
       J = Q ? 1 : -1
     if (
-      ((I || j > 1.55 || Y > 0.4) && a.kick(R, l.x * J, l.z * J, X),
-      C.emit(I ? 'landing' : 'pad', R, I ? X : O),
+      ((I || j > 1.55 || Y > 0.4) && a.kick(sole, position2.x * J, position2.z * J, X),
+      battle.emit(I ? 'landing' : 'pad', sole, I ? X : O),
       Q)
     ) {
       let B = 0.08 + 0.22 * _,
-        K = B / Math.max(0.001, Math.hypot(l.x, l.z))
-      ;(r.scrape(R, l.x * K, l.z * K, B, _ * 0.76), a.kick(R, l.x, l.z, 0.4 * _, !0), C.emit('skid', R, _))
+        K = B / Math.max(0.001, Math.hypot(position2.x, position2.z))
+      ;(r.scrape(sole, position2.x * K, position2.z * K, B, _ * 0.76), a.kick(sole, position2.x, position2.z, 0.4 * _, !0), battle.emit('skid', sole, _))
     }
     if (!I) return 0
     A.braking = 0.22
-    let Z = Math.hypot(R.x - C.player.x, R.z - C.player.z)
-    return (L ? 0.072 : 0.026) * X * (1 - lt(Z, 4, 19))
+    let magnitude = Math.hypot(sole.x - battle.player.x, sole.z - battle.player.z)
+    return (front ? 0.072 : 0.026) * X * (1 - smoothstep4(magnitude, 4, 19))
   }
-  function z(A, C, j, W, I) {
-    let { front: _, toes: L, ankle: R, last: G, sole: Y } = A
-    ;(g.set(0, 0.054, _ ? 0.15 : 0.14).applyMatrix4(R.matrixWorld),
-      m.set(0, 0.18, 0.065).applyMatrix4(L[1].matrixWorld),
-      c.set(0, 0.18, 0.065).applyMatrix4(L[2].matrixWorld),
-      m.lerp(c, 0.5))
-    let O = A.point.lerpVectors(g, m, 0.46)
-    O.y = Math.min(g.y, m.y)
-    let X = t(O.x, O.z),
+  function z(A, battle, j, W, I) {
+    let { front, toes, ankle, last, sole } = A
+    ;(position4.set(0, 0.054, front ? 0.15 : 0.14).applyMatrix4(ankle.matrixWorld),
+      m.set(0, 0.18, 0.065).applyMatrix4(toes[1].matrixWorld),
+      from.set(0, 0.18, 0.065).applyMatrix4(toes[2].matrixWorld),
+      m.lerp(from, 0.5))
+    let O = A.point.lerpVectors(position4, m, 0.46)
+    O.y = Math.min(position4.y, m.y)
+    let X = floorAt(O.x, O.z),
       Q = X === null ? 1 / 0 : O.y - X,
-      J = Q < (A.planted ? 0.097 : 0.041) && Q > -0.36,
-      Z = Math.atan2(m.x - g.x, m.z - g.z),
+      planted = Q < (A.planted ? 0.097 : 0.041) && Q > -0.36,
+      angle = Math.atan2(m.x - position4.x, m.z - position4.z),
       B = Math.max(0, Q),
-      K = (_ ? 1 : 0.91) + B * 0.65
-    Q > -0.36 && B < 0.56 && r.draw(O.x, O.z, X, Z, K, K * 1.44, 0.79 / (1 + 51 * B * B))
-    let oe = O.x - G.x,
-      ne = O.z - G.z,
-      D = Math.hypot(oe, ne),
-      N = D / Math.max(0.001, j),
-      se = (G.y - O.y) / Math.max(0.001, j),
-      $ = J && !A.planted,
-      H = C.hunt && C.phase !== 'entry',
+      K = (front ? 1 : 0.91) + B * 0.65
+    Q > -0.36 && B < 0.56 && r.draw(O.x, O.z, X, angle, K, K * 1.44, 0.79 / (1 + 51 * B * B))
+    let oe = O.x - last.x,
+      ne = O.z - last.z,
+      magnitude = Math.hypot(oe, ne),
+      N = magnitude / Math.max(0.001, j),
+      se = (last.y - O.y) / Math.max(0.001, j),
+      $ = planted && !A.planted,
+      H = battle.hunt && battle.phase !== 'entry',
       ee = H && $ && A.airborne
-    !u || J ? (A.airborne = !1) : H && C.boss.y > 0.14 && (A.airborne = !0)
+    !u || planted ? (A.airborne = !1) : H && battle.boss.y > 0.14 && (A.airborne = !0)
     let ce = u ? A.swing : 0,
-      ie = u ? Math.max(0, se, A.descent * Math.exp(-j * 8)) : 0,
+      drop = u ? Math.max(0, se, A.descent * Math.exp(-j * 8)) : 0,
       pe = 0
     if (
       ((A.plantAge += j),
       (A.braking = Math.max(0, A.braking - j)),
-      J && Y.set(O.x, X, O.z),
-      $ && (A.drop = ie),
-      u && j > 0 && D < 3 && C.boss.y > -0.32)
+      planted && sole.set(O.x, X, O.z),
+      $ && (A.drop = drop),
+      u && j > 0 && magnitude < 3 && battle.boss.y > -0.32)
     ) {
-      let $e = H ? lt(-C.hunt.accel, 2.1, 6.9) * lt(W, 1.6, 5.5) : 0,
+      let $e = H ? smoothstep4(-battle.hunt.accel, 2.1, 6.9) * smoothstep4(W, 1.6, 5.5) : 0,
         _e = $ && A.plantAge > 0.092
-      if (J && !ee && s.brace(C, A, _e, N)) A.plantAge = 0
-      else if (H && (ee || (_e && (ce > 0.09 || W > 1.6)))) ((A.plantAge = 0), (pe = S(A, C, W, ie, ee, $e)))
-      else if (!H && _e && (ie > 0.67 || W > 1.6 || ce > 0.87)) {
+      if (planted && !ee && s.brace(battle, A, _e, N)) A.plantAge = 0
+      else if (H && (ee || (_e && (ce > 0.09 || W > 1.6)))) ((A.plantAge = 0), (pe = S(A, battle, W, drop, ee, $e)))
+      else if (!H && _e && (drop > 0.67 || W > 1.6 || ce > 0.87)) {
         A.plantAge = 0
         let Oe = ce >= 0.87 && !I,
           We = Oe
-            ? (_ ? 0.74 : 0.46) + 0.26 * lt(ie, 1, 13)
-            : 0.075 + 0.087 * lt(W, 1.4, 9.7) + 0.095 * lt(ie, 1, 6)
-        ;(a.kick(Y, W > 1 ? -l.x : -oe, W > 1 ? -l.z : -ne, We),
-          Oe && ((A.braking = 0.29), (pe = (_ ? 0.059 : 0.026) * We)))
+            ? (front ? 0.74 : 0.46) + 0.26 * smoothstep4(drop, 1, 13)
+            : 0.075 + 0.087 * smoothstep4(W, 1.4, 9.7) + 0.095 * smoothstep4(drop, 1, 6)
+        ;(a.kick(sole, W > 1 ? -position2.x : -oe, W > 1 ? -position2.z : -ne, We),
+          Oe && ((A.braking = 0.29), (pe = (front ? 0.059 : 0.026) * We)))
       }
-      let ve = C.attack?.key === 'furrows' && _ && C.attack.live,
-        Se = A.braking > 0 || (H ? $e > 0.3 : !I && W > 2 && C.attack?.live),
-        Je = J && A.planted && A.dragTime <= 0 && ((Se && N > 2.7) || ve)
-      if ((s.scrape(A, j, J), Je && D > 0.012)) {
-        let Oe = ve ? 0.93 : 0.22 + 0.54 * lt(N, 3, 11)
-        ;(r.scrape(Y, oe, ne, D, Oe),
-          (A.skid += D),
+      let ve = battle.attack?.key === 'furrows' && front && battle.attack.live,
+        Se = A.braking > 0 || (H ? $e > 0.3 : !I && W > 2 && battle.attack?.live),
+        Je = planted && A.planted && A.dragTime <= 0 && ((Se && N > 2.7) || ve)
+      if ((s.scrape(A, j, planted), Je && magnitude > 0.012)) {
+        let Oe = ve ? 0.93 : 0.22 + 0.54 * smoothstep4(N, 3, 11)
+        ;(r.scrape(sole, oe, ne, magnitude, Oe),
+          (A.skid += magnitude),
           A.skid > 0.205 &&
-            (a.kick(Y, H ? oe : -oe, H ? ne : -ne, Oe * 0.56, !0), H && C.emit('skid', Y, Oe), (A.skid = 0)))
+            (a.kick(sole, H ? oe : -oe, H ? ne : -ne, Oe * 0.56, !0), H && battle.emit('skid', sole, Oe), (A.skid = 0)))
       } else A.skid = 0
     }
-    A.planted = J
-    let ke = C.boss.motion === 'leap' && C.boss.motionTime > 0.57,
+    A.planted = planted
+    let ke = battle.boss.motion === 'leap' && battle.boss.motionTime > 0.57,
       Le = X === null ? (ke ? O.y : 0) : Q
-    return ((A.descent = J ? 0 : ie), (A.swing = J ? 0 : Math.max(ce, Le)), G.copy(O), pe)
+    return ((A.descent = planted ? 0 : drop), (A.swing = planted ? 0 : Math.max(ce, Le)), last.copy(O), pe)
   }
   function P(A, C) {
     let j = C?.key === 'tail-scythe' && C.elapsed > C.wind * 0.6,
       W = h.set(0, 0.326, 0).applyMatrix4(v.tail.matrixWorld),
-      I = W.x - d.x,
-      _ = W.z - d.z,
-      L = Math.hypot(I, _)
+      I = W.x - position3.x,
+      _ = W.z - position3.z,
+      magnitude = Math.hypot(I, _)
     ;(j &&
       w &&
       W.y < 0.21 &&
-      L < 2.8 &&
-      L > A * 1.8 &&
+      magnitude < 2.8 &&
+      magnitude > A * 1.8 &&
       (f.set(W.x, 0, W.z),
-      r.scrape(f, I, _, L, 0.57),
-      (b += L),
+      r.scrape(f, I, _, magnitude, 0.57),
+      (b += magnitude),
       b > 0.53 && (a.kick(f, -I, -_, 0.27, !0), (b = 0))),
-      d.copy(W),
+      position3.copy(W),
       (w = j))
   }
   function V(A, C, j) {
-    let { player: W, boss: I, attack: _ } = C
-    T(W, C.grab)
+    let { player, boss, attack } = C
+    T(player, C.grab)
     let L = 0
     if (j?.root) {
       v?.root !== j.root && ((v = P0(j.root)), (u = !1))
       let R = j.root.position
-      l.subVectors(R, p)
-      let G = Math.hypot(l.x, l.z) / Math.max(A, 0.001)
-      ;(l.lengthSq() > 14 && (u = !1), u ? s.update(C, A, G) : s.reset())
-      let Y = _?.running || I.motion === 'run' || I.motion === 'walk' || I.motion === 'lock07'
+      position2.subVectors(R, p)
+      let G = Math.hypot(position2.x, position2.z) / Math.max(A, 0.001)
+      ;(position2.lengthSq() > 14 && (u = !1), u ? s.update(C, A, G) : s.reset())
+      let Y = attack?.running || boss.motion === 'run' || boss.motion === 'walk' || boss.motion === 'lock07'
       ;(f.setFromMatrixPosition(v.chest.matrixWorld),
-        x(f, I.yaw, 3.5, 4.38, 0.44, 1.52),
+        x(f, boss.yaw, 3.5, 4.38, 0.44, 1.52),
         f.setFromMatrixPosition(v.hips.matrixWorld),
-        x(f, I.yaw, 2.53, 3.34, 0.35, 1.55))
-      for (let X of v.paws) L = Math.max(L, z(X, C, A, G, Y))
-      let O = (_ ?? C.hunt?.last)?.side === -1 ? 1 : 0
+        x(f, boss.yaw, 2.53, 3.34, 0.35, 1.55))
+      for (let paw of v.paws) L = Math.max(L, z(paw, C, A, G, Y))
+      let O = (attack ?? C.hunt?.last)?.side === -1 ? 1 : 0
       ;(f.set(0, 0.345, -0.018).applyMatrix4(v.paws[O].toes[1].matrixWorld),
         (f.y = Math.max(f.y, 0.055)),
         u && A > 0 && f.distanceToSquared(y.tip) > 1e-6
@@ -8289,10 +8089,10 @@ function ni(n, e, o) {
         y.tip.copy(f),
         u || i.reset(),
         i.update(A, C, v, O, u ? G : 0),
-        P(A, _),
+        P(A, attack),
         p.copy(R),
         (u = !0))
-    } else (u && i.reset(), (u = !1), x(I, I.yaw, 4.8, 7, 0.62, 0))
+    } else (u && i.reset(), (u = !1), x(boss, boss.yaw, 4.8, 7, 0.62, 0))
     return (r.finish(A), a.update(A), L)
   }
   function M() {
@@ -8316,101 +8116,7 @@ function ni(n, e, o) {
     },
   }
 }
-var V0 = `
-  attribute vec4 center, birth, strike, pigment;
-  varying vec2 p;
-  varying vec4 state, ink;
-  varying float weight;
-
-  vec4 scatter(float k) {
-    vec4 q=fract(k*vec4(.1083,.1067,.0987,.0953));
-    q+=dot(q,q.wzxy+29.37);
-    return fract((q.xxyz+q.yzzw)*q.zywx);
-  }
-
-  vec2 unit(vec2 axis){
-    return axis * inversesqrt(.00001 + dot(axis,axis));
-  }
-
-  void main(){
-    float id=mod(float(gl_InstanceID),COUNT);
-    vec4 seed=scatter(id+birth.w);
-    float t=center.a;
-    float mass=strike.w;
-    float kind=pigment.w;
-    bool guard=kind==2.;
-    bool bullet=kind==4.;
-    bool coat=kind==5.;
-    float strong=smoothstep(.82,1.32,mass);
-    vec3 dir=strike.xyz;
-    vec4 eye;
-    vec2 axis,extent;
-    float stepAge;
-    float size=min(1.,mass*.88);
-    float layer=id<.5 ? 0. : id<7.5 ? 1. : 2.;
-    if(id<.5){
-      eye=viewMatrix*vec4(center.xyz,1.);
-      stepAge=clamp(t/(.139+.143*mass),0.,1.);
-      vec3 ray=mat3(viewMatrix)*dir;
-      float tilt=sign(ray.x+.001)*(.37+.43*seed.y);
-      axis=unit(ray.xy*.7+vec2(cos(tilt),sin(tilt)));
-      float radius=min(mass*1.36,-eye.z*.155);
-      extent=vec2(radius,radius);
-      eye.z+=min(.25,-eye.z*.046);
-    }else{
-      bool shard=layer>1.5;
-      if(coat && id>10.+mass*25.){
-        gl_Position=vec4(2.,2.,2.,1.);
-        return;
-      }
-      float life=shard ? .24+.37*seed.y : .105+.132*seed.z;
-      float delay=shard ? seed.x*.052 : 0.;
-      float age=t+.018-delay;
-      stepAge=clamp(age/life,0.,1.);
-      if(age<0. || stepAge>=1. || (bullet && id>18.) || (id>31. && mass<.95)){
-        gl_Position=vec4(2.,2.,2.,1.);
-        return;
-      }
-      float angle=seed.w*6.283185;
-      vec3 side=normalize(vec3(dir.z+.002,0.,-dir.x));
-      vec3 lift=cross(dir,side);
-      vec3 drift=(side*cos(angle)+lift*sin(angle))*(.46+.68*seed.x);
-      vec3 launch=drift+dir*((guard ? -1. : 1.)*(.42+seed.z*.89));
-      float speed=(shard ? 4.4+7.7*seed.y : 12.+7.*seed.y)*(.48+.46*mass);
-      if(coat){
-        launch=dir*(.4+.75*seed.z)+drift*.85;
-        speed*=shard ? 1.08 : .75;
-      }
-      float drag=shard ? 3.1 : 7.3;
-      float travel=(1.-exp(-age*drag))/drag;
-      vec3 gravity=vec3(0.,shard ? -17.5 : -4.,0.);
-      vec3 v=launch*speed;
-      vec3 at=birth.xyz+v*travel+.5*gravity*age*age;
-      vec3 velocity=v*exp(-age*drag)+gravity*age;
-      eye=viewMatrix*vec4(at,1.);
-      vec3 ray=mat3(viewMatrix)*velocity;
-      vec2 projected=ray.xy-eye.xy*ray.z/min(-.05,eye.z);
-      axis=unit(projected);
-      float width=shard ? .011+.021*seed.w : .046+.056*seed.y;
-      float lengthScale=shard ? .012+.012*seed.x : .036;
-      extent=vec2(clamp(length(projected)*lengthScale,.019,.84),max(width*size,-eye.z*.00108));
-      if(coat && shard && seed.z>.57){
-        // Thin, curved gold filaments travel with the outward spray.
-        layer=3.;
-        extent.x=max(extent.x,.21*size)*1.33;
-        extent.y*=1.52;
-      }
-      extent*=1.-stepAge*.53;
-    }
-    float visibility=smoothstep(.59,2.9,-eye.z);
-    vec2 offset=position.xy*extent;
-    eye.xy+=axis*offset.x+vec2(-axis.y,axis.x)*offset.y;
-    p=position.xy;
-    state=vec4(layer,stepAge,seed.w*127.,visibility);
-    ink=pigment;
-    weight=strong;
-    gl_Position=projectionMatrix*eye;
-  }`,
+var V0 = vertexSource6,
   C0 =
     Te +
     `
@@ -8514,15 +8220,15 @@ var V0 = `
   }`
 function si(n, e, o) {
   let t = o ? 14 : 54,
-    r = new nt(),
-    a = new ge(2, 2)
-  ;(r.setIndex(a.index), r.setAttribute('position', a.attributes.position))
+    instancedBufferGeometry = new InstancedBufferGeometry(),
+    geometry = new ge(2, 2)
+  ;(instancedBufferGeometry.setIndex(geometry.index), instancedBufferGeometry.setAttribute('position', geometry.attributes.position))
   let s = ['center', 'birth', 'strike', 'pigment'].map((m) => {
-      let c = new kt(new Float32Array(e * 4), 4, !1, t)
-      return (r.setAttribute(m, c.setUsage(Re)), c)
+      let instancedBufferAttribute = new InstancedBufferAttribute(new Float32Array(e * 4), 4, !1, t)
+      return (instancedBufferGeometry.setAttribute(m, instancedBufferAttribute.setUsage(Re)), instancedBufferAttribute)
     }),
     [i, p, l, h] = s,
-    d = new ue({
+    shaderMaterial = new ShaderMaterial({
       defines: {
         COUNT: t + '.0',
       },
@@ -8533,22 +8239,22 @@ function si(n, e, o) {
       toneMapped: !1,
       blending: De,
     }),
-    g = new de(r, d)
+    mesh = new Mesh(instancedBufferGeometry, shaderMaterial)
   return (
-    (g.frustumCulled = !1),
-    (g.visible = !1),
-    (g.name = 'Contact flares'),
-    (g.renderOrder = 9),
-    n.add(g),
+    (mesh.frustumCulled = !1),
+    (mesh.visible = !1),
+    (mesh.name = 'Contact flares'),
+    (mesh.renderOrder = 9),
+    n.add(mesh),
     (m) => {
       let c = 0
-      for (let { at: f, start: y, dir: v, seed: u, age: w, profile: b } of m)
-        w > 0.63 ||
-          (i.setXYZW(c, f.x, f.y, f.z, w),
-          p.setXYZW(c, y.x, y.y, y.z, u),
-          l.setXYZW(c, v.x, v.y, v.z, b.size * (o ? 0.66 : 1)),
-          h.setXYZW(c++, ...b.tint, b.kind))
-      if (((r.instanceCount = c * t), (g.visible = c > 0), c)) for (let f of s) f.needsUpdate = !0
+      for (let { at: position2, start, dir, seed, age, profile } of m)
+        age > 0.63 ||
+          (i.setXYZW(c, position2.x, position2.y, position2.z, age),
+          p.setXYZW(c, start.x, start.y, start.z, seed),
+          l.setXYZW(c, dir.x, dir.y, dir.z, profile.size * (o ? 0.66 : 1)),
+          h.setXYZW(c++, ...profile.tint, profile.kind))
+      if (((instancedBufferGeometry.instanceCount = c * t), (mesh.visible = c > 0), c)) for (let f of s) f.needsUpdate = !0
     }
   )
 }
@@ -8636,108 +8342,108 @@ var Wo = [1, 0.37, 0.031],
   },
   os = 12
 function _0(n, e, o) {
-  let { kind: t } = n
-  if (t === 'hurt') return Ne.hurt
-  if (t === 'parry') return Ne.guard
+  let { kind } = n
+  if (kind === 'hurt') return Ne.hurt
+  if (kind === 'parry') return Ne.guard
   if (e.profile && n.joint && n.impact?.weight > 0) {
-    let { weight: r, armored: a } = n.impact
-    return t === 'finish'
+    let { weight, armored } = n.impact
+    return kind === 'finish'
       ? Ne.finish
-      : t === 'bolt' && !n.finisher && r < 0.55
+      : kind === 'bolt' && !n.finisher && weight < 0.55
         ? Ne.bolt
-        : t === 'cut' || a || r < 0.52
+        : kind === 'cut' || armored || weight < 0.52
           ? Ne.graze
-          : r >= 0.75 || t === 'heavy'
+          : weight >= 0.75 || kind === 'heavy'
             ? Ne.break
             : Ne.strike
   }
   if (
     !(n.technique || n.impact === null) &&
-    !(t !== 'hit' && t !== 'heavy' && t !== 'bolt' && t !== 'cut') &&
+    !(kind !== 'hit' && kind !== 'heavy' && kind !== 'bolt' && kind !== 'cut') &&
     !(n.actor !== e.player && n.actor?.side !== 'hero')
   )
     return o || e.battle.attack?.id === 'counter' || n.skill === 'counter'
       ? Ne.counter
-      : t === 'bolt'
+      : kind === 'bolt'
         ? n.finisher
           ? Ne.volley
           : Ne.bolt
-        : t === 'heavy'
+        : kind === 'heavy'
           ? Ne.heavy
           : Ne.hit
 }
 function j0() {
   return {
-    start: new U(),
-    at: new U(),
-    local: new U(),
-    dir: new U(),
+    start: new Vector3(),
+    at: new Vector3(),
+    local: new Vector3(),
+    dir: new Vector3(),
     age: 1,
   }
 }
 function ai(n, e) {
-  let o = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+  let matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     t = Array.from(
       {
         length: os,
       },
       j0,
     ),
-    r = si(n, os, o),
-    a = {
-      center: new U(),
+    r = si(n, os, matches),
+    impulse2 = {
+      center: new Vector3(),
       age: 1,
       strength: 0,
     },
-    s = new je(),
-    i = new U(),
-    p = new U(),
+    matrix4 = new Matrix4(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
     l = 0,
     h = !1,
     d
   function g() {
     for (let f of t) ((f.age = 1), (f.joint = f.marker = f.surface = null))
-    ;((d = null), (l = 0), (a.age = 1), (a.strength = 0), (h = !1), r(t))
+    ;((d = null), (l = 0), (impulse2.age = 1), (impulse2.strength = 0), (h = !1), r(t))
   }
-  function m(f, y, v, u) {
+  function m(position2, profile, v, u) {
     let w = t[l % os]
-    ;((w.seed = ++l * 1.97), (w.age = 0), (w.profile = y))
-    let b = y === Ne.hurt || y === Ne.guard,
-      x = b ? v.boss : (f.actor ?? v.player)
+    ;((w.seed = ++l * 1.97), (w.age = 0), (w.profile = profile))
+    let b = profile === Ne.hurt || profile === Ne.guard,
+      position3 = b ? v.boss : (position2.actor ?? v.player)
     if (
-      (w.start.set(f.x, f.y, f.z),
+      (w.start.set(position2.x, position2.y, position2.z),
       w.at.copy(w.start),
-      (w.surface = f.coat),
-      (w.vertex = f.vertex),
-      (w.joint = w.surface ? null : f.joint),
+      (w.surface = position2.coat),
+      (w.vertex = position2.vertex),
+      (w.joint = w.surface ? null : position2.joint),
       (w.marker = b ? v.player.chest : null),
       w.joint
-        ? w.local.copy(w.at).applyMatrix4(s.copy(w.joint.matrixWorld).invert())
+        ? w.local.copy(w.at).applyMatrix4(matrix4.copy(w.joint.matrixWorld).invert())
         : w.marker && w.local.subVectors(w.at, w.marker),
-      x.chest ? w.dir.subVectors(w.start, x.chest) : w.dir.set(f.x - x.x, f.y - x.y - 1.25, f.z - x.z),
+      position3.chest ? w.dir.subVectors(w.start, position3.chest) : w.dir.set(position2.x - position3.x, position2.y - position3.y - 1.25, position2.z - position3.z),
       w.dir.normalize(),
-      y.kind === 5)
+      profile.kind === 5)
     ) {
-      let T = x.displayYaw ?? x.yaw,
-        S = f.impact.side ?? 1
+      let angle = position3.displayYaw ?? position3.yaw,
+        S = position2.impact.side ?? 1
       ;(w.dir.multiplyScalar(-0.66),
-        (w.dir.x += Math.cos(T) * S * 0.72),
-        (w.dir.z -= Math.sin(T) * S * 0.72),
-        (w.dir.y = f.impact.overhead ? -0.32 : 0.41),
-        f.kind !== 'bolt' && p.lengthSq() > 0.01 && w.dir.addScaledVector(p, 0.22))
+        (w.dir.x += Math.cos(angle) * S * 0.72),
+        (w.dir.z -= Math.sin(angle) * S * 0.72),
+        (w.dir.y = position2.impact.overhead ? -0.32 : 0.41),
+        position2.kind !== 'bolt' && vector32.lengthSq() > 0.01 && w.dir.addScaledVector(vector32, 0.22))
     } else
       b && u && w.at.distanceToSquared(u.tip) < 2.8 && u.velocity.lengthSq() > 0.1
         ? w.dir.lerp(u.velocity, 0.76)
-        : !b && y.kind !== 4 && p.lengthSq() > 0.01 && w.dir.lerp(p, 0.78)
+        : !b && profile.kind !== 4 && vector32.lengthSq() > 0.01 && w.dir.lerp(vector32, 0.78)
     return (
-      w.dir.lengthSq() < 0.01 && w.dir.set(Math.sin(x.yaw), 0.1, Math.cos(x.yaw)),
+      w.dir.lengthSq() < 0.01 && w.dir.set(Math.sin(position3.yaw), 0.1, Math.cos(position3.yaw)),
       w.dir.normalize(),
-      (a.age > 0.14 || a.strength <= y.ripple) && ((d = w), (a.age = 0), (a.strength = y.ripple)),
-      y.shake
+      (impulse2.age > 0.14 || impulse2.strength <= profile.ripple) && ((d = w), (impulse2.age = 0), (impulse2.strength = profile.ripple)),
+      profile.shake
     )
   }
-  function c(f, y, v, u, w) {
-    a.age += f
+  function c(f, y, v, u, position2) {
+    impulse2.age += f
     for (let S of t)
       S.age > 0.63 ||
         ((S.age += f),
@@ -8746,41 +8452,41 @@ function ai(n, e) {
           : S.joint
             ? S.at.copy(S.local).applyMatrix4(S.joint.matrixWorld)
             : S.marker && S.at.addVectors(S.local, S.marker))
-    let { player: b } = y
-    ;(p.setScalar(0),
-      b.tip && (h && i.distanceToSquared(b.tip) < 16 && p.subVectors(b.tip, i).normalize(), i.copy(b.tip)),
-      (h = !!b.tip))
+    let { player } = y
+    ;(vector32.setScalar(0),
+      player.tip && (h && vector3.distanceToSquared(player.tip) < 16 && vector32.subVectors(player.tip, vector3).normalize(), vector3.copy(player.tip)),
+      (h = !!player.tip))
     let x = 0,
       T = !1
     if (y.phase !== 'entry') {
-      for (let S of v) {
-        let z = _0(S, y, w)
-        !z || !Number.isFinite(S.x + S.y + S.z) || ((x = Math.max(x, m(S, z, y, u))), (T = !0))
+      for (let position3 of v) {
+        let z = _0(position3, y, position2)
+        !z || !Number.isFinite(position3.x + position3.y + position3.z) || ((x = Math.max(x, m(position3, z, y, u))), (T = !0))
       }
-      if (w && !T) {
-        let S = w.chest ?? {
-          x: w.x,
-          y: (w.y ?? 0) + 1.25,
-          z: w.z,
+      if (position2 && !T) {
+        let S = position2.chest ?? {
+          x: position2.x,
+          y: (position2.y ?? 0) + 1.25,
+          z: position2.z,
         }
         x = m(S, Ne.counter, y, u)
       }
     }
-    if ((d && a.center.copy(d.at), !o))
+    if ((d && impulse2.center.copy(d.at), !matches))
       for (let S of t) {
         if (S.age > 0.17) continue
-        let z = (S.profile.kind === 5 ? 6.5 : 11) * S.profile.size ** 2 * Math.exp(-16 * S.age)
-        z <= e.intensity ||
-          ((e.intensity = z),
+        let intensity = (S.profile.kind === 5 ? 6.5 : 11) * S.profile.size ** 2 * Math.exp(-16 * S.age)
+        intensity <= e.intensity ||
+          ((e.intensity = intensity),
           e.color.setRGB(...S.profile.tint),
           e.position.copy(S.at).addScaledVector(S.dir, -0.26))
       }
-    return (r(t), o ? 0 : x)
+    return (r(t), matches ? 0 : x)
   }
   return {
     update: c,
     reset: g,
-    impulse: a,
+    impulse: impulse2,
   }
 }
 var ri = {
@@ -8841,117 +8547,117 @@ var ri = {
     spread: 2.5,
     lift: 2.2,
   }
-function ii({ floorAt: n }, e, o, t, r) {
-  let a = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+function ii({ floorAt }, e, o, t, r) {
+  let matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     s = seededRandom(87341),
     i = [],
-    p = {
+    impulse2 = {
       age: 1,
-      center: new U(),
+      center: new Vector3(),
       strength: 0,
     },
-    l = new U(),
-    h = new U(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
     d,
     g
-  function m(w, b, x) {
+  function m(w, position2, x) {
     Object.hasOwn(ri, w) &&
       i.push({
         name: w,
-        x: b.x,
-        y: b.y ?? 0,
-        z: b.z,
+        x: position2.x,
+        y: position2.y ?? 0,
+        z: position2.z,
         weight: clamp(x, 0.5, 1.4),
       })
   }
-  function c(w, b, x, T) {
-    let S = Math.round(b.spark * T * (a ? 0.35 : 1)),
-      z = n(w.x, w.z)
-    for (let P = 0; P < S; P++) {
-      let V = r(),
-        M = x + (s() - 0.5) * b.spread,
+  function c(position2, b, x, T) {
+    let S = Math.round(b.spark * T * (matches ? 0.35 : 1)),
+      floor = floorAt(position2.x, position2.z)
+    for (let index = 0; index < S; index++) {
+      let position3 = r(),
+        angle = x + (s() - 0.5) * b.spread,
         k = b.speed * T * (0.35 + s() * 0.65),
         F = 0.04 + 0.21 * s()
-      ;((V.x = w.x + Math.sin(M) * F),
-        (V.z = w.z + Math.cos(M) * F),
-        (V.y = w.y + 0.049 + 0.094 * s()),
-        (V.dx = k * Math.sin(M)),
-        (V.dz = k * Math.cos(M)),
-        (V.dy = b.lift * (0.17 + s() * 0.83)),
-        (V.floor = z),
-        (V.fresh = !0),
-        (V.life = V.duration = 0.097 + s() * (0.082 + 0.016 * b.speed)),
-        (V.hue = P % 5 ? b.color : 16774607),
-        (V.size = (0.006 + s() * 0.009) * T))
+      ;((position3.x = position2.x + Math.sin(angle) * F),
+        (position3.z = position2.z + Math.cos(angle) * F),
+        (position3.y = position2.y + 0.049 + 0.094 * s()),
+        (position3.dx = k * Math.sin(angle)),
+        (position3.dz = k * Math.cos(angle)),
+        (position3.dy = b.lift * (0.17 + s() * 0.83)),
+        (position3.floor = floor),
+        (position3.fresh = !0),
+        (position3.life = position3.duration = 0.097 + s() * (0.082 + 0.016 * b.speed)),
+        (position3.hue = index % 5 ? b.color : 16774607),
+        (position3.size = (0.006 + s() * 0.009) * T))
     }
   }
-  function f(w, { boss: b, grab: x }) {
-    let { x: T, y: S, z, name: P, weight: V } = w,
-      M = ri[P],
-      k = x?.yaw ?? b.yaw,
-      F = Math.sign(x?.shake) || x?.side || 1,
-      A = P === 'wrench' ? b.yaw + F * TAU * 0.25 : k
+  function f(w, { boss, grab }) {
+    let { x: T, y: S, z, name, weight } = w,
+      M = ri[name],
+      angle = grab?.yaw ?? boss.yaw,
+      F = Math.sign(grab?.shake) || grab?.side || 1,
+      A = name === 'wrench' ? boss.yaw + F * TAU * 0.25 : angle
     if (
-      (c(w, M, A, V),
-      M.ripple && ((p.age = 0), (p.strength = M.ripple * V), p.center.set(T, S + 0.18, z)),
+      (c(w, M, A, weight),
+      M.ripple && ((impulse2.age = 0), (impulse2.strength = M.ripple * weight), impulse2.center.set(T, S + 0.18, z)),
       M.light &&
-        !a &&
-        t.intensity < M.light * V &&
-        (t.position.set(T, S + 0.42, z), t.color.setHex(M.color), (t.intensity = M.light * V)),
-      P === 'slam')
+        !matches &&
+        t.intensity < M.light * weight &&
+        (t.position.set(T, S + 0.42, z), t.color.setHex(M.color), (t.intensity = M.light * weight)),
+      name === 'slam')
     ) {
-      o.strike(T, z, k, 3.86 * V, !1, !1)
+      o.strike(T, z, angle, 3.86 * weight, !1, !1)
       for (let C of [-1, 1]) {
-        let j = Math.sin(k + C * 1.18),
-          W = Math.cos(k + C * 1.18)
-        ;(h.set(T + 0.46 * j, S, z + 0.46 * W), e.scatter(h, j, W, 0.79 * V))
+        let sine = Math.sin(angle + C * 1.18),
+          cosine = Math.cos(angle + C * 1.18)
+        ;(vector32.set(T + 0.46 * sine, S, z + 0.46 * cosine), e.scatter(vector32, sine, cosine, 0.79 * weight))
       }
-    } else P === 'bounce' && e.scatter(w, Math.sin(k), Math.cos(k), 0.64 * V)
+    } else name === 'bounce' && e.scatter(w, Math.sin(angle), Math.cos(angle), 0.64 * weight)
   }
   function y(w) {
     if (!w || w.phase === 'hold') {
       d = null
       return
     }
-    let { point: b, age: x, land: T } = w,
+    let { point, age, land } = w,
       S = w.phase === 'ground'
-    if (d !== w || g !== w.phase || (S && b.y > 0.64)) {
-      ;((d = w), (g = w.phase), l.copy(b))
+    if (d !== w || g !== w.phase || (S && point.y > 0.64)) {
+      ;((d = w), (g = w.phase), vector3.copy(point))
       return
     }
     let z = S ? 0.21 : 0.54,
-      P = l.distanceTo(b)
+      P = vector3.distanceTo(point)
     if (P > 4) {
-      l.copy(b)
+      vector3.copy(point)
       return
     }
-    let V = Math.atan2(b.x - l.x, b.z - l.z),
-      M = Math.sin(V) * z,
-      k = Math.cos(V) * z
+    let angle = Math.atan2(point.x - vector3.x, point.z - vector3.z),
+      M = Math.sin(angle) * z,
+      k = Math.cos(angle) * z
     for (let F = P; F >= z; F -= z)
-      if ((l.lerp(b, z / F), S)) {
-        let A = clamp(1 - (x - T) / 0.67),
-          C = n(l.x, l.z)
-        if (C === null || A < 0.15) continue
-        ;(h.set(l.x, C, l.z),
-          e.scrape(h, M, k, z, A),
-          e.scatter(h, -M, -k, 0.54 * A, !0),
-          c(h, W0, V + Math.PI, A))
-      } else c(l, I0, V + Math.PI, 0.8)
+      if ((vector3.lerp(point, z / F), S)) {
+        let fraction = clamp(1 - (age - land) / 0.67),
+          C = floorAt(vector3.x, vector3.z)
+        if (C === null || fraction < 0.15) continue
+        ;(vector32.set(vector3.x, C, vector3.z),
+          e.scrape(vector32, M, k, z, fraction),
+          e.scatter(vector32, -M, -k, 0.54 * fraction, !0),
+          c(vector32, W0, angle + Math.PI, fraction))
+      } else c(vector3, I0, angle + Math.PI, 0.8)
   }
   function v(w, b) {
-    p.age += w
+    impulse2.age += w
     for (let x of i) f(x, b)
     ;((i.length = 0), y(b.grab))
   }
   function u() {
-    ;((d = null), (i.length = 0), (p.age = 1), (p.strength = 0))
+    ;((d = null), (i.length = 0), (impulse2.age = 1), (impulse2.strength = 0))
   }
   return {
     burst: m,
     update: v,
     reset: u,
-    impulse: p,
+    impulse: impulse2,
   }
 }
 var ci = {
@@ -8986,35 +8692,35 @@ var ci = {
     ['hurt', 0.063],
     ['parry', 0.075],
   ])
-function U0(n, e, o, t, r) {
-  let a = Math.sin(e.yaw),
-    s = Math.cos(e.yaw)
+function U0(n, position2, position3, t, r) {
+  let sine = Math.sin(position2.yaw),
+    cosine = Math.cos(position2.yaw)
   function i(c, f) {
-    let y = t?.getObjectByName(c)
-    return y ? new U().setFromMatrixPosition(y.matrixWorld) : new U(e.x + a * f, 0, e.z + s * f)
+    let objectByName = t?.getObjectByName(c)
+    return objectByName ? new Vector3().setFromMatrixPosition(objectByName.matrixWorld) : new Vector3(position2.x + sine * f, 0, position2.z + cosine * f)
   }
-  let p = i('Chest', 1.04),
+  let position4 = i('Chest', 1.04),
     l = i('Pelvis', -0.95),
-    h = new U().subVectors(p, l)
-  ;((h.y = 0), h.lengthSq() < 0.04 && h.set(a, 0, s), h.normalize())
-  let d = new U()
+    h = new Vector3().subVectors(position4, l)
+  ;((h.y = 0), h.lengthSq() < 0.04 && h.set(sine, 0, cosine), h.normalize())
+  let vector3 = new Vector3()
   function g(c, f, y) {
-    d.set(c.x + h.z * f, 0, c.z - h.x * f)
-    let v = n(d.x, d.z)
-    v !== null && ((d.y = v), r(d, h.z * f, -h.x * f, y))
+    vector3.set(c.x + h.z * f, 0, c.z - h.x * f)
+    let v = n(vector3.x, vector3.z)
+    v !== null && ((vector3.y = v), r(vector3, h.z * f, -h.x * f, y))
   }
-  ;(g(p, 0, 1.03), g(l, 0, 0.73))
-  for (let c of [-1, 1]) (g(p, c * 0.68, 0.59), g(l, c * 0.46, 0.39))
-  let m = Math.hypot(p.x - o.x, p.z - o.z)
-  return 0.088 * (1 - ze.smoothstep(m, 3.4, 22))
+  ;(g(position4, 0, 1.03), g(l, 0, 0.73))
+  for (let c of [-1, 1]) (g(position4, c * 0.68, 0.59), g(l, c * 0.46, 0.39))
+  let magnitude = Math.hypot(position4.x - position3.x, position4.z - position3.z)
+  return 0.088 * (1 - ze.smoothstep(magnitude, 3.4, 22))
 }
 function li(n, e) {
-  let { floorAt: o } = e,
+  let { floorAt } = e,
     t = seededRandom(33921),
     r = ni(n, e, t),
     a = Er(n, e, r),
     s = Dr(n, e),
-    i = Or(r, a, s, o),
+    i = Or(r, a, s, floorAt),
     p = Array.from(
       {
         length: 136,
@@ -9027,7 +8733,7 @@ function li(n, e) {
       n,
       'Impact sparks',
       new ut(),
-      new He({
+      new MeshBasicMaterial({
         transparent: !0,
         depthWrite: !1,
         blending: De,
@@ -9035,14 +8741,14 @@ function li(n, e) {
       }),
       p.length,
     ),
-    h = new Ve(),
-    d = new le(),
-    g = new U(),
-    m = new U(0, 1, 0),
-    c = new ho(16757331, 0, 5)
-  n.add(c)
-  let f = ai(n, c),
-    y = ii(e, r, a, c, T),
+    object3D = new Object3D(),
+    color = new Color(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(0, 1, 0),
+    pointLight = new PointLight(16757331, 0, 5)
+  n.add(pointLight)
+  let f = ai(n, pointLight),
+    y = ii(e, r, a, pointLight, T),
     v = [],
     u,
     w = 0,
@@ -9051,66 +8757,66 @@ function li(n, e) {
   function T() {
     return p[b++ % p.length]
   }
-  function S(M, k, F, A = 1) {
-    ;(y.burst(M, k, A),
-      M === 'collapse' && (u = k),
+  function S(M, point, attack, A = 1) {
+    ;(y.burst(M, point, A),
+      M === 'collapse' && (u = point),
       (M === 'land' || M === 'counter' || Object.hasOwn(ci, M)) &&
         v.push({
           name: M,
-          point: k,
-          attack: F,
+          point,
+          attack,
         }))
   }
-  function z({ name: M, point: k, attack: F }, A) {
-    if (M === 'land' && F?.caught) return
+  function z({ name, point, attack }, A) {
+    if (name === 'land' && attack?.caught) return
     if (
-      (M === 'swipe' || M === 'land'
-        ? i.start(F, A) || (s.impact(F, k), (w = Math.max(w, a.impact(F, k) ?? 0)))
-        : M === 'flood' && s.impact(F, k),
-      M === 'land')
+      (name === 'swipe' || name === 'land'
+        ? i.start(attack, A) || (s.impact(attack, point), (w = Math.max(w, a.impact(attack, point) ?? 0)))
+        : name === 'flood' && s.impact(attack, point),
+      name === 'land')
     ) {
-      if (k === A.sun) {
-        let X = g.set(k.x, 0, k.z)
+      if (point === A.sun) {
+        let X = vector3.set(point.x, 0, point.z)
         ;(r.scatter(X, 0, 0, 0.86), (w = Math.max(w, 0.047)))
       }
       return
     }
-    let C = M === 'swipe',
+    let C = name === 'swipe',
       j = r.slash(),
-      { color: W, sparks: I, power: _, shake: L } = ci[M],
-      R = M === 'evade' || M === 'win' ? 0.24 : 1.16,
-      G = g.set(k.x, (k.y ?? 0) + R, k.z)
-    C && j && G.copy(j.tip)
+      { color: W, sparks, power, shake: shake2 } = ci[name],
+      R = name === 'evade' || name === 'win' ? 0.24 : 1.16,
+      position2 = vector3.set(point.x, (point.y ?? 0) + R, point.z)
+    C && j && position2.copy(j.tip)
     let Y = C && j ? Math.atan2(j.velocity.x, j.velocity.z) : 0,
-      O = o(G.x, G.z)
-    for (let X = 0; X < I; X++) {
-      let Q = C ? Y + (t() - 0.5) * 1.2 : t() * TAU,
-        J = (1.7 + t() * 5.4) * _,
-        Z = T()
-      ;((Z.x = G.x),
-        (Z.y = G.y),
-        (Z.fresh = !0),
-        (Z.z = G.z),
-        (Z.dx = Math.sin(Q) * J),
-        (Z.dy = C ? -t() * 5 : (t() * 6.2 - 1.4) * _),
-        (Z.dz = Math.cos(Q) * J),
-        (Z.floor = O),
-        (Z.life = Z.duration = (C ? 0.066 : 0.14) + t() * 0.18 * _),
-        (Z.hue = W),
-        (Z.size = 0.009 + t() * 0.015))
+      floor = floorAt(position2.x, position2.z)
+    for (let index = 0; index < sparks; index++) {
+      let angle = C ? Y + (t() - 0.5) * 1.2 : t() * TAU,
+        J = (1.7 + t() * 5.4) * power,
+        position3 = T()
+      ;((position3.x = position2.x),
+        (position3.y = position2.y),
+        (position3.fresh = !0),
+        (position3.z = position2.z),
+        (position3.dx = Math.sin(angle) * J),
+        (position3.dy = C ? -t() * 5 : (t() * 6.2 - 1.4) * power),
+        (position3.dz = Math.cos(angle) * J),
+        (position3.floor = floor),
+        (position3.life = position3.duration = (C ? 0.066 : 0.14) + t() * 0.18 * power),
+        (position3.hue = W),
+        (position3.size = 0.009 + t() * 0.015))
     }
-    ;(c.intensity < _ * 9 && ((c.intensity = _ * 9), c.color.setHex(W), c.position.set(G.x, G.y + 0.19, G.z)),
-      M === 'flood' && (w = Math.max(w, L)),
-      (x = Math.max(x, L)))
+    ;(pointLight.intensity < power * 9 && ((pointLight.intensity = power * 9), pointLight.color.setHex(W), pointLight.position.set(position2.x, position2.y + 0.19, position2.z)),
+      name === 'flood' && (w = Math.max(w, shake2)),
+      (x = Math.max(x, shake2)))
   }
   function P(M, k, F) {
-    c.intensity *= Math.exp(-17 * M)
-    let A = u ? U0(o, u, k.player, F?.root, r.scatter) : 0
+    pointLight.intensity *= Math.exp(-17 * M)
+    let A = u ? U0(floorAt, u, k.player, F?.root, r.scatter) : 0
     ;((u = null), y.update(M, k))
     let C = r.update(M, k, F),
       j = r.events(k)
     if (((w = Math.max(C, A)), (x = Math.max(x * Math.exp(-14 * M), w)), k.hunt && !k.integrated)) {
-      ;(f.reset(), (c.intensity = 0))
+      ;(f.reset(), (pointLight.intensity = 0))
       for (let I of j) x = Math.max(x, q0.get(I.kind) ?? 0)
     } else {
       let I
@@ -9121,43 +8827,43 @@ function li(n, e) {
     }
     ;(a.update(M, k.profile ? j : k.battle.events), s.update(M, k), (v.length = 0))
     let W = 0
-    for (let I of p) {
-      if (I.life <= 0) continue
-      let _ = I.fresh ? 0 : M
-      if (((I.fresh = !1), (I.life -= _), I.life <= 0)) continue
-      ;((I.x += I.dx * _),
-        (I.z += I.dz * _),
-        (I.y += I.dy * _),
-        (I.dy -= _ * 23),
-        I.floor !== null &&
-          I.y < I.floor &&
-          o(I.x, I.z) === I.floor &&
-          ((I.y = I.floor + 0.013), (I.dy *= -0.28), (I.dx *= 0.67), (I.dz *= 0.67)))
-      let L = clamp((1.8 * I.life) / I.duration)
-      g.set(I.dx, I.dy, I.dz)
-      let R = Math.min(0.21, g.length() * 0.015)
-      ;(h.position.set(I.x, I.y, I.z),
-        h.scale.set(I.size * L, L * R, I.size * L),
-        h.quaternion.setFromUnitVectors(m, g.normalize()),
-        h.updateMatrix(),
-        l.setMatrixAt(W, h.matrix),
-        l.setColorAt(W++, d.setHex(I.hue).multiplyScalar(L * 1.84)))
+    for (let position2 of p) {
+      if (position2.life <= 0) continue
+      let _ = position2.fresh ? 0 : M
+      if (((position2.fresh = !1), (position2.life -= _), position2.life <= 0)) continue
+      ;((position2.x += position2.dx * _),
+        (position2.z += position2.dz * _),
+        (position2.y += position2.dy * _),
+        (position2.dy -= _ * 23),
+        position2.floor !== null &&
+          position2.y < position2.floor &&
+          floorAt(position2.x, position2.z) === position2.floor &&
+          ((position2.y = position2.floor + 0.013), (position2.dy *= -0.28), (position2.dx *= 0.67), (position2.dz *= 0.67)))
+      let fraction = clamp((1.8 * position2.life) / position2.duration)
+      vector3.set(position2.dx, position2.dy, position2.dz)
+      let R = Math.min(0.21, vector3.length() * 0.015)
+      ;(object3D.position.set(position2.x, position2.y, position2.z),
+        object3D.scale.set(position2.size * fraction, fraction * R, position2.size * fraction),
+        object3D.quaternion.setFromUnitVectors(vector32, vector3.normalize()),
+        object3D.updateMatrix(),
+        l.setMatrixAt(W, object3D.matrix),
+        l.setColorAt(W++, color.setHex(position2.hue).multiplyScalar(fraction * 1.84)))
     }
     return (Ce(l, W), j)
   }
   function V() {
     ;(r.reset(), i.reset(), y.reset(), f.reset(), a.reset(), s.reset(), (v.length = 0), (u = null))
     for (let M of p) M.life = 0
-    ;((w = x = c.intensity = b = 0), Ce(l, 0))
+    ;((w = x = pointLight.intensity = b = 0), Ce(l, 0))
   }
   return {
     burst: S,
     slash: r.slash,
     get impulse() {
       if (y.impulse.age < 0.36) return y.impulse
-      let M = f.impulse,
-        k = s.impulse
-      return M.age < 0.36 && M.strength > 0 && (k.age > 0.14 || M.strength >= k.strength) ? M : k
+      let impulse2 = f.impulse,
+        impulse3 = s.impulse
+      return impulse2.age < 0.36 && impulse2.strength > 0 && (impulse3.age > 0.14 || impulse2.strength >= impulse3.strength) ? impulse2 : impulse3
     },
     update: P,
     reset: V,
@@ -9203,8 +8909,8 @@ var L0 = `
     #include <colorspace_fragment>
   }
 `
-function pi(n, { radius: e }) {
-  let o = {
+function pi(n, { radius }) {
+  let uniforms = {
       seconds: {
         value: 0,
       },
@@ -9212,11 +8918,11 @@ function pi(n, { radius: e }) {
         value: 0,
       },
       hero: {
-        value: new bt(),
+        value: new Vector2(),
       },
     },
-    t = new ue({
-      uniforms: o,
+    shaderMaterial = new ShaderMaterial({
+      uniforms,
       vertexShader: L0,
       fragmentShader: R0,
       transparent: !0,
@@ -9225,63 +8931,63 @@ function pi(n, { radius: e }) {
       side: be,
       forceSinglePass: !0,
     }),
-    r = new de(new Tt(e + 0.23, e + 0.065, 1.15, 224, 1, !0), t)
+    mesh = new Mesh(new Tt(radius + 0.23, radius + 0.065, 1.15, 224, 1, !0), shaderMaterial)
   return (
-    (r.name = 'Brass rim \xB7 heat'),
-    (r.position.y = 0.575),
-    n.add(r),
+    (mesh.name = 'Brass rim \xB7 heat'),
+    (mesh.position.y = 0.575),
+    n.add(mesh),
     (a, s) => {
-      ;((r.visible = a.integrated && a.phase === 'fight'),
-        (o.seconds.value = a.time),
-        (o.charge.value = s),
-        o.hero.value.set(a.player.x, a.player.z))
+      ;((mesh.visible = a.integrated && a.phase === 'fight'),
+        (uniforms.seconds.value = a.time),
+        (uniforms.charge.value = s),
+        uniforms.hero.value.set(a.player.x, a.player.z))
     }
   )
 }
-function B0(n, { bridgeStart: e, radius: o }, t) {
+function B0(n, { bridgeStart, radius }, t) {
   if (!t?.runClip) return () => {}
-  let r = t.root.getObjectByProperty('name', 'Root'),
+  let objectByProperty = t.root.getObjectByProperty('name', 'Root'),
     a = t.root.getObjectsByProperty('isSkinnedMesh', !0).find((c) => c.material.name === 'Sable'),
-    s = r.clone(),
-    i = new Map()
+    s = objectByProperty.clone(),
+    map = new Map()
   s.traverse((c) => {
-    c.isBone ? ((c.matrixWorldAutoUpdate = !0), i.set(c.name, c)) : (c.visible = !1)
+    c.isBone ? ((c.matrixWorldAutoUpdate = !0), map.set(c.name, c)) : (c.visible = !1)
   })
   let p = new Ws(
-      a.skeleton.bones.map((c) => i.get(c.name)),
+      a.skeleton.bones.map((bone) => map.get(bone.name)),
       a.skeleton.boneInverses,
     ),
-    l = new ft()
-  l.name = 'Lion \xB7 returning shadow'
-  let h = new He({
+    group = new Group()
+  group.name = 'Lion \xB7 returning shadow'
+  let meshBasicMaterial = new MeshBasicMaterial({
     color: 1576734,
     side: be,
   })
-  h.onBeforeCompile = (c) => {
-    c.vertexShader = c.vertexShader.replace(
+  meshBasicMaterial.onBeforeCompile = (material) => {
+    material.vertexShader = material.vertexShader.replace(
       '#include <skinning_vertex>',
       `#include <skinning_vertex>
  transformed.x -= .61 * transformed.y;`,
     )
   }
-  let d = new Do(a.geometry, h)
-  ;((d.frustumCulled = !1), d.bind(p, a.bindMatrix), l.add(s, d), n.add(l))
-  let g = new go(l),
+  let skinnedMesh = new SkinnedMesh(a.geometry, meshBasicMaterial)
+  ;((skinnedMesh.frustumCulled = !1), skinnedMesh.bind(p, a.bindMatrix), group.add(s, skinnedMesh), n.add(group))
+  let g = new go(group),
     m = g.clipAction(t.runClip).play()
   return (
     (m.paused = !0),
-    (c, f) => {
-      if (((l.visible = f > 0), !l.visible)) return
+    (position2, f) => {
+      if (((group.visible = f > 0), !group.visible)) return
       let v = f * 7.63,
-        u = Math.max(1, Math.hypot(c.x, c.z - o)),
-        w = Math.atan2(-c.x, o - c.z),
+        u = Math.max(1, Math.hypot(position2.x, position2.z - radius)),
+        angle = Math.atan2(-position2.x, radius - position2.z),
         b = Math.min(v / u, 1),
-        x = lerp(c.z, o, b) + Math.max(v - u, 0)
-      if (((l.visible = x < e), !l.visible)) return
+        x = lerp(position2.z, radius, b) + Math.max(v - u, 0)
+      if (((group.visible = x < bridgeStart), !group.visible)) return
       let T = 0.225 * smoothStep(f / 0.18)
-      ;(l.position.set(lerp(c.x, 0, b), 0.052, x),
-        (l.rotation.y = w * (1 - smoothStep((v - u + 1.28) / 2.56))),
-        l.scale.set(T, 0.005, T),
+      ;(group.position.set(lerp(position2.x, 0, b), 0.052, x),
+        (group.rotation.y = angle * (1 - smoothStep((v - u + 1.28) / 2.56))),
+        group.scale.set(T, 0.005, T),
         (m.time = ((v / 0.98) % 1) * t.runClip.duration),
         g.update(0))
     }
@@ -9289,54 +8995,54 @@ function B0(n, { bridgeStart: e, radius: o }, t) {
 }
 function fi(n, e, o) {
   let t = B0(n, e, o),
-    r = new U(),
+    vector3 = new Vector3(),
     a,
-    s = [-1, 1].map((i) => {
-      let p = new ft(),
+    s = [-1, 1].map((side) => {
+      let group = new Group(),
         l = new Yt(0.54, 24, 18, 0, Math.PI)
-      l.rotateY(i * Math.PI * 0.5)
-      let h = new de(
+      l.rotateY(side * Math.PI * 0.5)
+      let mesh = new Mesh(
           l,
-          new He({
+          new MeshBasicMaterial({
             color: 591388,
             side: be,
           }),
         ),
-        d = new de(
+        mesh2 = new Mesh(
           new Us(0.54, 28),
-          new He({
+          new MeshBasicMaterial({
             color: 16767610,
             side: be,
             toneMapped: !1,
           }),
         )
       return (
-        (d.rotation.y = Math.PI * 0.5),
-        p.add(h, d),
-        n.add(p),
+        (mesh2.rotation.y = Math.PI * 0.5),
+        group.add(mesh, mesh2),
+        n.add(group),
         {
-          part: p,
-          side: i,
+          part: group,
+          side,
         }
       )
     })
   return (i, p, l) => {
     let h = !i.hunt && i.phase === 'victory'
-    ;(h || (a = void 0), h && a !== i && ((a = i), i.sun ? r.set(i.sun.x, 0.7, i.sun.z) : r.copy(p)))
-    let d = i.endAge,
-      g = h && d < 1.23
-    for (let { part: m, side: c } of s) {
-      if (((m.visible = g), !g)) continue
-      let f = smoothStep(d / 0.62)
-      ;(m.position.copy(r),
-        m.quaternion.copy(l.quaternion),
-        m.translateX(c * (0.012 + f * 0.94)),
-        m.translateY(0.57 * f - 0.68 * d * d),
-        m.rotateY(-c * 0.82 * f),
-        m.rotateZ(c * 0.61 * f),
-        m.scale.setScalar(0.81 * (1 - smoothStep((d - 0.42) / 0.81))))
+    ;(h || (a = void 0), h && a !== i && ((a = i), i.sun ? vector3.set(i.sun.x, 0.7, i.sun.z) : vector3.copy(p)))
+    let endAge = i.endAge,
+      visible = h && endAge < 1.23
+    for (let { part, side } of s) {
+      if (((part.visible = visible), !visible)) continue
+      let fraction = smoothStep(endAge / 0.62)
+      ;(part.position.copy(vector3),
+        part.quaternion.copy(l.quaternion),
+        part.translateX(side * (0.012 + fraction * 0.94)),
+        part.translateY(0.57 * fraction - 0.68 * endAge * endAge),
+        part.rotateY(-side * 0.82 * fraction),
+        part.rotateZ(side * 0.61 * fraction),
+        part.scale.setScalar(0.81 * (1 - smoothStep((endAge - 0.42) / 0.81))))
     }
-    t(r, h ? d - 0.43 : 0)
+    t(vector3, h ? endAge - 0.43 : 0)
   }
 }
 var di = new Map([
@@ -9365,20 +9071,20 @@ var di = new Map([
 ])
 function G0(n, e) {
   if (!n) return () => {}
-  let o = new Map(),
-    t = new Set([...di.values()].flat())
-  for (let a of t) {
-    let s = n.root.getObjectByName(a)
-    if (!s) continue
-    let i = Array.from(
+  let map = new Map(),
+    set = new Set([...di.values()].flat())
+  for (let a of set) {
+    let objectByName = n.root.getObjectByName(a)
+    if (!objectByName) continue
+    let points = Array.from(
       {
         length: 14,
       },
-      () => new U(),
+      () => new Vector3(),
     )
-    o.set(a, {
-      bone: s,
-      points: i,
+    map.set(a, {
+      bone: objectByName,
+      points,
     })
   }
   let r
@@ -9387,40 +9093,40 @@ function G0(n, e) {
     if (!s) return
     let i = a.active > 0.37 ? 0.11 : 0.19,
       p = a.wind - a.elapsed,
-      l = smoothStep(1 - p / (a.key === 'bank-shot' || a.key === 'the-long-jump' ? a.wind * 0.7 : 0.51))
+      fraction = smoothStep(1 - p / (a.key === 'bank-shot' || a.key === 'the-long-jump' ? a.wind * 0.7 : 0.51))
     for (let h of s) {
-      let d = o.get(h)
+      let d = map.get(h)
       if (!d) continue
-      let { points: g, bone: m } = d
-      if (r !== a) for (let c of g) c.t = -1 / 0
-      if (a.elapsed !== g[0].t) {
-        let c = g.pop()
-        ;(m.getWorldPosition(c), (c.t = a.elapsed), g.unshift(c))
+      let { points: points2, bone } = d
+      if (r !== a) for (let points2Item of points2) points2Item.t = -1 / 0
+      if (a.elapsed !== points2[0].t) {
+        let c = points2.pop()
+        ;(bone.getWorldPosition(c), (c.t = a.elapsed), points2.unshift(c))
       }
-      for (let c = 1; c < g.length; c++) {
-        let f = (1 - (a.elapsed - g[c].t) / i) * l
+      for (let index = 1; index < points2.length; index++) {
+        let f = (1 - (a.elapsed - points2[index].t) / i) * fraction
         if (f <= 0 || !Number.isFinite(f)) break
         let y = (a.key === 'tail-scythe' ? 0.087 : 0.057) * f
-        e(g[c - 1], g[c], y, a.key === 'tail-scythe' ? 7532031 : 16762233, f * 0.92)
+        e(points2[index - 1], points2[index], y, a.key === 'tail-scythe' ? 7532031 : 16762233, f * 0.92)
       }
     }
     r = a
   }
 }
-function D0({ radius: n }, e, o) {
-  let t = e.track.yaw,
-    r = clamp((e.elapsed - 0.62) / 0.19)
-  if (r)
-    for (let a = 0; a < 152; a++) {
-      let s = (a * 0.617 + e.elapsed * (1 + (a % 3))) % 1,
-        i = st(e.track, t, e.wave + Math.sin(a) * To.width * 0.4, n * Math.sin(a * 71.15)),
-        p = 0.021 * (1 - s) * r
-      i.x ** 2 + i.z ** 2 > n * n ||
-        o.add(i.x, 0.06 + 0.42 * s, i.z, p, p * 11, p, -0.94, t, 0, a % 3 ? 16761449 : 6614015, 1.38)
+function D0({ radius }, e, o) {
+  let yaw = e.track.yaw,
+    fraction = clamp((e.elapsed - 0.62) / 0.19)
+  if (fraction)
+    for (let index = 0; index < 152; index++) {
+      let s = (index * 0.617 + e.elapsed * (1 + (index % 3))) % 1,
+        position2 = st(e.track, yaw, e.wave + Math.sin(index) * To.width * 0.4, radius * Math.sin(index * 71.15)),
+        p = 0.021 * (1 - s) * fraction
+      position2.x ** 2 + position2.z ** 2 > radius * radius ||
+        o.add(position2.x, 0.06 + 0.42 * s, position2.z, p, p * 11, p, -0.94, yaw, 0, index % 3 ? 16761449 : 6614015, 1.38)
     }
 }
 function E0(n, e, o) {
-  let { radius: t } = n,
+  let { radius } = n,
     r = seededRandom(34187),
     a = Array.from(
       {
@@ -9452,36 +9158,36 @@ function E0(n, e, o) {
     ) {
       let f = g.elapsed >= g.wind && g !== l
       f && ((l = g), (h = m.time), (i.length = 0))
-      let y = clamp(g.elapsed / g.wind),
-        v = Math.round(14 + 94 * smoothStep(y)),
-        u = 0.092 + 0.54 * smoothStep((y - 0.34) / 0.64)
-      for (let w = 0; w < v; w++) {
-        let b = a[w],
-          x = s[w % s.length],
+      let fraction = clamp(g.elapsed / g.wind),
+        v = Math.round(14 + 94 * smoothStep(fraction)),
+        u = 0.092 + 0.54 * smoothStep((fraction - 0.34) / 0.64)
+      for (let index = 0; index < v; index++) {
+        let b = a[index],
+          x = s[index % s.length],
           T = x.shape === 'arc',
           S = T ? 2 * x.outer * x.arc : x.length,
           z = (b.phase + g.elapsed * (1.3 + b.shift)) % 1,
           P = (b.shift + (g.elapsed * b.speed) / Math.max(S, 1.5)) % 1,
           V = b.phase * 0.14,
           M = T ? x.yaw + x.arc * (2 * P - 1) : x.yaw,
-          k = T ? st(x, M, x.outer - V) : st(x, M, x.length * P, Math.sign(b.phase - 0.5) * (x.width - V))
-        if (k.x * k.x + k.z * k.z > t * t) continue
+          position2 = T ? st(x, M, x.outer - V) : st(x, M, x.length * P, Math.sign(b.phase - 0.5) * (x.width - V))
+        if (position2.x * position2.x + position2.z * position2.z > radius * radius) continue
         let F = T ? M + Math.PI * 0.5 : M,
           A = x.active ? 1 : u,
           C = 4 * z * (1 - z),
           j = b.width * C,
-          W = x.kind === 'low' ? 12185087 : w % 4 ? 16756040 : 16772541
+          hue = x.kind === 'low' ? 12185087 : index % 4 ? 16756040 : 16772541
         e.add(
-          k.x,
+          position2.x,
           0.05 + C * b.phase * (0.043 + A * 0.22),
-          k.z,
+          position2.z,
           j,
           j * (3 + b.speed * 0.68),
           j,
           1.4 - 0.28 * z,
           F,
           0,
-          W,
+          hue,
           A * C,
         )
         let I = g.key === 'fault-line' && x.shape === 'strip'
@@ -9489,15 +9195,15 @@ function E0(n, e, o) {
           !I &&
           x.active &&
           i.length < 37 &&
-          w % 2 &&
+          index % 2 &&
           i.push({
-            x: k.x,
-            z: k.z,
+            x: position2.x,
+            z: position2.z,
             angle: b.spin,
             speed: b.speed * 0.26,
             rise: b.phase * 3.64 + 1.34,
             size: b.width * 4.81,
-            hue: W,
+            hue,
           })
       }
     }
@@ -9532,49 +9238,49 @@ function E0(n, e, o) {
 function ui(n, e, o, t, r, a) {
   let s = E0(n, t, a),
     i = G0(e, o),
-    p = e?.root.getObjectByName('Tail_17'),
-    l = new U(),
-    h = new U()
+    objectByName = e?.root.getObjectByName('Tail_17'),
+    vector3 = new Vector3(),
+    vector32 = new Vector3()
   return (d, g) => {
     if ((s(d, g), !d)) return
     i(d)
-    let m = clamp(d.elapsed / d.wind)
+    let fraction = clamp(d.elapsed / d.wind)
     if (d.key === 'tail-scythe' || d.key === 'sundial') {
       let c = d.key === 'tail-scythe',
-        f = c ? smoothStep((m - 0.58) / 0.47) : m,
-        y = d.direction + lerp(-d.arc, d.arc, f),
-        v = st(d.origin, y, d.reach)
+        fraction2 = c ? smoothStep((fraction - 0.58) / 0.47) : fraction,
+        y = d.direction + lerp(-d.arc, d.arc, fraction2),
+        position2 = st(d.origin, y, d.reach)
       if (
-        (c && p ? p.getWorldPosition(l) : l.set(d.origin.x, 0.09, d.origin.z),
-        h.set(v.x, c ? 0.18 : 0.09, v.z),
-        o(l, h, c ? 0.043 : 0.062, c ? 6937855 : 16761449, c ? f : 0.87),
+        (c && objectByName ? objectByName.getWorldPosition(vector3) : vector3.set(d.origin.x, 0.09, d.origin.z),
+        vector32.set(position2.x, c ? 0.18 : 0.09, position2.z),
+        o(vector3, vector32, c ? 0.043 : 0.062, c ? 6937855 : 16761449, c ? fraction2 : 0.87),
         c)
       )
-        for (let u = 0; u < 52; u++) {
-          let w = (u * 0.618 + d.elapsed * 3) % 1,
-            b = st(d.origin, y - w * 0.61, d.reach * (1 - 0.17 * ((u * 0.482) % 1))),
+        for (let index = 0; index < 52; index++) {
+          let w = (index * 0.618 + d.elapsed * 3) % 1,
+            position3 = st(d.origin, y - w * 0.61, d.reach * (1 - 0.17 * ((index * 0.482) % 1))),
             x = 0.024 * (1 - w)
-          t.add(b.x, 0.06 + 0.29 * w, b.z, x, x * 6, x, 1.49, y, 0, 7533567, f)
+          t.add(position3.x, 0.06 + 0.29 * w, position3.z, x, x * 6, x, 1.49, y, 0, 7533567, fraction2)
         }
     }
     if ((d.key === 'black-noon' && !d.resolved && D0(n, d, t), d.key === 'pinwheel')) {
       let c = d.axis + d.side * 1.68 * d.progress
-      for (let f = 0; f < 3; f++)
-        r.add(0, 1.27, 0, 1.25, 1.25, 1.25, Math.PI / 2 + f * 0.27, c + f * 2.08, 0, 16761449, 1.14)
+      for (let index2 = 0; index2 < 3; index2++)
+        r.add(0, 1.27, 0, 1.25, 1.25, 1.25, Math.PI / 2 + index2 * 0.27, c + index2 * 2.08, 0, 16761449, 1.14)
     }
   }
 }
 function hi(n, e) {
-  let { radius: o } = e,
+  let { radius } = e,
     t = seededRandom(58960),
     r = e.leafSprite(n, t),
-    a = new ge(1, 1, 2, 1).rotateX(-Math.PI / 2)
-  ;(a.attributes.position.setY(1, 0.11), a.attributes.position.setY(4, 0.058))
+    geometry = new ge(1, 1, 2, 1).rotateX(-Math.PI / 2)
+  ;(geometry.attributes.position.setY(1, 0.11), geometry.attributes.position.setY(4, 0.058))
   let s = Xe(
     n,
     'Lion \xB7 windblown leaves',
-    a,
-    new gt({
+    geometry,
+    new MeshLambertMaterial({
       map: r,
       alphaTest: 0.41,
       side: be,
@@ -9583,10 +9289,10 @@ function hi(n, e) {
     384,
   )
   s.receiveShadow = !0
-  let i = new Ve(),
-    p = new le(0.85, 0.022, 0.005),
-    l = new le(1.6, 0.28, 0.009),
-    h = new le(2.5, 1.25, 0.18),
+  let object3D = new Object3D(),
+    color = new Color(0.85, 0.022, 0.005),
+    l = new Color(1.6, 0.28, 0.009),
+    h = new Color(2.5, 1.25, 0.18),
     d = Array.from(
       {
         length: s.instanceMatrix.count,
@@ -9596,20 +9302,20 @@ function hi(n, e) {
         b: t(),
         c: t(),
         spin: t() * TAU,
-        ember: p.clone().lerp(l, t() ** 0.59),
-        leaf: p.clone().multiplyScalar(0.43 + t() * 0.77),
+        ember: color.clone().lerp(l, t() ** 0.59),
+        leaf: color.clone().multiplyScalar(0.43 + t() * 0.77),
       }),
     ),
     g = 0
-  function m(u, w, b, x, T, S, z, P) {
-    let V = u.x + Math.sin(w) * b + Math.cos(w) * x,
-      M = u.z + Math.cos(w) * b - Math.sin(w) * x
-    V * V + M * M > (o + 1.8) ** 2 ||
-      (i.position.set(V, T, M),
-      i.scale.setScalar(S),
-      i.rotation.set(z, z * 2.39, z * 0.67),
-      i.updateMatrix(),
-      s.setMatrixAt(g, i.matrix),
+  function m(position2, angle, b, x, T, S, z, P) {
+    let V = position2.x + Math.sin(angle) * b + Math.cos(angle) * x,
+      M = position2.z + Math.cos(angle) * b - Math.sin(angle) * x
+    V * V + M * M > (radius + 1.8) ** 2 ||
+      (object3D.position.set(V, T, M),
+      object3D.scale.setScalar(S),
+      object3D.rotation.set(z, z * 2.39, z * 0.67),
+      object3D.updateMatrix(),
+      s.setMatrixAt(g, object3D.matrix),
       s.setColorAt(g, P),
       g++)
   }
@@ -9632,22 +9338,22 @@ function hi(n, e) {
     }
   }
   function y(u) {
-    for (let w of u.zones) {
-      if (w.shape !== 'strip') continue
-      let b = Math.max(0, Math.round(w.length * 4.96))
-      for (let x = 0; x < b; x++) {
-        let T = d[x],
-          S = T.spin + u.elapsed * (4.5 + T.b * 2),
-          z = w.length * T.a * 0.43 - u.elapsed * 5.7
+    for (let zone of u.zones) {
+      if (zone.shape !== 'strip') continue
+      let b = Math.max(0, Math.round(zone.length * 4.96))
+      for (let index = 0; index < b; index++) {
+        let T = d[index],
+          angle = T.spin + u.elapsed * (4.5 + T.b * 2),
+          angle2 = zone.length * T.a * 0.43 - u.elapsed * 5.7
         m(
-          w,
-          w.yaw,
-          w.length * T.a,
-          (Math.sin(S) * 0.47 + Math.cos(z) * 0.49) * w.width,
-          0.31 + T.c * 2.41 + 0.19 * Math.cos(S) + 0.11 * Math.sin(z),
+          zone,
+          zone.yaw,
+          zone.length * T.a,
+          (Math.sin(angle) * 0.47 + Math.cos(angle2) * 0.49) * zone.width,
+          0.31 + T.c * 2.41 + 0.19 * Math.cos(angle) + 0.11 * Math.sin(angle2),
           (0.19 + T.b * 0.23) * smoothStep(u.winding / 0.37),
-          S,
-          mo(w) ? T.leaf : T.ember,
+          angle,
+          mo(zone) ? T.leaf : T.ember,
         )
       }
     }
@@ -9656,14 +9362,14 @@ function hi(n, e) {
     let w = smoothStep((u.winding - 0.93) / 0.07) + smoothStep(u.progress) * 5.5,
       b = Math.min(u.elapsed, 0.34) + w
     for (let x of d) {
-      let T = x.spin,
+      let spin = x.spin,
         S = (0.33 + 0.67 * x.a) * 10 + w * (3 + 1.9 * x.b)
       m(
         u.origin,
-        T,
+        spin,
         S,
-        0.48 * Math.sin(T + b * 6),
-        0.41 + x.c * 2.5 + 0.37 * Math.cos(b * 3.4 + T),
+        0.48 * Math.sin(spin + b * 6),
+        0.41 + x.c * 2.5 + 0.37 * Math.cos(b * 3.4 + spin),
         (0.18 + 0.13 * x.b) * smoothStep(u.elapsed / 0.21) * smoothStep((1 - u.progress) / 0.17),
         b * 3.6 + x.spin,
         x.leaf,
@@ -9672,67 +9378,19 @@ function hi(n, e) {
   }
   return (u) => {
     if (((g = 0), u?.key === 'inhale' && f(u), u?.key === 'falling-leaf')) {
-      let w = u.objects[0]
-      ;(i.position.set(w.x, w.y, w.z),
-        i.rotation.set(1.49, w.yaw, Math.cos(u.winding * TAU * 2) * 0.74, 'YXZ'),
-        i.scale.setScalar(2.21),
-        i.updateMatrix(),
-        s.setMatrixAt(g, i.matrix),
+      let object = u.objects[0]
+      ;(object3D.position.set(object.x, object.y, object.z),
+        object3D.rotation.set(1.49, object.yaw, Math.cos(u.winding * TAU * 2) * 0.74, 'YXZ'),
+        object3D.scale.setScalar(2.21),
+        object3D.updateMatrix(),
+        s.setMatrixAt(g, object3D.matrix),
         s.setColorAt(g, h),
         g++)
     }
     ;(u?.key === 'red-wind' && y(u), u?.key === 'last-breath' && v(u), Ce(s, g))
   }
 }
-var O0 = `
-  attribute vec4 rootPoint;
-  attribute vec4 tipPoint;
-  attribute vec4 helix;
-  attribute vec4 energy;
-  varying vec4 light;
-  varying vec4 ribbon;
-  uniform float seconds;
-
-  vec2 crackle(vec2 p) {
-    vec3 q=fract(p.xyx*vec3(.1139,.1271,.1923));
-    q+=dot(q,q.yzx+17.39);
-    return fract((q.xx+q.yz)*q.zy)-.5;
-  }
-
-  vec4 path(float t,vec3 u,vec3 v) {
-    float bulge=4.*t*(1.-t);
-    float angle=t*helix.z+helix.w+seconds*4.65;
-    float flicker=seconds*19.+helix.w;
-    vec2 n=vec2(t*67.31+helix.w,floor(flicker));
-    vec2 jitter=mix(crackle(n),crackle(n+vec2(0.,1.)),smoothstep(.09,.92,fract(flicker)));
-    vec2 coil=vec2(cos(angle),sin(angle))*helix.y;
-    coil+=jitter*tipPoint.w;
-    vec3 p=mix(rootPoint.xyz,tipPoint.xyz,t);
-    p+=bulge*(u*coil.x+v*coil.y+vec3(0.,helix.x,0.));
-    return modelViewMatrix*vec4(p,1.);
-  }
-
-  void main(){
-    vec3 delta=tipPoint.xyz-rootPoint.xyz;
-    float span=length(delta);
-    vec3 axis=delta/max(.001,span);
-    vec3 ref=abs(axis.y)>.93?vec3(0.,0.,1.):vec3(0.,1.,0.);
-    vec3 u=normalize(cross(axis,ref));
-    vec3 v=cross(u,axis);
-    float t=uv.x;
-    vec4 p=path(t,u,v);
-    vec4 behind=path(max(0.,t-SEGMENT_STEP),u,v);
-    vec4 ahead=path(min(1.,t+SEGMENT_STEP),u,v);
-    vec2 direction=behind.xy*ahead.z-ahead.xy*behind.z;
-    vec2 normal2d=vec2(direction.y,-direction.x)/max(length(direction),.000001);
-    float taper=.22+.78*sqrt(max(0.,4.*t*(1.-t)));
-    float width=max(rootPoint.w*taper,-p.z*.0042);
-    p.xy+=normal2d*position.y*width;
-    light=vec4(energy.rgb,energy.a*smoothstep(.75,3.6,-p.z)*taper);
-    ribbon=vec4(position.y,t,t*span,helix.w);
-    gl_Position=projectionMatrix*p;
-  }
-`,
+var O0 = vertexSource7,
   Y0 =
     Te +
     `
@@ -9773,22 +9431,22 @@ var O0 = `
     #include <colorspace_fragment>
   }
 `
-function ns(n, e) {
-  let o = e ? 32 : 64,
-    t = e ? 24 : 52,
-    r = new ge(2, 2, t),
-    a = new nt()
-  ;(a.setIndex(r.index),
-    a.setAttribute('position', r.attributes.position),
-    a.setAttribute('uv', r.attributes.uv))
+function ns(n, WAKE) {
+  let o = WAKE ? 32 : 64,
+    t = WAKE ? 24 : 52,
+    geometry = new ge(2, 2, t),
+    instancedBufferGeometry = new InstancedBufferGeometry()
+  ;(instancedBufferGeometry.setIndex(geometry.index),
+    instancedBufferGeometry.setAttribute('position', geometry.attributes.position),
+    instancedBufferGeometry.setAttribute('uv', geometry.attributes.uv))
   let [s, i, p, l] = ['rootPoint', 'tipPoint', 'helix', 'energy'].map((y) => {
-      let v = new kt(new Float32Array(4 * o), 4)
-      return (v.setUsage(Re), a.setAttribute(y, v), v)
+      let instancedBufferAttribute = new InstancedBufferAttribute(new Float32Array(4 * o), 4)
+      return (instancedBufferAttribute.setUsage(Re), instancedBufferGeometry.setAttribute(y, instancedBufferAttribute), instancedBufferAttribute)
     }),
-    h = new ue({
+    shaderMaterial = new ShaderMaterial({
       defines: {
         SEGMENT_STEP: 1 / t,
-        WAKE: e,
+        WAKE,
       },
       uniforms: {
         seconds: {
@@ -9800,37 +9458,37 @@ function ns(n, e) {
       forceSinglePass: !0,
       depthWrite: !1,
       toneMapped: !1,
-      blending: e ? Ms : De,
+      blending: WAKE ? Ms : De,
       vertexShader: O0,
       fragmentShader: Y0,
     }),
-    d = new de(a, h)
-  ;((d.name = e ? 'Lion \xB7 eclipse wakes' : 'Lion \xB7 solar filaments'),
-    (d.visible = !1),
-    (d.frustumCulled = !1),
-    (d.renderOrder = e ? 4 : 6),
-    n.add(d))
-  let g = new le(),
-    m = 0
-  function c(y, v, u, w, b, x, T, S = 0, z = 1.47) {
-    if (m >= o || w < 0.006) return
-    let P = Math.hypot(y.x - v.x, y.y - v.y, y.z - v.z)
-    if (P < 0.04) return
-    let V = e ? 0 : Math.min(b * 0.65, P * 0.035)
-    ;(s.setXYZW(m, y.x, y.y, y.z, b),
-      i.setXYZW(m, v.x, v.y, v.z, V),
-      p.setXYZW(m, x, T, z * 2 * Math.PI, S),
-      g.setHex(u),
-      l.setXYZW(m, g.r, g.g, g.b, w),
-      m++)
+    mesh = new Mesh(instancedBufferGeometry, shaderMaterial)
+  ;((mesh.name = WAKE ? 'Lion \xB7 eclipse wakes' : 'Lion \xB7 solar filaments'),
+    (mesh.visible = !1),
+    (mesh.frustumCulled = !1),
+    (mesh.renderOrder = WAKE ? 4 : 6),
+    n.add(mesh))
+  let color = new Color(),
+    instanceCount = 0
+  function c(position2, position3, u, w, b, x, T, S = 0, z = 1.47) {
+    if (instanceCount >= o || w < 0.006) return
+    let magnitude = Math.hypot(position2.x - position3.x, position2.y - position3.y, position2.z - position3.z)
+    if (magnitude < 0.04) return
+    let V = WAKE ? 0 : Math.min(b * 0.65, magnitude * 0.035)
+    ;(s.setXYZW(instanceCount, position2.x, position2.y, position2.z, b),
+      i.setXYZW(instanceCount, position3.x, position3.y, position3.z, V),
+      p.setXYZW(instanceCount, x, T, z * 2 * Math.PI, S),
+      color.setHex(u),
+      l.setXYZW(instanceCount, color.r, color.g, color.b, w),
+      instanceCount++)
   }
   function f(y) {
-    ;((d.visible = m > 0),
-      (a.instanceCount = m),
-      m &&
-        ((h.uniforms.seconds.value = y),
+    ;((mesh.visible = instanceCount > 0),
+      (instancedBufferGeometry.instanceCount = instanceCount),
+      instanceCount &&
+        ((shaderMaterial.uniforms.seconds.value = y),
         (s.needsUpdate = i.needsUpdate = p.needsUpdate = l.needsUpdate = !0)),
-      (m = 0))
+      (instanceCount = 0))
   }
   return {
     add: c,
@@ -9838,17 +9496,17 @@ function ns(n, e) {
   }
 }
 function gi(
-  n = {
+  sunAge = {
     value: -1,
   },
 ) {
-  return new ue({
+  return new ShaderMaterial({
     toneMapped: !1,
     uniforms: {
       seconds: {
         value: 0,
       },
-      sunAge: n,
+      sunAge,
     },
     vertexShader: `
       varying vec3 p;
@@ -9890,12 +9548,12 @@ function gi(
   })
 }
 function ss(n) {
-  let e = new jt(1, n),
-    o = e.getAttribute('position'),
-    t = new U()
-  for (let r = 0; r < o.count; r++) {
-    t.fromBufferAttribute(o, r)
-    let { x: a, y: s, z: i } = t,
+  let geometry = new jt(1, n),
+    attribute = geometry.getAttribute('position'),
+    vector3 = new Vector3()
+  for (let index = 0; index < attribute.count; index++) {
+    vector3.fromBufferAttribute(attribute, index)
+    let { x: a, y: s, z: i } = vector3,
       p =
         Math.sin(a * 5.1 + i * 2.94) * Math.sin(s * 4.3 - i * 3.81) +
         0.37 * Math.sin(a * 13.3 + i * 8.17 + s * 9),
@@ -9909,24 +9567,24 @@ function ss(n) {
           0.56 * s - 1.22 * i,
           -1.09 * a - 0.84 * s,
         )
-    ;(t.multiplyScalar(l * (1 + 0.12 * p)), o.setXYZ(r, t.x * 0.93 + 0.17 * t.y, t.y + 0.14 * t.z, t.z))
+    ;(vector3.multiplyScalar(l * (1 + 0.12 * p)), attribute.setXYZ(index, vector3.x * 0.93 + 0.17 * vector3.y, vector3.y + 0.14 * vector3.z, vector3.z))
   }
-  return (e.computeVertexNormals(), e)
+  return (geometry.computeVertexNormals(), geometry)
 }
 function mi() {
-  let n = new qe({
+  let meshStandardMaterial = new MeshStandardMaterial({
     roughness: 0.44,
     metalness: 0.33,
     flatShading: !0,
   })
   return (
-    (n.onBeforeCompile = (e) => {
+    (meshStandardMaterial.onBeforeCompile = (material) => {
       let o = `varying vec3 mineral;
 varying float cut;
 `
-      ;((e.vertexShader =
+      ;((material.vertexShader =
         o +
-        e.vertexShader.replace(
+        material.vertexShader.replace(
           '#include <begin_vertex>',
           `
       #include <begin_vertex>
@@ -9934,10 +9592,10 @@ varying float cut;
       cut=float(gl_InstanceID)*3.482;
     `,
         )),
-        (e.fragmentShader =
+        (material.fragmentShader =
           o +
           Te +
-          e.fragmentShader.replace(
+          material.fragmentShader.replace(
             '#include <emissivemap_fragment>',
             `
        #include <emissivemap_fragment>
@@ -9960,28 +9618,28 @@ varying float cut;
     `,
           )))
     }),
-    n
+    meshStandardMaterial
   )
 }
 var Ct = 16751130,
   as = 7595263,
   Qe = 16731154,
   rs = 12737023
-function Fe(n, e, o, t, r) {
-  return n.set(e.x + Math.sin(o) * t, r, e.z + Math.cos(o) * t)
+function Fe(n, position2, angle, t, r) {
+  return n.set(position2.x + Math.sin(angle) * t, r, position2.z + Math.cos(angle) * t)
 }
-function yi(n, { gateHeight: e, innerRing: o, outerRing: t, radius: r }, a) {
+function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
   let s = ns(n, !1),
     i = ns(n, !0),
-    p = new U(),
-    l = new U(),
-    h = new U(),
-    d = new U(),
-    g = new U(),
-    m = new U()
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    g = new Vector3(),
+    m = new Vector3()
   function c(x, T, S, z, P, V = 0) {
     s.add(x, T, S, z, 0.19 + P * 0.14, V, P * 0.13)
-    for (let M = 0; M < 2; M++) s.add(x, T, S, z * 0.72, 0.14 + P * 0.09, V, P, Math.PI * M, 1.86)
+    for (let index = 0; index < 2; index++) s.add(x, T, S, z * 0.72, 0.14 + P * 0.09, V, P, Math.PI * index, 1.86)
   }
   function f(x, T, S, z, P, V) {
     ;(i.add(x, T, S, z * 0.86, P, V, P * 0.19),
@@ -9989,66 +9647,66 @@ function yi(n, { gateHeight: e, innerRing: o, outerRing: t, radius: r }, a) {
       s.add(x, T, S, z * 0.48, P * 0.15, V, P * 0.48, 3.97, 1.72))
   }
   function y(x, T, S, z, P, V, M, k) {
-    for (let F = 0; F < k; F++) {
-      let A = V + (TAU * F) / k
-      ;(Fe(p, x, A, S, T),
-        Fe(l, x, A + TAU / k, S, T),
-        s.add(p, l, z, P, 0.21, M * (0.61 + 0.31 * Math.sin(A * 3)), 0.21, A, 1.12))
+    for (let index = 0; index < k; index++) {
+      let A = V + (TAU * index) / k
+      ;(Fe(vector3, x, A, S, T),
+        Fe(vector32, x, A + TAU / k, S, T),
+        s.add(vector3, vector32, z, P, 0.21, M * (0.61 + 0.31 * Math.sin(A * 3)), 0.21, A, 1.12))
     }
   }
   function v(x, T, S, z, P, V, M) {
-    let k = clamp(S - 0.32)
+    let fraction = clamp(S - 0.32)
     ;(g.lerpVectors(x, T, S),
-      m.lerpVectors(x, T, k),
+      m.lerpVectors(x, T, fraction),
       (g.y += 4 * z * S * (1 - S)),
-      (m.y += 4 * z * k * (1 - k)),
+      (m.y += 4 * z * fraction * (1 - fraction)),
       a(g, P, M),
-      f(m, g, Qe, V, P * 1.14, z * (S - k) ** 2))
+      f(m, g, Qe, V, P * 1.14, z * (S - fraction) ** 2))
   }
   function u(x, T, S, z) {
-    let P = x.elapsed,
-      V = smoothStep((x.winding - 0.22) / 0.68)
-    for (let M = 0; M < x.objects.length; M++) {
-      let k = x.objects[M]
-      if (k.type === 'orb') {
+    let elapsed = x.elapsed,
+      fraction = smoothStep((x.winding - 0.22) / 0.68)
+    for (let index = 0; index < x.objects.length; index++) {
+      let object = x.objects[index]
+      if (object.type === 'orb') {
         if (x.key === 'black-rain') {
-          let F = 1 - clamp((k.y - 0.29) / 6.53),
-            A = Math.sin(k.x * 2.17 + k.z * 8.34) * Math.PI
-          ;(Fe(d, k, A, 2.2, 6.82 + 0.54 * Math.sin(A + P * 3)),
-            v(d, h.set(k.x, 0.29, k.z), F, 0.97, k.size * V, S, z))
+          let F = 1 - clamp((object.y - 0.29) / 6.53),
+            A = Math.sin(object.x * 2.17 + object.z * 8.34) * Math.PI
+          ;(Fe(vector34, object, A, 2.2, 6.82 + 0.54 * Math.sin(A + elapsed * 3)),
+            v(vector34, vector33.set(object.x, 0.29, object.z), F, 0.97, object.size * fraction, S, z))
           continue
         }
         if (x.key === 'sunspots') {
           if (
-            (d.set(x.gate.x, e, x.gate.z),
-            v(d, k, smoothStep(x.winding), 7.55, k.size, S * (1 - smoothStep(x.progress / 0.28)), z),
+            (vector34.set(x.gate.x, gateHeight, x.gate.z),
+            v(vector34, object, smoothStep(x.winding), 7.55, object.size, S * (1 - smoothStep(x.progress / 0.28)), z),
             x.live)
           ) {
-            let F = x.zones[M * 2 + 1].outer
-            y(k, 0.16, F, Qe, S * 0.74, P, 0.62, 8)
+            let outer = x.zones[index * 2 + 1].outer
+            y(object, 0.16, outer, Qe, S * 0.74, elapsed, 0.62, 8)
           }
           continue
         }
-        if ((a(k, k.size, z), x.key === 'black-marble' || x.key === 'orbit' || x.key === 'fracture')) {
+        if ((a(object, object.size, z), x.key === 'black-marble' || x.key === 'orbit' || x.key === 'fracture')) {
           let F =
               x.key === 'orbit'
-                ? Math.atan2(k.x - x.origin.x, k.z - x.origin.z) + (x.side * Math.PI) / 2
-                : Math.atan2(k.x - x.origin.x, k.z - x.origin.z),
-            A = Math.min(9, 2.4 + k.size * 4) * smoothStep(x.progress / 0.18)
-          ;(Fe(p, k, F, -A, k.y + k.size * 0.49),
-            f(p, k, rs, S, k.size * 1.32, 0.46),
-            x.key === 'orbit' && c(T, k, Qe, S * 0.73, 0.27, 0.68))
+                ? Math.atan2(object.x - x.origin.x, object.z - x.origin.z) + (x.side * Math.PI) / 2
+                : Math.atan2(object.x - x.origin.x, object.z - x.origin.z),
+            A = Math.min(9, 2.4 + object.size * 4) * smoothStep(x.progress / 0.18)
+          ;(Fe(vector3, object, F, -A, object.y + object.size * 0.49),
+            f(vector3, object, rs, S, object.size * 1.32, 0.46),
+            x.key === 'orbit' && c(T, object, Qe, S * 0.73, 0.27, 0.68))
         }
         if (x.key === 'false-moon') {
-          let F = smoothStep((x.winding - 0.27) / 0.73),
-            A = x.zones[0].outer
-          for (let C = 0; C < 5; C++) {
-            let j = (TAU * C) / 5 + P * 1.62
-            ;(Fe(p, k, j, A * (1 - smoothStep(x.progress)), 0.09),
-              Fe(l, k, j + 1.8, k.size * 0.91, k.y),
-              f(p, l, Qe, S * F * 0.87, 1.15, 1.24))
+          let fraction2 = smoothStep((x.winding - 0.27) / 0.73),
+            outer2 = x.zones[0].outer
+          for (let index2 = 0; index2 < 5; index2++) {
+            let j = (TAU * index2) / 5 + elapsed * 1.62
+            ;(Fe(vector3, object, j, outer2 * (1 - smoothStep(x.progress)), 0.09),
+              Fe(vector32, object, j + 1.8, object.size * 0.91, object.y),
+              f(vector3, vector32, Qe, S * fraction2 * 0.87, 1.15, 1.24))
           }
-          y(k, k.y, 2.81, Ct, S * F, -P, 1.16, 8)
+          y(object, object.y, 2.81, Ct, S * fraction2, -elapsed, 1.16, 8)
         }
       }
     }
@@ -10057,144 +9715,144 @@ function yi(n, { gateHeight: e, innerRing: o, outerRing: t, radius: r }, a) {
       c(x.objects[0], x.objects[1], M, S, 0.16)
     }
     if (x.key === 'shadow-bite')
-      for (let M of x.zones)
-        (Fe(p, M, M.yaw, 0, 0.22), Fe(l, M, M.yaw, M.length, 0.61), f(p, l, rs, S, 1.34, 0.86))
+      for (let zone of x.zones)
+        (Fe(vector3, zone, zone.yaw, 0, 0.22), Fe(vector32, zone, zone.yaw, zone.length, 0.61), f(vector3, vector32, rs, S, 1.34, 0.86))
   }
-  function w(x, T, S, z) {
-    let P = x.gate
-    if (!P) return
-    let V = smoothStep(x.elapsed / 0.61)
-    ;(p.set(P.x, e, P.z).lerp(T, 1 - V), (p.y += 2.52 * Math.sin(V * Math.PI)))
-    let M = smoothStep((z - 0.61) / 0.39)
+  function w(x, from, S, z) {
+    let gate = x.gate
+    if (!gate) return
+    let fraction = smoothStep(x.elapsed / 0.61)
+    ;(vector3.set(gate.x, gateHeight, gate.z).lerp(from, 1 - fraction), (vector3.y += 2.52 * Math.sin(fraction * Math.PI)))
+    let fraction2 = smoothStep((z - 0.61) / 0.39)
     if (x.key === 'black-noon' || x.shade) {
       let k = x.key === 'black-noon' ? as : Ct
       if (
-        (c(T, p, k, S * (0.27 + 0.52 * M), 0.86, 1.28),
-        x.other && c(T, l.set(x.other.x, e, x.other.z), Ct, S * M, 0.87, 2.14),
+        (c(from, vector3, k, S * (0.27 + 0.52 * fraction2), 0.86, 1.28),
+        x.other && c(from, vector32.set(x.other.x, gateHeight, x.other.z), Ct, S * fraction2, 0.87, 2.14),
         x.shade)
       ) {
-        let F = P.yaw + Math.PI
-        for (let A = 0; A < 7; A++) {
-          let C = F + (A - 3) * 0.25 + 0.12 * Math.sin(x.elapsed * 5 + A)
-          ;(Fe(l, P, C, r * (0.5 + 0.47 * M), 0.25), s.add(p, l, Ct, S * M * 0.42, 0.45, 1.78, 0.6, A))
+        let F = gate.yaw + Math.PI
+        for (let index = 0; index < 7; index++) {
+          let C = F + (index - 3) * 0.25 + 0.12 * Math.sin(x.elapsed * 5 + index)
+          ;(Fe(vector32, gate, C, radius * (0.5 + 0.47 * fraction2), 0.25), s.add(vector3, vector32, Ct, S * fraction2 * 0.42, 0.45, 1.78, 0.6, index))
         }
       }
     }
     if ((x.key === 'bank-shot' || x.key === 'the-long-jump') && x.flight) {
-      let k = x.ascent.gate,
-        F = smoothStep((x.elapsed - x.ascent.peak + 0.24) / 0.35)
+      let gate2 = x.ascent.gate,
+        fraction3 = smoothStep((x.elapsed - x.ascent.peak + 0.24) / 0.35)
       for (let A = -1; A <= 1; A += 2)
-        (Fe(p, k, P.yaw + (A * Math.PI) / 2, 2.33, e),
-          Fe(l, T, P.yaw + (A * Math.PI) / 2, 0.79, T.y),
-          f(p, l, Ct, S * F, 1.1, 2.07))
+        (Fe(vector3, gate2, gate.yaw + (A * Math.PI) / 2, 2.33, gateHeight),
+          Fe(vector32, from, gate.yaw + (A * Math.PI) / 2, 0.79, from.y),
+          f(vector3, vector32, Ct, S * fraction3, 1.1, 2.07))
     }
     if (
       x.key === 'needles-eye' &&
-      (l.set(x.target.x, 0.21, x.target.z), c(p, l, Ct, S * (0.19 + 0.77 * M), 0.98 - 0.76 * M), x.live)
+      (vector32.set(x.target.x, 0.21, x.target.z), c(vector3, vector32, Ct, S * (0.19 + 0.77 * fraction2), 0.98 - 0.76 * fraction2), x.live)
     )
-      for (let k = 0; k < 8; k++)
-        (Fe(h, x.target, (TAU * k) / 8, 2.12, 0.14), s.add(l, h, Qe, S, 0.38, 2.52, 0.24, k))
+      for (let index2 = 0; index2 < 8; index2++)
+        (Fe(vector33, x.target, (TAU * index2) / 8, 2.12, 0.14), s.add(vector32, vector33, Qe, S, 0.38, 2.52, 0.24, index2))
     if (x.key === 'scissors')
-      for (let k = 0; k < x.walls.length; k++) {
-        let { gate: F } = x.walls[k]
-        ;(p.set(F.x, e, F.z), c(p, x.objects[k], Ct, S * (0.31 + 0.62 * M), 0.47))
+      for (let index3 = 0; index3 < x.walls.length; index3++) {
+        let { gate: gate3 } = x.walls[index3]
+        ;(vector3.set(gate3.x, gateHeight, gate3.z), c(vector3, x.objects[index3], Ct, S * (0.31 + 0.62 * fraction2), 0.47))
       }
   }
   function b(x, T, S, z, P) {
-    let V = x.elapsed
+    let elapsed = x.elapsed
     if (x.key === 'halo' || x.key === 'duskfall') {
-      let M = x.key === 'halo' ? t : o,
+      let M = x.key === 'halo' ? outerRing : innerRing,
         k = x.key === 'halo' ? 0.17 : x.ceiling
       if (
-        (y(Ke, k, M, Ct, z * P, V * 0.22, 1.32, 16),
-        x.key === 'halo' && y(Ke, 0.21, o, Qe, z * P, -V * 0.28, 2.15, 12),
+        (y(Ke, k, M, Ct, z * P, elapsed * 0.22, 1.32, 16),
+        x.key === 'halo' && y(Ke, 0.21, innerRing, Qe, z * P, -elapsed * 0.28, 2.15, 12),
         x.key === 'duskfall')
       )
-        for (let F = 0; F < 9; F++) {
-          let A = V * 0.49 + (TAU * F) / 9
-          ;(Fe(p, Ke, A, o, k), Fe(l, Ke, A + 0.69, o * 0.17, k + 0.67), f(l, p, Qe, z * 0.83, 1.35, 0.51))
+        for (let index = 0; index < 9; index++) {
+          let A = elapsed * 0.49 + (TAU * index) / 9
+          ;(Fe(vector3, Ke, A, innerRing, k), Fe(vector32, Ke, A + 0.69, innerRing * 0.17, k + 0.67), f(vector32, vector3, Qe, z * 0.83, 1.35, 0.51))
         }
     }
     if (x.key === 'thunderhead' || x.key === 'molt' || x.key === 'high-water') {
-      let M = x.zones[0],
-        k = M.kind === 'low',
+      let zone = x.zones[0],
+        k = zone.kind === 'low',
         F = z * (x.live ? 1 : 0.29 * P),
         A = k ? 20 : 12
-      for (let C = 0; C < A; C++) {
-        let j = M.yaw - M.arc + (2 * M.arc * C) / A,
-          W = M.outer
-        ;(Fe(p, M, j, W, 0.21),
-          Fe(l, M, j + (2 * M.arc) / A, W, 0.21),
-          s.add(p, l, k ? as : Qe, F, 0.27, k ? 0.09 : 0.49, k ? 0.047 : 0.24, C))
+      for (let index2 = 0; index2 < A; index2++) {
+        let j = zone.yaw - zone.arc + (2 * zone.arc * index2) / A,
+          outer = zone.outer
+        ;(Fe(vector3, zone, j, outer, 0.21),
+          Fe(vector32, zone, j + (2 * zone.arc) / A, outer, 0.21),
+          s.add(vector3, vector32, k ? as : Qe, F, 0.27, k ? 0.09 : 0.49, k ? 0.047 : 0.24, index2))
       }
     }
     if (
       ((x.key === 'glass-house' || x.key === 'tax-of-light') &&
-        (p.set(x.focus.x, x.key === 'glass-house' ? 2.1 : 0.78, x.focus.z),
+        (vector3.set(x.focus.x, x.key === 'glass-house' ? 2.1 : 0.78, x.focus.z),
         x.key === 'tax-of-light'
-          ? c(p, l.set(T.player.x, T.player.y + 0.79, T.player.z), Qe, z, 0.36, 0.73)
-          : (c(S, p, Qe, z * 0.41, 0.32, 2.16),
-            y(x.target, 3.45 * P, x.cageRadius, Qe, z * 0.72, V * 0.32, 0.43, 12))),
+          ? c(vector3, vector32.set(T.player.x, T.player.y + 0.79, T.player.z), Qe, z, 0.36, 0.73)
+          : (c(S, vector3, Qe, z * 0.41, 0.32, 2.16),
+            y(x.target, 3.45 * P, x.cageRadius, Qe, z * 0.72, elapsed * 0.32, 0.43, 12))),
       x.key === 'red-wind' || x.key === 'meridian' || x.key === 'compass-rose' || x.key === 'pinwheel')
     )
-      for (let M of x.zones) {
-        if (mo(M) || M.length < 0.08) continue
+      for (let zone2 of x.zones) {
+        if (mo(zone2) || zone2.length < 0.08) continue
         let k = x.key === 'meridian' ? 2.18 : 1.1
-        ;(Fe(p, M, M.yaw, 0, k * 0.28),
-          Fe(l, M, M.yaw, M.length, k),
-          c(p, l, x.key === 'red-wind' ? Qe : Ct, z * (0.14 + 0.56 * P), 0.36, k * 0.62))
+        ;(Fe(vector3, zone2, zone2.yaw, 0, k * 0.28),
+          Fe(vector32, zone2, zone2.yaw, zone2.length, k),
+          c(vector3, vector32, x.key === 'red-wind' ? Qe : Ct, z * (0.14 + 0.56 * P), 0.36, k * 0.62))
       }
     if (x.key === 'inhale' || x.key === 'last-breath') {
       let M = x.key === 'inhale'
-      for (let k = 0; k < 7; k++) {
-        let F = x.direction + (k - 3) * (M ? 0.081 : 0.16)
-        ;(Fe(p, x.origin, F, 1.81, 1.56),
-          Fe(l, x.origin, F, M ? x.reach : 16, 0.39 + Math.sin(k * 4 + V * 3) * 0.31),
-          f(M ? l : p, M ? p : l, M ? rs : Qe, z * P * 0.48, 1.17, 0.16))
+      for (let index3 = 0; index3 < 7; index3++) {
+        let F = x.direction + (index3 - 3) * (M ? 0.081 : 0.16)
+        ;(Fe(vector3, x.origin, F, 1.81, 1.56),
+          Fe(vector32, x.origin, F, M ? x.reach : 16, 0.39 + Math.sin(index3 * 4 + elapsed * 3) * 0.31),
+          f(M ? vector32 : vector3, M ? vector3 : vector32, M ? rs : Qe, z * P * 0.48, 1.17, 0.16))
       }
     }
     if (x.key === 'skewer' || x.key === 'falling-leaf') {
-      let M = x.objects[0]
-      ;(p.set(M.x, M.y + 3.28, M.z), c(p, M, Ct, z, 0.64 * (1 - P * 0.76)))
+      let object = x.objects[0]
+      ;(vector3.set(object.x, object.y + 3.28, object.z), c(vector3, object, Ct, z, 0.64 * (1 - P * 0.76)))
     }
     if (x.key === 'broadside' || x.key === 'gutter' || x.key === 'stone-skip')
-      for (let M of x.objects) {
+      for (let object2 of x.objects) {
         if (x.key === 'stone-skip' && !x.live) continue
-        let k = x.key === 'stone-skip' && M.size < 0.5,
-          F = k ? Math.atan2(M.x - x.end.x, M.z - x.end.z) : M.yaw,
-          A = k ? Math.min(2.1, Math.hypot(M.x - x.end.x, M.z - x.end.z)) : Math.min(4.3, x.progress * 18)
-        ;(Fe(p, M, F, -A, M.y + 0.36), f(p, M, Qe, z * 0.78, 0.64, 0.12))
+        let k = x.key === 'stone-skip' && object2.size < 0.5,
+          F = k ? Math.atan2(object2.x - x.end.x, object2.z - x.end.z) : object2.yaw,
+          A = k ? Math.min(2.1, Math.hypot(object2.x - x.end.x, object2.z - x.end.z)) : Math.min(4.3, x.progress * 18)
+        ;(Fe(vector3, object2, F, -A, object2.y + 0.36), f(vector3, object2, Qe, z * 0.78, 0.64, 0.12))
       }
   }
   return (x, T, S, z) => {
     if (T) {
-      let P = smoothStep(T.elapsed / T.wind),
-        V = smoothStep((T.wind + T.active - T.elapsed) / 0.12),
-        M = smoothStep(T.elapsed / 0.19) * V
-      ;(T.extra && (u(T, S, M, z), b(T, x, S, M, P)), w(T, S, M, P))
+      let fraction = smoothStep(T.elapsed / T.wind),
+        fraction2 = smoothStep((T.wind + T.active - T.elapsed) / 0.12),
+        M = smoothStep(T.elapsed / 0.19) * fraction2
+      ;(T.extra && (u(T, S, M, z), b(T, x, S, M, fraction)), w(T, S, M, fraction))
     }
     ;(s.flush(x.time), i.flush(x.time))
   }
 }
 function X0(n, e) {
   let o = n(),
-    t = (s, i, p) => [Math.sin(s) * i, p, Math.cos(s) * i],
+    t = (angle, i, p) => [Math.sin(angle) * i, p, Math.cos(angle) * i],
     r = 16,
     a = TAU / r
-  for (let s = 0; s < r; s++) {
-    let i = s * a + 0.013,
+  for (let index = 0; index < r; index++) {
+    let i = index * a + 0.013,
       p = i + a - 0.026,
       l = 0.92 + 0.08 * e(),
       h = 0.064 + 0.042 * e(),
-      d = s % 2 ? 0.34 : 0.16,
+      d = index % 2 ? 0.34 : 0.16,
       g = e() * 21,
       m = [t(i, d, h), t(i, l - 0.09, h), t(p, l - 0.08, h), t(p, d, h)],
       c = [t(i, d, 0), t(i, l, 0), t(p, l, 0), t(p, d, 0)],
       f = [t(i, d, -0.12), t(i, l - 0.03, -0.11), t(p, l - 0.08, -0.14), t(p, d, -0.12)]
     o.stone(m, 0.76 + 0.24 * e(), g)
-    for (let y = 0; y < 4; y++) {
-      let v = (y + 1) % 4
-      ;(o.stone([m[y], c[y], c[v], m[v]], 0.62, g), o.stone([c[y], f[y], f[v], c[v]], 0.23, g))
+    for (let index2 = 0; index2 < 4; index2++) {
+      let v = (index2 + 1) % 4
+      ;(o.stone([m[index2], c[index2], c[v], m[v]], 0.62, g), o.stone([c[index2], f[index2], f[v], c[v]], 0.23, g))
     }
     o.stone(f.reverse(), 0.32, g)
   }
@@ -10203,13 +9861,13 @@ function X0(n, e) {
 function xi(n, e, o, t, r, a) {
   let s = seededRandom(1893),
     i = Hn(n, e),
-    p = o(n, 'slabs', Zn(e.surfaces, s, 7), i, 24),
-    l = o(n, 'discs', X0(e.surfaces, s), i, 1),
-    h = new U(0, 1, 0),
-    d = new re().setFromAxisAngle(new U(1, 0, 0), -Math.PI / 2),
-    g = new Ae(0, 0, 0, 'YXZ'),
-    m = new re(),
-    c = new re(),
+    slabs = o(n, 'slabs', Zn(e.surfaces, s, 7), i, 24),
+    discs = o(n, 'discs', X0(e.surfaces, s), i, 1),
+    vector3 = new Vector3(0, 1, 0),
+    d = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2),
+    euler2 = new Euler(0, 0, 0, 'YXZ'),
+    quaternion4 = new Quaternion(),
+    c = new Quaternion(),
     f = Array.from(
       {
         length: 43,
@@ -10227,93 +9885,93 @@ function xi(n, e, o, t, r, a) {
   }
   function v(b) {
     if (!b.live) return
-    let x = Math.sin(b.direction),
-      T = Math.cos(b.direction),
+    let sine = Math.sin(b.direction),
+      cosine = Math.cos(b.direction),
       S = 7,
       z = b.count - b.zones.length,
       P = (S - 1) / 2
-    for (let V = 0; V < b.zones.length; V++) {
-      let M = b.zones[V]
-      if (!M.active) break
-      let k = (2 * M.width) / S,
-        F = easeOutCubic(M.rise * 0.78)
-      if (F < 0.001) continue
-      let A = F * (0.42 + 0.74 * M.rise)
-      for (let C = 0; C < S; C++) {
-        let j = f[((z + V) * S + C) % f.length],
-          W = (C - P) * k,
-          I = (0.5 + j.offset) * M.length,
-          _ = M.x + W * T + I * x,
-          L = M.z - W * x + I * T
+    for (let index = 0; index < b.zones.length; index++) {
+      let zone = b.zones[index]
+      if (!zone.active) break
+      let k = (2 * zone.width) / S,
+        fraction = easeOutCubic(zone.rise * 0.78)
+      if (fraction < 0.001) continue
+      let A = fraction * (0.42 + 0.74 * zone.rise)
+      for (let index2 = 0; index2 < S; index2++) {
+        let j = f[((z + index) * S + index2) % f.length],
+          W = (index2 - P) * k,
+          I = (0.5 + j.offset) * zone.length,
+          _ = zone.x + W * cosine + I * sine,
+          L = zone.z - W * sine + I * cosine
         if (_ * _ + L * L > e.radius ** 2) continue
-        let R = C - P,
-          Y = (1 - 0.16 * Math.abs(R)) * j.height * F * (a ? 1.12 : 1.94),
+        let R = index2 - P,
+          Y = (1 - 0.16 * Math.abs(R)) * j.height * fraction * (a ? 1.12 : 1.94),
           O = b.direction + j.yaw * (Math.abs(R) === P ? 0.8 : 3.3),
           X = j.offset < 0 ? -1 : 1
-        ;(y(_, L, b.direction, k, M.length * 0.85, F),
-          p.add(
+        ;(y(_, L, b.direction, k, zone.length * 0.85, fraction),
+          slabs.add(
             _,
             Y - 0.05,
             L,
             k * 1.21,
             Y + 0.38,
-            M.length * j.depth,
-            -j.pitch * F * X,
+            zone.length * j.depth,
+            -j.pitch * fraction * X,
             X < 0 ? O + Math.PI : O,
-            -R * 0.083 * F * X,
+            -R * 0.083 * fraction * X,
             16733980,
             A,
           ))
       }
     }
   }
-  function u(b) {
-    let x = easeOutCubic(b.rise)
-    if (x < 0.001) return
-    let T = Math.sin(b.yaw),
-      S = Math.cos(b.yaw),
-      z = (b.width * 2) / 5
-    for (let P = 0; P < 5; P++) {
-      let V = f[P],
-        M = (P - 2) * z,
-        k = b.x - T * 0.55 + S * M,
-        F = b.z - S * 0.55 - T * M
+  function u(position2) {
+    let fraction = easeOutCubic(position2.rise)
+    if (fraction < 0.001) return
+    let sine = Math.sin(position2.yaw),
+      cosine = Math.cos(position2.yaw),
+      z = (position2.width * 2) / 5
+    for (let index = 0; index < 5; index++) {
+      let V = f[index],
+        M = (index - 2) * z,
+        k = position2.x - sine * 0.55 + cosine * M,
+        F = position2.z - cosine * 0.55 - sine * M
       if (k * k + F * F > e.radius ** 2) continue
-      let A = V.height * (1.48 - 0.24 * Math.abs(P - 2)) * x
-      ;(y(k, F, b.yaw, z * 1.25, 0.94, x),
-        p.add(
+      let A = V.height * (1.48 - 0.24 * Math.abs(index - 2)) * fraction
+      ;(y(k, F, position2.yaw, z * 1.25, 0.94, fraction),
+        slabs.add(
           k,
           A - 0.04,
           F,
           z * 1.42,
           A + 0.34,
           0.97 * V.depth,
-          -V.pitch * x,
-          b.yaw + V.yaw,
+          -V.pitch * fraction,
+          position2.yaw + V.yaw,
           V.offset,
           16757814,
-          0.53 * x,
+          0.53 * fraction,
         ))
     }
   }
   function w(b, x) {
-    let { x: T, y: S, z, yaw: P, size: V } = x,
-      { rise: M, flight: k } = b
-    if (M < 0.001) return
-    let F = a ? 0 : 5.7 * k + 1.12 * M,
-      A = a ? 0 : Math.sin(k * TAU) * 0.26,
-      C = M * 0.34 * (1 - k),
-      j = V * (0.84 + 0.16 * M)
-    ;(m.setFromEuler(g.set(C, P, A)),
-      m.multiply(c.setFromAxisAngle(h, F)),
-      l.add(T, S, z, j, j, j, m, 0, 0, 16745001, 1.15 * M),
-      y(T, z, P, V * 1.34, V * 1.29, 0.92 * M),
-      m.multiply(d),
-      r.add(T, S, z, j, j, j * 0.42, m, 0, 0, 16761172, M))
+    let { x: T, y: S, z, yaw, size } = x,
+      { rise, flight } = b
+    if (rise < 0.001) return
+    let F = a ? 0 : 5.7 * flight + 1.12 * rise,
+      A = a ? 0 : Math.sin(flight * TAU) * 0.26,
+      C = rise * 0.34 * (1 - flight),
+      j = size * (0.84 + 0.16 * rise)
+    ;(quaternion4.setFromEuler(euler2.set(C, yaw, A)),
+      quaternion4.multiply(c.setFromAxisAngle(vector3, F)),
+      discs.add(T, S, z, j, j, j, quaternion4, 0, 0, 16745001, 1.15 * rise),
+      y(T, z, yaw, size * 1.34, size * 1.29, 0.92 * rise),
+      quaternion4.multiply(d),
+      r.add(T, S, z, j, j, j * 0.42, quaternion4, 0, 0, 16761172, rise))
   }
   return {
-    slabs: p,
-    discs: l,
+    slabs,
+    discs,
     ridge: v,
     shelter: u,
     skip: w,
@@ -10333,7 +9991,7 @@ var io = 16756787,
     blending: De,
   }
 function N0() {
-  return new ue({
+  return new ShaderMaterial({
     ...qo,
     side: be,
     forceSinglePass: !0,
@@ -10389,7 +10047,7 @@ function N0() {
   })
 }
 function is(n, e = !1) {
-  return new ue({
+  return new ShaderMaterial({
     ...(e ? qo : cs),
     transparent: !0,
     depthWrite: !1,
@@ -10430,37 +10088,7 @@ function is(n, e = !1) {
     `,
   })
 }
-var Q0 = `
-  float radius=length(v)*2.42;
-  float aa=sunAge>=0. ? max(.014,fwidth(radius)) : 0.;
-  if(radius<.96 || radius>2.41)discard;
-  vec2 dir=normalize(v);
-  float f=wind(dir*7.2+seconds*.79);
-  float power=wind(dir*29.73+f*1.31-seconds*.93+radius*.81);
-  float ray=pow(power,3.5);
-  float d=abs(radius-1.);
-  float arc=exp(-d*31.);
-  float haze=exp(-d*4.79);
-  float fire=exp(-d*1.83)*ray;
-  float mask=smoothstep(.96,.99,radius)*(1.-smoothstep(1.7,2.4,radius));
-  vec3 light=hue*(.51+.57*power)+vec3(.53,.54,.36)*(arc+fire);
-  float alpha=mask*(arc+.49*haze+fire*.85);
-  if(sunAge>=0.){
-    float pulse=.5+.5*cos(4.*sunAge);
-    float orbit=1.35+.1*pulse+.39*(1.-smoothstep(0.,.52,sunAge));
-    float width=.012+.013*pulse;
-    float ring=1.-smoothstep(width,width+aa,abs(radius-orbit));
-    float axis=min(abs(dir.x),abs(dir.y));
-    float point=abs(radius-orbit)*.33+axis;
-    float tips=1.-smoothstep(.09,.09+aa,point);
-    float seal=max(ring*(.66+.34*pulse),tips);
-    float aura=pulse*(1.-smoothstep(.04,.48,abs(radius-orbit)));
-    light=mix(light,vec3(1.,.69,.19),aura*.72);
-    light=mix(light,vec3(1.,.91,.55),seal);
-    alpha=max(alpha,seal)+aura*.28;
-  }
-  gl_FragColor=vec4(light,alpha);
-`,
+var Q0 = fragmentSource8,
   Z0 = `
   float r=length(v);
   if(r>1.)discard;
@@ -10479,16 +10107,16 @@ function xt(n, e, o, t, r) {
   let a = Xe(n, 'Lion \xB7 ' + e, o, t, r)
   a.renderOrder = 6
   let s = 0,
-    i = new Ve(),
-    p = new le()
+    object3D = new Object3D(),
+    color = new Color()
   function l(d, g, m, c, f, y, v, u, w, b, x = 1) {
     s >= r ||
-      (i.position.set(d, g, m),
-      i.scale.set(c, f, y),
-      v?.isQuaternion ? i.quaternion.copy(v) : i.rotation.set(v, u, w, 'YXZ'),
-      i.updateMatrix(),
-      a.setMatrixAt(s, i.matrix),
-      a.setColorAt(s, p.setHex(b).multiplyScalar(x)),
+      (object3D.position.set(d, g, m),
+      object3D.scale.set(c, f, y),
+      v?.isQuaternion ? object3D.quaternion.copy(v) : object3D.rotation.set(v, u, w, 'YXZ'),
+      object3D.updateMatrix(),
+      a.setMatrixAt(s, object3D.matrix),
+      a.setColorAt(s, color.setHex(b).multiplyScalar(x)),
       s++)
   }
   function h() {
@@ -10500,8 +10128,8 @@ function xt(n, e, o, t, r) {
   }
 }
 function $0(n, e) {
-  let o = new ft(),
-    t = new ue({
+  let group = new Group(),
+    shaderMaterial = new ShaderMaterial({
       ...cs,
       transparent: !0,
       side: vs,
@@ -10538,37 +10166,37 @@ function $0(n, e) {
       }
     `,
     })
-  n.add(o)
+  n.add(group)
   let r
-  ;(e?.root.traverse((s) => {
+  ;(e?.root.traverse((mesh) => {
     if (
-      !s.isSkinnedMesh ||
-      (s.skeleton.bones[s.geometry.attributes.skinIndex.getX(0)] === e.orb && (r = s),
-      !s.visible || !['Sable', 'Coat', 'Porcelain', 'Gold'].includes(s.material.name))
+      !mesh.isSkinnedMesh ||
+      (mesh.skeleton.bones[mesh.geometry.attributes.skinIndex.getX(0)] === e.orb && (r = mesh),
+      !mesh.visible || !['Sable', 'Coat', 'Porcelain', 'Gold'].includes(mesh.material.name))
     )
       return
-    let i = new Do(s.geometry, t)
-    ;((i.name = 'Lion \xB7 apparition'),
-      (i.bindMode = zs),
-      i.bind(s.skeleton, s.bindMatrix),
-      (i.frustumCulled = !1),
-      o.add(i))
+    let skinnedMesh = new SkinnedMesh(mesh.geometry, shaderMaterial)
+    ;((skinnedMesh.name = 'Lion \xB7 apparition'),
+      (skinnedMesh.bindMode = zs),
+      skinnedMesh.bind(mesh.skeleton, mesh.bindMatrix),
+      (skinnedMesh.frustumCulled = !1),
+      group.add(skinnedMesh))
   }),
-    (o.matrixAutoUpdate = !1))
-  let a = new je()
-  return (s, i) => {
-    ;(r && (r.visible = s),
-      (o.visible = !!i),
-      !(!i || !e) &&
-        (a.copy(e.root.matrixWorld).invert(),
-        o.matrix.makeRotationY(i.yaw).setPosition(i.x, i.y, i.z).multiply(a),
-        (o.matrixWorldNeedsUpdate = !0)))
+    (group.matrixAutoUpdate = !1))
+  let matrix4 = new Matrix4()
+  return (visible, position2) => {
+    ;(r && (r.visible = visible),
+      (group.visible = !!position2),
+      !(!position2 || !e) &&
+        (matrix4.copy(e.root.matrixWorld).invert(),
+        group.matrix.makeRotationY(position2.yaw).setPosition(position2.x, position2.y, position2.z).multiply(matrix4),
+        (group.matrixWorldNeedsUpdate = !0)))
   }
 }
 function J0(n) {
-  let e = new de(
+  let mesh = new Mesh(
     new ge(2, 2),
-    new ue({
+    new ShaderMaterial({
       ...qo,
       uniforms: {
         intensity: {
@@ -10598,16 +10226,16 @@ function J0(n) {
     }),
   )
   return (
-    (e.name = 'Lion \xB7 sun star'),
-    (e.renderOrder = 7),
-    n.add(e),
+    (mesh.name = 'Lion \xB7 sun star'),
+    (mesh.renderOrder = 7),
+    n.add(mesh),
     (o, t, r, a) => {
-      ;((e.visible = r > 0),
-        e.visible &&
-          (e.position.copy(o),
-          e.scale.setScalar(r),
-          e.quaternion.copy(t.quaternion),
-          (e.material.uniforms.intensity.value = a)))
+      ;((mesh.visible = r > 0),
+        mesh.visible &&
+          (mesh.position.copy(o),
+          mesh.scale.setScalar(r),
+          mesh.quaternion.copy(t.quaternion),
+          (mesh.material.uniforms.intensity.value = a)))
     }
   )
 }
@@ -10621,36 +10249,36 @@ function K0(n, e) {
         return ['Lock_', 'Silk_', 'Thread_'].map((h) => n?.root.getObjectByName(h + l))
       },
     ),
-    t = new U(),
-    r = new U(),
-    a = new U(),
-    s = new U()
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3()
   return (i) => {
     if (!i || i.elapsed > 0.87) return
     let [p, l, h] = o[i.id - 1]
     if (!(!p || !l || !h)) {
-      ;(p.getWorldPosition(t), l.getWorldPosition(r), h.getWorldPosition(a))
-      for (let d = 0; d < 31; d++) {
-        let g = clamp((i.elapsed - 0.006 * d) / 0.57)
-        if (g === 0 || g === 1) continue
-        let m = smoothStep(g / 0.62)
-        s.copy(t)
-          .lerp(r, m)
-          .lerp(a, m * m)
-        let c = Math.max(0, g - 0.36),
-          f = 2.4 * d + 0.48 * g,
-          y = 0.026 * (1 - c) * Math.sin(g * Math.PI)
+      ;(p.getWorldPosition(vector3), l.getWorldPosition(vector32), h.getWorldPosition(vector33))
+      for (let index = 0; index < 31; index++) {
+        let fraction = clamp((i.elapsed - 0.006 * index) / 0.57)
+        if (fraction === 0 || fraction === 1) continue
+        let fraction2 = smoothStep(fraction / 0.62)
+        vector34.copy(vector3)
+          .lerp(vector32, fraction2)
+          .lerp(vector33, fraction2 * fraction2)
+        let c = Math.max(0, fraction - 0.36),
+          angle = 2.4 * index + 0.48 * fraction,
+          y = 0.026 * (1 - c) * Math.sin(fraction * Math.PI)
         e.add(
-          s.x + Math.cos(f) * c * 0.91,
-          s.y + 1.81 * c,
-          s.z + Math.sin(f) * c * 0.91,
+          vector34.x + Math.cos(angle) * c * 0.91,
+          vector34.y + 1.81 * c,
+          vector34.z + Math.sin(angle) * c * 0.91,
           y,
           y * 4,
           y,
-          f * 0.15,
-          f,
+          angle * 0.15,
+          angle,
           c,
-          d % 4 ? io : co,
+          index % 4 ? io : co,
           1.61,
         )
       }
@@ -10658,63 +10286,63 @@ function K0(n, e) {
   }
 }
 function wi(n, e, o) {
-  let { gateHeight: t, radius: r } = e,
-    a = xt(n, 'sparks', new ut(), new He(qo), 400),
-    s = N0(),
-    i = is(Q0, !0),
-    p = is(Z0),
+  let { gateHeight, radius } = e,
+    a = xt(n, 'sparks', new ut(), new MeshBasicMaterial(qo), 400),
+    material = N0(),
+    material2 = is(Q0, !0),
+    material3 = is(Z0),
     l = is(H0),
     h = new ge(2, 2),
-    d = xt(n, 'rays', new ge(2, 1), s, 138),
-    g = xt(n, 'solar', h, i, 40),
+    d = xt(n, 'rays', new ge(2, 1), material, 138),
+    g = xt(n, 'solar', h, material2, 40),
     m = xt(n, 'pool', h, l, 40),
     c = xt(
       n,
       'gems',
       new ut(),
-      new qe({
+      new MeshStandardMaterial({
         metalness: 0.49,
         roughness: 0.23,
         emissive: 6501120,
       }),
       64,
     ),
-    f = new qe({
+    meshStandardMaterial = new MeshStandardMaterial({
       map: e.paving(n)?.map ?? null,
       roughness: 0.63,
       metalness: 0.051,
       flatShading: !0,
     }),
-    y = xt(n, 'rubble', ss(1), f, 64),
+    y = xt(n, 'rubble', ss(1), meshStandardMaterial, 64),
     v = xt(n, 'satellites', ss(5), mi(), 6),
-    u = xt(n, 'ceiling', h, p, 1),
-    w = gi(i.uniforms.sunAge),
-    b = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
-    x = xt(n, 'spheres', new Yt(1, 28, 18), w, 48),
+    u = xt(n, 'ceiling', h, material3, 1),
+    material4 = gi(material2.uniforms.sunAge),
+    matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+    x = xt(n, 'spheres', new Yt(1, 28, 18), material4, 48),
     T = yi(n, e, X),
-    S = xt(n, 'halos', new ht(1, 0.017, 6, 64), new He(qo), 64),
-    z = xi(n, e, xt, m, S, b),
+    S = xt(n, 'halos', new ht(1, 0.017, 6, 64), new MeshBasicMaterial(qo), 64),
+    z = xi(n, e, xt, m, S, matches),
     P = J0(n),
     V = K0(o, a),
     M = $0(n, o),
     k = hi(n, e),
     F = fi(n, e, o),
     A = [a, d, c, z.slabs, y, v, z.discs, u, x, S, g, m],
-    C = new U(0, 1, 0),
-    j = new U(),
-    W = new re(),
-    I = new U(),
-    _ = new U(),
-    L = new U(),
-    R = o?.root.getObjectByName('Paw_FL'),
+    vector3 = new Vector3(0, 1, 0),
+    vector32 = new Vector3(),
+    quaternion4 = new Quaternion(),
+    vector33 = new Vector3(),
+    vector34 = new Vector3(),
+    L = new Vector3(),
+    objectByName = o?.root.getObjectByName('Paw_FL'),
     G = ui(e, o, O, a, S, y),
-    Y = o?.root.getObjectByName('Jaw')
-  function O(B, K, oe, ne, D = 1) {
-    j.subVectors(K, B)
-    let N = j.length()
+    objectByName2 = o?.root.getObjectByName('Jaw')
+  function O(position2, position3, oe, ne, D = 1) {
+    vector32.subVectors(position3, position2)
+    let N = vector32.length()
     N < 0.005 ||
-      (W.setFromUnitVectors(C, j.normalize()),
-      d.add((B.x + K.x) * 0.5, (B.y + K.y) * 0.5, (B.z + K.z) * 0.5, oe, N, oe, W, 0, 0, ne, D))
+      (quaternion4.setFromUnitVectors(vector3, vector32.normalize()),
+      d.add((position2.x + position3.x) * 0.5, (position2.y + position3.y) * 0.5, (position2.z + position3.z) * 0.5, oe, N, oe, quaternion4, 0, 0, ne, D))
   }
   function X(B, K, oe) {
     if (K <= 0.001) return
@@ -10725,31 +10353,31 @@ function wi(n, e, o) {
     let $ = K * 1.72 + Math.max(0, D - K) * 0.15
     m.add(ne, 0.028, N, $, $, 1, -Math.PI / 2, 0, 0, co, 1 / (1 + Math.max(0, D - K) * 0.28))
   }
-  function Q(B, K, oe, ne) {
-    let D = smoothStep(B.elapsed / 0.61)
-    ;(L.set(B.gate.x, t, B.gate.z).lerp(K, 1 - D),
-      (L.y += 2.52 * Math.sin(D * Math.PI)),
-      X(L, 0.26 + D * 0.58, oe),
-      I.set(B.gate.x, t, B.gate.z))
-    let N = clamp(B.elapsed / B.wind),
-      se = smoothStep((N - 0.37) / 0.65)
-    for (let $ = 0; $ < 58; $++) {
-      let H = ($ + 0.49 * Math.sin($ * 39.7)) / 57 - 0.5,
-        ee = B.gate.yaw + Math.PI + H * 2.07,
-        ce = r * (0.33 + 0.17 * (1 - 2 * Math.abs(H)) + 0.123 * Math.sin($ * 71 + ne * 2.4))
-      ;(_.set(I.x + Math.sin(ee) * ce, 0.13, I.z + Math.cos(ee) * ce),
-        _.lerp(I, 1 - se),
-        se > 0.025 &&
-          O(I, _, 0.013 + 0.019 * ($ % 3), $ % 3 ? io : co, 0.036 + 0.17 * se + 0.25 * Number(B.resolved)))
+  function Q(B, from, oe, ne) {
+    let fraction = smoothStep(B.elapsed / 0.61)
+    ;(L.set(B.gate.x, gateHeight, B.gate.z).lerp(from, 1 - fraction),
+      (L.y += 2.52 * Math.sin(fraction * Math.PI)),
+      X(L, 0.26 + fraction * 0.58, oe),
+      vector33.set(B.gate.x, gateHeight, B.gate.z))
+    let fraction2 = clamp(B.elapsed / B.wind),
+      fraction3 = smoothStep((fraction2 - 0.37) / 0.65)
+    for (let index = 0; index < 58; index++) {
+      let H = (index + 0.49 * Math.sin(index * 39.7)) / 57 - 0.5,
+        angle = B.gate.yaw + Math.PI + H * 2.07,
+        ce = radius * (0.33 + 0.17 * (1 - 2 * Math.abs(H)) + 0.123 * Math.sin(index * 71 + ne * 2.4))
+      ;(vector34.set(vector33.x + Math.sin(angle) * ce, 0.13, vector33.z + Math.cos(angle) * ce),
+        vector34.lerp(vector33, 1 - fraction3),
+        fraction3 > 0.025 &&
+          O(vector33, vector34, 0.013 + 0.019 * (index % 3), index % 3 ? io : co, 0.036 + 0.17 * fraction3 + 0.25 * Number(B.resolved)))
     }
-    for (let $ = 0; $ < 226; $++) {
-      let H = (ne * 1.3 + $ * 0.618) % 1,
-        ee = B.gate.yaw + Math.PI + Math.sin($ * 16.2) * 1.07,
-        ce = r * (0.14 + 1.68 * H),
-        ie = B.gate.x + Math.sin(ee) * ce,
-        pe = B.gate.z + Math.cos(ee) * ce
+    for (let index2 = 0; index2 < 226; index2++) {
+      let H = (ne * 1.3 + index2 * 0.618) % 1,
+        angle2 = B.gate.yaw + Math.PI + Math.sin(index2 * 16.2) * 1.07,
+        ce = radius * (0.14 + 1.68 * H),
+        ie = B.gate.x + Math.sin(angle2) * ce,
+        pe = B.gate.z + Math.cos(angle2) * ce
       if (
-        ie * ie + pe * pe > r * r ||
+        ie * ie + pe * pe > radius * radius ||
         Xt(B.shade, {
           x: ie,
           z: pe,
@@ -10760,18 +10388,18 @@ function wi(n, e, o) {
         })
       )
         continue
-      let ke = (0.007 + 0.011 * ($ % 3)) * se
+      let ke = (0.007 + 0.011 * (index2 % 3)) * fraction3
       a.add(
         ie,
-        0.13 + 1.43 * (0.5 + 0.5 * Math.sin($ + ne * 2)),
+        0.13 + 1.43 * (0.5 + 0.5 * Math.sin(index2 + ne * 2)),
         pe,
         ke,
         ke * 8,
         ke,
         1.57,
-        ee,
+        angle2,
         0,
-        $ % 3 ? io : co,
+        index2 % 3 ? io : co,
         0.47 + 0.55 * Number(B.resolved),
       )
     }
@@ -10782,159 +10410,159 @@ function wi(n, e, o) {
       N = D ? 3.45 : 1.4,
       se = 0.84 + 0.29 * Math.sin(K * 9)
     ;(L.set(oe, N * 0.53, ne), c.add(oe, L.y, ne, 0.28, L.y, 0.28, 0, K * 2, 0, 9957119))
-    for (let $ = 0; $ < 9; $++) {
-      let H = $ / 9,
-        ee = ($ + 1) / 9
-      ;(I.set(oe + 0.16 * Math.sin($ * 4), N * H, ne + 0.15 * Math.sin($ * 7)),
-        _.set(oe + 0.16 * Math.sin(($ + 1) * 4), N * ee, ne + 0.15 * Math.sin(($ + 1) * 7)),
-        O(I, _, 0.036, gn, se))
+    for (let index = 0; index < 9; index++) {
+      let H = index / 9,
+        ee = (index + 1) / 9
+      ;(vector33.set(oe + 0.16 * Math.sin(index * 4), N * H, ne + 0.15 * Math.sin(index * 7)),
+        vector34.set(oe + 0.16 * Math.sin((index + 1) * 4), N * ee, ne + 0.15 * Math.sin((index + 1) * 7)),
+        O(vector33, vector34, 0.036, gn, se))
     }
     if (D)
-      for (let $ = 0; $ < 20; $++) {
-        let H = (TAU * $) / 20,
-          ee = B.target.x + B.cageRadius * Math.cos(H),
-          ce = B.target.z + B.cageRadius * Math.sin(H)
+      for (let index2 = 0; index2 < 20; index2++) {
+        let angle = (TAU * index2) / 20,
+          ee = B.target.x + B.cageRadius * Math.cos(angle),
+          ce = B.target.z + B.cageRadius * Math.sin(angle)
         if (Math.hypot(ee - oe, ce - ne) < 0.6) continue
         let ie = N * 0.5 * smoothStep(B.elapsed / B.wind)
-        c.add(ee, ie, ce, 0.053, ie, 0.053, 0, H, 0, 12816639)
+        c.add(ee, ie, ce, 0.053, ie, 0.053, 0, angle, 0, 12816639)
       }
   }
   function Z(B, K) {
-    let oe,
-      ne = 0
+    let echo,
+      flash = 0
     if (B.sunMarks)
-      for (let D of B.sunMarks) {
-        if (B.elapsed > D.end) continue
-        let N = clamp(B.elapsed / D.impact),
-          se = clamp((B.elapsed - D.impact) / (D.end - D.impact)),
-          $ = 0.32 + (1 - N * N) * 5.6,
-          H = D.kind === 'low' ? gn : io,
-          ee = 0.19 + N * 0.14
-        ;(c.add(D.x, $, D.z, ee, ee * 2.2, ee, 0, K * 4, 0, H),
-          I.set(D.x, 0.07, D.z),
-          _.set(D.x, $ + se * 4.5, D.z),
-          O(I, _, se > 0 ? 0.34 : 0.027, H, 0.48 + N * 0.73))
+      for (let sunMark of B.sunMarks) {
+        if (B.elapsed > sunMark.end) continue
+        let fraction = clamp(B.elapsed / sunMark.impact),
+          fraction2 = clamp((B.elapsed - sunMark.impact) / (sunMark.end - sunMark.impact)),
+          $ = 0.32 + (1 - fraction * fraction) * 5.6,
+          H = sunMark.kind === 'low' ? gn : io,
+          ee = 0.19 + fraction * 0.14
+        ;(c.add(sunMark.x, $, sunMark.z, ee, ee * 2.2, ee, 0, K * 4, 0, H),
+          vector33.set(sunMark.x, 0.07, sunMark.z),
+          vector34.set(sunMark.x, $ + fraction2 * 4.5, sunMark.z),
+          O(vector33, vector34, fraction2 > 0 ? 0.34 : 0.027, H, 0.48 + fraction * 0.73))
       }
     ;(B.key === 'fault-line' && z.ridge(B), B.key === 'gutter' && z.shelter(B.bank))
     for (let D of B.objects ?? []) {
-      let { type: N, x: se, y: $, z: H, size: ee, yaw: ce } = D
-      if ((N === 'echo' && (oe = D), N === 'rock')) {
+      let { type, x: se, y: $, z: H, size, yaw } = D
+      if ((type === 'echo' && (echo = D), type === 'rock')) {
         if (B.key === 'duskfall') {
-          u.add(se, $, H, ee, ee, 1, -Math.PI / 2, ce, 0, 2300978)
+          u.add(se, $, H, size, size, 1, -Math.PI / 2, yaw, 0, 2300978)
           continue
         }
-        if (B.key === 'stone-skip' && ee > 0.5) {
+        if (B.key === 'stone-skip' && size > 0.5) {
           z.skip(B, D)
           continue
         }
         if (B.key === 'black-marble') {
-          let pe = ee * 0.83 * smoothStep((B.winding - 0.5) / 0.55 + B.progress * 3.1)
+          let pe = size * 0.83 * smoothStep((B.winding - 0.5) / 0.55 + B.progress * 3.1)
           pe > 0 &&
-            v.add(se, $, H, pe * 0.76, pe * 1.23, pe * 0.73, K * 1.45 + ce, ce, K * 0.81 - ce * 0.5, 16773885)
+            v.add(se, $, H, pe * 0.76, pe * 1.23, pe * 0.73, K * 1.45 + yaw, yaw, K * 0.81 - yaw * 0.5, 16773885)
           continue
         }
         m.add(
           se,
           0.027,
           H,
-          ee * 1.85,
-          ee * 1.7,
+          size * 1.85,
+          size * 1.7,
           1,
           -Math.PI / 2,
-          ce,
+          yaw,
           0,
           co,
           0.91 / (1 + Math.max($, 0) * 0.42),
         )
-        let ie = B.key === 'stone-skip' && !b ? B.progress * 22 : 0
+        let ie = B.key === 'stone-skip' && !matches ? B.progress * 22 : 0
         y.add(
           se,
           $,
           H,
-          ee,
-          ee * 0.86,
-          ee,
+          size,
+          size * 0.86,
+          size,
           0.16 * Math.sin(se * 14) + ie,
-          ce,
+          yaw,
           0.18 * Math.cos(H * 19),
           14728343,
         )
       }
-      if (N === 'shard') {
+      if (type === 'shard') {
         let ie = B.key === 'broadside' || B.key === 'shadow-bite' || B.key === 'gutter',
           pe = B.key === 'falling-leaf' ? 0.07 : 0.53
-        ;(c.add(se, $, H, ee * pe, ee * 1.67, ee * 0.21, ie ? Math.PI / 2 : 0, ce, 0, io),
+        ;(c.add(se, $, H, size * pe, size * 1.67, size * 0.21, ie ? Math.PI / 2 : 0, yaw, 0, io),
           ['headlong', 'hunt-rush', 'skewer', 'falling-leaf'].includes(B.key) &&
-            (L.set(se, $, H), (ne = 1.25)))
+            (L.set(se, $, H), (flash = 1.25)))
       }
     }
     if (B.key === 'fracture' && B.objects.length >= 2) {
-      let [D, N] = B.objects
-      ;(I.set(D.x, D.y, D.z),
-        _.set(N.x, N.y, N.z),
-        O(I, _, 0.08, B.zones.at(-1).kind === 'low' ? gn : 16728859, 1.3),
-        O(I, _, 0.026, co, 1.2))
+      let [position2, position3] = B.objects
+      ;(vector33.set(position2.x, position2.y, position2.z),
+        vector34.set(position3.x, position3.y, position3.z),
+        O(vector33, vector34, 0.08, B.zones.at(-1).kind === 'low' ? gn : 16728859, 1.3),
+        O(vector33, vector34, 0.026, co, 1.2))
     }
     if (
       (B.key === 'needles-eye' &&
-        (I.set(B.gate.x, t, B.gate.z),
-        _.set(B.target.x, 0.07, B.target.z),
-        O(I, _, B.live ? 0.35 : 0.023, io, B.live ? 0.87 : 0.43),
-        O(I, _, B.live ? 0.061 : 0.013, co, B.live ? 1.06 : 0.47)),
-      B.focus && !B.disarmed && (J(B, K), (ne = 1.06)),
+        (vector33.set(B.gate.x, gateHeight, B.gate.z),
+        vector34.set(B.target.x, 0.07, B.target.z),
+        O(vector33, vector34, B.live ? 0.35 : 0.023, io, B.live ? 0.87 : 0.43),
+        O(vector33, vector34, B.live ? 0.061 : 0.013, co, B.live ? 1.06 : 0.47)),
+      B.focus && !B.disarmed && (J(B, K), (flash = 1.06)),
       B.key === 'tax-of-light' && B.focus)
     ) {
-      I.set(B.focus.x, 0.46, B.focus.z)
-      let D = B.zones.find((N) => N.kind === 'guide')
-      D &&
-        (_.set(D.x, 0.33, D.z),
-        I.distanceTo(_) < 0.36 &&
-          _.set(D.x + Math.sin(D.yaw) * D.length, 0.33, D.z + Math.cos(D.yaw) * D.length),
-        O(I, _, 0.037, 16745813))
+      vector33.set(B.focus.x, 0.46, B.focus.z)
+      let position4 = B.zones.find((zone) => zone.kind === 'guide')
+      position4 &&
+        (vector34.set(position4.x, 0.33, position4.z),
+        vector33.distanceTo(vector34) < 0.36 &&
+          vector34.set(position4.x + Math.sin(position4.yaw) * position4.length, 0.33, position4.z + Math.cos(position4.yaw) * position4.length),
+        O(vector33, vector34, 0.037, 16745813))
     }
     return {
-      echo: oe,
-      flash: ne,
+      echo,
+      flash,
     }
   }
-  return (B, K, oe, ne) => {
+  return (B, K, from, ne) => {
     let D = B.hunt ? null : B.attack,
-      N = B.time,
+      time = B.time,
       se = !B.hunt && B.phase === 'exposed',
       $ = se && !!B.profile
-    ;((i.uniforms.sunAge.value = $ ? (b ? 1 : Math.max(0, B.battle.clock - B.exposedAt)) : -1),
-      (s.uniforms.seconds.value = i.uniforms.seconds.value = p.uniforms.seconds.value = N))
-    let H = (B.integrated || !B.hunt) && !se && B.phase !== 'victory' && !D?.shade && !D?.detachedOrb
+    ;((material2.uniforms.sunAge.value = $ ? (matches ? 1 : Math.max(0, B.battle.clock - B.exposedAt)) : -1),
+      (material.uniforms.seconds.value = material2.uniforms.seconds.value = material3.uniforms.seconds.value = time))
+    let visible = (B.integrated || !B.hunt) && !se && B.phase !== 'victory' && !D?.shade && !D?.detachedOrb
     ;(K.children[0] && (K.children[0].visible = B.boss.motion !== 'countered'),
-      (K.visible = H),
-      (w.uniforms.seconds.value = N),
-      T(B, D, oe, ne))
-    let { echo: ee, flash: ce } = D ? Z(D, N) : {}
-    M(H, ee)
-    let ie = ce ?? 0
+      (K.visible = visible),
+      (material4.uniforms.seconds.value = time),
+      T(B, D, from, ne))
+    let { echo, flash } = D ? Z(D, time) : {}
+    M(visible, echo)
+    let ie = flash ?? 0
     ;(se &&
-      (L.set(B.sun.x, $ && b ? 0.75 : 0.75 + 0.098 * Math.sin(N * 4), B.sun.z),
+      (L.set(B.sun.x, $ && matches ? 0.75 : 0.75 + 0.098 * Math.sin(time * 4), B.sun.z),
       X(L, 0.51, ne),
       (ie = $ ? 0.42 : 0.88)),
-      D?.shade && Q(D, oe, ne, N),
+      D?.shade && Q(D, from, ne, time),
       D?.key === 'black-noon' &&
-        (L.copy(oe),
+        (L.copy(from),
         (ie = 1.14 + smoothStep((D.elapsed - 0.59) / 0.31) * 0.77),
-        g.add(oe.x, oe.y, oe.z, 0.86, 0.86, 0.86, ne.quaternion, 0, 0, gn, 0.83)),
+        g.add(from.x, from.y, from.z, 0.86, 0.86, 0.86, ne.quaternion, 0, 0, gn, 0.83)),
       (D?.key === 'gold-claw' || D?.key === 'hunt-swipe') &&
-        R &&
-        (R.getWorldPosition(L).lerp(oe, 1 - smoothStep((D.elapsed - 0.21) / 0.38)),
+        objectByName &&
+        (objectByName.getWorldPosition(L).lerp(from, 1 - smoothStep((D.elapsed - 0.21) / 0.38)),
         (ie = 0.76 + 0.87 * smoothStep((D.elapsed - 0.43) / 0.17))),
-      D?.key === 'sun-dog' && Y && (Y.getWorldPosition(L), (ie = 1.23)),
+      D?.key === 'sun-dog' && objectByName2 && (objectByName2.getWorldPosition(L), (ie = 1.23)),
       G(D, B))
     let pe = D ? D.wind - D.elapsed : 0,
       ke =
         D?.focus || se
-          ? 0.65 + 0.16 * Math.sin(8 * N)
+          ? 0.65 + 0.16 * Math.sin(8 * time)
           : D?.key === 'black-noon'
             ? 0.45 + 0.37 * smoothStep((D.elapsed - 0.69) / 0.3)
             : 0.18 + 0.88 * smoothStep((0.4 - pe) / 0.19)
-    ;(P(L, ne, ie * (0.61 + 0.34 * ke), ke), V(D), k(D), F(B, oe, ne))
+    ;(P(L, ne, ie * (0.61 + 0.34 * ke), ke), V(D), k(D), F(B, from, ne))
     for (let Le of A) Le.flush()
   }
 }
@@ -10948,43 +10576,9 @@ var el = `
     gl_Position = projectionMatrix * face;
   }
 `,
-  tl = `
-  varying vec2 point;
-  uniform float close, gold;
-
-  float fill(float d) {
-    float aa = max(.005, fwidth(d) * .68);
-    return 1. - smoothstep(-aa, aa, d);
-  }
-  float tooth(vec2 p, float width) {
-    float t = clamp(p.y, 0., 1.);
-    float edge = abs(p.x + .11*t*t) - width*(1.-t);
-    return fill(max(edge, max(-p.y, p.y-1.)));
-  }
-  void main() {
-    vec2 p = vec2(abs(point.x), point.y);
-    float r = length(p);
-    float edge = abs(r-.71);
-    float rim = fill(edge-.021) * smoothstep(.09,.22,p.x);
-    float crest = fill(abs(p.x+abs(p.y)-.91)-.016) * (1.-smoothstep(.12,.32,min(p.x,abs(p.y))));
-    float spikes = fill(abs(p.x-.76)*.28 + abs(p.y) - .057);
-    float arch = .49 - .19*close - .66*p.x*p.x;
-    float crown = fill(abs(abs(p.y) - arch) - .045) * fill(p.x-.49);
-    float upper = tooth(vec2(p.x-.38, (arch-p.y)/.48), .117);
-    float lower = tooth(vec2(p.x-.21, (arch+p.y)/.29), .087);
-    float teeth = max(max(upper,lower), crown);
-    vec3 ember = mix(vec3(1.,.058,.009), vec3(1.,.53,.032), gold);
-    vec3 light = vec3(1.,.91,.64);
-    vec3 ink = ember * (.065 + .43*exp(-15.*edge) + .24*close);
-    vec3 color = mix(ink,ember,max(rim,spikes));
-    color = mix(color,light,max(teeth,crest));
-    float alpha = max(max(spikes,crest), .96*fill(r-.755)+.44*exp(-14.*edge));
-    gl_FragColor = vec4(color, min(alpha,1.));
-    #include <colorspace_fragment>
-  }
-`
+  tl = fragmentSource9
 function vi(n, e) {
-  let o = {
+  let uniforms = {
       close: {
         value: 0,
       },
@@ -10992,10 +10586,10 @@ function vi(n, e) {
         value: 0,
       },
     },
-    t = new de(
+    mesh = new Mesh(
       new ge(2, 2),
-      new ue({
-        uniforms: o,
+      new ShaderMaterial({
+        uniforms,
         vertexShader: el,
         fragmentShader: tl,
         transparent: !0,
@@ -11004,38 +10598,38 @@ function vi(n, e) {
         toneMapped: !1,
       }),
     )
-  ;((t.name = 'Lion \xB7 closing jaws'), (t.renderOrder = 12), (t.visible = !1), n.add(t))
-  let r = e?.root.getObjectByName('Jaw'),
-    a = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
-    s = {
+  ;((mesh.name = 'Lion \xB7 closing jaws'), (mesh.renderOrder = 12), (mesh.visible = !1), n.add(mesh))
+  let objectByName = e?.root.getObjectByName('Jaw'),
+    matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+    position2 = {
       kind: 'high',
       shape: 'arc',
       outer: Xo.bite,
     },
     i = {
-      zones: [s],
+      zones: [position2],
       key: 'hunt-bite',
     }
-  return ({ boss: p, attack: l, phase: h, grab: d, profile: g }) => {
-    let m = g && h === 'fight' && !d && l?.seizes && !l.evaded && !l.damaged && !l.disarmed
-    if (((t.visible = !!m && l.elapsed < l.wind), !m)) return
-    let c = p.x + Math.sin(p.yaw) * Xo.reach,
-      f = p.z + Math.cos(p.yaw) * Xo.reach
+  return ({ boss, attack, phase, grab, profile }) => {
+    let m = profile && phase === 'fight' && !grab && attack?.seizes && !attack.evaded && !attack.damaged && !attack.disarmed
+    if (((mesh.visible = !!m && attack.elapsed < attack.wind), !m)) return
+    let c = boss.x + Math.sin(boss.yaw) * Xo.reach,
+      f = boss.z + Math.cos(boss.yaw) * Xo.reach
     if (
-      (t.visible &&
-        (r ? r.getWorldPosition(t.position) : t.position.set(c, p.y + 1.2, f),
-        (t.position.y += 1.42),
-        (o.close.value = a ? 0 : smoothStep01(1 - (l.wind - l.elapsed) / 0.36)),
-        (o.gold.value = +(l.seizes === 'gold'))),
-      !!l.hunting)
+      (mesh.visible &&
+        (objectByName ? objectByName.getWorldPosition(mesh.position) : mesh.position.set(c, boss.y + 1.2, f),
+        (mesh.position.y += 1.42),
+        (uniforms.close.value = matches ? 0 : smoothStep01(1 - (attack.wind - attack.elapsed) / 0.36)),
+        (uniforms.gold.value = +(attack.seizes === 'gold'))),
+      !!attack.hunting)
     )
       return (
-        (s.x = c),
-        (s.z = f),
-        (s.active = l.live),
-        (i.id = l.id),
-        (i.elapsed = l.elapsed),
-        (i.wind = l.wind),
+        (position2.x = c),
+        (position2.z = f),
+        (position2.active = attack.live),
+        (i.id = attack.id),
+        (i.elapsed = attack.elapsed),
+        (i.wind = attack.wind),
         i
       )
   }
@@ -11047,7 +10641,7 @@ var ol = `
     world=pos.xz;
     gl_Position=projectionMatrix*viewMatrix*pos;
   }`,
-  nl = ({ radius: n, gateHeight: e }) =>
+  nl = ({ radius, gateHeight }) =>
     Te +
     Xn +
     `
@@ -11067,12 +10661,12 @@ var ol = `
     if(dot(source.zw,source.zw)<.5)return 0.;
     float x=dot(world,source.zw);
     float d=abs(dot(world,source.wz*vec2(1.,-1.)));
-    float q=progress*${n * 1.9}-${n.toFixed(2)}+x;
+    float q=progress*${radius * 1.9}-${radius.toFixed(2)}+x;
     float fuse=exp(-d*8.)*.36+wisp(d,.031)*.59;
     return fuse*(.59+1.2*exp(-abs(q)))*smoothstep(-2.,0.,q)*step(0.,x);
   }
   void main(){
-    if(length(world)>${n + 0.025})discard;
+    if(length(world)>${radius + 0.025})discard;
     float trace=seam(gate)+seam(other);
     if(shape.x==0.) {
       if(trace<.008)discard;
@@ -11120,7 +10714,7 @@ var ol = `
       amber+=vec3(2.6,1.64,.53)*surge*(.56+dust);
       amber+=vec3(1.67,.58,.135)*rim*(shelf*.96+gust*.62)*flood;
       amber+=vec3(1.,.81,.58)*(.78*fire+ray*.57)*(.26+flood);
-      vec3 reflection=normalize(vec3(v.x,${e},v.y));
+      vec3 reflection=normalize(vec3(v.x,${gateHeight},v.y));
       vec3 view=normalize(cameraPosition-vec3(world.x,0.,world.y));
       float mark=pow(max(0.,dot(reflection,view)),27.)*(.3+stone*.7);
       float sparkle=mark*(.24+light)*(.52+cloud+ray*.41);
@@ -11188,29 +10782,29 @@ var ol = `
     #include <colorspace_fragment>
   }
 `
-function mn(n, e) {
-  e ? n.set(e.x, e.z, Math.sin(e.yaw), Math.cos(e.yaw)) : n.set(0, 0, 0, 0)
+function mn(n, position2) {
+  position2 ? n.set(position2.x, position2.z, Math.sin(position2.yaw), Math.cos(position2.yaw)) : n.set(0, 0, 0, 0)
 }
-function bi(n, e, o, t, r) {
-  let a = new de(
+function bi(n, uniforms, o, t, r) {
+  let mesh = new Mesh(
     new ge(t, r).rotateX(-Math.PI / 2),
-    new ue({
+    new ShaderMaterial({
       vertexShader: ol,
       fragmentShader: o,
-      uniforms: e,
+      uniforms,
       depthWrite: !1,
       transparent: !0,
     }),
   )
-  return ((a.position.y = 0.036), (a.renderOrder = 2), n.add(a), a)
+  return ((mesh.position.y = 0.036), (mesh.renderOrder = 2), n.add(mesh), mesh)
 }
 function il(n, e) {
-  let { radius: o, gates: t, gateRadius: r, gateHeight: a } = e,
-    s = t.map((d) => {
-      let g = (2 * r) / 0.47,
-        m = new de(
+  let { radius, gates, gateRadius, gateHeight } = e,
+    s = gates.map((gate) => {
+      let g = (2 * gateRadius) / 0.47,
+        mesh = new Mesh(
           new ge(g, g),
-          new ue({
+          new ShaderMaterial({
             vertexShader: sl,
             fragmentShader: al,
             uniforms: {
@@ -11227,10 +10821,10 @@ function il(n, e) {
             forceSinglePass: !0,
           }),
         )
-      ;((m.name = 'Lion \xB7 gate light'), (m.rotation.y = d.yaw), m.position.set(d.x, a, d.z))
-      let c = new de(
+      ;((mesh.name = 'Lion \xB7 gate light'), (mesh.rotation.y = gate.yaw), mesh.position.set(gate.x, gateHeight, gate.z))
+      let mesh2 = new Mesh(
         new Tt(0.038, 0.009, 1, 8),
-        new He({
+        new MeshBasicMaterial({
           color: 16763751,
           transparent: !0,
           depthWrite: !1,
@@ -11238,22 +10832,22 @@ function il(n, e) {
         }),
       )
       return (
-        n.add(m, c),
+        n.add(mesh, mesh2),
         {
-          g: d,
-          plane: m,
-          beam: c,
+          g: gate,
+          plane: mesh,
+          beam: mesh2,
         }
       )
     }),
-    i = new U(0, 1, 0),
-    p = new U(),
+    vector3 = new Vector3(0, 1, 0),
+    vector32 = new Vector3(),
     l = {
       arenaRadius: {
-        value: o,
+        value: radius,
       },
       gateHeight: {
-        value: a,
+        value: gateHeight,
       },
       progress: {
         value: 0,
@@ -11271,41 +10865,41 @@ function il(n, e) {
         value: e.paving(n)?.map ?? null,
       },
       shadow: {
-        value: new Et(),
+        value: new Vector4(),
       },
       cover: {
-        value: new Et(),
+        value: new Vector4(),
       },
       gate: {
-        value: new Et(),
+        value: new Vector4(),
       },
       other: {
-        value: new Et(),
+        value: new Vector4(),
       },
       shape: {
-        value: new bt(),
+        value: new Vector2(),
       },
       spare: {
-        value: new bt(),
+        value: new Vector2(),
       },
     },
-    h = bi(n, l, nl(e), 2 * o + 1, 2 * o + 1)
+    h = bi(n, l, nl(e), 2 * radius + 1, 2 * radius + 1)
   return (
     (h.name = 'Lion \xB7 solar shelter'),
     (d, g, m) => {
       h.visible = !!d?.gate
-      for (let { g: c, plane: f, beam: y } of s) {
-        let v = d?.gate === c || d?.other === c
-        if (((f.visible = v), (y.visible = !1), !v)) continue
-        let u = clamp(d.elapsed / d.wind)
-        if (((f.material.uniforms.progress.value = u), (f.material.uniforms.seconds.value = g), u > 0.78))
+      for (let { g: c, plane, beam } of s) {
+        let visible = d?.gate === c || d?.other === c
+        if (((plane.visible = visible), (beam.visible = !1), !visible)) continue
+        let fraction = clamp(d.elapsed / d.wind)
+        if (((plane.material.uniforms.progress.value = fraction), (plane.material.uniforms.seconds.value = g), fraction > 0.78))
           continue
-        ;((y.visible = !0), p.subVectors(f.position, m))
-        let w = smoothStep(u * 3.1)
-        ;((y.scale.y = p.length() * w),
-          y.position.copy(m).addScaledVector(p, w * 0.5),
-          y.quaternion.setFromUnitVectors(i, p.normalize()),
-          (y.material.opacity = 0.58 * (1 - smoothStep((u - 0.18) / 0.6))))
+        ;((beam.visible = !0), vector32.subVectors(plane.position, m))
+        let fraction2 = smoothStep(fraction * 3.1)
+        ;((beam.scale.y = vector32.length() * fraction2),
+          beam.position.copy(m).addScaledVector(vector32, fraction2 * 0.5),
+          beam.quaternion.setFromUnitVectors(vector3, vector32.normalize()),
+          (beam.material.opacity = 0.58 * (1 - smoothStep((fraction - 0.18) / 0.6))))
       }
       h.visible &&
         ((l.progress.value = clamp(d.elapsed / d.wind)),
@@ -11321,58 +10915,58 @@ function il(n, e) {
     }
   )
 }
-function cl({ boss: n, player: e, plate: o }) {
-  let t = o.x - n.x,
-    r = o.z - n.z,
-    a = Math.sin(n.yaw),
-    s = Math.cos(n.yaw),
-    i = clamp(t * a + r * s, -0.86, 1.52),
-    p = Math.hypot(t - i * a, r - i * s, n.y),
-    l = Math.hypot(o.x - e.x, o.z - e.z, e.y)
-  return 1 - smoothStep(Math.min((p - 1.08) / 0.9, (l - 0.82) / 0.72))
+function cl({ boss, player, plate }) {
+  let t = plate.x - boss.x,
+    r = plate.z - boss.z,
+    sine = Math.sin(boss.yaw),
+    cosine = Math.cos(boss.yaw),
+    fraction = clamp(t * sine + r * cosine, -0.86, 1.52),
+    magnitude = Math.hypot(t - fraction * sine, r - fraction * cosine, boss.y),
+    magnitude2 = Math.hypot(plate.x - player.x, plate.z - player.z, player.y)
+  return 1 - smoothStep(Math.min((magnitude - 1.08) / 0.9, (magnitude2 - 0.82) / 0.72))
 }
 function ll(n) {
-  let e = new ft()
-  e.name = 'Lion \xB7 shelter plate'
-  let o = new qe({
+  let group = new Group()
+  group.name = 'Lion \xB7 shelter plate'
+  let meshStandardMaterial = new MeshStandardMaterial({
       color: 16431971,
       metalness: 0.51,
       roughness: 0.33,
       emissive: 7418634,
     }),
-    t = new He({
+    meshBasicMaterial = new MeshBasicMaterial({
       color: 16771729,
     }),
-    r = new de(new ut(0.76), o),
-    a = new de(new ht(0.615, 0.037, 6, 4), t),
-    s = new de(
+    mesh = new Mesh(new ut(0.76), meshStandardMaterial),
+    mesh2 = new Mesh(new ht(0.615, 0.037, 6, 4), meshBasicMaterial),
+    mesh3 = new Mesh(
       new Yt(0.234, 18, 12),
-      new qe({
+      new MeshStandardMaterial({
         emissive: 12870663,
         color: 16757560,
       }),
     )
-  ;((s.scale.z = 4.2), e.add(r, a, s), n.add(e))
+  ;((mesh3.scale.z = 4.2), group.add(mesh, mesh2, mesh3), n.add(group))
   let i = 0,
     p
   return (l) => {
-    if (((e.visible = !!l.plate), l.plate !== p && ((i = l.time), (p = l.plate)), !l.plate)) return
-    let h = l.attack?.cover,
-      d = h ? 0 : cl(l),
-      g = -d * Math.PI * 0.5
-    ;(e.position.set(l.plate.x, 0.076 + 0.684 * Math.cos(g), l.plate.z),
-      e.scale.set(0.68 + 0.45 * d, 1.13, 0.19 - 0.145 * d).multiplyScalar(smoothStep((l.time - i) / 0.17)),
-      e.rotation.set(g, h?.yaw ?? l.time * 0.81, 0, 'YXZ'),
-      a.scale.setScalar(1 + 0.39 * d))
+    if (((group.visible = !!l.plate), l.plate !== p && ((i = l.time), (p = l.plate)), !l.plate)) return
+    let cover = l.attack?.cover,
+      d = cover ? 0 : cl(l),
+      angle = -d * Math.PI * 0.5
+    ;(group.position.set(l.plate.x, 0.076 + 0.684 * Math.cos(angle), l.plate.z),
+      group.scale.set(0.68 + 0.45 * d, 1.13, 0.19 - 0.145 * d).multiplyScalar(smoothStep((l.time - i) / 0.17)),
+      group.rotation.set(angle, cover?.yaw ?? l.time * 0.81, 0, 'YXZ'),
+      mesh2.scale.setScalar(1 + 0.39 * d))
   }
 }
 function Mi(n, e, o) {
-  let t = new Et(),
+  let vector4 = new Vector4(),
     r = bi(
       n,
       {
         lane: {
-          value: t,
+          value: vector4,
         },
       },
       rl,
@@ -11385,17 +10979,17 @@ function Mi(n, e, o) {
     i = ll(n),
     p = wi(n, e, o),
     l = vi(n, o),
-    h = new U()
+    vector3 = new Vector3()
   return (d, g, m) => {
     if (((r.visible = !!d.shade), d.shade)) {
-      let { x: y, z: v, radius: u, strength: w } = d.shade
-      ;((r.position.z = v + 2), t.set(y, u, v, w))
+      let { x: y, z: v, radius, strength } = d.shade
+      ;((r.position.z = v + 2), vector4.set(y, radius, v, strength))
     }
-    g.getWorldPosition(h)
+    g.getWorldPosition(vector3)
     let c = d.hunt || d.grab ? null : d.attack
-    a(c, d.time, h)
+    a(c, d.time, vector3)
     let f = l(d)
-    ;(s(c ?? f, d.time), i(d), p(d, g, h, m))
+    ;(s(c ?? f, d.time), i(d), p(d, g, vector3, m))
   }
 }
 function ki(n) {
@@ -11411,12 +11005,12 @@ function zi(n, e, o) {
     p = n.children.slice(t).filter((l) => ki(l) || (l.isGroup && l.children.every(ki)))
   return {
     fx: i,
-    prepare: (l) => Hs(p, l),
+    prepare: (l) => withWarmupVisibility(p, l),
     pose(l, h) {
-      let { boss: d } = l
-      ;(o.root.position.set(d.x, d.y, d.z),
-        (o.root.rotation.y = d.yaw),
-        o.update(h, d.motion, d.motionTime, l),
+      let { boss } = l
+      ;(o.root.position.set(boss.x, boss.y, boss.z),
+        (o.root.rotation.y = boss.yaw),
+        o.update(h, boss.motion, boss.motionTime, l),
         o.root.updateMatrixWorld(!0))
     },
     strike(l, h) {
@@ -11435,13 +11029,13 @@ var pl = `
     coord=uv;
     gl_Position=vec4(position.xy,0.,1.);
   }`
-function ls(n, e) {
+function ls(uniforms, e) {
   return new oa(
-    new ue({
+    new ShaderMaterial({
       depthTest: !1,
       depthWrite: !1,
       vertexShader: pl,
-      uniforms: n,
+      uniforms,
       fragmentShader:
         `
       varying vec2 coord;
@@ -11479,48 +11073,19 @@ var fl = `
     color+=2.*(tap(vec2(0.,-1.))+tap(vec2(0.,1.))+tap(vec2(-1.,0.))+tap(vec2(1.,0.)));
     gl_FragColor=vec4(mix(texture2D(detail,coord).rgb,color/12.,.76),1.);
   }`,
-  ul = `
-  uniform sampler2D scatter;
-  uniform vec4 shock;
-  uniform float aspect, power;
-  void main(){
-    vec2 delta=coord-shock.xy;
-    delta.x*=aspect;
-    float r=length(delta);
-    float phase=(r-shock.z)*14.;
-    float lens=exp(-phase*phase)*shock.w;
-    vec2 bend=vec2(delta.x/aspect,delta.y)/max(.01,r)*lens;
-    vec2 point=coord+bend*.009;
-    vec3 base=texture2D(source,point).rgb;
-    if(lens>.01){
-      base.r=texture2D(source,point+bend*.003).r;
-      base.b=texture2D(source,point-bend*.003).b;
-    }
-    vec3 rgb=base;
-    if(power>0.){
-      vec3 halo=texture2D(scatter,point).rgb;
-      vec2 axis=vec2(texel.x*11.,0.);
-      vec3 streak=texture2D(scatter,point+axis).rgb+texture2D(scatter,point-axis).rgb;
-      rgb+=power*(halo+.075*streak);
-    }
-    float edge=dot(coord-.5,coord-.5);
-    rgb*=1.-.54*edge*edge;
-    gl_FragColor=vec4(rgb,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`
-function Ti(n, e) {
-  if (e || !n.extensions.has('EXT_color_buffer_float'))
+  ul = fragmentSource10
+function Ti(canvas, e) {
+  if (e || !canvas.extensions.has('EXT_color_buffer_float'))
     return {
       target: null,
       setSize() {},
       applyTier() {},
       dispose() {},
       readTargets() {
-        let { width: W, height: I } = n.domElement
+        let { width, height } = canvas.domElement
         return {
-          width: W,
-          height: I,
+          width,
+          height,
           samples: 0,
           hdr: !1,
           fxaa: !1,
@@ -11528,19 +11093,19 @@ function Ti(n, e) {
           fallback: e ? null : 'no-float-target',
         }
       },
-      render: (W, I) => n.render(W, I),
+      render: (W, I) => canvas.render(W, I),
     }
-  let o = n.getContext(),
-    r = o.getInternalformatParameter(o.RENDERBUFFER, o.RGBA16F, o.SAMPLES)?.some((W) => W >= 2) ? 2 : 0,
-    a = (W = !1) =>
-      new Cs(1, 1, {
-        depthBuffer: W,
+  let context = canvas.getContext(),
+    r = context.getInternalformatParameter(context.RENDERBUFFER, context.RGBA16F, context.SAMPLES)?.some((W) => W >= 2) ? 2 : 0,
+    a = (depthBuffer = !1) =>
+      new WebGLRenderTarget(1, 1, {
+        depthBuffer,
         resolveDepthBuffer: !1,
         storeMultisampledDepthBuffer: !1,
         type: Ps,
-        samples: W ? r : 0,
+        samples: depthBuffer ? r : 0,
       }),
-    s = a(!0),
+    target = a(!0),
     i = Array.from(
       {
         length: 5,
@@ -11548,150 +11113,150 @@ function Ti(n, e) {
       () => a(),
     ),
     p = i.slice(1).map(() => a()),
-    l = {
-      value: new bt(),
+    texel = {
+      value: new Vector2(),
     },
-    h = {
+    source = {
       value: null,
     },
-    d = {
+    extract = {
       value: !1,
     },
-    g = {
+    detail = {
       value: null,
     },
-    m = {
+    aspect = {
       value: 1,
     },
-    c = {
-      value: new Et(),
+    shock = {
+      value: new Vector4(),
     },
-    f = {
+    power = {
       value: 0,
     },
     y = ls(
       {
-        texel: l,
-        source: h,
-        extract: d,
+        texel,
+        source,
+        extract,
       },
       fl,
     ),
     v = ls(
       {
-        texel: l,
-        source: h,
-        detail: g,
+        texel,
+        source,
+        detail,
       },
       dl,
     ),
-    u = {
+    scatter = {
       value: p[0].texture,
     },
     w = ls(
       {
-        texel: l,
-        source: h,
-        aspect: m,
-        shock: c,
-        power: f,
-        scatter: u,
+        texel,
+        source,
+        aspect,
+        shock,
+        power,
+        scatter,
       },
       ul,
     ),
-    b = new bt(),
-    x = new U(),
-    T = matchMedia('(prefers-reduced-motion: reduce)').matches,
-    S = s.samples,
-    z = 5,
+    vector2 = new Vector2(),
+    vector3 = new Vector3(),
+    matches = matchMedia('(prefers-reduced-motion: reduce)').matches,
+    samples = target.samples,
+    bloomLevels = 5,
     P = !1,
     V = !1,
-    M = null
+    fallback = null
   function k(W) {
     let I = W.bloom ? (W.samples ? 5 : 4) : 0,
       _ = Math.min(W.samples, r)
     return (
-      (M = W.samples && !_ ? 'no-msaa' : null),
-      S === _ && z === I ? P : ((S = _), (z = I), (u.value = z ? p[0].texture : null), (P = !0), !0)
+      (fallback = W.samples && !_ ? 'no-msaa' : null),
+      samples === _ && bloomLevels === I ? P : ((samples = _), (bloomLevels = I), (scatter.value = bloomLevels ? p[0].texture : null), (P = !0), !0)
     )
   }
   function F(W, I) {
-    let _ = s.width !== W || s.height !== I
+    let _ = target.width !== W || target.height !== I
     if (!(!P && !_)) {
-      ;(_ ? s.setSize(W, I) : s.samples !== S && s.dispose(),
-        (s.samples = S),
+      ;(_ ? target.setSize(W, I) : target.samples !== samples && target.dispose(),
+        (target.samples = samples),
         (P = !1),
-        z ? b.set(W, I).multiplyScalar(z === i.length ? 1 : 0.5) : b.set(1, 1))
-      for (let L = 0; L < i.length; L++)
-        (b.multiplyScalar(0.5).ceil(), i[L].setSize(b.x, b.y), p[L]?.setSize(b.x, b.y))
+        bloomLevels ? vector2.set(W, I).multiplyScalar(bloomLevels === i.length ? 1 : 0.5) : vector2.set(1, 1))
+      for (let index = 0; index < i.length; index++)
+        (vector2.multiplyScalar(0.5).ceil(), i[index].setSize(vector2.x, vector2.y), p[index]?.setSize(vector2.x, vector2.y))
     }
   }
   function A(W, I, _) {
-    ;((h.value = I.texture), l.value.set(1 / I.width, 1 / I.height), n.setRenderTarget(_), W.render(n))
+    ;((source.value = I.texture), texel.value.set(1 / I.width, 1 / I.height), canvas.setRenderTarget(_), W.render(canvas))
   }
   function C(W) {
-    for (let _ = 0; _ < W; _++) ((d.value = _ === 0), A(y, _ ? i[_ - 1] : s, i[_]))
+    for (let index = 0; index < W; index++) ((extract.value = index === 0), A(y, index ? i[index - 1] : target, i[index]))
     let I = i[W - 1]
-    for (let _ = W - 2; _ >= 0; _--) ((g.value = i[_].texture), A(v, I, p[_]), (I = p[_]))
+    for (let index2 = W - 2; index2 >= 0; index2--) ((detail.value = i[index2].texture), A(v, I, p[index2]), (I = p[index2]))
     V = !0
   }
   function j(W, I, _) {
     if (
-      (n.setRenderTarget(s),
-      n.render(W, I),
-      z ? C(z) : V || C(2),
-      (m.value = I.aspect),
-      (f.value = z ? (T ? 0.28 : 0.53) : 0),
-      (c.value.w = 0),
-      !T && _ && _.age < 0.36 && (x.copy(_.center).project(I), x.z > 0 && x.z < 1))
+      (canvas.setRenderTarget(target),
+      canvas.render(W, I),
+      bloomLevels ? C(bloomLevels) : V || C(2),
+      (aspect.value = I.aspect),
+      (power.value = bloomLevels ? (matches ? 0.28 : 0.53) : 0),
+      (shock.value.w = 0),
+      !matches && _ && _.age < 0.36 && (vector3.copy(_.center).project(I), vector3.z > 0 && vector3.z < 1))
     ) {
       let L = _.age / 0.36
-      c.value.set(x.x * 0.5 + 0.5, x.y * 0.5 + 0.5, 0.028 + L * (1.12 - 0.36 * L), _.strength * (1 - L) ** 2)
+      shock.value.set(vector3.x * 0.5 + 0.5, vector3.y * 0.5 + 0.5, 0.028 + L * (1.12 - 0.36 * L), _.strength * (1 - L) ** 2)
     }
-    A(w, s, null)
+    A(w, target, null)
   }
   return {
-    target: s,
+    target,
     render: j,
     setSize: F,
     applyTier: k,
     readTargets() {
-      let { width: W, height: I, samples: _ } = s
+      let { width, height, samples: samples2 } = target
       return {
-        width: W,
-        height: I,
-        samples: _,
+        width,
+        height,
+        samples: samples2,
         hdr: !0,
         fxaa: !1,
-        bloomLevels: z,
-        fallback: M,
+        bloomLevels,
+        fallback,
       }
     },
     dispose() {
-      for (let W of [s, ...i, ...p]) W.dispose()
+      for (let W of [target, ...i, ...p]) W.dispose()
       for (let W of [y, v, w]) (W.material.dispose(), W.dispose())
     },
   }
 }
-function hl(n, e, o, t, r) {
+function hl(n, camera, renderer, renderer2, r) {
   let a = r ? 96e4 : 238e4,
-    s = new bt()
+    vector2 = new Vector2()
   function i() {
-    let { clientWidth: p, clientHeight: l } = n,
-      h = Math.min(devicePixelRatio, r ? 1 : 1.65, Math.sqrt(a / (p * l)))
-    ;(o.setPixelRatio(h),
-      o.setSize(p, l, !1),
-      o.getDrawingBufferSize(s),
-      t.setSize(s.x, s.y),
-      (e.aspect = p / l),
-      e.updateProjectionMatrix())
+    let { clientWidth, clientHeight } = n,
+      h = Math.min(devicePixelRatio, r ? 1 : 1.65, Math.sqrt(a / (clientWidth * clientHeight)))
+    ;(renderer.setPixelRatio(h),
+      renderer.setSize(clientWidth, clientHeight, !1),
+      renderer.getDrawingBufferSize(vector2),
+      renderer2.setSize(vector2.x, vector2.y),
+      (camera.aspect = clientWidth / clientHeight),
+      camera.updateProjectionMatrix())
   }
   return (
     i(),
     window.addEventListener('resize', i),
     {
       dispose() {
-        ;(window.removeEventListener('resize', i), t.dispose())
+        ;(window.removeEventListener('resize', i), renderer2.dispose())
       },
       setPixelLimit(p) {
         a !== p && ((a = p), i())
@@ -11721,19 +11286,19 @@ function gl(n, e, o, t, r, a) {
   }
 }
 async function ml(n, e, o, t, r, a) {
-  let s = new _s(),
-    i = new Ns(44, 1, 0.075, 430),
-    p = a?.backdrop,
-    l = Ia(p ?? s)
-  p && ((s.fog = p.fog), s.add(p))
+  let scene = new Scene(),
+    perspectiveCamera = new PerspectiveCamera(44, 1, 0.075, 430),
+    backdrop = a?.backdrop,
+    scenery = Ia(backdrop ?? scene)
+  backdrop && ((scene.fog = backdrop.fog), scene.add(backdrop))
   let h = Ba(),
     d,
     g,
-    m = new U(),
-    [c, f] = await Promise.all([ta(s, t, h.pose, o?.(n), a), Vr(void 0, e), l.ready]),
-    y = zi(s, ya, f),
-    u = r(s, (...S) => g(...S), {
-      targetChest: m,
+    vector3 = new Vector3(),
+    [c, lion] = await Promise.all([ta(scene, t, h.pose, o?.(n), a), Vr(void 0, e), scenery.ready]),
+    view = zi(scene, ya, lion),
+    skills = r(scene, (...S) => g(...S), {
+      targetChest: vector3,
       impactScale: {
         parry: 0.23,
         heavy: 0.27,
@@ -11744,7 +11309,7 @@ async function ml(n, e, o, t, r, a) {
     }),
     w = [],
     b = {
-      camera: i,
+      camera: perspectiveCamera,
       time: 0,
       player: null,
       shade: null,
@@ -11755,18 +11320,18 @@ async function ml(n, e, o, t, r, a) {
       adjust: 1,
     }
   function x(S, z, P, V) {
-    let { battle: M, boss: k } = S
-    ;(y.pose(S, z), d !== M && (u.reset(), (d = M), (g = ea(M)), (k.chest = m)), (w.length = 0))
-    for (let _ of M.actors) _ !== k && w.push(_)
-    ;(h.update(S, f), c(w, z))
-    let F = y.strike(S, z)
-    ;(P?.project(S, z, F, y.fx), u.update(w, F, z, i, M.clock))
-    let A = y.cast(S, i),
+    let { battle, boss } = S
+    ;(view.pose(S, z), d !== battle && (skills.reset(), (d = battle), (g = ea(battle)), (boss.chest = vector3)), (w.length = 0))
+    for (let actor of battle.actors) actor !== boss && w.push(actor)
+    ;(h.update(S, lion), c(w, z))
+    let F = view.strike(S, z)
+    ;(P?.project(S, z, F, view.fx), skills.update(w, F, z, perspectiveCamera, battle.clock))
+    let A = view.cast(S, perspectiveCamera),
       C = On(S.attack),
-      j = M.trinity,
+      trinity = battle.trinity,
       W =
-        j?.fusion && M.party.length === 3
-          ? ze.smoothstep(j.t, 0, 0.17) * (1 - ze.smoothstep(j.t, 1.54, 1.8))
+        trinity?.fusion && battle.party.length === 3
+          ? ze.smoothstep(trinity.t, 0, 0.17) * (1 - ze.smoothstep(trinity.t, 1.54, 1.8))
           : 0,
       I = Math.max(W * 0.96, Fr(S, A))
     ;((b.adjust = z > 0 ? 1 - Math.exp(-z * 9) : 1),
@@ -11774,73 +11339,73 @@ async function ml(n, e, o, t, r, a) {
       (b.dawn = S.phase === 'victory' ? ze.smoothstep(S.endAge, 0.4, 4.2) : 0),
       (b.time = S.time),
       (b.player = S.player),
-      (b.events = M.events),
+      (b.events = battle.events),
       (b.shade = S.shade),
       (b.scorch = Cr(S.attack)),
       (b.overview = S.overview ?? 1),
       (n.toneMappingExposure +=
         ((C ? 1.04 : 1.04 - 0.125 * b.dark) - 0.12 * W - n.toneMappingExposure) * b.adjust),
-      l.update(b),
+      scenery.update(b),
       V(S, z, b))
   }
   function T() {
-    ;(u.dispose(), c.dispose(), f.dispose(), l.dispose())
+    ;(skills.dispose(), c.dispose(), lion.dispose(), scenery.dispose())
   }
   return {
-    scene: s,
-    camera: i,
-    lion: f,
-    view: y,
-    scenery: l,
-    skills: u,
+    scene,
+    camera: perspectiveCamera,
+    lion,
+    view,
+    scenery,
+    skills,
     draw: x,
     dispose: T,
   }
 }
-async function _u(n, e = !1, o = !0, t, r = new Ks(), a, s) {
-  let i = new Zs({
-    canvas: n,
+async function _u(canvas, e = !1, o = !0, t, r = new Ks(), weaponFX, s) {
+  let webGLRenderer = new WebGLRenderer({
+    canvas,
     antialias: !s && !e,
     powerPreference: 'high-performance',
   })
-  ;((i.toneMapping = ks),
-    (i.toneMappingExposure = 1.05),
-    (i.shadowMap.enabled = !!s || !e),
-    (i.shadowMap.type = ws))
-  let p = Ti(i, !s && e),
+  ;((webGLRenderer.toneMapping = ks),
+    (webGLRenderer.toneMappingExposure = 1.05),
+    (webGLRenderer.shadowMap.enabled = !!s || !e),
+    (webGLRenderer.shadowMap.type = ws))
+  let p = Ti(webGLRenderer, !s && e),
     l,
     h
   try {
-    l = await ml(i, o, t, r, (x, T, S) =>
+    l = await ml(webGLRenderer, o, t, r, (x, T, S) =>
       na(x, T, {
         ...S,
-        weaponFX: a,
+        weaponFX,
       }),
     )
-    let { camera: w, scenery: b } = l
-    h = s ? gl(n, w, i, p, b, s) : hl(n, w, i, p, e)
+    let { camera, scenery } = l
+    h = s ? gl(canvas, camera, webGLRenderer, p, scenery, s) : hl(canvas, camera, webGLRenderer, p, e)
   } catch (w) {
-    throw (l?.dispose(), p.dispose(), i.dispose(), w)
+    throw (l?.dispose(), p.dispose(), webGLRenderer.dispose(), w)
   }
-  let { scene: d, camera: g, view: m, lion: c } = l,
-    f = (w, b, x) => l.draw(w, b, x, y)
+  let { scene, camera: camera2, view, lion } = l,
+    draw = (w, b, x) => l.draw(w, b, x, y)
   function y() {
-    p.render(d, g, m.fx.impulse)
+    p.render(scene, camera2, view.fx.impulse)
   }
   async function v() {
-    ;(await sa(i, d, g, p.target), m.prepare(y))
+    ;(await sa(webGLRenderer, scene, camera2, p.target), view.prepare(y))
   }
   function u() {
     ;(h.dispose(), l.dispose())
   }
   return {
-    scene: d,
-    fx: m.fx,
-    renderer: i,
-    camera: g,
-    draw: f,
+    scene,
+    fx: view.fx,
+    renderer: webGLRenderer,
+    camera: camera2,
+    draw,
     render: y,
-    lion: c,
+    lion,
     prepare: v,
     ...h,
     dispose: u,
@@ -11851,7 +11416,7 @@ export {
   fe as b,
   Fi as c,
   at as d,
-  xe as e,
+  position as e,
   _i as f,
   fa as g,
   ua as h,

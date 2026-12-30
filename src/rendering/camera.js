@@ -1,5 +1,6 @@
+// 镜头根据角色间距、朝向和位移更新。角度插值沿最短方向进行，投影参数改变后同步刷新矩阵。
 import { a as ot, b as W, d as at, e as ht } from '../input/pointer.js'
-import { Ic as tt, se as it } from '../vendor/three-webgl.js'
+import { Ic as Vector3, se as PerspectiveCamera } from '../vendor/three-webgl.js'
 import {
   isAlly,
   clamp,
@@ -8,14 +9,14 @@ import {
   yawTowards,
   angleDelta,
   smoothStep,
-} from '../animation/idle.js'
+} from '../animation/idle.ts'
 import { weaponRegistry } from '../config/rules.js'
 function randomSeed() {
   return Math.floor(Math.random() * 4294967296)
 }
 var q = 180 / Math.PI,
   nt = 0.74,
-  m = (S, t, i, o) => lerp(S, t, 1 - Math.exp(-i * o)),
+  m = (from, to, i, o) => lerp(from, to, 1 - Math.exp(-i * o)),
   Mt = {
     bolt: 0.12,
     link: 0.33,
@@ -37,25 +38,25 @@ function createCameraRig() {
   })
 }
 var CameraRig = class {
-  constructor({ actionMode: t = !1, arenaLimit: i = 16.32, camera: o } = {}) {
-    ;((this.camera = o ?? new it(52, 16 / 9, 0.06, 180)),
-      (this.arenaLimit = i),
-      (this.actionMode = t),
+  constructor({ actionMode = !1, arenaLimit = 16.32, camera } = {}) {
+    ;((this.camera = camera ?? new PerspectiveCamera(52, 16 / 9, 0.06, 180)),
+      (this.arenaLimit = arenaLimit),
+      (this.actionMode = actionMode),
       (this.look = W()),
       (this.offset = 0),
       (this.zoom = 1),
       (this.high = !1),
       (this.reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
-      (this.eye = new tt()),
+      (this.eye = new Vector3()),
       this.reset())
   }
   reset() {
-    let { distance: t } = this.look
+    let { distance } = this.look
     ;(Object.assign(this.look, W(), {
-      distance: t,
+      distance,
     }),
       at(this.look),
-      (this.boom = t),
+      (this.boom = distance),
       (this.focus = 0),
       (this.yaw = null),
       (this.moveYaw = Math.PI),
@@ -73,8 +74,8 @@ var CameraRig = class {
   }
   dolly(t, i = this.actionMode && !this.high) {
     if (i) return ht(this.look, t)
-    let o = clamp(t, -160, 160)
-    this.zoom = clamp(this.zoom * Math.exp(o * 0.00155), nt, 2.25)
+    let fraction = clamp(t, -160, 160)
+    this.zoom = clamp(this.zoom * Math.exp(fraction * 0.00155), nt, 2.25)
   }
   get zoomLift() {
     return 0.96 * (this.zoom - 1)
@@ -82,15 +83,15 @@ var CameraRig = class {
   get closeUp() {
     return clamp((1 - this.zoom) / (1 - nt))
   }
-  center(t, i) {
-    ;((this.look.yaw = Math.atan2(i.x - t.x, t.z - i.z)), (this.look.pitch = W().pitch))
+  center(position, position2) {
+    ;((this.look.yaw = Math.atan2(position2.x - position.x, position.z - position2.z)), (this.look.pitch = W().pitch))
   }
-  lockOnto(t, i, o) {
-    if (((this.locked = !!i), !i || distanceBetween(t, i) < 0.6)) return
-    let { look: s } = this,
-      h = Math.atan2(i.x - t.x, t.z - i.z),
-      a = Math.atan2(Math.sin(h - s.yaw), Math.cos(h - s.yaw))
-    s.yaw += a * (1 - Math.exp(-9 * o))
+  lockOnto(position, position2, o) {
+    if (((this.locked = !!position2), !position2 || distanceBetween(position, position2) < 0.6)) return
+    let { look } = this,
+      angle = Math.atan2(position2.x - position.x, position.z - position2.z),
+      angle2 = Math.atan2(Math.sin(angle - look.yaw), Math.cos(angle - look.yaw))
+    look.yaw += angle2 * (1 - Math.exp(-9 * o))
   }
   impact(t, i) {
     for (let o of t) {
@@ -100,152 +101,152 @@ var CameraRig = class {
     }
     return ((this.kick *= Math.exp(-11 * i)), this.reduced ? 0 : this.kick)
   }
-  bossVisibility(t, i) {
-    let o = this.camera.position,
-      s = distanceBetween(t, o)
-    if (s < 0.01 || this.trinity > 0.5) return 1
-    let h = (o.x - t.x) / s,
-      a = (o.z - t.z) / s,
-      y = i.x - t.x,
-      r = i.z - t.z,
-      l = y * h + r * a
-    if (l <= 0 || l > s + 1) return 1
+  bossVisibility(position, position2) {
+    let position3 = this.camera.position,
+      distance = distanceBetween(position, position3)
+    if (distance < 0.01 || this.trinity > 0.5) return 1
+    let h = (position3.x - position.x) / distance,
+      a = (position3.z - position.z) / distance,
+      y = position2.x - position.x,
+      r = position2.z - position.z,
+      progress = y * h + r * a
+    if (progress <= 0 || progress > distance + 1) return 1
     let u = Math.abs(y * a - r * h),
-      d = lerp(t.y + 1.1, o.y, Math.min(1, l / s)) - i.y
+      d = lerp(position.y + 1.1, position3.y, Math.min(1, progress / distance)) - position2.y
     return (
       1 -
       0.78 *
         (smoothStep((1.35 - u) / 0.8) * smoothStep((3.6 - d) / 0.8) * smoothStep((d + 0.5) / 0.75)) *
-        smoothStep(l) *
-        smoothStep(s + 1 - l) *
+        smoothStep(progress) *
+        smoothStep(distance + 1 - progress) *
         smoothStep(1 - 2 * this.trinity)
     )
   }
   follow(t, i) {
-    let { camera: o, look: s } = this,
-      { hero: h, boss: a, charging: y } = t
-    this.lockOnto(h, t.lock, i)
-    let r = y && !this.reduced && t.kit?.frameUltimate,
-      l = r ? r(t, s.yaw, this.arenaLimit) : s.yaw,
-      u = Math.sin(l),
-      d = Math.cos(l),
-      v = o.aspect < 1
-    this.trinity = m(this.trinity, y ? 1 : 0, y ? 14 : 6, i)
-    let x = this.trinity,
-      e = lerp(h.x, a.x, x),
-      p = lerp(h.z, a.z, x),
-      z = lerp(s.pitch, 0.35, x),
-      O = Math.cos(z),
-      Z = e * d + p * u,
-      b = Math.sqrt(Math.max(0, (this.arenaLimit - 0.02) ** 2 - Z ** 2)) + e * u - p * d,
-      X = lerp(s.distance * (v ? 1.18 : 1), 10.5, x)
-    ;((this.boom = Math.min(b / O, m(this.boom, X, 13, i))),
-      (this.focus = m(this.focus, h.y, 13, i)),
-      (this.pull = m(this.pull, h.dashing && !this.reduced ? 1 : 0, 13, i)))
-    let L = smoothStep((4.45 - this.boom) / 2.2),
-      V = clamp(this.focus + 1.41, h.y + 0.85, h.y + 1.63),
-      P = lerp(lerp(V, h.y + 0.98, L), a.y + 1.9, x),
-      A = this.boom * O,
+    let { camera, look } = this,
+      { hero, boss, charging } = t
+    this.lockOnto(hero, t.lock, i)
+    let r = charging && !this.reduced && t.kit?.frameUltimate,
+      angle = r ? r(t, look.yaw, this.arenaLimit) : look.yaw,
+      sine = Math.sin(angle),
+      cosine = Math.cos(angle),
+      v = camera.aspect < 1
+    this.trinity = m(this.trinity, charging ? 1 : 0, charging ? 14 : 6, i)
+    let trinity = this.trinity,
+      e = lerp(hero.x, boss.x, trinity),
+      p = lerp(hero.z, boss.z, trinity),
+      angle2 = lerp(look.pitch, 0.35, trinity),
+      cosine2 = Math.cos(angle2),
+      Z = e * cosine + p * sine,
+      b = Math.sqrt(Math.max(0, (this.arenaLimit - 0.02) ** 2 - Z ** 2)) + e * sine - p * cosine,
+      X = lerp(look.distance * (v ? 1.18 : 1), 10.5, trinity)
+    ;((this.boom = Math.min(b / cosine2, m(this.boom, X, 13, i))),
+      (this.focus = m(this.focus, hero.y, 13, i)),
+      (this.pull = m(this.pull, hero.dashing && !this.reduced ? 1 : 0, 13, i)))
+    let fraction = smoothStep((4.45 - this.boom) / 2.2),
+      fraction2 = clamp(this.focus + 1.41, hero.y + 0.85, hero.y + 1.63),
+      P = lerp(lerp(fraction2, hero.y + 0.98, fraction), boss.y + 1.9, trinity),
+      A = this.boom * cosine2,
       B = (t.floor ?? 0) + 0.38
-    ;(o.position.set(e - u * A, Math.max(B, P + Math.sin(z) * this.boom), p + d * A),
-      o.lookAt(e, P, p),
-      (o.fov = 54 + 4 * this.pull + (v ? 14 : 0) + 4 * x))
-    let w = lerp(-0.115, 0, L) * (1 - x),
+    ;(camera.position.set(e - sine * A, Math.max(B, P + Math.sin(angle2) * this.boom), p + cosine * A),
+      camera.lookAt(e, P, p),
+      (camera.fov = 54 + 4 * this.pull + (v ? 14 : 0) + 4 * trinity))
+    let w = lerp(-0.115, 0, fraction) * (1 - trinity),
       g = this.impact(t.events, i) * 0.009,
       f = Math.sin(t.visualTime * 91) * g,
       E = Math.cos(t.visualTime * 77) * g
-    ;(o.setViewOffset(o.aspect, 1, f, w + E, o.aspect, 1), o.updateMatrixWorld())
+    ;(camera.setViewOffset(camera.aspect, 1, f, w + E, camera.aspect, 1), camera.updateMatrixWorld())
   }
   update(t, i, o = !1) {
-    let s = t.hero,
-      h = t.boss,
-      a = this.camera,
-      y = t.visualTime,
+    let hero = t.hero,
+      boss = t.boss,
+      camera = this.camera,
+      visualTime = t.visualTime,
       r = weaponRegistry.get(t.weapon)?.ranged || t.trinity?.fusion,
       l = this.yaw === null,
-      u = distanceBetween(s, h)
-    ;((l || u > 0.2) && (this.moveYaw = yawTowards(s, h)),
+      distance = distanceBetween(hero, boss)
+    ;((l || distance > 0.2) && (this.moveYaw = yawTowards(hero, boss)),
       l && (this.yaw = this.moveYaw),
       o || ((this.offset = m(this.offset, 0, 3.65, i)), (this.pitch = m(this.pitch, 0, 3.65, i))))
     let d = this.impact(t.events, i),
-      v = d * Math.sin(y * 91),
-      x = d * Math.cos(y * 77)
+      v = d * Math.sin(visualTime * 91),
+      x = d * Math.cos(visualTime * 77)
     if (this.high) {
-      let n = Math.max(1, 1.52 / a.aspect)
-      ;(a.position.set(0, 20.3 * n, 14.8 * n),
-        (a.fov = 62),
-        a.lookAt(0, 0, 1.26),
-        a.updateProjectionMatrix(),
-        a.updateMatrixWorld())
+      let n = Math.max(1, 1.52 / camera.aspect)
+      ;(camera.position.set(0, 20.3 * n, 14.8 * n),
+        (camera.fov = 62),
+        camera.lookAt(0, 0, 1.26),
+        camera.updateProjectionMatrix(),
+        camera.updateMatrixWorld())
       return
     }
-    if (!t.charging && u > 0.2) {
+    if (!t.charging && distance > 0.2) {
       let n = angleDelta(this.yaw, this.moveYaw)
       ;(n < -2.21 && (n += 2 * Math.PI), (this.yaw += clamp(n * (1 - Math.exp(-i * 11)), -i * 5.4, i * 5.4)))
     }
     this.trinity = m(this.trinity, t.charging ? 1 : 0, t.charging ? 18 : 4.5, i)
-    let e = smoothStep((1 - a.aspect) / 0.56),
-      p = this.trinity * (t.charging ? smoothStep((t.trinity.t - 0.02 * (1 - e)) / (0.147 - 0.068 * e)) : 1),
-      z = smoothStep((u - 1.8) / 6),
-      O = Math.max(s.y, h.y),
-      Z = r ? lerp(1.05, 0.405, z) : lerp(1.12, 0.59, z),
-      b = this.yaw + Z * (1 - 0.33 * e) + this.offset
-    this.pull = m(this.pull, s.dashing ? 1 : 0, s.dashing ? 19 : 4, i)
+    let fraction = smoothStep((1 - camera.aspect) / 0.56),
+      fraction2 = this.trinity * (t.charging ? smoothStep((t.trinity.t - 0.02 * (1 - fraction)) / (0.147 - 0.068 * fraction)) : 1),
+      fraction3 = smoothStep((distance - 1.8) / 6),
+      O = Math.max(hero.y, boss.y),
+      Z = r ? lerp(1.05, 0.405, fraction3) : lerp(1.12, 0.59, fraction3),
+      angle = this.yaw + Z * (1 - 0.33 * fraction) + this.offset
+    this.pull = m(this.pull, hero.dashing ? 1 : 0, hero.dashing ? 19 : 4, i)
     let L =
-        ((r ? 3.85 - 0.29 * z : 3.87 + 0.14 * z) + Math.min(O * 0.46, 1.6) + e * 3.3 * this.pull) * this.zoom,
+        ((r ? 3.85 - 0.29 * fraction3 : 3.87 + 0.14 * fraction3) + Math.min(O * 0.46, 1.6) + fraction * 3.3 * this.pull) * this.zoom,
       V = r && !this.reduced ? smoothStep((t.trinity?.t ?? 1.9) / 1.7) : 0,
-      P = this.yaw + 0.54 - V * 0.86,
-      A = (r ? 11.3 : 9.65) + 1.32 * e,
-      B = 1.99 + 0.22 * z + this.zoomLift,
-      w = this.eye.set(
-        lerp(s.x - Math.sin(b) * L, h.x - A * Math.sin(P), p),
-        lerp(B + s.y * 0.59 + h.y * 0.24 + this.pitch, r ? 5.9 + 2.15 * V : 5.41, p),
-        lerp(s.z - Math.cos(b) * L, h.z - A * Math.cos(P), p),
+      angle2 = this.yaw + 0.54 - V * 0.86,
+      A = (r ? 11.3 : 9.65) + 1.32 * fraction,
+      B = 1.99 + 0.22 * fraction3 + this.zoomLift,
+      from = this.eye.set(
+        lerp(hero.x - Math.sin(angle) * L, boss.x - A * Math.sin(angle2), fraction2),
+        lerp(B + hero.y * 0.59 + boss.y * 0.24 + this.pitch, r ? 5.9 + 2.15 * V : 5.41, fraction2),
+        lerp(hero.z - Math.cos(angle) * L, boss.z - A * Math.cos(angle2), fraction2),
       ),
-      g = Math.hypot(w.x, w.z)
-    ;(g > this.arenaLimit && ((w.x *= this.arenaLimit / g), (w.z *= this.arenaLimit / g)),
-      l ? a.position.copy(w) : a.position.lerp(w, 1 - Math.exp(-(t.charging || s.dashing ? 29 : 17) * i)))
-    let f = a.position
-    if (distanceBetween(f, s) < 2.8 && !t.charging) {
-      let n = Math.sin(b),
-        F = Math.cos(b)
-      ;((f.x = s.x - n * 2.8), (f.z = s.z - F * 2.8))
+      magnitude = Math.hypot(from.x, from.z)
+    ;(magnitude > this.arenaLimit && ((from.x *= this.arenaLimit / magnitude), (from.z *= this.arenaLimit / magnitude)),
+      l ? camera.position.copy(from) : camera.position.lerp(from, 1 - Math.exp(-(t.charging || hero.dashing ? 29 : 17) * i)))
+    let position = camera.position
+    if (distanceBetween(position, hero) < 2.8 && !t.charging) {
+      let sine = Math.sin(angle),
+        cosine = Math.cos(angle)
+      ;((position.x = hero.x - sine * 2.8), (position.z = hero.z - cosine * 2.8))
     }
-    let G = yawTowards(f, s),
-      C = yawTowards(f, h),
-      I = C + angleDelta(C, G) * (0.37 + 0.12 * e) * (1 - p),
-      ct = Math.sin(I),
-      et = Math.cos(I),
-      J = (n) => Math.max(1, (n.x - f.x) * ct + (n.z - f.z) * et),
-      j = (n, F) => Math.atan2(n.y + F - f.y, J(n)),
-      K = Math.min(j(s, 0), j(h, 0)),
-      N = Math.max(j(s, 1.92), j(h, t.result === '胜利' ? 1.3 : 3.15)),
-      Q = this.closeUp * (1 - e) * (1 - p),
-      rt = lerp((N + K) * 0.5 - 0.035 + 0.022 * Q, Math.atan2((r ? 2.25 : 1.95) - f.y, J(h)), p),
-      R = Math.max(Math.abs(angleDelta(I, G)), Math.abs(angleDelta(I, C))),
+    let yaw = yawTowards(position, hero),
+      yaw2 = yawTowards(position, boss),
+      angle3 = yaw2 + angleDelta(yaw2, yaw) * (0.37 + 0.12 * fraction) * (1 - fraction2),
+      sine2 = Math.sin(angle3),
+      cosine2 = Math.cos(angle3),
+      J = (position2) => Math.max(1, (position2.x - position.x) * sine2 + (position2.z - position.z) * cosine2),
+      j = (n, F) => Math.atan2(n.y + F - position.y, J(n)),
+      K = Math.min(j(hero, 0), j(boss, 0)),
+      N = Math.max(j(hero, 1.92), j(boss, t.result === '胜利' ? 1.3 : 3.15)),
+      Q = this.closeUp * (1 - fraction) * (1 - fraction2),
+      rt = lerp((N + K) * 0.5 - 0.035 + 0.022 * Q, Math.atan2((r ? 2.25 : 1.95) - position.y, J(boss)), fraction2),
+      R = Math.max(Math.abs(angleDelta(angle3, yaw)), Math.abs(angleDelta(angle3, yaw2))),
       lt = Math.max(
         (N - K) * q * (1.34 - 0.14 * Q),
-        Math.atan(Math.tan(Math.min(1.24, R + 0.105)) / a.aspect) * q * 2.26,
+        Math.atan(Math.tan(Math.min(1.24, R + 0.105)) / camera.aspect) * q * 2.26,
       ),
-      _ = 2 * q * Math.atan((r ? 0.56 : 0.46) / a.aspect),
-      pt = clamp(Math.max(lt, 49 + p * 9, a.aspect < 1.23 ? 62 : 0, _ * this.trinity), 49, 90 + e * 14)
-    this.velocity = m(this.velocity, s.dashing && !this.reduced ? 6 : 0, 13, i)
-    let D = pt + this.velocity
-    if (((a.fov = l ? D : m(a.fov, D, D > a.fov ? 21 : 5.8, i)), e > 0)) {
-      let n = 2 * q * Math.atan(Math.tan(Math.min(1.24, R)) / a.aspect / 0.75)
-      a.fov = Math.max(a.fov, Math.min(90 + e * 14, n), _ * this.trinity)
+      _ = 2 * q * Math.atan((r ? 0.56 : 0.46) / camera.aspect),
+      fraction4 = clamp(Math.max(lt, 49 + fraction2 * 9, camera.aspect < 1.23 ? 62 : 0, _ * this.trinity), 49, 90 + fraction * 14)
+    this.velocity = m(this.velocity, hero.dashing && !this.reduced ? 6 : 0, 13, i)
+    let D = fraction4 + this.velocity
+    if (((camera.fov = l ? D : m(camera.fov, D, D > camera.fov ? 21 : 5.8, i)), fraction > 0)) {
+      let n = 2 * q * Math.atan(Math.tan(Math.min(1.24, R)) / camera.aspect / 0.75)
+      camera.fov = Math.max(camera.fov, Math.min(90 + fraction * 14, n), _ * this.trinity)
     }
-    ;((a.rotation.order = 'YXZ'),
-      a.rotation.set(rt + x * 0.015, I + Math.PI + v * 0.013, v * 0.014),
-      a.updateProjectionMatrix(),
-      a.updateMatrixWorld())
+    ;((camera.rotation.order = 'YXZ'),
+      camera.rotation.set(rt + x * 0.015, angle3 + Math.PI + v * 0.013, v * 0.014),
+      camera.updateProjectionMatrix(),
+      camera.updateMatrixWorld())
   }
   movement(t, i) {
-    let o = this.high ? Math.PI : this.actionMode ? Math.PI - this.look.yaw : this.moveYaw,
+    let angle = this.high ? Math.PI : this.actionMode ? Math.PI - this.look.yaw : this.moveYaw,
       s = 1 / Math.max(1, Math.hypot(t, i))
     return {
-      x: (Math.sin(o) * i - Math.cos(o) * t) * s,
-      z: (Math.cos(o) * i + Math.sin(o) * t) * s,
+      x: (Math.sin(angle) * i - Math.cos(angle) * t) * s,
+      z: (Math.cos(angle) * i + Math.sin(angle) * t) * s,
     }
   }
 }

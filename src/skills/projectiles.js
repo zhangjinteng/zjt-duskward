@@ -1,6 +1,7 @@
+// 根据发射姿态和目标位置建立弹道，后续采样沿同一技能时间更新位置与方向。
 import { x as P } from './attack-preview.js'
 import { d as C, i as H } from '../effects/brush-strokes.js'
-import { Hc as A, Ic as z } from '../vendor/three-webgl.js'
+import { Hc as Quaternion, Ic as Vector3 } from '../vendor/three-webgl.js'
 function U(Q, w = !1, g, S) {
   let t = D(Q, w, g, S),
     o
@@ -22,32 +23,32 @@ function U(Q, w = !1, g, S) {
     },
   }
 }
-function D(Q, w, g, S) {
+function D(Q, premultipliedAlpha, g, fields) {
   let t = new H(Q)
-  t.fields = S
-  let o = new A(),
+  t.fields = fields
+  let quaternion = new Quaternion(),
     u = {
-      position: new z(),
-      quaternion: new A(),
+      position: new Vector3(),
+      quaternion: new Quaternion(),
     },
-    a = new z(),
-    f = new z(),
+    vector3 = new Vector3(),
+    vector32 = new Vector3(),
     s,
     b,
     p,
     j = -1
-  ;((t.light.mesh.material.premultipliedAlpha = w),
+  ;((t.light.mesh.material.premultipliedAlpha = premultipliedAlpha),
     (t.group.name = 'Combat skills'),
     t.lamp.removeFromParent())
   function k(i, d, y, m, c) {
-    let { group: r } = t
-    ;(r.position.set(d, y, m),
-      (r.rotation.y = c),
+    let { group } = t
+    ;(group.position.set(d, y, m),
+      (group.rotation.y = c),
       (t.floorY = -y),
       (t.target = null),
-      o.copy(r.quaternion).invert(),
-      u.position.copy(i.position).sub(r.position).applyQuaternion(o),
-      u.quaternion.multiplyQuaternions(o, i.quaternion))
+      quaternion.copy(group.quaternion).invert(),
+      u.position.copy(i.position).sub(group.position).applyQuaternion(quaternion),
+      u.quaternion.multiplyQuaternions(quaternion, i.quaternion))
   }
   function v(i) {
     !i ||
@@ -58,62 +59,62 @@ function D(Q, w, g, S) {
   }
   function E(i, d, y, m) {
     s?.active && s.clear()
-    let { projectile: c, projectileTarget: r } = i,
-      { skill: q, track: n } = i.projectileClip.effect
-    ;(k(d, c.x, c.y, c.z, c.yaw),
-      (t.target = a.copy(r).sub(t.group.position).applyQuaternion(o)),
-      t.begin(u, n, c.time, y, 1, !1) &&
-        (q.drawShot(t, c.index), t.end(C(c.time - q.contacts[c.index], 0.32, 0.12))),
+    let { projectile, projectileTarget } = i,
+      { skill, track } = i.projectileClip.effect
+    ;(k(d, projectile.x, projectile.y, projectile.z, projectile.yaw),
+      (t.target = vector3.copy(projectileTarget).sub(t.group.position).applyQuaternion(quaternion)),
+      t.begin(u, track, projectile.time, y, 1, !1) &&
+        (skill.drawShot(t, projectile.index), t.end(C(projectile.time - skill.contacts[projectile.index], 0.32, 0.12))),
       v(m))
   }
   function T(i) {
     i && b !== i && (s?.dispose(), (b = i), (s = i(t)))
   }
-  function F(i, d, y, m, c, r, q) {
-    let n = i.previewClip
-    if (((p !== n || i.time < j) && (p = null), (j = i.time), g?.skill && (g.active || !n?.effect))) {
-      let { center: e, yaw: I = 0, time: J, skill: K } = g
+  function F(position, d, y, m, c, r, q) {
+    let previewClip = position.previewClip
+    if (((p !== previewClip || position.time < j) && (p = null), (j = position.time), g?.skill && (g.active || !previewClip?.effect))) {
+      let { center, yaw = 0, time, skill } = g
       return (
-        k(d, e?.x ?? 0, 0, e?.z ?? 0, I),
-        t.begin(u, null, J, y, 1, !1) && (K.draw(t), t.end()),
+        k(d, center?.x ?? 0, 0, center?.z ?? 0, yaw),
+        t.begin(u, null, time, y, 1, !1) && (skill.draw(t), t.end()),
         v(m),
         g.active
       )
     }
-    let Y = w && n?.effect?.skill.weapon === 'gunner' ? null : n?.effect?.createCombatLayer
-    if (Y || (!n?.effect && s?.active)) {
-      ;(T(Y), k(d, i.x, 0, i.z, i.displayYaw ?? i.yaw))
-      let e = s.draw(i, u, y, r, q, o)
+    let Y = premultipliedAlpha && previewClip?.effect?.skill.weapon === 'gunner' ? null : previewClip?.effect?.createCombatLayer
+    if (Y || (!previewClip?.effect && s?.active)) {
+      ;(T(Y), k(d, position.x, 0, position.z, position.displayYaw ?? position.yaw))
+      let e = s.draw(position, u, y, r, q, quaternion)
       return (v(m), e)
     }
-    if ((s?.active && s.clear(), !n?.effect)) return t.clear()
-    let { skill: l, track: B } = n.effect,
-      G = n.poseHeight ? i.y - n.poseHeight(i.time) : i.y
-    k(d, i.x, G, i.z, i.displayYaw ?? i.yaw)
-    let x = i.aimPoint
-    if (l.landAtContact && !w) {
+    if ((s?.active && s.clear(), !previewClip?.effect)) return t.clear()
+    let { skill: skill2, track } = previewClip.effect,
+      G = previewClip.poseHeight ? position.y - previewClip.poseHeight(position.time) : position.y
+    k(d, position.x, G, position.z, position.displayYaw ?? position.yaw)
+    let aimPoint = position.aimPoint
+    if (skill2.landAtContact && !premultipliedAlpha) {
       if (!p && r?.length) {
-        for (let e of r)
-          if (!(e.actor !== i || e.technique !== l.clip || e.kind !== 'finish' || !(e.damage > 0))) {
-            ;(f.set(e.x, e.y, e.z), (p = n))
+        for (let position2 of r)
+          if (!(position2.actor !== position || position2.technique !== skill2.clip || position2.kind !== 'finish' || !(position2.damage > 0))) {
+            ;(vector32.set(position2.x, position2.y, position2.z), (p = previewClip))
             break
           }
       }
-      if (p) t.target = a.copy(f).sub(t.group.position).applyQuaternion(o)
-      else if (i.time >= l.contacts.at(-1)) return (t.clear(), !0)
-    } else if (x && (l.ranged || l.shots?.length || l.aimAtTarget)) {
-      if (l.diveAtShoulder && c && x.kind !== 'part') {
+      if (p) t.target = vector3.copy(vector32).sub(t.group.position).applyQuaternion(quaternion)
+      else if (position.time >= skill2.contacts.at(-1)) return (t.clear(), !0)
+    } else if (aimPoint && (skill2.ranged || skill2.shots?.length || skill2.aimAtTarget)) {
+      if (skill2.diveAtShoulder && c && aimPoint.kind !== 'part') {
         if (!p) {
-          let e = l.aim(f, l.hits.length - 1).y
-          ;((f.copy(c).y += 1.22 - e), i.time >= l.contacts.at(-1) && (p = n))
+          let e = skill2.aim(vector32, skill2.hits.length - 1).y
+          ;((vector32.copy(c).y += 1.22 - e), position.time >= skill2.contacts.at(-1) && (p = previewClip))
         }
-        a.copy(f)
-      } else a.set(x.x, x.y, x.z)
-      ;(a.sub(t.group.position).applyQuaternion(o), (t.target = a))
+        vector3.copy(vector32)
+      } else vector3.set(aimPoint.x, aimPoint.y, aimPoint.z)
+      ;(vector3.sub(t.group.position).applyQuaternion(quaternion), (t.target = vector3))
     }
-    if (t.begin(u, B, i.time, y, 1, !1)) {
-      let e = C(i.time, 0, 0.075) * C(i.time, n.seconds, n.seconds - 0.2)
-      ;(e && (l.charge && P(t, l, 1, 0), l.draw(t, 1)), t.end(e))
+    if (t.begin(u, track, position.time, y, 1, !1)) {
+      let e = C(position.time, 0, 0.075) * C(position.time, previewClip.seconds, previewClip.seconds - 0.2)
+      ;(e && (skill2.charge && P(t, skill2, 1, 0), skill2.draw(t, 1)), t.end(e))
     }
     return (v(m), !0)
   }
