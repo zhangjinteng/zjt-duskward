@@ -1209,7 +1209,7 @@ function Is(r, t) {
   qe([r], t)
 }
 async function Eo(r, t, e, s, n, o, l) {
-  let d = await Promise.allSettled([Et(t, e, s), Pt(), e, l]),
+  let d = await Promise.allSettled([Et(t, e, s, { standaloneBoss: true }), Pt(), e, l]),
     [a, c, g] = d.map((i) => i.value)
   function m() {
     g?.dispose()

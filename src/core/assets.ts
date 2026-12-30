@@ -46,6 +46,7 @@ interface Transfer {
   controller: AbortController
   demand: boolean
   started: boolean
+  settled: boolean
   ready: Promise<Blob>
   resolve: (blob: Blob) => void
   reject: (reason: unknown) => void
@@ -75,6 +76,7 @@ function createTransfer(path: string, size: number, demand: boolean): Transfer {
     demand,
     loaded: 0,
     started: false,
+    settled: false,
     controller: new AbortController(),
     ready,
     resolve,
@@ -88,6 +90,7 @@ function createAssetLoader({
   request = fetch,
 }: LoaderOptions = {}): AssetLoader {
   const entries = new Map<string, Transfer>()
+  let planned = new Set<string>()
   let onProgress: ReportProgress | undefined
   let playing = false
   let active = 0
@@ -117,7 +120,7 @@ function createAssetLoader({
       try {
         const response = await request(url(path), {
           signal,
-          priority: item.demand ? 'auto' : 'low',
+          priority: playing || item.demand ? 'auto' : 'low',
           cache: attempt ? 'no-store' : 'force-cache',
           headers: resume ? { Range: 'bytes=' + offset + '-' } : {},
         })
@@ -161,7 +164,8 @@ function createAssetLoader({
     }
   }
 
-  // Share four slots across speculation and combat. Prioritize queued reads.
+  // Leave two slots free for an actual class preview while the gallery is
+  // speculating. A confirmed battle and real reads can use all four.
   function pump() {
     while (active < 4) {
       let next: Transfer | undefined
@@ -173,12 +177,16 @@ function createAssetLoader({
           break
         }
       }
-      if (!next) return
+      if (!next || (!playing && !next.demand && active >= 2)) return
       next.started = true
       active++
       transfer(next)
         .then(next.resolve, next.reject)
         .finally(() => {
+          next.settled = true
+          if (!playing && !planned.has(next.path) && entries.get(next.path) === next) {
+            entries.delete(next.path)
+          }
           active--
           pump()
         })
@@ -195,16 +203,18 @@ function createAssetLoader({
         if (entries.get(path) === item) entries.delete(path)
       })
       entries.set(path, item)
-      pump()
     }
     if (demand) item.demand = true
+    if (!item.started) pump()
     return item.ready
   }
 
   function retain(keep: Set<string>, force = false) {
+    planned = keep
     for (const [path, item] of entries) {
-      if (keep.has(path) || (item.demand && !force)) continue
+      if (keep.has(path) || (item.demand && !item.settled && !force)) continue
       entries.delete(path)
+      if (item.settled) continue
       item.controller.abort()
       if (!item.started) item.reject(item.controller.signal.reason)
     }
@@ -220,24 +230,20 @@ function createAssetLoader({
       const keep = new Set(paths)
       retain(keep)
       for (const path of keep) enqueue(path)
+      pump()
       onProgress = report
       progress()
     },
     read(path) {
-      if (playing || entries.has(path)) return enqueue(path, true)
+      // A preview can read the new outfit during the debounce window, before
+      // select() starts the rest of the downloads. Share that first request.
+      if (playing || planned.has(path) || entries.has(path)) return enqueue(path, true)
     },
     clear(force = false) {
       onProgress = undefined
       playing = false
+      // In-flight reads that survive retain() drop their entry upon settlement.
       retain(new Set(), force)
-      // Let requested reads finish even when they are still queued.
-      for (const [path, item] of entries) {
-        item.ready
-          .finally(() => {
-            if (entries.get(path) === item) entries.delete(path)
-          })
-          .catch(() => {})
-      }
     },
   }
 }

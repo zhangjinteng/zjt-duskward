@@ -21,17 +21,19 @@ function createPanorama(e) {
   let t
   return (i) => {
     if (t?.dataset.boss === i.id) return
+    const card = '/art/cards/' + i.id + '.webp'
+    const full = i.id === 'warden' || i.id === 'lion'
     let n = new Image()
     ;((t = n),
       (n.dataset.boss = i.id),
       (n.alt = ''),
       (n.fetchPriority = 'high'),
-      (n.src = '/art/' + i.id + '.webp'))
+      (n.src = full ? '/art/' + i.id + '.webp' : card))
     let r = () => {
       t === n && e.isConnected && e.replaceChildren(n)
     }
     n.decode().then(r, () => {
-      t === n && ((n.onload = r), (n.src = '/art/cards/' + i.id + '.webp'))
+      t === n && full && ((n.onload = r), (n.src = card))
     })
   }
 }

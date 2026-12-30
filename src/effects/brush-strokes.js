@@ -2477,6 +2477,14 @@ function Hn(t, n, e = null, o = null, r = null) {
       $ = _.strength * smoothStep(O / 0.19) * (1 - smoothStep((O - 0.32) / 0.68))
     ;(F(M, i.hammer_dmg_f, 0.04 + O * 0.21, !1), M.set(Q, s), h(Q, 0, M, s, M, 0, $))
   }
+  // Ors supplies a complete pose from his own motion packs. Skip sampling
+  // the discarded base animation but keep the same palette and world anchors.
+  if (n === null && o) {
+    return (actor, _dt, palette, slot) => {
+      const yaw = actor.displayYaw ?? actor.yaw
+      writePose(actor, palette, slot * f * 12, Math.cos(yaw), Math.sin(yaw), o(actor, null, t))
+    }
+  }
   return function (_, O, $, nt) {
     v = b && (_.visualWeapon ?? _.weapon) === 'nodachi' && !_.bare
     let N = _.footwork && i[_.footwork.tracks[0].clip] ? _.footwork : null,
@@ -2559,7 +2567,9 @@ function Hn(t, n, e = null, o = null, r = null) {
       ? g(P, oe, _e.time, _, St, Vt, st?.delta ?? O, De)
       : (P.footClip = null),
       oe.pivot && _.pivotStep && V(P.current, oe.pivot, _.pivotStep))
-    let re = o?.(_, P.current, t) ?? P.current
+    writePose(_, $, jt, St, Vt, o?.(_, P.current, t) ?? P.current)
+  }
+  function writePose(_, $, jt, St, Vt, re) {
     ;(Do(re, u, $, jt), e && _.secondary && Yo($, jt, a, e))
     let ke = z
     for (let xt of c) {

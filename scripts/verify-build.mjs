@@ -6,6 +6,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { parseAst } from 'vite'
+import { moduleEntries } from './module-entries.mjs'
 
 // Ask V8 to parse and link ESM (including named exports) without running the game.
 if (!vm.SourceTextModule && !process.execArgv.includes('--experimental-vm-modules')) {
@@ -95,6 +97,7 @@ function resolveFile(from, href) {
 }
 
 const entries = new Set()
+const initialScripts = new Set()
 const styles = new Set()
 for (const [tag] of html.matchAll(/<(?:script|link|img|source|video|audio|meta)\b[^>]*>/gi)) {
   const href = tag.match(/\b(?:src|href|poster)=["']([^"']+)["']/i)?.[1]
@@ -105,12 +108,18 @@ for (const [tag] of html.matchAll(/<(?:script|link|img|source|video|audio|meta)\
     assert(tag.includes('type="module"') && file.endsWith('.js'), 'Unexpected script: ' + tag)
     entries.add(file)
   }
+  if (file.endsWith('.js') || file.endsWith('.css')) {
+    assert(html.indexOf(tag) < injected[0].index, 'Late startup tag: ' + file)
+    if (file.endsWith('.js')) initialScripts.add(file)
+  }
   if (tag.includes('rel="stylesheet"')) styles.add(file)
   if (tag.includes('rel="manifest"')) {
     for (const icon of JSON.parse(readText(file)).icons) resolveFile(file, icon.src)
   }
 }
-assert([...entries].some(file => /^play\/main-/.test(file)), 'Missing game entry script')
+assert.equal(entries.size, 1, 'Expected a single game entry point')
+const [main] = entries
+assert(/^play\/main-/.test(main), 'Missing game entry script')
 assert(styles.size, 'Missing game stylesheet')
 
 for (const file of styles) {
@@ -150,6 +159,36 @@ for (const file of entries) {
       return getModule(resolveFile(from.identifier, href))
     })
   }
+  if (file === main) {
+    // The first link visits static imports only. Keep every one discoverable
+    // from the head, and avoid dragging either rendering engine into the menu.
+    assert.deepEqual(initialScripts, new Set(modules.keys()), 'Startup preloads and static graph differ')
+    const bytes = [...initialScripts].reduce((sum, path) => sum + sums.get(path).size, 0)
+    assert(initialScripts.size <= 5 && bytes <= 240 * 1024, 'Startup module budget exceeded')
+    console.log('Startup:', initialScripts.size, 'JS requests,', bytes, 'bytes')
+  }
+}
+
+// Named API entries may be standalone Rollup facades. Accept only declarative
+// re-exports from the linked game graph, never a separate copy of executable code.
+const live = new Set(modules.keys())
+for (const source of moduleEntries) {
+  const prefix = 'play/' + source.slice(0, -3) + '-'
+  const matches = sorted.filter(path => path.startsWith(prefix) && /^[\w-]{8}\.js$/.test(path.slice(prefix.length)))
+  assert.equal(matches.length, 1, 'Expected one production API for ' + source)
+  const [file] = matches
+  if (live.has(file)) continue
+  const { body } = parseAst(readText(file))
+  assert(body.some(node => node.type === 'ExportNamedDeclaration'), 'Empty facade: ' + file)
+  for (const node of body) {
+    assert(node.type === 'ImportDeclaration' ||
+      (node.type === 'ExportNamedDeclaration' && !node.declaration), 'Non-facade code: ' + file)
+  }
+  await getModule(file).link(href => {
+    const target = resolveFile(file, href)
+    assert(live.has(target), 'Facade must reference a live module: ' + target)
+    return modules.get(target)
+  })
 }
 for (const file of output) {
   if (file.endsWith('.js')) assert(modules.has(file), 'Unreachable JS module: ' + file)

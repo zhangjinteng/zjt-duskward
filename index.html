@@ -4,6 +4,28 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <title>暮行</title>
+    <script>
+      // Start the visible backdrop while the menu code is still in flight.
+      // Only use shipped artwork, never a path supplied by a URL or save.
+      ;(() => {
+        const query = new URLSearchParams(location.search)
+        if (location.hash || query.get('classes') === '1') return
+        const playable = ['warden', 'lion', 'morrow']
+        let boss = query.get('boss')
+        if (!playable.includes(boss)) {
+          try {
+            boss = JSON.parse(localStorage.getItem('duskward.solo.v1'))?.choice?.boss
+          } catch {}
+        }
+        const link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'image'
+        link.fetchPriority = 'high'
+        link.href = boss === 'morrow' ? '/art/cards/morrow.webp' :
+          boss === 'lion' ? '/art/lion.webp' : '/art/warden.webp'
+        document.head.append(link)
+      })()
+    </script>
     <link vite-ignore rel="canonical" href="/">
     <link rel="manifest" href="/app/site.webmanifest">
     <link rel="apple-touch-icon" href="/app/warden-180.png">

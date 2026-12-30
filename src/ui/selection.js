@@ -175,6 +175,7 @@ function showSelection({
   function I() {
     ;(l.select('classes'),
       r.open(e, t.choice?.loadout, {
+        predict: (loadout) => a?.({ ...e, weapon: loadout.opener, loadout }),
         equip: C,
         cancel: () => C(),
         fight: e.boss.load

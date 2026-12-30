@@ -1,0 +1,27 @@
+// Keep these source APIs importable by the production replay suite. Rollup links
+// them to the same modules as the game and never adds them as HTML entry tags.
+export const moduleEntries = [
+  'animation/hammer.js',
+  'animation/lion-rig.ts',
+  'animation/skeleton.js',
+  'bosses/lion.js',
+  'bosses/morrow.js',
+  'bosses/warden.js',
+  'bosses/warden-simulation.js',
+  'characters/solo.js',
+  'characters/wardrobe.js',
+  'combat/mobility.ts',
+  'config/pairs.js',
+  'config/roster.js',
+  'core/assets.ts',
+  'core/frame-loop.ts',
+  'core/loadout.ts',
+  'core/preloader.ts',
+  'core/progress.ts',
+  'effects/brush-strokes.js',
+  'skills/build.js',
+  'skills/fusion.js',
+  'skills/labels.js',
+  'ui/skill-art.js',
+  'vendor/three-webgl.js',
+]

@@ -104,6 +104,7 @@ function createArmory(e, t, i) {
   }
   function K(w) {
     ;(c.stop(), (I = w))
+    C.predict?.(w)
     let A = I.opener,
       _ = L()
     ;(s(A, _), (R('watchCombo').querySelector('b').textContent = _ ? loadoutName(I) + ' demo' : '预览连招'))
@@ -227,6 +228,10 @@ function createArmory(e, t, i) {
     }))
   async function Bn(w, A) {
     try {
+      // Fetch the 3D stage alongside the editor. Bind it only after the skills
+      // are registered, and only if the same picker is still open.
+      const stage = import('../characters/class-stage.js')
+      stage.catch(() => {})
       let [{ registerSoloClasses: _ }, $, { createComboEditor: Q }, re, { soloSkillInfo: Ae }] =
         await Promise.all([
           import('../characters/solo.js'),
@@ -250,7 +255,7 @@ function createArmory(e, t, i) {
         (b.disabled = !1),
         (M = !0),
         y())
-      let { createClassStage: Ve } = await import('../characters/class-stage.js')
+      let { createClassStage: Ve } = await stage
       if (C !== w) return
       ;((G = Ve(R('classStage'), A)), G.pause(T), G.select(I.opener), (R('watchCombo').disabled = !1))
       o.previewPage(1)

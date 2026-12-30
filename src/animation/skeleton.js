@@ -1043,11 +1043,11 @@ async function Io(e, o, r, s, t = {}) {
     f
   )
 }
-async function io(e, o, r) {
+async function io(e, o, r, { standaloneBoss = false } = {}) {
   let s = ['boss', 'hammer'],
     [[t, n], a, i, c, m] = await Promise.all([
       kt(e),
-      readBinary('cast/boss.poses'),
+      standaloneBoss ? null : readBinary('cast/boss.poses'),
       Promise.all([Ve('hero', e?.sources), ...s.map((f) => Ve(f))]),
       Promise.all(s.map((f) => ro(f, null, f === 'boss' && r?.albedo))),
       o,
@@ -1058,7 +1058,7 @@ async function io(e, o, r) {
       library: e,
       meta: t,
       hero: new Float32Array(n),
-      boss: new Float32Array(a),
+      boss: a === null ? null : new Float32Array(a),
       meshes: Object.fromEntries(i),
       textures: Object.fromEntries(c),
       bodyOf: _t(m),

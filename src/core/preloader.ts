@@ -13,7 +13,8 @@ function motionFiles(name: string) {
   return ['/assets/motions/' + name + '.json', '/assets/motions/' + name + '.bin.pack']
 }
 
-// Preserve transfer order as well as membership. Several files are shared by two classes.
+// The cast index unlocks motion decoding and the wardrobe map unlocks the
+// outfit rigs. Fetch both before the large packs that depend on them.
 export function encounterAssets(
   { boss, tier, loadout }: Preview,
   { group = assetGroup, size = assetSize } = {},
@@ -23,6 +24,10 @@ export function encounterAssets(
   const cast = (...files: string[]) => paths.push(...files.map((file) => '/assets/cast/' + file))
   const include = (name: string) => paths.push(...(group(name) ?? []))
 
+  cast('index.json')
+  if (loadout) paths.push('/wardrobe/maps/presets.json')
+  cast('hero.mesh.pack')
+
   if (boss.id === 'lion') {
     paths.push('/assets/app/bosses/lion/lion.glb.pack', '/assets/app/bosses/lion/base.glb.pack')
     for (const piece of ['cathedral', 'island', 'edge', 'support']) {
@@ -31,7 +36,6 @@ export function encounterAssets(
   } else if (boss.id === 'warden') {
     cast(
       bossTexture(Infinity, graphicsSettings.value) + '.jpg',
-      'boss.poses.pack',
       'boss.mesh.pack',
       'hammer.mesh.pack',
       'boss-normal.jpg',
@@ -61,7 +65,7 @@ export function encounterAssets(
     }
   }
 
-  cast('hero.mesh.pack', 'index.json', 'shell.bin.pack', 'skin.bin.pack')
+  cast('shell.bin.pack', 'skin.bin.pack')
   if (loadout) {
     const clips = loadout.sets.map((weapon) => (weapon === 'gun-sword' ? 'gun-sword-duel' : 'solo-' + weapon))
     const handsOnly =
@@ -69,7 +73,6 @@ export function encounterAssets(
     cast(handsOnly ? 'hands.poses.pack' : 'hero.poses.pack')
     if (!handsOnly) paths.push(...motionFiles('techniques'))
     for (const clip of clips) paths.push(...motionFiles(clip))
-    paths.push('/wardrobe/maps/presets.json')
     include(loadout.opener)
   }
   return [...new Set(paths.filter((path) => size(path)))]

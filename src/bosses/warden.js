@@ -342,7 +342,7 @@ async function createEncounter(k, { tier: t, loadout: r }, s, n, c, l = wt) {
       accents: lt(a),
       weaponFX: p?.weaponFX,
       async castFactory(y, O, x, P) {
-        let [e, M] = await Promise.all([mt(O, x, P), st()])
+        let [e, M] = await Promise.all([mt(O, x, P, { standaloneBoss: true }), st()])
         return dt(y, {
           ...e,
           bossFinish: P,
