@@ -1,0 +1,1 @@
+import{b as a}from"../match-GH9dJ7fa.js";import"../wardrobe-CUcGKzji.js";import"../skills-Dk1AKsFR.js";import"../vendor/three-webgl-CoCH-0n9.js";import"../menu-Cckx1UK-.js";import"./assets-BoU8BUMa.js";export{a as createFrameLoop};
