@@ -83,6 +83,46 @@ if (!process.env.DUSKWARD_BASELINE) {
     assert.equal(allowed({ effectiveType: '4g' }), true)
   })
 
+  test('出战时提升排队中的技能图标优先级，跳过已完成的请求并清理预加载链接', t => {
+    const created = new Map()
+    const links = new Set()
+    globalThis.Image = class {
+      set src(url) { created.set(url, this) }
+    }
+    globalThis.document = {
+      head: { append(link) { links.add(link) } },
+      createElement(tag) {
+        assert.equal(tag, 'link')
+        return { remove() { links.delete(this) } }
+      },
+    }
+    t.after(() => {
+      releaseHud()
+      delete globalThis.Image
+      delete globalThis.document
+    })
+    const kit = { sets: ['nodachi'], opener: 'nodachi' }
+    warmSkillArt(kit, undefined, 'low')
+    assert.equal(links.size, 0)
+    const sheet = '/assets/skills.webp'
+    created.get(sheet).complete = true
+    warmSkillArt(kit, undefined, 'high')
+    warmSkillArt(kit, undefined, 'high')
+    const urls = [...links].map(link => link.href)
+    assert.ok(!urls.includes(sheet))
+    assert.ok(urls.includes('/app/motions/solo/nodachi_skill_04.svg'))
+    assert.ok(urls.includes('/app/hud/skill_slot.webp'))
+    assert.equal(links.size, new Set(urls).size)
+    for (const link of links) {
+      assert.equal(link.rel, 'preload')
+      assert.equal(link.as, 'image')
+      assert.equal(link.fetchPriority, 'high')
+      assert.equal(created.get(link.href).fetchPriority, 'high')
+    }
+    releaseHud()
+    assert.equal(links.size, 0)
+  })
+
   test('单持与双持按装备预热，换手可复用图标，解码不阻塞启动', async (t) => {
     const requested = []
     globalThis.Image = class {

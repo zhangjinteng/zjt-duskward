@@ -89,7 +89,7 @@ export async function startGame({ query, scene, selection, overlay }) {
         const build = resolveBuild(weapon, comboStore.read(weapon))
         configureSkills(weapon, build.order, build.classic)
       }
-      warmSkillArt(fight.loadout)
+      warmSkillArt(fight.loadout, undefined, 'high')
       const trial = await start.prepareTrial?.(fight, query)
       const rendered = await createRenderer({
         canvas: scene,

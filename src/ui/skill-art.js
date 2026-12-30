@@ -50,11 +50,25 @@ export function skillArt(skill) {
 // Hold only the active images through first paint. The browser shares these
 // requests with CSS. A failed decode can be retried and never gates the fight.
 const images = new Map()
+const promotions = new Map()
 function warm(url, priority) {
   if (!url || url.startsWith('data:') || !globalThis.Image) return
   const existing = images.get(url)
   if (existing) {
-    if (existing.fetchPriority === 'low') existing.fetchPriority = priority
+    // A speculative image can already be queued behind large mesh requests.
+    // Reuse its URL with a high priority preload when this kit is confirmed.
+    if (priority === 'high' && existing.fetchPriority !== 'high') {
+      existing.fetchPriority = 'high'
+      if (!existing.complete && globalThis.document?.head && !promotions.has(url)) {
+        const link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'image'
+        link.fetchPriority = 'high'
+        link.href = url
+        promotions.set(url, link)
+        document.head.append(link)
+      }
+    } else if (existing.fetchPriority === 'low') existing.fetchPriority = priority
     return
   }
   const image = new Image()
@@ -88,7 +102,7 @@ export function warmSkillArt(loadout, plan, priority = 'auto') {
     }
   }
   for (const name of ['skill_slot', 'bar_frame', 'boss_frame', 'center_crest', 'pip_empty']) {
-    warm('/app/hud/' + name + '.webp', 'low')
+    warm('/app/hud/' + name + '.webp', priority === 'high' ? 'high' : 'low')
   }
   if (loadout?.sets.length === 2) {
     for (const name of ['pip_full', 'key_cap']) warm('/app/hud/' + name + '.webp', 'low')
@@ -108,5 +122,7 @@ export function warmAirPreview(variants) {
 }
 
 export function releaseHud() {
+  for (const link of promotions.values()) link.remove()
+  promotions.clear()
   images.clear()
 }

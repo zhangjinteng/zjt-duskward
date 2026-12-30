@@ -151,17 +151,20 @@ export function createPreloader(
     bind()
     starting = true
     cancel()
+    warmSkillSheets(choice.loadout, 'high')
     const modules = importEncounter(choice, query)
     const paths = encounterAssets(choice).filter((path) => !cached?.has?.(path))
     loader.select(paths, report)
-    warmSkillSheets(choice.loadout, 'high')
     return modules
   }
 
   function finish(force?: boolean) {
     cancel()
     host.document.removeEventListener('visibilitychange', onVisibility)
-    releaseHud()
+    // start() can return before the first HUD layout. Keep the decoded images
+    // alive until CSS has had a frame to claim them.
+    if (force || !host.requestAnimationFrame) releaseHud()
+    else host.requestAnimationFrame(() => host.requestAnimationFrame(releaseHud))
     release?.(force)
     release = pending = undefined
     starting = false
