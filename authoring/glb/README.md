@@ -28,7 +28,7 @@ node --test authoring/glb/assets.test.mjs
 
 ### 原始格式的顶点修改
 
-仅适合在编辑模式移动顶点，保留原对象名、拓扑、索引和 `DW_source_position` 属性。变换、修改器、UV、法线、权重、材质和动画均取自原始 GLB，此流程不导出对它们的修改。较大形变需要重新评估法线和碰撞。
+允许在编辑模式移动顶点或使用[可逆造型层](../layers.md)，保留原对象名、拓扑、索引和 `DW_source_position` 属性。变换、修改器、UV、法线、权重、材质和动画均取自原始 GLB，此流程不导出对它们的修改。较大形变需要重新评估法线和碰撞。
 
 ```sh
 .work/blender/bin/python authoring/glb/studio.py shape lion --project .work/glb/lion-edit.blend

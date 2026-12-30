@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs'
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const python = process.env.DUSKWARD_PYTHON ?? resolve(cwd, '.work/blender/bin/python')
 const phase = process.argv[2] ?? 'all'
-if (!['models', 'motion', 'library', 'all'].includes(phase)) throw Error('Use models, motion, library or all')
+if (!['models', 'motion', 'layers', 'library', 'all'].includes(phase)) throw Error('Use models, motion, layers, library or all')
 function run(executable, ...args) {
   console.log('>', executable, ...args)
   execFileSync(executable, args, { cwd, stdio: 'inherit' })
@@ -42,4 +42,14 @@ if (phase === 'motion' || phase === 'all') {
   node('authoring/motion/pack.mjs', '--verify')
   blender('authoring/motion/test_edit.py')
   console.log('PASS motion')
+}
+
+if (phase === 'layers' || phase === 'all') {
+  if (!existsSync(resolve(cwd, 'authoring/output/motion/rig.blend'))) {
+    throw Error('Run npm run verify:models and npm run verify:motion first')
+  }
+  blender('authoring/test_sculpt.py')
+  blender('authoring/motion/test_layers.py')
+  blender('authoring/catalog.py')
+  console.log('PASS layers')
 }

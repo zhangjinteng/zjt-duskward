@@ -89,7 +89,7 @@ def check_correctives(layout, palette, baseline):
 
 def export(args):
     metadata = json.loads((TRACKS/'index.json').read_text())
-    bpy.ops.wm.open_mainfile(filepath=str(args.source.resolve()))
+    bpy.ops.wm.open_mainfile(filepath=str(args.source.resolve()), use_scripts=False)
     scene = bpy.context.scene
     check(scene.render.fps/scene.render.fps_base == 60, 'Keep the 60 fps authoring time base')
     arms = {o['motion_kind']:o for o in scene.objects if o.get('motion_kind')}

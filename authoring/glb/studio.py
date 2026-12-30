@@ -5,12 +5,15 @@ import json
 from math import ceil
 from pathlib import Path
 import struct
+import sys
 
 import bpy
 from mathutils import Vector
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'authoring'))
+from sculpt import positions as shape_mix
 OUT = ROOT / "authoring/output/glb"
 SOURCE = OUT / "sources"
 PROJECT = OUT / "projects"
@@ -180,7 +183,7 @@ class Source:
                 continue
             obj = bpy.data.objects[node["name"]]
             mesh = obj.data
-            current = vertex_array(mesh)
+            current = shape_mix(obj)
             baseline = np.empty_like(current)
             mesh.attributes[BASELINE].data.foreach_get("vector", baseline.ravel())
             require(obj["DW_topology"] == fingerprint(mesh, baseline), "Topology or source attribute changed")

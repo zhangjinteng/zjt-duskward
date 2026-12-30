@@ -5,6 +5,9 @@ import argparse
 import gzip
 from tempfile import TemporaryDirectory
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sculpt import positions
+
 
 def collect(mesh, kind, obj):
     source, faces, skin = original(kind)
@@ -19,14 +22,20 @@ def collect(mesh, kind, obj):
     mesh.attributes["DW.section"].data.foreach_get("value", sections)
     if kind != "armor":
         require(np.array_equal(sections, source[:, 16]), "Section assignments changed")
-    co = np.empty((len(verts), 3), np.float32)
-    mesh.vertices.foreach_get("co", co.ravel())
+    co = positions(obj)
     verts[:, :3] = to_game(co)
     edited = np.any(source[:, :3] != verts[:, :3], axis=1)
     if edited.any():
         touched = np.unique(faces[edited[faces].any(axis=1)])
         normals = np.empty_like(co)
-        mesh.vertices.foreach_get("normal", normals.ravel())
+        # A key changes the visible mix without mutating the Basis mesh.
+        mixed = mesh.copy()
+        try:
+            mixed.vertices.foreach_set('co', co.ravel())
+            mixed.update()
+            mixed.vertices.foreach_get("normal", normals.ravel())
+        finally:
+            bpy.data.meshes.remove(mixed)
         verts[touched, 3:6] = to_game(normals[touched])
     uv = np.empty((order.size, 2), np.float32)
     mesh.uv_layers["GameUV"].data.foreach_get("uv", uv.ravel())

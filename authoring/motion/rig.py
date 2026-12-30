@@ -148,7 +148,7 @@ def bind_mesh(arm, rig, obj, weapon):
 
 
 def setup(source, kinds, rigs, weapon):
-    bpy.ops.wm.open_mainfile(filepath=str(source.resolve()))
+    bpy.ops.wm.open_mainfile(filepath=str(source.resolve()), use_scripts=False)
     scene = bpy.context.scene
     scene.render.fps, scene.render.fps_base = 60, 1.
     scene.frame_start = 1
@@ -169,30 +169,58 @@ def setup(source, kinds, rigs, weapon):
     return result
 
 
-def key_action(arm, layout, group, take, channels):
-    label = group['id'] + '/' + take['name']
-    action = bpy.data.actions.new(label)
-    action.use_fake_user = True
-    action['source_take'] = label
-    action['motion_kind'] = group['kind']
-    action['source_sha256'] = group['source']
-    times = sample_times(take)
-    points = np.empty((len(times),2), dtype=np.float32)
-    points[:,0] = times
-    interp = np.full(len(times), LINEAR, dtype=np.int32)
+def contact_channels(arm, layout, channels):
+    """Place IK handles at each FK wrist and ankle without enabling the solver."""
+    world = layout.reconstruct(channels)
+    for side in ['_l','_r']:
+        for _, mid, end in CHAINS:
+            tip = end + side
+            target = arm.pose.bones['CTRL.' + tip]
+            ik = arm.pose.bones[mid+side].constraints['IK ' + tip]
+            check(not target.parent and ik.subtarget == target.name and ik.target == arm,
+                  'Changed IK setup: ' + tip)
+            # Targets are unparented. Convert FK heads into keyable target-local
+            # coordinates using the actual rig rest matrix (including roll).
+            inverse = np.linalg.inv(np.array(target.bone.matrix_local))
+            positions = inverse @ world[:, layout.names.index(tip), :, 3, None]
+            for axis in range(3):
+                yield target.name, target.path_from_id('location'), axis, positions[:,axis,0]
+            yield target.name, ik.path_from_id('influence'), 0, np.zeros(len(world))
+
+
+def action_channels(arm, layout, channels, controls):
     for i,name in enumerate(layout.names):
         path = arm.pose.bones[name].path_from_id()
         for prop,start,width in [('location',0,3),('rotation_quaternion',3,4),('scale',7,3)]:
             if i >= layout.skin_count and start:
                 continue
             for axis in range(width):
-                curve = action.fcurves.new(path + '.' + prop, index=axis, action_group=name)
-                points[:,1] = channels[:,i,start+axis]
-                keys = curve.keyframe_points
-                keys.add(len(times))
-                keys.foreach_set('co', points.ravel())
-                keys.foreach_set('interpolation', interp)
-                curve.update()
+                yield name, path + '.' + prop, axis, channels[:,i,start+axis]
+    if controls:
+        yield from contact_channels(arm, layout, channels)
+
+
+def key_action(arm, layout, group, take, channels, controls=False):
+    label = group['id'] + '/' + take['name']
+    action = bpy.data.actions.new(label)
+    action.use_fake_user = True
+    action['source_take'] = label
+    action['motion_kind'] = group['kind']
+    action['source_sha256'] = group['source']
+    if controls:
+        action['contact_tracks'] = True
+    times = sample_times(take)
+    points = np.empty((len(times),2), dtype=np.float32)
+    points[:,0] = times
+    interp = np.full(len(times), LINEAR, dtype=np.int32)
+    for name, path, axis, values in action_channels(arm, layout, channels, controls):
+        curve = action.fcurves.new(path, index=axis, action_group=name)
+        points[:,1] = values
+        keys = curve.keyframe_points
+        keys.add(len(times))
+        keys.foreach_set('co', points.ravel())
+        keys.foreach_set('interpolation', interp)
+        curve.update()
     action.use_frame_range = True
     action.frame_start, action.frame_end = 1., float(times[-1])
     return action
@@ -252,7 +280,7 @@ def build(args, catalog):
             result['maxSkinError'] = max(skin_error, result['maxSkinError'])
             result['maxSampleError'] = max(sample_error, result['maxSampleError'])
             if args.command=='build':
-                actions.append(key_action(arm, layout, group, take, values))
+                actions.append(key_action(arm, layout, group, take, values, args.controls))
     if args.command=='build':
         save(args.output, actions, arms)
     elif not args.clips:
@@ -300,7 +328,13 @@ if __name__=='__main__':
     parser.add_argument('--output', type=Path, default=OUT/'rig.blend')
     parser.add_argument('--clips', nargs='+', help='Space separated pack/take globs')
     parser.add_argument('--weapon', choices=['bare','blade','gun','both','stowed'], default='blade')
+    parser.add_argument('--controls', action='store_true', help='Key IK handles to the FK sample positions')
     args = parser.parse_args()
+    if args.controls:
+        if args.command != 'build':
+            parser.error('--controls is for individual build projects only')
+        if args.output.exists() or args.output.resolve() == (OUT/'rig.blend').resolve() or args.output.suffix != '.blend':
+            parser.error('Specify a new --output FILE.blend for controls')
     catalog = json.loads((TRACKS/'index.json').read_text())
     if args.command == 'library':
         library(args, catalog)
