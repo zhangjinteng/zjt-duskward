@@ -1,1 +1,0 @@
-import{bP as r,bQ as b,bR as p}from"../skills-Cv6skIj0.js";import"../vendor/three-webgl-CoCH-0n9.js";import"../menu-Ct_HTWU9.js";import"../core/assets-BoU8BUMa.js";export{r as enableSoloClasses,b as playable,p as registerSoloClasses};
