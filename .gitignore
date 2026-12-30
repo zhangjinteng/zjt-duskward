@@ -13,3 +13,6 @@ node_modules/
 dist/
 .work/
 *.tsbuildinfo
+
+# Reproducible artist workspaces, never served by the game.
+/authoring/output/
