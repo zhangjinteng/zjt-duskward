@@ -20,6 +20,8 @@ npm run verify
 
 ## 发布
 
+仅改源码结构、类型或制作工具，且要求成品完全不变时，使用 `npm run release -- --push --same-release`。脚本在推送前比较本次构建和远端 release 的 Git 树。若分支不存在或文件路径、权限、内容有差异，立即停止。相同则沿用原静态提交，只更新源码，线上无需重新传文件或刷新缓存。
+
 1. 提交源码和测试，保持 main 工作区干净。执行 `npm run release` 做本地预演，记录输出的静态树和 SHA256SUMS 摘要。
 2. 验收通过后运行 `npm run release -- --push`。脚本重新校验并用临时 Git 索引生成只含 dist 内容的静态树。源码 main 与成品 release 一起原子推送到 origin。首次成品提交以 53935be 为父提交，之后只快进更新。输出的 release 提交号与清单摘要用于服务器校验。
 3. 使用站点维护账户，在网站目录以外设置绝对路径 `DEPLOY_DIR` 和 `WEB_ROOT`。维护目录内已有裸仓库 `releases.git`、当前提交号 `live-commit` 及相对网站根目录的 `SHA256SUMS`。使用 Linux、Git、GNU coreutils、flock、tar 和 rsync。将下面三个变量设为验收记录中的值，从 Git 取回对应脚本和成品。

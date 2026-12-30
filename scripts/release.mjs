@@ -11,6 +11,8 @@ const source = git('rev-parse', 'HEAD')
 const releaseRef = 'refs/heads/release'
 const initial = '53935be0edc8ea7e2b0c1708676e5c5ea7088970'
 const publish = process.argv.includes('--push')
+const sameRelease = process.argv.includes('--same-release')
+if (sameRelease && !publish) throw new Error('--same-release requires --push')
 
 function checkSource() {
   if (git('branch', '--show-current') !== 'main' || git('rev-parse', 'HEAD') !== source ||
@@ -42,6 +44,9 @@ try {
     if (remote) git('fetch', '--no-tags', 'origin', releaseRef)
     const parent = remote ? remote.split(/\s+/)[0] : initial
     const previous = git('rev-parse', parent + '^{tree}')
+    if (sameRelease && (!remote || tree !== previous)) {
+      throw new Error('Expected unchanged origin/release tree ' + previous + ', built ' + tree)
+    }
     const commit = tree === previous ? parent :
       git('commit-tree', tree, '-p', parent, '-m', 'Build Duskward from ' + source)
     checkSource()

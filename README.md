@@ -1,6 +1,6 @@
 # 暮行 · Duskward
 
-[在线游戏](https://duskward.irun.top/) · [开发指南](docs/development.md) · [验收与发布](docs/release.md) · [Blender 制作工程](authoring/README.md) · [类型声明](types/README.md)
+[在线游戏](https://duskward.irun.top/) · [开发指南](docs/development.md) · [模块和制作工程维护](docs/maintenance.md) · [验收与发布](docs/release.md) · [Blender 制作工程](authoring/README.md) · [类型声明](types/README.md)
 
 这是从中文静态版本 `53935be` 重建的前端工程。菜单、人物预览、战斗模拟、渲染和存档均在浏览器运行。日常开发使用 `main`，网站从 `release` 获取纯静态构建。线上无需 Node 服务。
 
@@ -23,7 +23,8 @@ npm run dev -- --port 8081 --strictPort
 | `npm run preview` | 本地预览最近一次生产构建 |
 | `python3 serve.py --port 8080` | 用独立静态服务测试生产包和 Range 请求 |
 | `npm run verify` | 接口验收、源码测试、构建、资源校验、分发包测试、调试映射核对 |
-| `npm run verify:authoring` | 重建网格、GLB 和骨架基准，检查所有动作包与代表片段往返，需另装制作依赖 |
+| `npm run verify:authoring` | 重建网格、GLB 和骨架基准，检查所有动作包与代表片段往返、可逆编辑层，需另装制作依赖 |
+| `npm run verify:layers` | 单独验收可逆造型、动作编辑层、来源检查与回滚，需先生成基准工程 |
 | `npm run verify:library` | 在已有动作基准上分卷生成全库并重开检查每个关键帧 |
 | `npm run verify:types` | 编译接口和负例，检查实际战斗、渲染、技能与资源 |
 | `npm run types:emit` | 在 .work 下生成并独立检查所有声明与覆盖报告 |
