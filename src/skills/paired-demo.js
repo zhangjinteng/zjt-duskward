@@ -1,6 +1,11 @@
 // 按起手顺序查找双武器脚本。每次切换武器时换算输入绑定，同时保留技能原图标槽位。
 import { a as m, f as e } from './fusion.js'
 import { pairedCombos } from '../config/paired-combos.js'
+/**
+ * @param {import('../../types/index.ts').BookPreview} i
+ * @param {import('../../types/index.ts').BookPreview} o
+ * @returns {{ gap: number, steps: import('../../types/index.ts').DemoStep[] }}
+ */
 function pairedDemo(i, o) {
   let pairedCombo = pairedCombos[i.id + '+' + o.id]
   if (!pairedCombo) throw new RangeError('No paired demo for ' + i.id + ' and ' + o.id)
@@ -27,5 +32,9 @@ function pairedDemo(i, o) {
     steps,
   }
 }
+/**
+ * @param {import('../../types/index.ts').BookPreview} i
+ * @param {import('../../types/index.ts').BookPreview} o
+ */
 var pairedSteps = (i, o) => pairedDemo(i, o).steps
 export { pairedDemo, pairedSteps }

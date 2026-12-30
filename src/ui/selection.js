@@ -31,6 +31,7 @@ function addSparks() {
   }
 }
 
+/** @param {import('../../types/index.ts').SelectionMenu} options */
 function showSelection({
   choice,
   records,

@@ -1497,6 +1497,10 @@ function K1(e) {
   }
 }
 var set = new Set(['chain', 'crush', 'launch', 'skybreak', 'world', 'comet'])
+/**
+ * @param {import("./weapon-motions/contracts.ts").WeaponEvent} e
+ * @returns {import('../../types/index.ts').WeaponFeedback | null}
+ */
 function W1(e) {
   let o = y1(e),
     r = map.get(e.technique),
@@ -1887,6 +1891,11 @@ var R = D(w1, 'sword_shield_'),
     },
   },
   ht = [i2, c2, l2, v1, x1, S1, H1, L1, O]
+/**
+ * @template {{ air?: object }} T
+ * @param {{ moves: Record<string, T> }} e
+ * @returns {(T | NonNullable<T['air']>)[]}
+ */
 function ft(e) {
   return Object.values(e.moves).flatMap((o) => (o.air ? [o, o.air] : [o]))
 }

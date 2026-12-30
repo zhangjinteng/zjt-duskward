@@ -67,6 +67,12 @@ import {
   we as DirectionalLight,
 } from '../vendor/three-webgl.js'
 import { weaponLook } from '../config/rules.js'
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('../../types/index.ts').DeviceLost} onDeviceLost
+ * @param {import('../../types/index.ts').GpuRenderer} [renderer]
+ * @returns {Promise<import('../../types/index.ts').GpuSession>}
+ */
 async function Lt(
   canvas,
   onDeviceLost,
@@ -720,6 +726,11 @@ function js(l, a) {
     t
   )
 }
+/**
+ * @param {import('../../types/index.ts').GpuDevice} l
+ * @param {number} [a]
+ * @returns {ReturnType<typeof import("./gpu-timer.js").createGpuTimer>}
+ */
 function Es(l, a = 1) {
   if (!l.features.has('timestamp-query')) return null
   let querySet = l.createQuerySet({
@@ -886,6 +897,7 @@ fn impactLens(st: vec2f, aspect: f32, well: vec4f, ring: vec4f) -> vec3f {
   return vec3f(st + shift / scale, exposure);
 }
 `)
+/** @returns {import('../../types/index.ts').ImpactLens} */
 function gt() {
   let well = P(new Vector4(0, 0, 0, 0)),
     ring = P(new Vector4(0, 0, 0, 0)),

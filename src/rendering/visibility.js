@@ -1,4 +1,10 @@
 // 临时显示隐藏对象并把绘制范围设为零，让预热流程能访问材质。回调结束后恢复可见性、裁剪、实例数和包围球。
+/**
+ * @template T
+ * @param {readonly import('../../types/index.ts').WarmNode[]} nodes
+ * @param {() => T} compile
+ * @returns {T}
+ */
 function withWarmupVisibility(nodes, compile) {
   let hidden = nodes.filter((node) => !node.visible),
     meshes = nodes

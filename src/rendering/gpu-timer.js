@@ -1,4 +1,5 @@
 // 查询结果异步返回，按提交时的标记关联采样窗口。计时失效时丢弃结果并释放查询对象。
+/** @param {WebGL2RenderingContext} e */
 function createGpuTimer(e) {
   let extension = e.getExtension('EXT_disjoint_timer_query_webgl2')
   if (!extension) return null
@@ -9,6 +10,10 @@ function createGpuTimer(e) {
     begin() {
       query || ((query = e.createQuery()), query && e.beginQuery(extension.TIME_ELAPSED_EXT, query))
     },
+    /**
+     * @param {number} frame
+     * @param {import('../../types/index.ts').GpuSample | null} [sample]
+     */
     end(frame, sample) {
       query &&
         (e.endQuery(extension.TIME_ELAPSED_EXT),
@@ -19,6 +24,7 @@ function createGpuTimer(e) {
         }),
         (query = null))
     },
+    /** @param {(frame: number, milliseconds: number, sample?: import('../../types/index.ts').GpuSample | null) => void} u */
     collect(u) {
       if (e.getParameter(extension.GPU_DISJOINT_EXT)) {
         E += t.length

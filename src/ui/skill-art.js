@@ -23,6 +23,10 @@ const shieldIcons = {
   sword_shield_atk_aircombo_all: 'extra-barrage',
 }
 
+/**
+ * @param {import('../../types/index.ts').SkillIcon} skill
+ * @returns {import('../../types/index.ts').ArtResult}
+ */
 export function skillArt(skill) {
   const { weapon, fusion, classic, icon, iconUrl, technique, labClip, emblem } = skill
   const slot = skill.artSlot ?? skill.binding ?? skill.id
@@ -84,12 +88,21 @@ function warm(url, priority) {
 }
 
 // The two shared sheets are known before class modules have finished loading.
+/**
+ * @param {import('../../types/index.ts').Loadout | null | undefined} loadout
+ * @param {"auto" | "low" | "high"} [priority]
+ */
 export function warmSkillSheets(loadout, priority = 'low') {
   for (const weapon of loadout?.sets ?? []) {
     warm(weaponRegistry.get(weapon === 'gunner' ? 'gunner' : 'nodachi').sheet, priority)
   }
 }
 
+/**
+ * @param {import('../../types/index.ts').Loadout} loadout
+ * @param {(weapon: import('../../types/index.ts').Weapon) => Pick<import('../../types/index.ts').BookPlan, "skills"> | undefined} [plan]
+ * @param {"auto" | "low" | "high"} [priority]
+ */
 export function warmSkillArt(loadout, plan, priority = 'auto') {
   const weapons = orderedWeapons(loadout)
   const sets = weapons.map((weapon) => plan?.(weapon)?.skills)
@@ -117,6 +130,7 @@ export function canPredictImages(host = globalThis) {
   )
 }
 
+/** @param {Iterable<{ action: import('../../types/index.ts').SkillIcon }>} variants */
 export function warmAirPreview(variants) {
   if (!canPredictImages()) return
   for (const { action } of variants) warm(skillArt(action).url, 'low')

@@ -2,11 +2,36 @@
 import { skillsFor } from './get-skills.js'
 import { keyName } from '../input/keyboard.js'
 import { fusionFinisher, weaponRegistry, v as d } from '../config/rules.js'
-var f = (n) => 'other_' + n,
+var f = /**
+ * @param {Exclude<import('../../types/index.ts').Binding, import('../../types/index.ts').MobilityAction>} n
+ * @returns {import('../../types/index.ts').Reserve}
+ */
+(n) => 'other_' + n,
   x = (n) => weaponRegistry.get(n).partner,
-  N = (n) => weaponRegistry.get(n)?.name
-var b = (n, e) => d(n, e)?.finisher ?? fusionFinisher,
-  D = (n, e) => d(n, e)?.className ?? null
+  N = /**
+   * @param {import('../../types/index.ts').Weapon} n
+   * @returns {string | undefined}
+   */
+  (n) => weaponRegistry.get(n)?.name
+var b = /**
+ * @param {import('../../types/index.ts').Weapon} n
+ * @param {import('../../types/index.ts').Weapon} e
+ * @returns {import('../../types/index.ts').Finisher}
+ */
+(n, e) => d(n, e)?.finisher ?? fusionFinisher,
+  D = /**
+   * @param {import('../../types/index.ts').Weapon} n
+   * @param {import('../../types/index.ts').Weapon} e
+   * @returns {string | null}
+   */
+  (n, e) => d(n, e)?.className ?? null
+/**
+ * @param {import('../../types/index.ts').BookSkill} n
+ * @param {readonly import('../../types/index.ts').BookSkill[]} e
+ * @param {import('../../types/index.ts').Weapon | null} [t]
+ * @param {readonly import('../../types/index.ts').BookSkill[]} [r]
+ * @returns {string}
+ */
 function v(n, e, t, r) {
   let i = t && n.pairedDescription ? n.pairedDescription : n.description,
     link = n.links?.[t]
@@ -16,6 +41,13 @@ function v(n, e, t, r) {
       ? i + ' ' + n.combo.text
       : i
 }
+/**
+ * @param {import('../../types/index.ts').Weapon} weapon
+ * @param {import('../../types/index.ts').Weapon | null} [e]
+ * @param {readonly import('../../types/index.ts').BookSkill[]} [t]
+ * @param {readonly import('../../types/index.ts').BookSkill[]} [r]
+ * @returns {import('../../types/index.ts').DisplaySkill[]}
+ */
 function m(weapon, e = null, t = skillsFor(weapon), r) {
   let i = !!e
   return t.map((o, index) => ({
@@ -33,6 +65,10 @@ function m(weapon, e = null, t = skillsFor(weapon), r) {
       : null),
   }))
 }
+/**
+ * @param {{ weapon: import('../../types/index.ts').Weapon, secondary?: import('../../types/index.ts').Weapon | null }} n
+ * @returns {import('../../types/index.ts').SecondarySkill[]}
+ */
 function I(n) {
   let e = m(n.weapon, n.secondary),
     t = m(n.secondary ?? x(n.weapon), n.weapon).filter((r) => r.reserve)

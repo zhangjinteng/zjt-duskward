@@ -703,6 +703,10 @@ function me(e, r, t) {
   }
   for (let index = r; index < e.children.length; index++) e.children[index].traverse(a)
 }
+/**
+ * @param {import("three").Group} e
+ * @param {import('../../types/index.ts').ForestExterior} r
+ */
 function* de(e, r) {
   let t = e.children.length
   ;(yield* Y.exterior(e, r), me(e, t, r))
@@ -811,6 +815,12 @@ function ue(e, r, t, s, a) {
     S
   )
 }
+/**
+ * @param {import('../../types/index.ts').GpuRenderer} e
+ * @param {import("three").Object3D} r
+ * @param {import("three").Camera} t
+ * @param {import("three").Scene} [s]
+ */
 async function Oe(e, r, t, s) {
   let a = []
   r.traverse((o) => {
@@ -822,9 +832,11 @@ async function Oe(e, r, t, s) {
     for (let o of a) o.frustumCulled = !0
   }
 }
+/** @param {import('three/webgpu').ShadowNode} e */
 function forestView(e) {
   let r = x(new Vector3()),
     t = x(new Vector3()),
+    /** @type {import('three/webgpu').UniformNode<'float'>} */
     clock = x(0),
     a
   return {
@@ -832,6 +844,10 @@ function forestView(e) {
     exterior: de,
     prepare: Oe,
     CubeTarget: A,
+    /**
+     * @param {import("three").Group} o
+     * @param {import('../../types/index.ts').ForestForeground} i
+     */
     foreground(o, i) {
       ;(pe(o, i),
         (a = {
@@ -841,6 +857,7 @@ function forestView(e) {
       let group = new Group()
       return (H(group, i, J(a)), o.add(group), group)
     },
+    /** @param {import('../../types/index.ts').ForestFloor} o */
     floor(o) {
       let i = b(o.uStone.value)
       return ((a.stone = [i, g(i)]), ue(o, a, e, r, t))
@@ -848,6 +865,10 @@ function forestView(e) {
     reset() {
       t.value.setScalar(0)
     },
+    /**
+     * @param {import("three").Vector3} o
+     * @param {import("three").Vector3} i
+     */
     setLight(o, i) {
       ;(r.value.copy(o), t.value.copy(i))
     },

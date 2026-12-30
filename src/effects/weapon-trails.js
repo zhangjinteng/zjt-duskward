@@ -2,6 +2,7 @@
 import { a as P, d as q, e as h } from './hammer.js'
 import { R as j, d as u } from './brush-strokes.js'
 import { Ic as Vector3 } from '../vendor/three-webgl.js'
+/** @param {import('../../types/index.ts').TrailRenderer} n */
 function createWeaponTrail(n) {
   let { group } = n,
     p = (n.layer = new P(group)),
@@ -18,6 +19,14 @@ function createWeaponTrail(n) {
   function b() {
     ;((t = null), n.fields?.clear?.(), (p.mesh.visible = !1), n.clear())
   }
+  /**
+   * @param {import('../../types/index.ts').TrailActor} a
+   * @param {import('../../types/index.ts').TrailCamera} g
+   * @param {boolean | undefined} C
+   * @param {readonly import('../../types/index.ts').TrailContact[] | undefined} F
+   * @param {number | undefined} L
+   * @param {import("three").Quaternion} r
+   */
   function A(a, g, C, F = [], L = 0, r) {
     let previewClip = a.previewClip,
       effect = previewClip?.effect,

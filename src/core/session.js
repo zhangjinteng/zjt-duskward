@@ -645,6 +645,7 @@ function createTargetPrompt(container, shortcuts, layout) {
   }
 }
 var elementById = (id) => document.getElementById(id)
+/** @param {import('../../types/index.ts').CombatSession} options */
 function start({
   canvas,
   encounter,

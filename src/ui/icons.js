@@ -27,6 +27,7 @@ var g = {
     undertow: 'M2 16q4 4 10-6 6-9 10-2-6-2-5 4 1 5 5 4M3 20q3 2 7 0t7 0q2 1 4 0',
     jump: 'M6 10l6-7 6 7m-6-7v14M4 16v3q8 4 16 0v-3',
   }
+/** @param {string} e */
 function icon(e) {
   let t = C[e.replace(/^other_/, '')]
   if (!t && !g[e]) return null
@@ -45,6 +46,13 @@ function E(e) {
   }
   return icon(e.binding) ?? createSkillIcon(e.binding)
 }
+/**
+ * @param {string} e
+ * @param {import('../../types/index.ts').KeyBindings} t
+ * @param {import('../../types/index.ts').PadBindings} o
+ * @param {import('../../types/index.ts').GamepadFamily | null} [c]
+ * @returns {string[]}
+ */
 function bindingLabels(e, t, o, c) {
   if (c) return e === 'move' ? ['左摇杆'] : [o.labelFor(e === 'lock' ? 'orbit' : e, c) || '\u2014']
   let r = (i) => skillShortcut(t, i)[0] ?? '\u2014'
@@ -115,6 +123,12 @@ function y(e, t, o) {
   }
   return c
 }
+/**
+ * @param {HTMLElement} e
+ * @param {import('../../types/index.ts').KeyBindings} t
+ * @param {import('../../types/index.ts').PadBindings} o
+ * @returns {(family: import('../../types/index.ts').GamepadFamily | null, visible: boolean, fighter: Pick<import('../../types/index.ts').HudFighter, "weapon" | "secondary">) => void}
+ */
 function updateGuide(e, t, o) {
   let c = document.querySelector('#resume kbd'),
     r = document.querySelector('#retry kbd'),

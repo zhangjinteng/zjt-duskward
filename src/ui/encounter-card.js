@@ -2,6 +2,11 @@
 import { tierIcon } from './armory.js'
 import { padTime } from '../config/roster.js'
 
+/**
+ * @param {string} e
+ * @param {import('../../types/index.ts').BossCard} t
+ * @param {number} i
+ */
 function classImage(e, t, i) {
   return (
     '<img alt="" src="/art/cards/' +
@@ -18,6 +23,10 @@ function classImage(e, t, i) {
   )
 }
 
+/**
+ * @param {HTMLElement} e
+ * @returns {(entry: Pick<import('../../types/index.ts').BossCard, "id">) => void}
+ */
 function createPanorama(e) {
   let t
   return (i) => {
@@ -39,6 +48,10 @@ function createPanorama(e) {
   }
 }
 
+/**
+ * @param {HTMLElement} e
+ * @param {(step: number) => void} t
+ */
 function bindSwipe(e, t, { buttons = !1 } = {}) {
   let position, r
   ;(e.addEventListener('pointerdown', (event) => {

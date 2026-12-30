@@ -1,4 +1,11 @@
 // 根据容器尺寸、像素比和像素预算计算实际绘制尺寸。尺寸变化时同步相机投影和后处理目标。
+/**
+ * @param {number} width
+ * @param {number} height
+ * @param {number} pixelRatio
+ * @param {number} maxPixels
+ * @param {number} [scale]
+ */
 function pixelScale(width, height, pixelRatio, maxPixels, scale = 1) {
   let factor = scale * Math.min(pixelRatio, Math.sqrt(maxPixels / (width * height)))
   return {
@@ -6,6 +13,14 @@ function pixelScale(width, height, pixelRatio, maxPixels, scale = 1) {
     height: Math.max(2, Math.round(height * factor)),
   }
 }
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {{ aspect: number, updateProjectionMatrix(): void }} camera
+ * @param {{ setSize(width: number, height: number, updateStyle: boolean): void }} renderer
+ * @param {{ setSize(width: number, height: number): void }} resize
+ * @param {number} maxPixels
+ * @param {Pick<HTMLElement, "title"> | null} [options]
+ */
 function observeViewport(canvas, camera, renderer, resize, maxPixels, options) {
   let scale = 1,
     dirty = !0,
@@ -55,6 +70,7 @@ function observeViewport(canvas, camera, renderer, resize, maxPixels, options) {
       observer.disconnect()
       for (let [l, d] of listeners) l?.removeEventListener(d, invalidate)
     },
+    /** @param {number} l */
     setPixelLimit(l) {
       maxPixels !== l && ((maxPixels = l), invalidate())
     },
@@ -63,6 +79,10 @@ function observeViewport(canvas, camera, renderer, resize, maxPixels, options) {
     },
   }
 }
+/**
+ * @param {HTMLElement} geometry
+ * @param {(isIOS: boolean) => void} n
+ */
 function watchOrientation(geometry, n) {
   let documentElement = document.documentElement,
     c = () => !!(document.fullscreenElement || document.webkitFullscreenElement),

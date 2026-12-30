@@ -17,6 +17,11 @@ function x(e) {
     .map(([t, r]) => t + ' ' + r)
     .join(' \xB7 ')
 }
+/**
+ * @param {Pick<import('../../types/index.ts').KeyBindings, "keysFor">} e
+ * @param {string} t
+ * @returns {string[]}
+ */
 function skillShortcut(e, t) {
   let r = e.keysFor(t).filter(Boolean)
   return r.includes('ShiftLeft') && r.includes('ShiftRight') ? ['Shift'] : r.map(keyLabel)
@@ -26,6 +31,13 @@ function m(e, t) {
     ? (e[t] ?? e.hard).toFixed(2) + 's'
     : 'Easy ' + e.easy.toFixed(2) + 's / Hard ' + e.hard.toFixed(2) + 's'
 }
+/**
+ * @param {import('../../types/index.ts').DisplaySkill} e
+ * @param {boolean} t
+ * @param {import('../../types/index.ts').Tier} [r]
+ * @param {import('../../types/index.ts').Threats} [p]
+ * @returns {import('../../types/index.ts').SkillDescription}
+ */
 function describeSkill(e, t, r, p = {}) {
   let {
       name,

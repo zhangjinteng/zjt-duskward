@@ -44,6 +44,13 @@ async function se(o, t, h) {
 function oe(o) {
   ;(o.dispose(), o.image?.close?.())
 }
+/**
+ * @param {import("three").Scene} o
+ * @param {import("three").WebGLRenderer | import('../../types/index.ts').GpuRenderer} t
+ * @param {import("three").Camera} h
+ * @param {AbortSignal} [r]
+ * @param {ReturnType<typeof import("./forest-gpu.js").forestView>} [a]
+ */
 async function previewArena(o, t, h, r, a) {
   if (r?.aborted) return
   let l = [],
@@ -123,6 +130,12 @@ async function previewArena(o, t, h, r, a) {
       c <= 0 ||
       ((x.visible = !0), g[y].set(e, u, n, c), (y = (y + 1) % g.length))
   }
+  /**
+   * @param {number} e
+   * @param {(import('../../types/index.ts').PlanarPoint & { y?: number }) | null} [u]
+   * @param {(import('../../types/index.ts').PlanarPoint & { y?: number }) | null} [n]
+   * @param {readonly import('../../types/index.ts').TerrainHit[]} [c]
+   */
   function ie(e, u, n, c) {
     if (
       group.parent &&

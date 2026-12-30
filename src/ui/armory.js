@@ -10,6 +10,10 @@ import { airVariant } from '../skills/labels.js'
 import { clamp } from '../animation/idle.ts'
 import { isMobilityAction, mobilityCharges } from '../combat/mobility.ts'
 import { fusionFinisher } from '../config/rules.js'
+/**
+ * @param {HTMLElement} element
+ * @param {import('../../types/index.ts').SkillIcon} skill
+ */
 function paintEmblem(element, skill) {
   const art = skillArt(skill)
   element.dataset.kit = skill.weapon
@@ -144,9 +148,11 @@ var map = new Map(
     ...bossEmblems,
   }).map(([e, t]) => [e, m2(t)]),
 )
+/** @param {string} e */
 function skillButtonInfo(e) {
   return map.get(e)
 }
+/** @param {string} e */
 function tierIcon(e) {
   return Object.hasOwn(X, e)
     ? '<svg class="tier-emblem" aria-hidden="true" viewBox="0 0 48 48">' + X[e] + '</svg>'
@@ -199,6 +205,7 @@ function k2(e) {
   let M = c('div', '', t)
   return (c('i', '', M), c('b', '', M), new N(t))
 }
+/** @param {string} e */
 function createSkillIcon(e) {
   if (!j[e]) return null
   let t = 'http://www.w3.org/2000/svg',
@@ -334,6 +341,11 @@ function r2(e, fighter, M, n) {
   }
   return h
 }
+/**
+ * @param {HTMLElement} element2
+ * @param {import('../../types/index.ts').KeyBindings} t
+ * @param {import('../../types/index.ts').SkillButtonOptions} [options]
+ */
 function renderSkillButtons(element2, t, { press, release, inspect } = {}) {
   element2.replaceChildren()
   let Z = k2(element2),
@@ -361,6 +373,10 @@ function renderSkillButtons(element2, t, { press, release, inspect } = {}) {
   function S() {
     for (let a of A) a()
   }
+  /**
+   * @param {import('../../types/index.ts').GamepadFamily | null} family
+   * @param {import('../../types/index.ts').PadBindings} layout
+   */
   function O(family, layout) {
     ;((v = family
       ? {
@@ -403,6 +419,10 @@ function renderSkillButtons(element2, t, { press, release, inspect } = {}) {
     button = P.button,
     V = c('span', 'deck-art deck-partner', button),
     button2 = k(u, 'jump').button
+  /**
+   * @param {import('../../types/index.ts').HudFighter} fighter
+   * @param {(action: string, reserve: boolean) => boolean} [p]
+   */
   function d2(fighter, p = v2) {
     let { weapon, secondary } = fighter
     ;((b !== weapon || x !== secondary) &&

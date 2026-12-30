@@ -259,6 +259,7 @@ var Ct = (t, r) =>
     Zt,
   ],
   { id: Et, name } = weaponRegistry.get('gun-sword'),
+  /** @type {import('../../types/index.ts').WeaponPlan} */
   Wt = st({
     id: Et,
     name,
@@ -441,11 +442,17 @@ var d = lt([pt, dt, Wt], {
     bend: 1.75,
   },
 })
+/** @param {import('../../types/index.ts').WeaponPlan} t */
 function zr(t) {
   if (d.weapons.has(t.id)) throw new Error('Weapon already registered: ' + t.id)
   ;(d.weapons.set(t.id, t), d.motions.set(t.id, t.motion))
 }
+/**
+ * @param {import('../../types/index.ts').Weapon} t
+ * @returns {import('../../types/index.ts').MovementSet | null}
+ */
 var Fr = (t) => d.motions.get(t) ?? null
+/** @type {import('../../types/index.ts').CombatRegistry} */
 var Or = Object.freeze({
   weapons: d.weapons,
   pairing: d.pairing,

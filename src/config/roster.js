@@ -1,4 +1,13 @@
 // 从首领、难度和武器列表校验入口选择。遇到无效标识时按注册顺序回退到可用选项。
+/**
+ * @param {string} id
+ * @param {string} title
+ * @param {string} epithet
+ * @param {string} quote
+ * @param {string} copy
+ * @param {import('../../types/index.ts').BossEntry} [encounter]
+ * @returns {import('../../types/index.ts').BossCard}
+ */
 function defineBoss(id, title, epithet, quote, copy, encounter) {
   return { id, title, epithet, name: title + ', ' + epithet, quote, copy, ...encounter }
 }
@@ -116,8 +125,10 @@ const weapons = {
   hammer: '战锤',
 }
 
+/** @param {number} value */
 const padTime = (value) => String(value).padStart(2, '0')
 
+/** @param {number} seconds */
 function formatTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '—'
   const hundredths = Math.floor(seconds * 100 + 1e-8)
@@ -130,6 +141,11 @@ function formatTime(seconds) {
   )
 }
 
+/**
+ * @param {Pick<URLSearchParams, "get">} query
+ * @param {import('../../types/index.ts').SelectionParams | null} [saved]
+ * @returns {import('../../types/index.ts').Selection}
+ */
 function resolveSelection(query, saved = {}) {
   const firstValid = (choices, ...values) =>
     values.find((value) => Object.hasOwn(choices, value)) ?? Object.keys(choices)[0]

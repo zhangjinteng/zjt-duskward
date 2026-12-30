@@ -43,6 +43,11 @@ import '../animation/idle.ts'
 import '../core/assets.ts'
 import { weaponLook } from '../config/rules.js'
 import { defineGetters } from '../core/exports.ts'
+/**
+ * @param {import("three").Scene} t
+ * @param {InstanceType<typeof import("./wardrobe.js").c>} s
+ * @param {Promise<[{ hero: { clips: Record<string, object> } }, ArrayBuffer]>} a
+ */
 async function Z(t, s, a) {
   let c = y(0),
     p,
@@ -62,12 +67,21 @@ async function Z(t, s, a) {
       },
     })
   return {
+    /**
+     * @param {Awaited<ReturnType<ReturnType<typeof import("./wardrobe.js").e>>>} e
+     * @param {import('../../types/index.ts').Weapon} n
+     */
     wear(e, n) {
       ;(([primary, alternate] = [n, ...availablePartners(n)].filter((g) => weaponLook(g).docks)),
         p?.dispose(),
         i.wear(e),
         (p = V(t.getObjectByName('fighter-body'), n)))
     },
+    /**
+     * @param {import('../../types/index.ts').PoseActor & { weapon: import('../../types/index.ts').Weapon, secondary?: import('../../types/index.ts').Weapon | null }} e
+     * @param {number} n
+     * @param {readonly import('../../types/index.ts').PoseActor[]} [g]
+     */
     update(e, n, g) {
       ;((c.value += n),
         i.update(e, n, g),
@@ -231,6 +245,10 @@ function ne(t, s, a) {
     },
   }
 }
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('../../types/index.ts').DeviceLost} s
+ */
 async function openClasses(canvas, s) {
   let a = await R(
     canvas,
@@ -246,6 +264,7 @@ async function openClasses(canvas, s) {
     ...a,
     createStageCast: Z,
     ...C,
+    /** @param {boolean} [c] */
     backend(c) {
       return {
         name: 'WebGPU Classes/' + a.device.adapterInfo?.architecture,

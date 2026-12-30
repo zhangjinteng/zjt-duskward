@@ -1499,6 +1499,7 @@ function ys(r, t) {
 function Jo(r, t, e) {
   let s = e.primary === 'hammer' || e.alternate === 'hammer' ? ls(r, t) : null
   if (s && !e.alternate) return s
+  /** @type {ReturnType<typeof ls>['illumination']} */
   let illumination = s?.illumination ?? {
       focus: new Vector3(),
       light: new Vector3(),

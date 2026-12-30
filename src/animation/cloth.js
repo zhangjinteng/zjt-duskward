@@ -116,6 +116,11 @@ function B() {
       }
     }
   }
+  /**
+   * @param {import('../../types/index.ts').ClothPose} position
+   * @param {number} d
+   * @param {ArrayLike<number>} s
+   */
   function H(position, d, s) {
     let angle = position.displayYaw ?? position.yaw,
       cosine = Math.cos(angle),

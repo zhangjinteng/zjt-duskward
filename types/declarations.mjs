@@ -1,5 +1,5 @@
 // Optional editor output. This script never runs in the game build.
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -43,6 +43,7 @@ const optionsByModule = {
 const localAliases = {
   'src/audio/playback.js': ['gain'],
   'src/skills/weapon-motions.js': ['voice', 'pitch'],
+  'src/bosses/lion/camera.js': ['gap', 'priority', 'resonant', 'hold'],
 }
 
 const webgpu = 'src/vendor/three-webgpu.js'
@@ -52,7 +53,9 @@ function memoryView(path, source) {
   // declarations below are type-only. The actual JS exports never change.
   if (module === webgpu) return source + '\nexport { GN, IN };\n'
   const contracts = optionsByModule[module] ?? {}
-  const fields = localAliases[module] ?? []
+  const fields = /^src\/skills\/weapon-motions\/[^/]+\.js$/.test(module)
+    ? localAliases['src/skills/weapon-motions.js']
+    : localAliases[module] ?? []
   if (!fields.length && !Object.keys(contracts).length) return source
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
   const edits = []
@@ -225,7 +228,17 @@ function verify(outDir, { modules, options }) {
   }
   for (const group of ['typescript', 'javascript', 'contracts', 'vendor'])
     summary[group] = stats(rows.filter((row) => row.scope === group))
-  if (summary.contracts.anyKeywords) throw new Error('Handwritten contracts unexpectedly expose any')
+  // Limit inferred any per module. New modules and all typed code start at zero.
+  // A reduction in one declaration must never hide a regression in another.
+  const limits = JSON.parse(readFileSync(join(root, 'types/any-budget.json'), 'utf8'))
+  const regressions = []
+  for (const { source, scope, any } of rows) {
+    if (scope === 'vendor') continue
+    const limit = scope === 'javascript' ? limits[source] ?? 0 : 0
+    if (!Number.isSafeInteger(limit) || limit < 0 || any > limit)
+      regressions.push(source + ' exposes ' + any + ' any keywords (limit ' + limit + ')')
+  }
+  if (regressions.length) throw new Error(regressions.join('\n'))
   const report = { typescript: ts.version, summary, modules: rows }
   writeFileSync(join(outDir, 'coverage.json'), JSON.stringify(report, null, 2) + '\n')
   return summary

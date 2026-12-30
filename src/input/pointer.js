@@ -16,6 +16,11 @@ function N() {
     zoom: 1,
   }
 }
+/**
+ * @param {import('../../types/index.ts').LookState | null} t
+ * @param {number} [n]
+ * @param {number} [e]
+ */
 function X(t, n = k, e = v) {
   t &&
     (n === k && e === v
@@ -25,12 +30,22 @@ function X(t, n = k, e = v) {
           max: e,
         }))
 }
+/** @param {import('../../types/index.ts').LookState | null} t */
 function O(t) {
   t && weakMap.delete(t)
 }
+/**
+ * @param {import('../../types/index.ts').LookState} t
+ * @param {number} n
+ */
 function W(t, n) {
   Number.isFinite(n) && (t.distance = a(t.distance * Math.exp(a(n * 0.0013, -0.36, 0.36)), 2.25, 10))
 }
+/**
+ * @param {import('../../types/index.ts').LookState} t
+ * @param {number} n
+ * @param {number} e
+ */
 function L(t, n, e) {
   if (!Number.isFinite(n) || !Number.isFinite(e)) return
   let angle = t.yaw + n * 0.0027
@@ -43,6 +58,12 @@ function l(t, n, e) {
   let s = e < 0 ? t : n - 1 - t
   return Math.sign(e) * a(1 - s / 16, 0, 1)
 }
+/**
+ * @param {HTMLElement} t
+ * @param {import('../../types/index.ts').LookState} n
+ * @param {() => boolean} e
+ * @param {() => void} s
+ */
 function Y(t, n, e, s) {
   let ownerDocument = t.ownerDocument,
     defaultView = ownerDocument.defaultView,
@@ -62,6 +83,7 @@ function Y(t, n, e, s) {
   function z() {
     c === 'pending' && f('free')
   }
+  /** @param {"start" | "keyboard" | "mouse"} i */
   function b(i) {
     if (
       !(c !== 'free' || set.has(i) || !e()) &&
@@ -108,6 +130,10 @@ function Y(t, n, e, s) {
     {
       capture: j,
       engage: b,
+      /**
+       * @param {number} i
+       * @param {boolean} h
+       */
       pan(i, h) {
         if (!d && !M) return
         if (h || !e()) return u()

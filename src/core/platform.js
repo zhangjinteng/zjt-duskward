@@ -7,6 +7,11 @@ import { bindWaitlistLinks } from '../ui/waitlist.js'
 
 var guestSessionKey = 'duskward.guest'
 
+/**
+ * @param {Pick<Window, "history" | "location" | "sessionStorage">} browser
+ * @param {URLSearchParams} t
+ * @param {import('../../types/index.ts').LoadoutRules} i
+ */
 async function readGuestInvite(browser, t, i) {
   let hash = browser.location.hash,
     r = hash.startsWith('#invite=')
@@ -162,6 +167,10 @@ function createLocalMetrics(browser) {
   } catch {}
 }
 
+/**
+ * @param {{ onOpen(callback: () => void): void }} e
+ * @returns {import('../../types/index.ts').SessionMetrics | undefined}
+ */
 function bindSessionMetrics(e, browser = globalThis) {
   let localMetrics = createLocalMetrics(browser)
   if (!localMetrics) return
@@ -186,6 +195,7 @@ function bindSessionMetrics(e, browser = globalThis) {
   }
 }
 
+/** @param {import('../../types/index.ts').HostPlatform | null} [e] */
 function createPlatform(e = null) {
   let connected = e?.init() ?? Promise.resolve(),
     i = !1,
@@ -232,9 +242,15 @@ function createPlatform(e = null) {
       measure: void 0,
       ready: () => connected.then(() => e?.ready()),
       toggle: s,
+      /** @param {(paused: boolean, sound: boolean) => void} f */
       listen(f) {
         return (set.add(f), f(i, o && !n), () => set.delete(f))
       },
+      /**
+       * @param {Pick<import('../../types/index.ts').Fight, "boss" | "tier" | "weapon">} choice
+       * @param {number} m
+       * @returns {Promise<import('../../types/index.ts').SubmitScore | undefined>}
+       */
       async submit({ boss, tier, weapon }, m) {
         if ((await connected, !e?.capabilities.includes('leaderboards'))) return
         let p = Math.round(m * 1e3),

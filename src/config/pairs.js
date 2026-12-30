@@ -9,12 +9,25 @@ var loadoutRules = {
     pairKey(['gunner', 'gun-sword']),
   ]),
 }
+/**
+ * @param {import('../../types/index.ts').Weapon} r
+ * @param {import('../../types/index.ts').Weapon} o
+ * @returns {string}
+ */
 function pairName(r, o) {
   return a(r, o) ?? t(r, o).name
 }
+/**
+ * @param {import('../../types/index.ts').Loadout} loadout
+ * @returns {string}
+ */
 function loadoutName({ sets, opener }) {
   return sets.length === 2 ? pairName(...sets) : weapons[opener]
 }
+/**
+ * @param {import('../../types/index.ts').Weapon} r
+ * @returns {import('../../types/index.ts').Weapon[]}
+ */
 function availablePartners(r) {
   return Object.keys(weapons).filter((o) => loadoutRules.pairs.has(pairKey([r, o])))
 }

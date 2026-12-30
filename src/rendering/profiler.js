@@ -102,6 +102,10 @@ function U(e, t, n, r) {
     ...t.readTargets(),
   })
 }
+/**
+ * @param {import('../../types/index.ts').ProfileGraphics | undefined} graphics
+ * @param {boolean} [t]
+ */
 function renderStats(graphics, t = !0) {
   let n = null,
     r
@@ -110,6 +114,10 @@ function renderStats(graphics, t = !0) {
     let info = graphics?.renderer?.info
     ;(info?.autoReset && ((n = info), (info.autoReset = !1)), n?.reset())
   }
+  /**
+   * @param {import('../../types/index.ts').RenderSample} [l]
+   * @param {import('../../types/index.ts').TargetSample[]} [i]
+   */
   function a(l, i) {
     if (
       (n && (n.autoReset = !0),
@@ -134,6 +142,10 @@ function renderStats(graphics, t = !0) {
     end: a,
   }
 }
+/**
+ * @param {import('../../types/index.ts').BackendRenderer | null | undefined} canvas
+ * @returns {string | null}
+ */
 function localRenderer(canvas) {
   if (!canvas || !['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)) return null
   if (canvas.isWebGPURenderer) return 'WebGPU \xB7 ' + (canvas.backend.device.adapterInfo?.architecture || 'unknown')
@@ -210,6 +222,12 @@ function W(e, t, window, renderTargets) {
     }
   console.info('Solo profile ' + JSON.stringify(c))
 }
+/**
+ * @param {Pick<HTMLCanvasElement, "width" | "height">} e
+ * @param {Pick<import('../../types/index.ts').Fight, "boss" | "tier" | "weapon">} t
+ * @param {string} [screen]
+ * @param {import('../../types/index.ts').ProfileGraphics} [graphics]
+ */
 function createProfile(e, t, screen = 'combat', graphics) {
   let o = {
       screen,

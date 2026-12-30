@@ -183,6 +183,14 @@ function createSkillPopover(e) {
   }
 }
 
+/**
+ * @param {import('../../types/index.ts').Settings} e
+ * @param {() => import('../../types/index.ts').ClassStage | undefined} t
+ * @param {() => import('../../types/index.ts').BookPlan} i
+ * @param {(skill: import('../../types/index.ts').BookSkill) => import('../../types/index.ts').SkillDescription} n
+ * @param {import('../../types/index.ts').PreviewSequence} r
+ * @returns {import('../../types/index.ts').SkillPreview}
+ */
 function createSkillPreview(e, t, i, n, r) {
   let skillPopover = createSkillPopover(n),
     l = pe('armory'),
@@ -241,6 +249,11 @@ function createSkillPreview(e, t, i, n, r) {
 
 var Ge = (e) => document.getElementById(e)
 
+/**
+ * @param {import('../../types/index.ts').Settings} e
+ * @param {import('../../types/index.ts').ComboPreview} t
+ * @returns {(weapon: import('../../types/index.ts').Weapon, skills: readonly import('../../types/index.ts').BookSkill[], partner?: import('../../types/index.ts').BookPreview | null) => void}
+ */
 function createSkillList(e, t) {
   let i = Ge('classSkills'),
     geometry = Ge('groundSkills'),

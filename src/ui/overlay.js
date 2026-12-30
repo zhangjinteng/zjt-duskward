@@ -89,6 +89,10 @@ function showResult(e, t) {
     (O('honors').hidden = !honors.length))
 }
 
+/**
+ * @param {import('../../types/index.ts').ClassChoice & { loadout: import('../../types/index.ts').Equipment }} fight
+ * @returns {import('../../types/index.ts').Overlay}
+ */
 function createOverlay({ boss, tier, weapon, loadout }) {
   let geometry = O('overlay')
   O('rotate').dataset.boss = boss.id

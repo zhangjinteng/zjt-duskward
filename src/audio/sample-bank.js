@@ -6,11 +6,14 @@ function o(a, e, t) {
   e.has(s) && !a.samples.has(s) && a.samples.set(s, e.get(s))
 }
 var SampleBank = class {
+  /** @type {import('../../types/index.ts').SampleMap} */
   samples = new Map()
+  /** @type {Set<string>} */
   bankCues = new Set()
   clear() {
     ;(this.samples.clear(), this.bankCues.clear())
   }
+  /** @param {import('../../types/index.ts').SampleConsumer} e */
   stage(e) {
     if (this.samples.size) {
       for (let bankCue of this.bankCues) if (e.loadsClip(bankCue)) for (let s of e.filesFor(bankCue)) o(e, this.samples, s)
@@ -19,6 +22,10 @@ var SampleBank = class {
     this.bankCues.clear()
   }
 }
+/**
+ * @param {import('../../types/index.ts').SampleConsumer} a
+ * @param {Iterable<string>} e
+ */
 function c(a, e) {
   let t = weakMap.get(a)
   if (t) {

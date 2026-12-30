@@ -2,9 +2,25 @@
 import { x as P } from './attack-preview.js'
 import { d as C, i as H } from '../effects/brush-strokes.js'
 import { Hc as Quaternion, Ic as Vector3 } from '../vendor/three-webgl.js'
+/**
+ * @param {import("three").Object3D} Q
+ * @param {boolean | undefined} w
+ * @param {{ active: boolean, time: number, center?: import('../../types/index.ts').PlanarPoint, yaw?: number, skill?: { draw(fx: import('../../types/index.ts').TrailRenderer): void } } | null} [g]
+ * @param {ReturnType<typeof import("../rendering/gpu-pipeline.js").l>["fields"] | null} [S]
+ */
 function U(Q, w = !1, g, S) {
   let t = D(Q, w, g, S),
     o
+  /**
+   * @param {import('../../types/index.ts').TrailActor} a
+   * @param {import('../../types/index.ts').TrailCamera} f
+   * @param {boolean | undefined} s
+   * @param {import("three").PointLight | null} [b]
+   * @param {import('../../types/index.ts').Position | null} [p]
+   * @param {readonly import('../../types/index.ts').TrailContact[]} [j]
+   * @param {number} [k]
+   * @returns {boolean | void}
+   */
   function u(a, f, s, b, p, j, k) {
     if (a.projectile && a.projectileClip?.effect && a.projectileTarget) {
       if (!a.previewClip?.effect) return (o?.clear(), t.drawShot(a, f, s, b), !1)
@@ -67,6 +83,7 @@ function D(Q, premultipliedAlpha, g, fields) {
         (skill.drawShot(t, projectile.index), t.end(C(projectile.time - skill.contacts[projectile.index], 0.32, 0.12))),
       v(m))
   }
+  /** @param {typeof import("../effects/weapon-trails.js").createWeaponTrail} i */
   function T(i) {
     i && b !== i && (s?.dispose(), (b = i), (s = i(t)))
   }

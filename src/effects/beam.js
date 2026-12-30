@@ -392,6 +392,10 @@ var tt = {
   gunner: $,
 }
 tt['gun-sword'] = _
+/**
+ * @param {import('../../types/index.ts').BeamScene} r
+ * @returns {(brush: InstanceType<typeof import("./brush-strokes.js").b>, actor: import('../../types/index.ts').BeamActor, time: number, reduced?: boolean) => void}
+ */
 function Ht(r) {
   let map = new Map(Object.entries(tt).map(([n, o]) => [n, o(r)]))
   return (n, o, c, s) => map.get(o.weapon)?.(n, o, c, s)

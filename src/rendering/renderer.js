@@ -5,6 +5,7 @@ import { disposeGraphics } from './dispose.js'
 function preferWebGPU(choice, params, browser = globalThis) {
   return ['warden', 'lion'].includes(choice.boss.id) && supportsWebGPU(params, browser)
 }
+/** @param {URLSearchParams} params */
 function supportsWebGPU(params, browser = globalThis) {
   if (!browser.navigator?.gpu?.requestAdapter) return !1
   let renderer = params.get('renderer')
@@ -14,13 +15,23 @@ function fallbackURL(href, choice) {
   let url = makeRematchUrl(href, choice, choice.loadout)
   return (url.searchParams.set('renderer', 'fallback'), url)
 }
+/** @param {string} bossId */
 function loadGPUView(bossId) {
   return bossId === 'lion' ? import('./lion-gpu.js') : import('./warden-gpu.js')
 }
+/**
+ * @param {Pick<import('../../types/index.ts').Encounter, "boss">} choice
+ * @param {URLSearchParams} params
+ */
 function preloadRenderer(choice, params, browser = globalThis, load = loadGPUView) {
   if (preferWebGPU(choice, params, browser)) return load(choice.boss.id).catch(() => {})
 }
 // 准备阶段失去 GPU 时换画布重试。战斗中失去设备时保留对局参数转到 WebGL。
+/**
+ * @template {import('../../types/index.ts').Scene} T
+ * @param {import('../../types/index.ts').RendererRequest<T> & { load?: typeof loadGPUView }} request
+ * @returns {Promise<{ canvas: HTMLCanvasElement, encounter: T }>}
+ */
 async function createRenderer(
   { canvas, choice, params, create, available, advance, load = loadGPUView },
   browser = globalThis,

@@ -35,6 +35,10 @@ function B(t) {
   for (let e = 0; t; t >>>= 1, e++) t & 1 && o.push(e)
   return o
 }
+/**
+ * @param {import('../../types/index.ts').ControllerHost} options
+ * @returns {{ poll(seconds: number): import('../../types/index.ts').GamepadInput | null, reset(): void, rumble(effect: GamepadEffectParameters): void, dispose(): void, readonly family: import('../../types/index.ts').GamepadFamily | null }}
+ */
 function createController({
   layout,
   onChange,
@@ -280,6 +284,10 @@ function createInputBuffer() {
   function s() {
     ;((t = e = i = null), (o = 0))
   }
+  /**
+   * @param {import('../../types/index.ts').GamepadInput} r
+   * @param {import('../../types/index.ts').ControllerOptions} [options]
+   */
   function a(r, { root = document, initial, back } = {}) {
     let u = root.ownerDocument ?? root,
       activeElement = u.activeElement,

@@ -93,6 +93,7 @@ function Vn(layout, t, i, n) {
   )
 }
 
+/** @param {import('../../types/index.ts').Platform} e */
 function createSettings(e) {
   let soloKeys = createSoloKeys(),
     soloPad = createSoloPad(),
@@ -173,26 +174,41 @@ function createSettings(e) {
     layout: soloPad,
     audio,
     skillAudio: previewAudio,
+    /** @param {import('../../types/index.ts').MixerOutput & import('../../types/index.ts').SampleConsumer} k */
     attach(k) {
       ;(audio.attach(k), previewAudio.attach(k))
     },
     stopPreview: b.stopPreview,
+    /** @param {() => void} k */
     onOpen(k) {
       return (set.add(k), () => set.delete(k))
     },
+    /** @param {() => void} k */
     onChange(k) {
       return (set2.add(k), () => set2.delete(k))
     },
     get active() {
       return !!f()
     },
+    /**
+     * @param {HTMLElement} k
+     * @param {import('../../types/index.ts').Weapon} C
+     */
     openSound(k, C) {
       f() || (b.open(C), W(n, k))
     },
+    /** @param {HTMLElement} k */
     openGraphics(k) {
       f() || (o(), W(r, k))
     },
     openWaitlist: waitlistDialog,
+    /**
+     * @param {HTMLElement} k
+     * @param {import('../../types/index.ts').Weapon} [C]
+     * @param {import('../../types/index.ts').Weapon | null} [I]
+     * @param {readonly import('../../types/index.ts').BookSkill[]} [G]
+     * @param {readonly import('../../types/index.ts').BookSkill[]} [j]
+     */
     openKeys(k, C, I, G, j) {
       f() ||
         (b.stopPreview(),

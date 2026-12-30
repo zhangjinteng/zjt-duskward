@@ -241,6 +241,11 @@ function _e() {
     faces,
   }
 }
+/**
+ * @param {import("three").Group} v
+ * @param {import('../../types/index.ts').ForestForeground} t
+ * @param {{ rubble: import("three").Material, dust: import("three").Material }} [a]
+ */
 function De(v, t, a) {
   let e = seededRandom(908737),
     s = 2 * Math.PI,
@@ -470,6 +475,10 @@ function nt(uniforms) {
     )
   )
 }
+/**
+ * @param {import("three").Group} v
+ * @param {import('../../types/index.ts').ForestForeground} t
+ */
 function Ce(v, t) {
   v.add(ot(t), nt(t))
 }
@@ -1647,6 +1656,10 @@ function Ee(v, uniforms) {
   })
   v.add(new Mesh(yt(), shaderMaterial))
 }
+/**
+ * @param {import("three").Group} v
+ * @param {import('../../types/index.ts').ForestForeground} uniforms
+ */
 function Ze(v, uniforms) {
   let mesh = new Mesh(
     new Be(13.85, 41, 160).rotateX(-Math.PI / 2),
@@ -1790,6 +1803,10 @@ var vertexShader2 = `
     ${W}
   }
 `
+/**
+ * @param {import("three").Group} v
+ * @param {import('../../types/index.ts').ForestForeground} uniforms
+ */
 function Je(v, uniforms) {
   let geometry = wt(),
     e = [],
@@ -1835,6 +1852,7 @@ function Je(v, uniforms) {
     ))
 }
 var St = new Vector3(-0.14, 0.85, -0.87).normalize()
+/** @param {(url: string) => Promise<import('../../types/index.ts').ForestTexture>} v */
 async function zt(v) {
   let [t, a, e, s] = await Promise.all([
     v('/app/motions/forest/shore.webp'),
@@ -1862,6 +1880,11 @@ async function zt(v) {
     },
   }
 }
+/**
+ * @param {import("three").Group} v
+ * @param {import('../../types/index.ts').ForestExterior} t
+ * @returns {Generator<import('../../types/index.ts').ForestTexture | undefined, void, void>}
+ */
 function* kt(v, t) {
   ;(Ee(v, t), yield t.uShore.value)
   let a = ge(v, t, 1.42, 29.5, 9.9, 7.35)
@@ -1873,6 +1896,10 @@ function* kt(v, t) {
   let e = yield* Ye(v, t, a)
   ;(yield, yield* Ve(v, t, e))
 }
+/**
+ * @param {import("three").Group} v
+ * @param {import('../../types/index.ts').ForestForeground} t
+ */
 function Mt(v, t) {
   ;(Ze(v, t), Ce(v, t), Je(v, t))
   let group = new Group()

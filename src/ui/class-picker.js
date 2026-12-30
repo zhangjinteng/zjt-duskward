@@ -12,6 +12,12 @@ import { createSkillPreview, createSkillList } from './skill-preview.js'
 
 var R = (e) => document.getElementById(e)
 
+/**
+ * @param {import('../../types/index.ts').Settings} e
+ * @param {import('../../types/index.ts').Platform} t
+ * @param {ReturnType<typeof import("../core/combo-store.ts").createComboStore>} i
+ * @returns {import('../../types/index.ts').Armory}
+ */
 function createArmory(e, t, i) {
   let root = R('armory'),
     r = R('gameBar'),

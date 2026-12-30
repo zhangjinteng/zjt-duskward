@@ -96,6 +96,10 @@ var tempest = Object.freeze({
     description:
       'Tap for a quick shot or hold to build power. Release in the gold window to break more of the Warden\u2019s stance. Evade to cancel.',
   })
+/**
+ * @param {number} e
+ * @param {{ perfectStart: number, perfectEnd: number }} [t]
+ */
 function chargeRating(e, t = starfall) {
   return e < t.perfectStart - 1e-8 ? '迅捷' : e <= t.perfectEnd + 1e-8 ? '完美' : '蓄力'
 }
@@ -179,6 +183,12 @@ var crossfire = Object.freeze({
       shared: !0,
     },
   }
+/**
+ * @param {Record<string, Partial<import('../../types/index.ts').BookSkill>>} e
+ * @param {import('../../types/index.ts').BookSkill} t
+ * @param {import('../../types/index.ts').BookSkill} r
+ * @returns {readonly import('../../types/index.ts').BookSkill[]}
+ */
 function b(e, t, r) {
   return Object.freeze(
     Object.keys(g)
@@ -349,6 +359,7 @@ var nodachiSkills = b(
     description: '打断首领，交织空中斩击与射击，最终俯冲突袭。',
   },
   skills = Object.freeze([J, crossfire, W, L, B, A, M, lastLight, undertow].map(Object.freeze)),
+  /** @type {readonly string[]} */
   reserveSkills = Object.freeze([
     ...new Set([...nodachiSkills, ...gunnerSkills, ...skills].filter((e) => e.reserve).map((e) => e.id)),
   ]),
@@ -452,9 +463,10 @@ var i = Object.freeze({
   ],
   weaponRegistry = new Map(S.map((e) => [e.id, Object.freeze(e)])),
   defaultWeapon = S[0].id,
+  /** @type {(e?: import('../../types/index.ts').Weapon | null) => boolean} */
   isDeferredWeapon = (e) => !!weaponRegistry.get(e)?.deferred,
-  weaponLook = (e) => weaponRegistry.get(e)?.look ?? i,
-  supportsScore = (e, t) => weaponLook(e).scores.some((score) => score === '*' || score === t)
+  weaponLook = /** @param {import('../../types/index.ts').Weapon | null} [e] */ (e) => weaponRegistry.get(e)?.look ?? i,
+  supportsScore = /** @param {import('../../types/index.ts').Weapon} e @param {string} t */ (e, t) => weaponLook(e).scores.some((score) => score === '*' || score === t)
 var y = (e) => weaponRegistry.get(e).name,
   d = (e, t) => [e, t].sort().join('+'),
   v = (e, accent, description) =>
@@ -500,6 +512,7 @@ var y = (e) => weaponRegistry.get(e).name,
       },
     ],
   ]),
+  /** @type {(e: import('../../types/index.ts').Weapon, t?: import('../../types/index.ts').Weapon | null) => { className: string | null, finisher: import('../../types/index.ts').Finisher } | null} */
   X = (e, t) => (t && map.get(d(e, t))) || null
 export {
   difficultyRules,

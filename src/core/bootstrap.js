@@ -42,6 +42,7 @@ import { showSelection } from '../ui/selection.js'
 import { createMusic } from '../audio/music.js'
 import { createOverlay } from '../ui/overlay.js'
 
+/** @param {import('../../types/index.ts').BootElements} elements */
 export async function startGame({ query, scene, selection, overlay }) {
   const guestProgress = location.hash ? await readGuestInvite(window, query, loadoutRules) : null
   const records = guestProgress ?? createProgress(window, loadoutRules)

@@ -20,6 +20,13 @@ var f = Object.entries({
   })),
   k = f.filter((t) => reserveSkills.includes(t.id)),
   added = ['swap', ...k.map(({ id: t }) => u(t))]
+/**
+ * @param {import('../../types/index.ts').Weapon | null} [t]
+ * @param {import('../../types/index.ts').Weapon | null} [L]
+ * @param {readonly import('../../types/index.ts').BookSkill[]} [o]
+ * @param {readonly import('../../types/index.ts').BookSkill[]} [s]
+ * @returns {Array<{ id: string, name: string } & Partial<import('../../types/index.ts').DisplaySkill>>}
+ */
 function bindingGroups(t, L, o, s) {
   let l = t ? p(t, L, o) : f,
     n = L ? p(L, t, s).filter((r) => r.reserve) : k
@@ -77,6 +84,10 @@ var g = {
     voices: 0.5,
   },
   v = ['music', 'effects', 'voices']
+/**
+ * @param {{ readonly sound: boolean, toggle(): void }} t
+ * @returns {import('../../types/index.ts').AudioSettings}
+ */
 function K(t) {
   let L = Object.fromEntries(v.map((e) => [e, volumePreference(void 0, 'solo.level.' + e, g[e])])),
     o = Object.fromEntries(v.map((e) => [e, soundPreference(e === 'voices' ? e : 'solo.' + e)])),
@@ -126,6 +137,12 @@ function K(t) {
     },
   }
 }
+/**
+ * @param {import('../../types/index.ts').Tier} t
+ * @param {import('../../types/index.ts').Weapon | null} [L]
+ * @param {import('../../types/index.ts').Weapon | null} [o]
+ * @returns {import('../../types/index.ts').Weapon[]}
+ */
 function reservedSkills(t, L, o) {
   return t === 'easy'
     ? []
@@ -178,6 +195,10 @@ var pause = `
     },
     (t, L) => '<path transform="rotate(' + L * 7.5 + ')" d="M0 -37v' + (L % 3 ? 2 : 5) + '"/>',
   ).join('')
+/**
+ * @param {"pause" | "victory" | "defeat"} t
+ * @param {string} [L]
+ */
 function weaponIcon(t, L = w[t]) {
   let o = V[t]
   return `<svg viewBox="-160 -51 320 102" fill="url(#crestMetal)" aria-hidden="true">

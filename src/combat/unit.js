@@ -31,6 +31,10 @@ var PI = 3.141592653589793,
     1 / 2,
   ],
   logCoefficients = [1 / 21, 1 / 19, 1 / 17, 1 / 15, 1 / 13, 1 / 11, 1 / 9, 1 / 7, 1 / 5, 1 / 3]
+/**
+ * @param {readonly number[]} coefficients
+ * @param {number} input
+ */
 function evaluatePolynomial(coefficients, input) {
   let sum = 0
   for (let coefficient of coefficients) sum = (sum + coefficient) * input
@@ -40,12 +44,21 @@ var sinSeries = (angle) => angle + angle * evaluatePolynomial(sinCoefficients, a
   cosSeries = (angle) => 1 + evaluatePolynomial(cosCoefficients, angle * angle),
   atanSeries = (slope) => slope + slope * evaluatePolynomial(atanCoefficients, slope * slope)
 // 先将输入约化到半圆周的象限，再计算多项式。低位补偿和运算顺序都影响回放结果。
+/**
+ * @param {number} angle
+ * @param {number} quarterTurns
+ * @returns {number}
+ */
 function quadrantSin(angle, quarterTurns) {
   let turns = Math.round(angle / HALF_PI),
     residual = angle - turns * HALF_PI - turns * HALF_PI_TAIL,
     quadrant = (turns + quarterTurns) & 3
   return quadrant === 0 ? sinSeries(residual) : quadrant === 1 ? cosSeries(residual) : quadrant === 2 ? -sinSeries(residual) : -cosSeries(residual)
 }
+/**
+ * @param {number} slope
+ * @returns {number}
+ */
 function atanPositive(slope) {
   let offset = 0,
     reduced = slope
@@ -55,8 +68,15 @@ function atanPositive(slope) {
     offset + atanSeries(reduced)
   )
 }
-var sinAngle = (radians) => quadrantSin(radians, 0),
-  cosAngle = (radians) => quadrantSin(radians, 1)
+var sinAngle = /** @param {number} radians */
+(radians) => quadrantSin(radians, 0),
+  cosAngle = /** @param {number} radians */
+  (radians) => quadrantSin(radians, 1)
+/**
+ * @param {number} vertical
+ * @param {number} horizontal
+ * @returns {number}
+ */
 function atan2Angle(vertical, horizontal) {
   let absX = Math.abs(horizontal),
     absY = Math.abs(vertical)
@@ -65,14 +85,20 @@ function atan2Angle(vertical, horizontal) {
     unsigned = horizontal < 0 ? PI - acute : acute
   return vertical < 0 ? -unsigned : unsigned
 }
-var asinAngle = (value) => atan2Angle(value, Math.sqrt((1 - value) * (1 + value))),
-  acosAngle = (value) => atan2Angle(Math.sqrt((1 - value) * (1 + value)), value)
+var asinAngle = /** @param {number} value */
+(value) => atan2Angle(value, Math.sqrt((1 - value) * (1 + value))),
+  acosAngle = /** @param {number} value */
+  (value) => atan2Angle(Math.sqrt((1 - value) * (1 + value)), value)
 function scalePowerOfTwo(value, exponent) {
   let scaled = value
   for (let count = exponent; count > 0; count--) scaled *= 2
   for (let index = exponent; index < 0; index++) scaled *= 0.5
   return scaled
 }
+/**
+ * @param {number} value
+ * @returns {number}
+ */
 function expScalar(value) {
   if (value !== value) return value
   if (value > 710) return 1 / 0
@@ -97,6 +123,11 @@ function integerPower(base, exponent) {
   for (let remaining = exponent; remaining > 0; remaining = Math.floor(remaining / 2)) (remaining % 2 && (result *= factor), (factor *= factor))
   return result
 }
+/**
+ * @param {number} base
+ * @param {number} exponent
+ * @returns {number}
+ */
 function powScalar(base, exponent) {
   return exponent === Math.round(exponent) && Math.abs(exponent) <= 1024
     ? exponent < 0
@@ -108,38 +139,98 @@ function powScalar(base, exponent) {
         : 1 / 0
       : expScalar(exponent * naturalLog(base))
 }
-var square = (value) => value * value,
-  clamp = (value, minimum = 0, maximum = 1) => Math.min(maximum, Math.max(minimum, value)),
-  lerp = (start, end, ratio) => start + (end - start) * ratio,
-  lengthXZ = (deltaX, deltaZ) => Math.sqrt(deltaX * deltaX + deltaZ * deltaZ)
+var square = /** @param {number} value */
+(value) => value * value,
+  clamp = /**
+   * @param {number} value
+   * @param {number} [minimum]
+   * @param {number} [maximum]
+   */
+  (value, minimum = 0, maximum = 1) => Math.min(maximum, Math.max(minimum, value)),
+  lerp = /**
+   * @param {number} start
+   * @param {number} end
+   * @param {number} ratio
+   */
+  (start, end, ratio) => start + (end - start) * ratio,
+  lengthXZ = /**
+   * @param {number} deltaX
+   * @param {number} deltaZ
+   */
+  (deltaX, deltaZ) => Math.sqrt(deltaX * deltaX + deltaZ * deltaZ)
+/**
+ * @param {number} from
+ * @param {number} to
+ */
 function shortestAngleDelta(from, to) {
   let delta = to - from,
     wrapped = delta - TAU * Math.round(delta / TAU)
   return wrapped === -PI && delta > 0 ? PI : wrapped
 }
+/** @param {number} progress */
 function smoothStep01(progress) {
   let fraction = clamp(progress)
   return fraction * fraction * (3 - 2 * fraction)
 }
+/** @param {number} progress */
 function easeOutCubic(progress) {
   let inverse = 1 - clamp(progress)
   return 1 - inverse * inverse * inverse
 }
-var distanceXZ = (from, to) => lengthXZ(from.x - to.x, from.z - to.z),
-  yawTo = (origin, target) => atan2Angle(target.x - origin.x, target.z - origin.z),
-  relativeHeight = (origin, target) => target.ground + target.y - origin.ground
+var distanceXZ = /**
+ * @param {import('../../types/index.ts').PlanarPoint} from
+ * @param {import('../../types/index.ts').PlanarPoint} to
+ */
+(from, to) => lengthXZ(from.x - to.x, from.z - to.z),
+  yawTo = /**
+   * @param {import('../../types/index.ts').PlanarPoint} origin
+   * @param {import('../../types/index.ts').PlanarPoint} target
+   */
+  (origin, target) => atan2Angle(target.x - origin.x, target.z - origin.z),
+  relativeHeight = /**
+   * @param {{ ground: number }} origin
+   * @param {{ ground: number, y: number }} target
+   */
+  (origin, target) => target.ground + target.y - origin.ground
+/**
+ * @param {import('../../types/index.ts').PlanarPoint} unit
+ * @param {number} yaw
+ * @param {number} distance
+ */
 function translateAlongYaw(unit, yaw, distance) {
   ;((unit.x += sinAngle(yaw) * distance), (unit.z += cosAngle(yaw) * distance))
 }
+/**
+ * @param {import('../../types/index.ts').PlanarPoint} unit
+ * @param {number} yaw
+ * @param {number} distance
+ * @param {number} radius
+ */
 function moveWithinRadius(unit, yaw, distance, radius) {
   ;(translateAlongYaw(unit, yaw, distance), clampToRing(unit, radius))
 }
+/**
+ * @param {import('../../types/index.ts').ContactScene} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {number} yaw
+ * @param {number} distance
+ */
 function moveWithinArena(battle, unit, yaw, distance) {
   ;(translateAlongYaw(unit, yaw, distance), battle.arena?.(battle, unit))
 }
+/**
+ * @param {import('../../types/index.ts').PlanarPoint & { yaw: number }} unit
+ * @param {import('../../types/index.ts').PlanarPoint} target
+ * @param {number} [amount]
+ */
 function turnTowards(unit, target, amount = 1) {
   unit.yaw += shortestAngleDelta(unit.yaw, yawTo(unit, target)) * clamp(amount)
 }
+/**
+ * @param {import('../../types/index.ts').PlanarPoint} unit
+ * @param {number} outer
+ * @param {number} [inner]
+ */
 function clampToRing(unit, outer, inner = 0) {
   let distance = lengthXZ(unit.x, unit.z)
   if (distance === 0) {
@@ -150,10 +241,18 @@ function clampToRing(unit, outer, inner = 0) {
   let ratio = clamp(distance, inner, outer) / distance
   ;((unit.x *= ratio), (unit.z *= ratio))
 }
+/**
+ * @param {{ fighter: number, solid?: number, inner?: number }} options
+ * @returns {(battle: import('../../types/index.ts').ContactScene, unit: import('../../types/index.ts').LiveUnit) => void}
+ */
 function createRingConstraint({ fighter, solid = fighter, inner = 0 }) {
   return (o, unit) => clampToRing(unit, unit.solid ? solid : fighter, inner)
 }
 var SOLID_CLEARANCE = 0.6
+/**
+ * @param {import('../../types/index.ts').ContactScene} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ */
 function separateFromSolids(battle, unit) {
   if (!(unit.solid || !unit.alive || !unit.present || unit.staged || unit.dashing || unit.y >= SOLID_CLEARANCE))
     for (let obstacle of battle.state.units) {
@@ -167,10 +266,16 @@ function separateFromSolids(battle, unit) {
       residual <= 0.01 || (translateAlongYaw(obstacle, yaw, -residual), battle.arena?.(battle, obstacle))
     }
 }
+/** @param {import('../../types/index.ts').ContactScene} battle */
 function resolveSolidContacts(battle) {
   if (!battle.result) for (let unit of battle.state.units) separateFromSolids(battle, unit)
 }
 var PARTY_TEAM = 'party'
+/**
+ * @param {string} id
+ * @param {import('../../types/index.ts').UnitOptions} [options]
+ * @returns {import('../../types/index.ts').LiveUnit}
+ */
 function createUnit(id, options = {}) {
   let {
     team = PARTY_TEAM,
@@ -240,13 +345,31 @@ function createUnit(id, options = {}) {
     recoil: null,
   }
 }
+/** @param {Pick<import('../../types/index.ts').LiveUnit, "clock" | "immune">} unit */
 var isImmune = (unit) => unit.clock < unit.immune
+/**
+ * @param {Pick<import('../../types/index.ts').LiveUnit, "stun" | "stunLength">} unit
+ * @param {number} duration
+ */
 function setStun(unit, duration) {
   unit.stun = unit.stunLength = duration
 }
+/**
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {string} clip
+ * @param {number} time
+ * @param {boolean} [loop]
+ * @param {number} [pitch]
+ */
 function setAnimationClip(unit, clip, time, loop = !1, pitch = 0) {
   ;((unit.shown = null), (unit.clip = clip), (unit.time = Math.max(0, time)), (unit.loop = loop), (unit.pitch = pitch))
 }
+/**
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {string} clip
+ * @param {number} delta
+ * @param {number} [speed]
+ */
 function advanceLoopingClip(unit, clip, delta, speed = 1) {
   setAnimationClip(unit, clip, unit.clip === clip ? unit.time + delta * speed : 0, !0)
 }
@@ -254,9 +377,16 @@ var zeroDirection = Object.freeze({
     x: 0,
     z: 0,
   }),
-  hasMovement = (direction) => direction.x * direction.x + direction.z * direction.z > 0.001,
-  directionYaw = (direction) => atan2Angle(direction.x, direction.z),
+  hasMovement = /** @param {import('../../types/index.ts').PlanarPoint} direction */
+  (direction) => direction.x * direction.x + direction.z * direction.z > 0.001,
+  directionYaw = /** @param {import('../../types/index.ts').PlanarPoint} direction */
+  (direction) => atan2Angle(direction.x, direction.z),
+  /** @type {(battle: import('../../types/index.ts').BattleContent, unit: Pick<import('../../types/index.ts').ArmedUnit, "weapon">) => import('../../types/index.ts').WeaponPlan | undefined} */
   equippedWeapon = (battle, unit) => battle.content.weapons.get(unit.weapon)
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} unit
+ */
 function emitAfterimage(battle, unit) {
   equippedWeapon(battle, unit).afterImages &&
     battle.emit('afterimage', unit, unit.x, unit.y, unit.z, {
@@ -268,14 +398,28 @@ function emitAfterimage(battle, unit) {
     })
 }
 var AIM_DISTANCE = 2
+/**
+ * @param {import('../../types/index.ts').Targeting} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {import('../../types/index.ts').LiveUnit | null | undefined} candidate
+ */
 function validTarget(battle, unit, candidate) {
   return !!candidate && candidate.alive && candidate.present && battle.hostile(unit, candidate) && battle.sees(unit, candidate)
 }
+/**
+ * @param {import('../../types/index.ts').Targeting} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @returns {import('../../types/index.ts').LiveUnit | null}
+ */
 function currentTarget(battle, unit) {
   if (unit.target === null) return null
   let target = battle.unit(unit.target)
   return validTarget(battle, unit, target) ? target : null
 }
+/**
+ * @param {import('../../types/index.ts').Targeting} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ */
 function acquireTarget(battle, unit) {
   let target = currentTarget(battle, unit)
   if (target && unit.locked) return target
@@ -283,6 +427,11 @@ function acquireTarget(battle, unit) {
   let nearest = battle.nearest(unit)
   return ((unit.target = nearest?.id ?? null), nearest)
 }
+/**
+ * @param {import('../../types/index.ts').Targeting} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @returns {import('../../types/index.ts').AimPoint}
+ */
 function aimPoint(battle, unit) {
   return (
     currentTarget(battle, unit) ?? {
@@ -294,9 +443,17 @@ function aimPoint(battle, unit) {
     }
   )
 }
+/**
+ * @param {import('../../types/index.ts').PlanarPoint} origin
+ * @param {import('../../types/index.ts').PlanarPoint} target
+ */
 function targetAngle(origin, target) {
   return atan2Angle(target.x - origin.x, target.z - origin.z)
 }
+/**
+ * @param {import('../../types/index.ts').Targeting} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ */
 function sortedFoes(battle, unit) {
   return battle
     .foes(unit)
@@ -307,15 +464,29 @@ function sortedFoes(battle, unit) {
     .sort((t, o) => o.angle - t.angle || (t.other.id < o.other.id ? -1 : 1))
     .map((t) => t.other)
 }
+/**
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {import('../../types/index.ts').LiveUnit | null | undefined} target
+ */
 function lockTarget(unit, target) {
   return ((unit.target = target?.id ?? null), (unit.locked = !!target), target ?? null)
 }
+/**
+ * @param {import('../../types/index.ts').Targeting} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ */
 function lockNearest(battle, unit) {
   return lockTarget(unit, currentTarget(battle, unit) ?? battle.nearest(unit))
 }
+/** @param {Pick<import('../../types/index.ts').LiveUnit, "locked">} unit */
 function releaseTarget(unit) {
   unit.locked = !1
 }
+/**
+ * @param {import('../../types/index.ts').Targeting} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {number} step
+ */
 function cycleTarget(battle, unit, step) {
   let foes = sortedFoes(battle, unit)
   if (!foes.length) return lockTarget(unit, null)
@@ -328,9 +499,19 @@ var targetCommands = {
   previous: (e, n) => cycleTarget(e, n, -1),
   clear: (e, n) => releaseTarget(n),
 }
+/**
+ * @param {import('../../types/index.ts').Targeting} battle
+ * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {import('../../types/index.ts').Target} command
+ */
 function applyTargetCommand(battle, unit, command) {
   targetCommands[command]?.(battle, unit)
 }
+/**
+ * @param {{ rules: { solo?: boolean } }} battle
+ * @param {{ secondary?: import('../../types/index.ts').Weapon | null }} unit
+ * @param {{ count?: number }} hit
+ */
 function hitMultiplier(battle, unit, hit) {
   let extraHits = (hit.count ?? 1) - 1
   return !battle.rules.solo || !unit.secondary || extraHits < 2 ? 1 + 0.12 * extraHits : 1.12 + 0.03 * (extraHits - 1)
@@ -344,10 +525,26 @@ function deferSkillEnergy(unit, gain) {
   let withheld = gain * 0.4
   return ((action.heldEnergy = held + withheld), gain - withheld)
 }
+/**
+ * @param {import('../../types/index.ts').Targeting & { rules: { victimHitstop?: boolean } }} battle
+ * @param {import('../../types/index.ts').LiveUnit} attacker
+ * @param {number} duration
+ * @param {import('../../types/index.ts').LiveUnit | null} [victim]
+ */
 function applyHitstop(battle, attacker, duration, victim = currentTarget(battle, attacker)) {
   ;((attacker.hitstop = duration), victim && battle.rules.victimHitstop && (victim.hitstop = duration))
 }
+/**
+ * @param {{ result: string | null }} battle
+ * @param {import('../../types/index.ts').LiveUnit} victim
+ */
 var canStagger = (battle, victim) => !battle.result && victim.stun <= 0 && victim.armor >= 1
+/**
+ * @param {{ result: string | null }} battle
+ * @param {import('../../types/index.ts').LiveUnit} victim
+ * @param {number} duration
+ * @param {number} strength
+ */
 function applyRecoil(battle, victim, duration, strength) {
   canStagger(battle, victim) &&
     (victim.recoil = {
@@ -356,13 +553,32 @@ function applyRecoil(battle, victim, duration, strength) {
       strength,
     })
 }
+/**
+ * @param {{ result: string | null, interrupt(unit: import('../../types/index.ts').LiveUnit, stun: number): void }} battle
+ * @param {import('../../types/index.ts').LiveUnit} victim
+ * @param {number} amount
+ * @param {number} stun
+ */
 function addPoiseDamage(battle, victim, amount, stun) {
   canStagger(battle, victim) && ((victim.poise += amount), !(victim.poise < 1) && ((victim.poise = 0), battle.interrupt(victim, stun)))
 }
+/**
+ * @param {import('../../types/index.ts').HealthScene} battle
+ * @param {import('../../types/index.ts').LiveUnit} victim
+ * @param {number} damage
+ * @param {boolean} [spareLastHealth]
+ */
 function damageAndFlash(battle, victim, damage, spareLastHealth = !1) {
   let applied = battle.harm(victim, damage, spareLastHealth ? 0.001 * battle.capacity(victim) : 0)
   return (battle.flashes.set(victim, victim.glare), applied)
 }
+/**
+ * @param {import('../../types/index.ts').HealthScene} battle
+ * @param {import('../../types/index.ts').LiveUnit} victim
+ * @param {{ finishing?: boolean }} action
+ * @param {number} damage
+ * @param {boolean} finishing
+ */
 function damageFinisher(battle, victim, action, damage, finishing) {
   return ((action.finishing = finishing), damageAndFlash(battle, victim, damage, !finishing))
 }
@@ -377,6 +593,16 @@ function impactPayload(battle, attacker, damage, armor, index = 0, options) {
         armor,
       }
 }
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} attacker
+ * @param {import('../../types/index.ts').LiveUnit} victim
+ * @param {{ finishing?: boolean }} action
+ * @param {number} damage
+ * @param {boolean} finishing
+ * @param {number} [index]
+ * @returns {import('../../types/index.ts').HitImpact | undefined}
+ */
 function finisherPayload(battle, attacker, victim, action, damage, finishing, index) {
   let { armor } = victim,
     applied = damageFinisher(battle, victim, action, damage, finishing),
@@ -403,6 +629,13 @@ function markCrossAttack(battle, attacker, victim) {
     }))
 }
 var INTERCEPTED = Symbol('intercepted')
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} attacker
+ * @param {number} power
+ * @param {import('../../types/index.ts').LiveUnit | null} [victim]
+ * @param {import('../../types/index.ts').LiveUnit} [source]
+ */
 function strikePower(battle, attacker, power, victim = currentTarget(battle, attacker), source = attacker) {
   return applyStrikeDamage(battle, attacker, power, victim, source) ?? 0
 }
@@ -427,6 +660,13 @@ function applyStrikeDamage(battle, attacker, power, victim, source) {
   }
   return (victim.poise < 1 || battle.result || (battle.stagger(victim), (victim.poise = 0)), applied)
 }
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} attacker
+ * @param {number} power
+ * @param {number | null} [marker]
+ * @returns {import('../../types/index.ts').HitImpact | undefined}
+ */
 function resolveBolt(battle, attacker, power, marker = null) {
   battle.attackMarker(attacker, marker, 'bolt')
   let victim = currentTarget(battle, attacker),
@@ -439,10 +679,31 @@ function resolveBolt(battle, attacker, power, marker = null) {
       }
     : impactPayload(battle, attacker, damage, armor)
 }
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} attacker
+ * @param {number} power
+ * @param {number} reach
+ * @param {string} [kind]
+ * @param {number} [height]
+ * @param {import('../../types/index.ts').HitOptions} [options]
+ * @param {import('../../types/index.ts').LiveUnit} [source]
+ */
 function landedStrike(battle, attacker, power, reach, kind, height, options, source) {
   return resolveStrike(battle, attacker, power, reach, kind, height, options, source) === !0
 }
 // 先检查平面距离，再按腾空状态检查高度。命中后才结算闪光、后坐与停顿。
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} attacker
+ * @param {number} power
+ * @param {number} reach
+ * @param {string} [kind]
+ * @param {number} [height]
+ * @param {import('../../types/index.ts').HitOptions} [options]
+ * @param {import('../../types/index.ts').LiveUnit} [source]
+ * @returns {boolean | typeof INTERCEPTED}
+ */
 function resolveStrike(battle, attacker, power, reach, kind = 'hit', height = 1.46, options, source = attacker) {
   battle.attackMarker(attacker, reach, kind, source)
   let victim = currentTarget(battle, source)
@@ -473,6 +734,12 @@ function resolveStrike(battle, attacker, power, reach, kind = 'hit', height = 1.
     !0
   )
 }
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} unit
+ * @param {import('../../types/index.ts').LiveUnit | null} [source]
+ * @param {boolean} [forcePerfect]
+ */
 function executeParry(battle, unit, source = null, forcePerfect = !1) {
   let weapon = equippedWeapon(battle, unit),
     elapsed = unit.clock - unit.action.start,
@@ -505,6 +772,14 @@ function beginHurt(battle, unit, source, knockback) {
     (unit.air = 0),
     (unit.airJump = null))
 }
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} unit
+ * @param {number} power
+ * @param {import('../../types/index.ts').LiveUnit | null} [source]
+ * @param {number} [knockback]
+ * @param {number} [launch]
+ */
 function hurtFighter(battle, unit, power, source = null, knockback = 5.1, launch = 0) {
   ;(battle.flashes.set(unit, 1),
     (unit.immune = unit.clock + battle.rules.hurtImmunity),
@@ -526,6 +801,10 @@ function perfectEvade(battle, unit, power) {
   let elapsed = unit.clock - action.start
   return evade.moves.includes(action.id) && elapsed < evade.within - 1e-9
 }
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} unit
+ */
 function rewardEvade(battle, unit) {
   let { heal, refund, energy } = battle.rules.evade,
     { id } = unit.action
@@ -533,8 +812,19 @@ function rewardEvade(battle, unit) {
     return reduceMobilityCooldown(unit, refund)
   for (let { cooldown } of Object.values(unit.decks)) cooldown[id] > unit.clock && (cooldown[id] = Math.max(unit.clock, cooldown[id] - refund))
 }
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} unit
+ * @returns {boolean}
+ */
 var inParryWindow = (battle, unit) =>
   unit.alive && unit.action?.id === 'guard' && unit.clock - unit.action.start <= battle.rules.parryWindow
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} unit
+ * @param {Partial<import('../../types/index.ts').Incoming>} hit
+ * @returns {import('../../types/index.ts').Outcome}
+ */
 function classifyIncomingHit(battle, unit, hit) {
   let { power = 0, parry = !1, unavoidable = !1, clearance = null } = hit
   if (!unit.alive) return 'down'
@@ -544,6 +834,12 @@ function classifyIncomingHit(battle, unit, hit) {
   } else if (!parrying && isImmune(unit)) return perfectEvade(battle, unit, power) ? 'evaded' : 'immune'
   return clearance !== null && unit.y >= clearance ? 'cleared' : parrying ? 'parried' : 'hurt'
 }
+/**
+ * @param {import('../../types/index.ts').StrikeScene} battle
+ * @param {import('../../types/index.ts').ArmedUnit} unit
+ * @param {import('../../types/index.ts').Incoming} hit
+ * @returns {import('../../types/index.ts').Outcome}
+ */
 function resolveIncomingHit(battle, unit, hit) {
   let { power, source = null, perfect = !1 } = hit,
     outcome = classifyIncomingHit(battle, unit, hit)

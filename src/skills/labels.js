@@ -1,4 +1,5 @@
 // 动作标识同时用于技能名称、空中变体和音效文件查找。新增提示音时保持样本数量与文件序号一致。
+/** @param {{ name?: string, description: string, skill: { clip: string, label: string } } | null} [r] */
 function skillLabel(r) {
   if (!r) return
   let { skill, name, description } = r
@@ -41,6 +42,10 @@ var a = {
     greatsword: a,
     spear: a,
   }
+/**
+ * @param {import('../../types/index.ts').DisplaySkill} r
+ * @returns {(import('../../types/index.ts').DisplaySkill & { aerial: true }) | undefined}
+ */
 function airVariant(r) {
   if (r.fusion || r.classic) return
   let e = r.airSkill ?? o[r.weapon]?.[r.id]
@@ -86,10 +91,15 @@ var cueCounts = {
     boss_roar_5: 1,
   },
   voiceClips = new Set(['hero_atk', 'hero_hurt', 'hero_kiai_heavy'])
+/**
+ * @param {string} r
+ * @param {string} [e]
+ */
 function voiceFiles(r, e) {
   let s = cueFiles(r)
   return e && voiceClips.has(r) ? s.map((t) => 'voices/' + e + '/' + t) : s
 }
+/** @param {string} r */
 function cueFiles(r) {
   let cueCount = cueCounts[r]
   return Array.from(

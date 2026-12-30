@@ -70,10 +70,28 @@ function u(t) {
   }
   return (map.set(t, r), r)
 }
-var defaultOrder = (t) => u(t).order,
-  choicesFor = (t) => [...u(t).library.values()],
-  hasClassic = (t) => map2.has(t),
-  finisherNames = (t) => [u(t).base.moves.get('ult').name, v[t]]
+var defaultOrder = /**
+ * @param {import('../../types/index.ts').Weapon} t
+ * @returns {import('../../types/index.ts').Order}
+ */
+(t) => u(t).order,
+  choicesFor = /**
+   * @param {import('../../types/index.ts').Weapon} t
+   * @returns {import('../../types/index.ts').BookSkill[]}
+   */
+  (t) => [...u(t).library.values()],
+  hasClassic = /** @param {import('../../types/index.ts').Weapon} t */
+  (t) => map2.has(t),
+  finisherNames = /**
+   * @param {import('../../types/index.ts').Weapon} t
+   * @returns {[string, string | undefined]}
+   */
+  (t) => [u(t).base.moves.get('ult').name, v[t]]
+/**
+ * @param {import('../../types/index.ts').Weapon} t
+ * @param {unknown} [e]
+ * @returns {import('../../types/index.ts').BuildOrder}
+ */
 function resolveBuild(t, e) {
   let { library, order } = u(t),
     s = e?.order,
@@ -87,6 +105,12 @@ function resolveBuild(t, e) {
     classic: r && hasClassic(t) && e.classic === !0,
   }
 }
+/**
+ * @param {import('../../types/index.ts').Order} t
+ * @param {0 | 1 | 2 | 3} e
+ * @param {string} n
+ * @returns {[string, string, string, string]}
+ */
 function swapSkill(t, e, n) {
   let i = [...t],
     s = t.indexOf(n)
@@ -103,6 +127,11 @@ function P(t, e, inputSlot) {
     },
   })
 }
+/**
+ * @param {import('../../types/index.ts').Weapon} t
+ * @param {unknown} [e]
+ * @returns {import('../../types/index.ts').BookPlan}
+ */
 function skillPlan(t, e) {
   let { base, library, order } = u(t),
     build = resolveBuild(t, e),
@@ -132,6 +161,12 @@ function skillPlan(t, e) {
     ultimate: l ? l.ultimate : base.ultimate,
   })
 }
+/**
+ * @param {import('../../types/index.ts').Weapon} t
+ * @param {import('../../types/index.ts').Order} e
+ * @param {boolean} [classic]
+ * @returns {import('../../types/index.ts').BookPlan}
+ */
 function configureSkills(t, e, classic = !1) {
   let { base, display } = u(t),
     r = skillPlan(t, {

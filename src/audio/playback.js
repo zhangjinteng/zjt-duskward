@@ -111,9 +111,17 @@ function O(r, audio, v, u) {
     }
   )
 }
+/**
+ * @param {BaseAudioContext} r
+ * @param {AudioParam} o
+ */
 function $(r, o) {
   let v = 1,
     u = 0
+  /**
+   * @param {number} e
+   * @param {number} f
+   */
   function t(e, f) {
     let currentTime = r.currentTime
     ;(currentTime < u && e >= v) ||
@@ -176,6 +184,13 @@ function L(r, audio, v, u) {
     },
   }
 }
+/**
+ * @param {Pick<typeof globalThis, 'Audio' | 'clearTimeout' | 'setTimeout'>} r
+ * @param {AudioContext} o
+ * @param {AudioNode} v
+ * @param {(reason: unknown) => void} [u]
+ * @returns {import('../../types/index.ts').TrackPlayer}
+ */
 function j(r, o, v, u) {
   let map = new Map(),
     i,
@@ -239,10 +254,12 @@ function j(r, o, v, u) {
   }
 }
 var M = (r) => 'music/' + r + '.mp3',
+  /** @type {(r: string, gain: number) => { file: string, gain: number }} */
   T = (r, gain) => ({
     file: M(r),
     gain,
   }),
+  /** @type {{ encounters: import('../../types/index.ts').MusicTrack, classes: import('../../types/index.ts').MusicTrack & { phrases: NonNullable<import('../../types/index.ts').MusicTrack['phrases']> } }} */
   F = {
     encounters: T('encounters', 0.62),
     classes: {

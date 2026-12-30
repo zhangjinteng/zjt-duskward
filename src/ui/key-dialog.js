@@ -114,6 +114,14 @@ function bindVibration(e) {
   }
 }
 
+/**
+ * @param {import('../../types/index.ts').KeyBindings} e
+ * @param {(open: boolean) => void} t
+ * @param {() => readonly { id: string, name: string }[]} [i]
+ * @param {boolean} [n]
+ * @param {import('../../types/index.ts').PadBindings} [gamepadBindings]
+ * @param {import('../../types/index.ts').DialogOptions} [options]
+ */
 function createKeyDialog(
   e,
   t,
@@ -349,6 +357,7 @@ function createKeyDialog(
     {
       open: fe,
       back: J,
+      /** @param {import('../../types/index.ts').GamepadInput} y */
       capture(y) {
         if (!u.open || (y.family && y.family !== M && ((M = y.family), T && C(), x && G()), !T || !x))
           return !1

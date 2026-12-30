@@ -1,6 +1,12 @@
 // 菜单按帧读取手柄状态并响应焦点移动与确认。关闭界面后取消帧回调和事件监听。
 import { createController, createInputBuffer } from './controller.js'
 
+/**
+ * @param {HTMLElement} root
+ * @param {HTMLElement} initial
+ * @param {{ active: boolean, layout: import('../../types/index.ts').PadBindings }} i
+ * @param {import('../../types/index.ts').PlatformListener} n
+ */
 function bindMenuGamepad(root, initial, i, n, browser = window) {
   if (!browser.navigator.getGamepads) return () => {}
   let inputBuffer = createInputBuffer(),

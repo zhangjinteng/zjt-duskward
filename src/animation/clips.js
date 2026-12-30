@@ -19,13 +19,22 @@ var duelPack = {
   clips: duelClipIds,
   idle: idle2,
 }
+/** @type {Map<import('../../types/index.ts').Weapon, import('../../types/index.ts').ClipOverride>} */
 var clipOverrides = new Map([['gun-sword', duelPack]]),
+  /** @type {import('../../types/index.ts').Weapon | null} */
   clipSource = null
+/** @param {import('../../types/index.ts').Weapon | null | undefined} source */
 function setClipSource(source) {
   clipSource = source ?? null
 }
 var requiredMotions = Object.freeze([..._, ...I]),
   requiredTechniques = Object.freeze([...requiredMotions, M])
+/**
+ * @param {import('../../types/index.ts').MotionPack} catalog
+ * @param {Pick<import('../../types/index.ts').Rig, "count" | "stride">} rig
+ * @param {boolean} [strict]
+ * @returns {import('../../types/index.ts').MotionPack}
+ */
 function validateClips(catalog, rig, strict = !1) {
   let { stride, count, clips } = catalog
   if (
@@ -69,6 +78,12 @@ function validateClips(catalog, rig, strict = !1) {
     clips: selected,
   }
 }
+/**
+ * @template {ArrayBuffer | ArrayBufferView} T
+ * @param {import('../../types/index.ts').MotionPack} catalog
+ * @param {(path: string) => Promise<T>} read
+ * @returns {Promise<T[]>}
+ */
 async function loadClipSamples(catalog, read) {
   let tracks = catalog.clips.flatMap(({ id: o, frames, gripStride }) => {
     let c = (r, a) => [o + r, (frames + 1) * a * Float32Array.BYTES_PER_ELEMENT],
@@ -84,6 +99,11 @@ async function loadClipSamples(catalog, read) {
   )
 }
 // 每段在末尾额外保留一帧用于插值，握把样本紧随骨骼样本。
+/**
+ * @param {Pick<import('../../types/index.ts').MotionPack, "stride" | "clips">} catalog
+ * @param {(floats: number) => Float32Array} take
+ * @returns {Record<string, import('../../types/index.ts').Motion & import('../../types/index.ts').DecodedClip>}
+ */
 function mapClips({ stride, clips }, take) {
   let mapped = {}
   for (let clip of clips) {
@@ -99,6 +119,10 @@ function mapClips({ stride, clips }, take) {
   }
   return mapped
 }
+/**
+ * @param {Pick<import('../../types/index.ts').MotionPack, "stride" | "clips">} catalog
+ * @param {ArrayBuffer} buffer
+ */
 function decodeClips(catalog, buffer) {
   let byteOffset = 0,
     decoded = mapClips(catalog, (t) => {

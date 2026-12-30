@@ -59,13 +59,27 @@ var w = 'duskward.gamepad.v1',
   },
   set2 = new Set()
 for (let n of set) for (let t of [0, f, l]) set2.add(t | (1 << n))
+/**
+ * @param {number} n
+ * @param {import('../../types/index.ts').GamepadFamily} [t]
+ * @returns {string}
+ */
 function gamepadButtonName(n, t) {
   return n >= 12 ? (x[n - 12] ?? '') : ((Object.hasOwn(O, t) ? O[t] : O.xbox)[n] ?? '')
 }
+/**
+ * @param {number} n
+ * @param {number} t
+ */
 function chordMask(n, t) {
   let a = t & modifierMask
   if (set.has(n) && a !== modifierMask) return a | (1 << n)
 }
+/**
+ * @param {number | null | undefined} n
+ * @param {import('../../types/index.ts').GamepadFamily} [t]
+ * @returns {string}
+ */
 function gamepadChordName(n, t) {
   if (!n) return ''
   let a = n & modifierMask,
@@ -111,6 +125,10 @@ function z(browser, t, a, c) {
     }
   } catch {}
 }
+/**
+ * @param {import('../../types/index.ts').BindingsOptions} [options]
+ * @returns {import('../../types/index.ts').PadBindings}
+ */
 function createGamepadBindings({ browser = globalThis, profile } = {}) {
   let storageKey = profile?.storageKey ?? w,
     actions = Object.freeze(Object.keys(p).filter((e) => !profile || profile.actions.includes(e))),

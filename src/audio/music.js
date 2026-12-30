@@ -3,17 +3,24 @@ import { a as be, c as lt, d as ut } from './playback.js'
 
 var beatDuration = 60 / 128
 
+/**
+ * @param {{ audio: import('../../types/index.ts').VoiceMixer, skillAudio: { onPlayback(listener: (active: boolean) => void): void } }} e
+ * @param {import('../../types/index.ts').PlatformListener & { connected: Promise<void> }} t
+ * @param {EventTarget} i
+ */
 function createMusic(e, t, i) {
   let n
   return (
     e.skillAudio.onPlayback((r) => n?.preview(r)),
     {
+      /** @param {"classes" | "encounters"} r */
       select(r) {
         ;((n ??= createMenuMusic(e.audio, t, i)), n.select(r))
       },
       loading() {
         n?.loading()
       },
+      /** @param {PromiseLike<unknown>} [r] */
       leave(r) {
         ;(n?.dispose(r), (n = null))
       },

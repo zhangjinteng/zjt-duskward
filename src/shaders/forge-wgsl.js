@@ -1,9 +1,16 @@
 // 角色接触点和反射采样参与地面着色。更新输入布局时同步检查管线绑定与 GLSL 对应效果。
 import { Pa as e } from '../vendor/three-webgpu.js'
+/** @import { Node, TextureNode, CubeTextureNode } from 'three/webgpu' */
+/** @typedef {Node<'vec2'>} ShaderVec2 */
+/** @typedef {Node<'vec3'>} ShaderVec3 */
+/** @typedef {Node<'vec4'>} ShaderVec4 */
+/** @typedef {Node<'float'>} ShaderScalar */
+/** @type {(n: TextureNode, s: Node, p: ShaderVec2) => ShaderScalar} */
 var o = e(`
   fn forgeField(n: texture_2d<f32>, s: sampler, p: vec2f) -> f32 {
     return textureSample(n, s, p / 256.0).r;
   }`),
+  /** @type {(n: TextureNode, s: Node, p: ShaderVec2) => ShaderScalar} */
   t = e(
     `
   fn forgeCloud(n: texture_2d<f32>, s: sampler, p: vec2f) -> f32 {
@@ -15,12 +22,14 @@ var o = e(`
   }`,
     [o],
   ),
+  /** @type {(rgb: ShaderVec3, p: ShaderVec3, eye: ShaderVec3) => ShaderVec4} */
   l = e(`
   fn forgeHaze(rgb: vec3f, p: vec3f, eye: vec3f) -> vec4f {
     let fog = 1.0 - exp(-0.014*max(0.0,distance(p,eye)-3.0)*(1.25+0.48*exp(-max(0.0,p.y)*0.45)));
     let tint = mix(vec3f(0.036,0.076,0.123),vec3f(0.085,0.073,0.061),exp(-abs(p.y)*0.28));
     return vec4f(mix(rgb,tint,fog),1.0);
   }`),
+  /** @type {(n: TextureNode, s: Node, t: ShaderScalar, p: ShaderVec3) => ShaderVec4} */
   f = e(
     `
   fn forgeSky(n: texture_2d<f32>, s: sampler, t: f32, p: vec3f) -> vec4f {
@@ -38,6 +47,11 @@ var o = e(`
   }`,
     [t],
   ),
+  /** @type {(
+   *   n: TextureNode, s: Node, t: ShaderScalar, eye: ShaderVec3,
+   *   p: ShaderVec3, normal: ShaderVec3, albedo: ShaderVec3, kind: ShaderScalar,
+   *   power: ShaderScalar
+   * ) => ShaderVec4} */
   i = e(
     `
   fn forgeMasonry(n: texture_2d<f32>, s: sampler, t: f32, eye: vec3f, p: vec3f,
@@ -59,6 +73,7 @@ var o = e(`
   }`,
     [t, l],
   ),
+  /** @type {(n: TextureNode, s: Node, t: ShaderScalar, tex: ShaderVec2, seed: ShaderScalar) => ShaderVec4} */
   c = e(
     `
   fn forgeFire(n: texture_2d<f32>, s: sampler, t: f32, tex: vec2f, seed: f32) -> vec4f {
@@ -82,6 +97,7 @@ var o = e(`
   }`,
     [o],
   ),
+  /** @type {(p: ShaderVec2, a: ShaderVec4, b: ShaderVec4, width: ShaderScalar) => ShaderScalar} */
   r = e(`
   fn forgeContact(p: vec2f, a: vec4f, b: vec4f, width: f32) -> f32 {
     let segment = b.xyz - a.xyz;
@@ -96,6 +112,11 @@ var o = e(`
     let soft = edge * edge;
     return point.w * mix(soft, soft * soft * soft, 0.64);
   }`),
+  /** @type {(
+   *   lightPosition: ShaderVec3, lightRgb: ShaderVec3, p: ShaderVec3, color: ShaderVec3,
+   *   normal: ShaderVec3, ray: ShaderVec3, wet: ShaderScalar, fresnel: ShaderScalar,
+   *   ripple: ShaderScalar
+   * ) => ShaderVec3} */
   s = e(`
   fn forgeHammerLight(lightPosition: vec3f, lightRgb: vec3f, p: vec3f, color: vec3f,
     normal: vec3f, ray: vec3f, wet: f32, fresnel: f32, ripple: f32) -> vec3f {
@@ -116,6 +137,14 @@ var o = e(`
     }
     return vec3f(0.);
   }`),
+  /** @type {(
+   *   n: TextureNode, s: Node, t: ShaderScalar, stone: TextureNode,
+   *   rock: Node, reflection: CubeTextureNode, probe: Node, eye: ShaderVec3,
+   *   p: ShaderVec3, visibility: ShaderScalar, hero: ShaderVec3, boss: ShaderVec3,
+   *   lightPosition: ShaderVec3, lightRgb: ShaderVec3, q0: ShaderVec4, q1: ShaderVec4,
+   *   q2: ShaderVec4, contacts: ShaderScalar, heelL: ShaderVec4, toeL: ShaderVec4,
+   *   heelR: ShaderVec4, toeR: ShaderVec4, headA: ShaderVec4, headB: ShaderVec4
+   * ) => ShaderVec4} */
   n = e(
     `
   fn forgeBasalt(n: texture_2d<f32>, s: sampler, t: f32,

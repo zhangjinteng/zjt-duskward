@@ -261,6 +261,12 @@ function classCadence() {
     get nativeMs() {
       return frameLimiter.nativeMs
     },
+    /**
+     * @param {number} o
+     * @param {boolean} u
+     * @param {number | null} l
+     * @param {import('../../types/index.ts').FrameRateMode} m
+     */
     draw(o, u, l, m) {
       let a = o - p
       if (((p = o), frameLimiter.observe(a / 1e3, !u && l != null, m), !u || !(a > 0 && a < 32)))
@@ -278,6 +284,14 @@ function classCadence() {
     },
   }
 }
+/**
+ * @param {import("three").PerspectiveCamera} camera
+ * @param {import('../../types/index.ts').Weapon} p
+ * @param {number} angle
+ * @param {number} [t]
+ * @param {number} [s]
+ * @param {number} [o]
+ */
 function frameClassCamera(camera, p, angle, t = 0, s = 0, o = 0) {
   let l = p === 'nodachi' || p === 'dual-swords' ? D.smoothstep(1 - Math.cos(angle), 0, 0.35) : 0,
     m = Be[p] ?? 5.13 + l * 1.58,
@@ -294,6 +308,11 @@ function frameClassCamera(camera, p, angle, t = 0, s = 0, o = 0) {
     (camera.far = c + 4 + 3 * t),
     camera.updateProjectionMatrix())
 }
+/**
+ * @param {HTMLElement} i
+ * @param {import('../../types/index.ts').ClassChoice} p
+ * @returns {import('../../types/index.ts').ClassStage}
+ */
 function createClassStage(i, p) {
   let r = i.querySelector('canvas'),
     t = (s, o, u) => Ne(i, p, s, o, u)

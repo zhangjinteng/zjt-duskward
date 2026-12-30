@@ -4,6 +4,12 @@ import { bindSwipe } from './encounter-card.js'
 
 var minimumColumns = 3
 
+/**
+ * @param {HTMLElement} e
+ * @param {Record<import('../../types/index.ts').Weapon, string>} t
+ * @param {(selection: import('../../types/index.ts').Weapon) => void} i
+ * @param {(selection: import('../../types/index.ts').Weapon) => void} preview
+ */
 function createClassGrid(e, t, i, preview) {
   let n = Object.keys(t),
     r = Math.max(minimumColumns, Math.ceil(n.length / 2)),
@@ -54,14 +60,17 @@ function createClassGrid(e, t, i, preview) {
     let v = g + r
     return u >= r && v < h.length ? v : g
   }
+  /** @param {number} d */
   function m(d) {
     const index = pageIndex(d)
     if (index !== undefined) b(index)
   }
+  /** @param {number} direction */
   function previewPage(direction) {
     const index = pageIndex(direction)
     if (index !== undefined) preview(n[index])
   }
+  /** @param {string} d */
   function p(d) {
     if (d === 'PageUp' || d === 'PageDown') {
       if (r === minimumColumns) return !1
@@ -92,15 +101,21 @@ function createClassGrid(e, t, i, preview) {
         buttons: !0,
       })),
     {
+      /** @returns {HTMLButtonElement | undefined} */
       get current() {
         return h[u]
       },
       keydown: p,
       browse: m,
       previewPage,
+      /** @param {import('../../types/index.ts').Weapon} d */
       choose(d) {
         b(n.indexOf(d))
       },
+      /**
+       * @param {import('../../types/index.ts').Weapon} d
+       * @param {import('../../types/index.ts').Weapon} [g]
+       */
       open(d, g) {
         ;((c = 0), (f = n.indexOf(g)))
         for (let [v, geometry] of h.entries())

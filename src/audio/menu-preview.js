@@ -97,6 +97,11 @@ var previewClips = {
     }
   }
 
+/**
+ * @param {import('../../types/index.ts').VoiceMixer} e
+ * @param {import('../../types/index.ts').PlatformListener} t
+ * @returns {import('../../types/index.ts').PreviewAudio}
+ */
 function createPreviewAudio(e, t) {
   let sampleBank = new SampleBank(),
     n,

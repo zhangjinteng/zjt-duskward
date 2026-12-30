@@ -26,6 +26,10 @@ function bindRadioGroup(e, t) {
   }
 }
 
+/**
+ * @param {ParentNode} e
+ * @param {import('../../types/index.ts').GraphicsSettings} t
+ */
 function bindGraphics(e, t) {
   let i = bindRadioGroup([...e.querySelectorAll('input[name=quality]')], t.select),
     n = bindRadioGroup([...e.querySelectorAll('input[name=frameRate]')], t.selectFrameRate)
@@ -68,6 +72,11 @@ function un(e) {
   }
 }
 
+/**
+ * @param {HTMLDialogElement} element
+ * @param {import('../../types/index.ts').VoiceMixer} t
+ * @param {import('../../types/index.ts').PlatformListener} i
+ */
 function bindVoiceSample(element, t, i) {
   let geometry = element.querySelector('#voiceSample'),
     r = un((c) => {
@@ -115,6 +124,7 @@ function bindVoiceSample(element, t, i) {
     document.addEventListener('visibilitychange', a),
     {
       stopPreview: r.stop,
+      /** @param {import('../../types/index.ts').Weapon} c */
       open(c) {
         ;(r.select(c), (geometry.title = weapons[c] + ' 语音'), geometry.setAttribute('aria-label', geometry.title), s())
       },

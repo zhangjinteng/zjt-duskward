@@ -3,6 +3,11 @@ import { bindBackdrop } from './dialog.js'
 
 var fn = ''
 
+/**
+ * @param {boolean} hidden
+ * @param {import('../../types/index.ts').PlatformLink | null} [t]
+ * @param {Promise<void>} [i]
+ */
 function bindWaitlistLinks(hidden, t, i = Promise.resolve()) {
   for (let n of document.querySelectorAll('.waitlist-website'))
     ((n.hidden = hidden),
@@ -20,6 +25,12 @@ function bindWaitlistLinks(hidden, t, i = Promise.resolve()) {
       }))
 }
 
+/**
+ * @param {HTMLDialogElement} e
+ * @param {HTMLElement} t
+ * @param {() => boolean} [i]
+ * @param {() => void} [n]
+ */
 function createWaitlistDialog(e, t, i = () => e.open, n = () => {}) {
   bindWaitlist(e)
   let onclick = () => e.close()

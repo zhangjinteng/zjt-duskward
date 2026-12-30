@@ -37,6 +37,11 @@ import '../config/rules.js'
 import '../core/exports.ts'
 var r = (d) => document.getElementById(d),
   A = (geometry, F) => geometry.setAttribute('aria-pressed', String(F))
+/**
+ * @param {Pick<import('../../types/index.ts').Settings, "bindings" | "layout">} d
+ * @param {(draft: import('../../types/index.ts').BuildOrder | null) => void} F
+ * @param {import('../../types/index.ts').ComboPreview} s
+ */
 function createComboEditor(d, F, s) {
   let S = r('comboEditor'),
     f = r('comboChain'),
@@ -162,6 +167,7 @@ function createComboEditor(d, F, s) {
       (e.onclick = () => {
         ;((c.classic = e.id === 'altFinish'), C(), s.play('ult', e))
       }))
+  /** @param {KeyboardEvent} e */
   function N(e) {
     let { code, target } = e
     if (code === 'Escape') E(!1)
@@ -194,12 +200,18 @@ function createComboEditor(d, F, s) {
     get initial() {
       return f.children[a]
     },
+    /** @returns {import('../../types/index.ts').BuildOrder | undefined} */
     get draft() {
       return c
     },
     cancel: () => E(!1),
     refresh: C,
     keydown: N,
+    /**
+     * @param {import('../../types/index.ts').Weapon} e
+     * @param {unknown} t
+     * @param {boolean} o
+     */
     open(e, t, o) {
       if (
         ((weapon = e),

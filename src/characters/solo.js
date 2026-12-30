@@ -478,6 +478,10 @@ function x(e, a) {
     }
   return a === 'ult' ? validateMove(n) : qe(e, n)
 }
+/**
+ * @param {import('../../types/index.ts').WeaponBlueprint} e
+ * @returns {import('../../types/index.ts').BookPlan}
+ */
 function playable(e) {
   let { id: a, name, ranged = !1 } = e,
     t = be(e),
@@ -686,6 +690,7 @@ function registerSoloClasses() {
     ;(j('gunner').air.add(N.air.clip), j('gun-sword').air.add(Q.air.clip), (Te = !0))
   }
 }
+/** @param {import('../../types/index.ts').Weapon | null} [e] */
 function enableSoloClasses(e) {
   ;(registerSoloClasses(), setClipSource(e))
 }

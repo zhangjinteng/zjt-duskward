@@ -242,3 +242,70 @@ test('完整动作库逐包校验姿态、握持、锁脚与锚点轨迹', async
   }
   assert.deepEqual([paths.length, clips], [206, 774])
 })
+
+test('直接接口与声明一致，逐项核对所有职业的招式顺序、动作表和可选终结技', async () => {
+  const { defaultOrder, choicesFor, hasClassic, finisherNames, swapSkill, resolveBuild } =
+    await import('../src/skills/configure.js')
+  const { b: title, d: pairTitle, c: finish } = await import('../src/skills/fusion.js')
+  const { c: movementFor, d: registry } = await import('../src/animation/locomotion.js')
+  const { isSkill } = await import('./skills.ts')
+  for (const id of Object.keys(weapons)) {
+    const order = defaultOrder(id)
+    assert.equal(typeof title(id), 'string')
+    assert.equal(order.length, 4)
+    assert.deepEqual(resolveBuild(id, { order: [null] }), { order: [...order], classic: false })
+    const choices = choicesFor(id)
+    assert.ok(choices.every(isSkill))
+    if (id === 'gunner') {
+      const links = choices.find((s) => s.id === 'sky').links
+      assert.ok(links.at < links.until)
+      assert.ok(links.into.includes('arc'))
+    }
+    if (id === 'nodachi') {
+      const canChain = choices.find((s) => s.id === 'arc').opens
+      assert.equal(canChain({ next: 1 }), false)
+      assert.equal(canChain({ next: 2 }), true)
+    }
+    assert.ok(order.every((move) => choices.some((s) => s.id === move)))
+    const next = swapSkill(order, 0, order[3])
+    assert.deepEqual(next, [order[3], order[1], order[2], order[0]])
+    const [normal, alternate] = finisherNames(id)
+    assert.equal(typeof normal, 'string')
+    assert.equal(typeof alternate, hasClassic(id) ? 'string' : 'undefined')
+    const motion = movementFor(id)
+    // Starter classes extend their air sets independently of the shared registry.
+    const registered = registry.weapons.get(id).motion
+    assert.equal(motion.gait.tracks[motion.gait.sprint].clip, registered.gait.tracks[registered.gait.sprint].clip)
+    assert.ok(motion.gait.upper instanceof Set && motion.air instanceof Set)
+    assert.equal(typeof motion.gait.tracks[motion.gait.sprint].clip, 'string')
+    assert.equal(typeof motion.fall.clip, 'string')
+    if (motion.fall.hold !== undefined) assert.equal(typeof motion.fall.hold, 'number')
+  }
+  for (const pair of loadoutRules.pairs) {
+    const [a, b] = pair.split('+')
+    assert.ok(pairTitle(a, b) === null || typeof pairTitle(a, b) === 'string')
+    assert.equal(typeof finish(a, b).maxMarks, 'number')
+  }
+})
+
+test('直接战斗接口区分免疫、跃过、格挡与受伤，手柄设置拒绝错误单位', async () => {
+  const { createUnit, setAnimationClip, ga: classify } = await import('../src/combat/unit.js')
+  const { createGamepadBindings } = await import('../src/input/gamepad-bindings.js')
+  const unit = createUnit('p1', { health: 75, capacity: 120 })
+  assert.deepEqual([unit.health, unit.maxHealth, unit.target], [75, 120, null])
+  setAnimationClip(unit, 'idle_combat', -0.1, true)
+  assert.deepEqual([unit.clip, unit.time, unit.loop], ['idle_combat', 0, true])
+  const scene = { rules: { parryWindow: 0.25 } }
+  assert.equal(classify(scene, unit, { power: 1 }), 'hurt')
+  unit.immune = 1
+  assert.equal(classify(scene, unit, { power: 1 }), 'immune')
+  unit.clock = 1
+  unit.y = 0.5
+  assert.equal(classify(scene, unit, { clearance: 0.5 }), 'cleared')
+  unit.action = { id: 'guard', start: 0.75 }
+  assert.equal(classify(scene, unit, { parry: true }), 'parried')
+  const pad = createGamepadBindings({ browser: {} })
+  assert.equal(pad.setPreference('vibration', 1), false)
+  assert.equal(pad.setPreference('vibration', false), true)
+  assert.equal(pad.assign('guard', 'Space'), false)
+})

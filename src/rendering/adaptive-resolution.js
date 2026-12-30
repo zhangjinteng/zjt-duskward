@@ -176,6 +176,10 @@ function ne(graphics, graphics2) {
     Math.abs(graphics.height - graphics2.height) < graphics.height * 0.2
   )
 }
+/**
+ * @param {import('../../types/index.ts').GraphicsScene} scene
+ * @returns {import('../../types/index.ts').ResolutionController}
+ */
 function createResolutionController(scene, browser = globalThis, a = graphicsSettings) {
   let s = oe[scene],
     frameSampler = createFrameSampler({
@@ -346,6 +350,11 @@ function createResolutionController(scene, browser = globalThis, a = graphicsSet
     },
   }
 }
+/**
+ * @param {{ graphics: import('../../types/index.ts').ResolutionController, sync(): void, redraw(): void }} i
+ * @param {() => boolean} n
+ * @returns {Promise<void> | undefined}
+ */
 function warmRenderer(i, n, browser = globalThis) {
   let { graphics } = i
   if (!(graphics.preset !== 'auto' || !n()))

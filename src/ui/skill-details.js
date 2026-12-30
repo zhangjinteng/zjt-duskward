@@ -40,6 +40,13 @@ function w(s, i) {
     }
   }
 }
+/**
+ * @param {import('../../types/index.ts').DisplaySkill} s
+ * @param {import('../../types/index.ts').BossId} i
+ * @param {import('../../types/index.ts').Tier} t
+ * @param {boolean} o
+ * @returns {import('../../types/index.ts').SkillDescription}
+ */
 function soloSkillInfo(s, i, t, o) {
   let r =
       s.parry && i === 'lion'

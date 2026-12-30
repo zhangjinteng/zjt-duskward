@@ -636,6 +636,12 @@ var Ct = {
   },
   dt = [0.3, 1.2],
   F = 'shear'
+/**
+ * @param {import('../../types/index.ts').CueMixer} t
+ * @param {'body' | 'hide' | 'plate' | 'glass'} [e]
+ * @param {import('../../types/index.ts').CueLayer | null} [a]
+ * @returns {import('../../types/index.ts').CombatAudio}
+ */
 function createCombatAudio(t, e, a) {
   let map = new Map(),
     map2 = new Map(),

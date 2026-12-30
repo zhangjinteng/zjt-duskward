@@ -39,6 +39,10 @@ for (let [n, c] of [
   ['starfall', 'undertow'],
 ])
   (map.set(n, c), map.set('other_' + n, 'other_' + c))
+/**
+ * @param {string} n
+ * @returns {string}
+ */
 var keyName = (n) => map.get(n) ?? n,
   map2 = new Map(
     Object.entries({
@@ -98,6 +102,7 @@ var keyName = (n) => map.get(n) ?? n,
 for (let n of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') map2.set('Key' + n, n)
 for (let index = 0; index <= 9; index++) (map2.set('Digit' + index, String(index)), map2.set('Numpad' + index, 'Num ' + index))
 for (let index2 = 1; index2 <= 24; index2++) map2.set('F' + index2, 'F' + index2)
+/** @param {string} n */
 function keyLabel(n) {
   return map2.get(n) ?? ''
 }
@@ -148,6 +153,10 @@ function A(browser, c, i, y, g) {
     return r
   } catch {}
 }
+/**
+ * @param {import('../../types/index.ts').KeyboardOptions} [options]
+ * @returns {import('../../types/index.ts').KeyBindings}
+ */
 function createKeyboardBindings({ benchmark = !0, browser = globalThis, profile } = {}) {
   let y = benchmark ? 'duskward.benchmark.keys.v1' : 'duskward.keys.v1',
     g = profile?.storageKey ?? y,
