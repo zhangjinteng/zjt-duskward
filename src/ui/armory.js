@@ -1,33 +1,21 @@
 import { skillShortcut } from './skill-description.js'
 import { a as _, b as D, f as $ } from '../skills/fusion.js'
-import { b as W } from '../config/clip-names.js'
+import { skillArt } from './skill-art.js'
 import { airVariant } from '../skills/labels.js'
 import { clamp } from '../animation/idle.js'
 import { isMobilityAction, mobilityCharges } from '../combat/mobility.ts'
-import { fusionFinisher, weaponRegistry } from '../config/rules.js'
-function e2({ weapon: e, binding: t, id: M, fusion: n, icon: r, labClip: Z, artSlot: i, classic: l }) {
-  if (l) return r
-  let g = !n && (Z ?? W[e]?.[i ?? t ?? M])
-  return g ? 'solo/' + g : r
-}
-function paintEmblem(e, t) {
-  let { weapon: M, fusion: n, emblem: r, accent: Z } = t,
-    i = t.artIndex ?? t.index,
-    l = e2(t)
-  if (
-    ((e.dataset.kit = M),
-    e.classList.toggle('fusion', n),
-    n && r ? (e.dataset.fusion = Z) : delete e.dataset.fusion,
-    n)
-  ) {
-    let o = r ? '/app/motions/' + r + '.svg' : weaponRegistry.get('gunner').sheet
-    e.style.setProperty('--fusion-icon', 'url(' + o + ')')
-  } else e.style.removeProperty('--fusion-icon')
-  let g = l ? '/app/motions/' + l + '.svg' : (t.sheet ?? weaponRegistry.get(M).sheet),
-    h = !n && t.iconUrl
-  ;((e.style.backgroundImage = h ? 'url("' + h + '")' : 'url(' + g + ')'),
-    (e.style.backgroundSize = h || l ? 'cover' : ''),
-    (e.style.backgroundPosition = h || l ? 'center' : ((i % 4) * 100) / 3 + '% ' + (i > 3 ? 100 : 0) + '%'))
+import { fusionFinisher } from '../config/rules.js'
+function paintEmblem(element, skill) {
+  const art = skillArt(skill)
+  element.dataset.kit = skill.weapon
+  element.classList.toggle('fusion', !!skill.fusion)
+  if (art.accent) element.dataset.fusion = art.accent
+  else delete element.dataset.fusion
+  if (art.overlay) element.style.setProperty('--fusion-icon', 'url(' + art.overlay + ')')
+  else element.style.removeProperty('--fusion-icon')
+  element.style.backgroundImage = 'url("' + art.url + '")'
+  element.style.backgroundSize = art.size
+  element.style.backgroundPosition = art.position
 }
 var N = class {
   constructor(t) {

@@ -1,6 +1,7 @@
 import { pairName } from '../config/pairs.js'
 import { bindingLabels } from './icons.js'
 import { paintEmblem, tierIcon } from './armory.js'
+import { warmAirPreview } from './skill-art.js'
 import { f as Be } from '../skills/fusion.js'
 import { weapons } from '../config/roster.js'
 import { airVariant } from '../skills/labels.js'
@@ -16,9 +17,7 @@ function classLayout(e) {
     let l = t.querySelector('canvas'),
       a = l.getBoundingClientRect()
     if (
-      (n?.cancel(),
-      e.toggleAttribute('data-combo', o),
-      i.matches || document.hidden || !a.width || !a.height)
+      (n?.cancel(), e.toggleAttribute('data-combo', o), i.matches || document.hidden || !a.width || !a.height)
     )
       return
     let s = l.getBoundingClientRect()
@@ -318,19 +317,22 @@ function createSkillList(e, t) {
       '/' +
       s +
       '/' +
-      o
-        .map(({ action: P }) => P.id + (P.classic ? '-classic' : '') + (P.charges ? '-charges' : ''))
-        .join('/')
-    ;(E !== l && ((l = E), f(), u(0)),
-      o.forEach(({ action: P, key: F }, x) => {
-        let T = i.children[x],
-          M = T.lastElementChild
-        ;((M.textContent = F),
-          M.classList.toggle('long', F.length > 5),
-          T.setAttribute('aria-description', F),
-          (T.dataset.binding = P.binding),
-          s && T.tabIndex === 0 && c('skillRole', F))
-      }))
+      o.map(({ action: P }) => P.id + (P.classic ? '-classic' : '') + (P.charges ? '-charges' : '')).join('/')
+    if (E !== l) {
+      l = E
+      f()
+      u(0)
+      if (!s) warmAirPreview(v)
+    }
+    o.forEach(({ action: P, key: F }, x) => {
+      let T = i.children[x],
+        M = T.lastElementChild
+      ;((M.textContent = F),
+        M.classList.toggle('long', F.length > 5),
+        T.setAttribute('aria-description', F),
+        (T.dataset.binding = P.binding),
+        s && T.tabIndex === 0 && c('skillRole', F))
+    })
   }
   return b
 }

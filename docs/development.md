@@ -34,4 +34,6 @@
 - `core/preloader.ts` 预测下一场所需资源，`core/assets.ts` 管理请求、断点续传和解码。预览与正式开战共享缓存。
 - `node scripts/apply-zh.mjs` 预览词典匹配。确认后加 `--write`，再检查差异并运行验证。此工具不随构建自动执行。
 - 显示文本与模型、动画和招式的内部标识分开维护。旧版奥瑞尔的五个中文招式被转换为同一个短横线，骨骼 Back 也被译为界面文字。恢复原始键后，测试会校验招式编号和实际 GLB 节点。
-- 旧版 CSS 引用了缺失的 `/app/hud/pip_full.webp`、`/app/hud/key_cap.webp`、`/art/arsenal.webp`、`/art/sundial.jpg`。校验脚本保留这四项告警。新增缺失引用会阻止发布。
+- `ui/skill-art.js` 统一决定职业、连招编辑和战斗界面的图标路径及图集裁切。Vite 启动时扫描 `public/app/motions/` 下的 SVG 文件名，添加图标后重启开发服。武器确定后在后台预取并解码，不参与战斗进度计数。首次进入职业页、悬停职业及预判下一页时也会预取，节流模式下跳过预测。
+- `node scripts/skill-icons.mjs --check` 从工程内绘制数据还原并核对矢量图。省略 `--check` 可生成缺失文件，已有文件不会被覆盖。十个原本缺失的图形组件在脚本中补绘。无对应专图的技能使用职业图集。
+- `/app/hud/pip_full.webp` 与 `key_cap.webp` 为补绘的界面标记和键帽。`/art/arsenal.webp` 是 3×2 职业图集，`/art/sundial.jpg` 是奥瑞尔备战背景，两者均参照现有美术补绘。构建校验拦截所有缺失或为空的本地 CSS 图片。

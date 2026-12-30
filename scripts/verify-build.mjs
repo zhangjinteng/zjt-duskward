@@ -113,16 +113,13 @@ for (const [tag] of html.matchAll(/<(?:script|link|img|source|video|audio|meta)\
 assert([...entries].some(file => /^play\/main-/.test(file)), 'Missing game entry script')
 assert(styles.size, 'Missing game stylesheet')
 
-// Optional artwork absent in release 53935be. Keep reporting it until supplied.
-const missingArtwork = new Set()
-const knownArtwork = ['/app/hud/pip_full.webp', '/app/hud/key_cap.webp', '/art/arsenal.webp', '/art/sundial.jpg']
 for (const file of styles) {
   const css = readText(file)
   assert(file.endsWith('.css') && css.length > 0, 'Invalid stylesheet: ' + file)
   for (const [, href] of css.matchAll(/url\(\s*["']?([^"'()\s]+)["']?\s*\)/gi)) {
     if (href.startsWith('data:') || href.startsWith('#')) continue
-    if (knownArtwork.includes(href) && !output.has(href.slice(1))) missingArtwork.add(href)
-    else resolveFile(file, href)
+    const asset = resolveFile(file, href)
+    assert(sums.get(asset).size > 0, 'Empty CSS asset: ' + asset)
   }
 }
 
@@ -159,7 +156,6 @@ for (const file of output) {
   if (file.endsWith('.css')) assert(styles.has(file), 'Unreachable stylesheet: ' + file)
 }
 
-if (missingArtwork.size) console.warn('Known missing artwork (53935be):', ...missingArtwork)
 console.log('Verified', source.size, 'public files,', files.length, 'manifest entries,', packs.size, 'packs')
 console.log('Linked', modules.size, 'JS modules,', importCount, 'dynamic imports,', styles.size, 'stylesheets')
 console.log('dist:', output.size, 'files,', byteCount, 'bytes')

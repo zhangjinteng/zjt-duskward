@@ -4,10 +4,10 @@ import { reservedSkills } from '../ui/settings.js'
 import { graphicsSettings } from '../config/graphics.js'
 import { assetSize, assetGroup, bindAssetLoader, createAssetLoader } from './assets.ts'
 import type { Encounter } from './progress.ts'
-import type { Loadout } from './loadout.ts'
+import type { Loadout, Weapon } from './loadout.ts'
+import { canPredictImages, warmSkillSheets, warmSkillArt, releaseHud } from '../ui/skill-art.js'
 
-type Preview = Encounter & { loadout?: Loadout | null }
-type Connection = { saveData?: boolean; effectiveType?: string }
+type Preview = Encounter & { weapon?: Weapon; loadout?: Loadout | null }
 
 function motionFiles(name: string) {
   return ['/assets/motions/' + name + '.json', '/assets/motions/' + name + '.bin.pack']
@@ -63,9 +63,7 @@ export function encounterAssets(
 
   cast('hero.mesh.pack', 'index.json', 'shell.bin.pack', 'skin.bin.pack')
   if (loadout) {
-    const clips = loadout.sets.map((weapon) =>
-      weapon === 'gun-sword' ? 'gun-sword-duel' : 'solo-' + weapon,
-    )
+    const clips = loadout.sets.map((weapon) => (weapon === 'gun-sword' ? 'gun-sword-duel' : 'solo-' + weapon))
     const handsOnly =
       boss.id !== 'morrow' && clips.every((clip) => clip.startsWith('solo-') && size(motionFiles(clip)[1]))
     cast(handsOnly ? 'hands.poses.pack' : 'hero.poses.pack')
@@ -87,7 +85,11 @@ function importEncounter(choice: Preview, query: URLSearchParams) {
   ])
 }
 
-export function createPreloader(query: URLSearchParams, host = globalThis) {
+export function createPreloader(
+  query: URLSearchParams,
+  host = globalThis,
+  readCombo?: (weapon: Weapon) => unknown,
+) {
   const loader = createAssetLoader()
   let release: ReturnType<typeof bindAssetLoader> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -114,13 +116,7 @@ export function createPreloader(query: URLSearchParams, host = globalThis) {
     bind()
     pending = choice
     cancel()
-    const connection = (host.navigator as Navigator & { connection?: Connection })?.connection
-    if (
-      !choice.boss.load ||
-      host.document.hidden ||
-      connection?.saveData ||
-      ['slow-2g', '2g'].includes(connection?.effectiveType ?? '')
-    ) {
+    if (!choice.boss.load || !canPredictImages(host)) {
       loader.select([])
       return
     }
@@ -128,8 +124,18 @@ export function createPreloader(query: URLSearchParams, host = globalThis) {
     loader.retain(paths)
     // Browsing the carousel is speculative. Do not delay a confirmed fight.
     timer = host.setTimeout(() => {
-      if (host.document.hidden) return
-      importEncounter(choice, query).catch(() => {})
+      if (!canPredictImages(host)) return
+      const opener = choice.loadout?.opener ?? choice.weapon
+      const loadout = choice.loadout ?? (opener && { opener, sets: [opener] })
+      if (loadout) warmSkillSheets(loadout)
+      importEncounter(choice, query)
+        .then(([, , classes, builds]) => {
+          if (!loadout || starting || pending !== choice || !canPredictImages(host)) return
+          // Same read-only plans as the class picker. Only launchEncounter equips them.
+          classes.registerSoloClasses()
+          warmSkillArt(loadout, (weapon: Weapon) => builds.skillPlan(weapon, readCombo?.(weapon)), 'low')
+        })
+        .catch(() => {})
       loader.select(paths)
     }, 450)
   }
@@ -145,12 +151,14 @@ export function createPreloader(query: URLSearchParams, host = globalThis) {
     const modules = importEncounter(choice, query)
     const paths = encounterAssets(choice).filter((path) => !cached?.has?.(path))
     loader.select(paths, report)
+    warmSkillSheets(choice.loadout, 'high')
     return modules
   }
 
   function finish(force?: boolean) {
     cancel()
     host.document.removeEventListener('visibilitychange', onVisibility)
+    releaseHud()
     release?.(force)
     release = pending = undefined
     starting = false

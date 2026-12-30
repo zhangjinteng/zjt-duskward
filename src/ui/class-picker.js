@@ -1,6 +1,7 @@
 import { createController, createInputBuffer } from '../input/controller.js'
 import { loadoutRules, loadoutName } from '../config/pairs.js'
 import { tierIcon } from './armory.js'
+import { canPredictImages, warmSkillArt, warmSkillSheets } from './skill-art.js'
 import { e as wt } from '../skills/fusion.js'
 import { createLoadout, orderedWeapons } from '../core/loadout.ts'
 import { weapons } from '../config/roster.js'
@@ -13,7 +14,7 @@ var R = (e) => document.getElementById(e)
 function createArmory(e, t, i) {
   let n = R('armory'),
     r = R('gameBar'),
-    o = createClassGrid(R('classes'), weapons, q),
+    o = createClassGrid(R('classes'), weapons, q, previewClass),
     l = R('equip'),
     a = R('equipFight'),
     s = createSkillButtons(R('pairOptions'), R('reversePair'), K, o.choose),
@@ -111,6 +112,11 @@ function createArmory(e, t, i) {
       (R('weaponName').textContent = weapons[A]),
       (R('stagePortrait').className = 'portrait ' + A),
       y())
+  }
+  function previewClass(weapon) {
+    if (!M || !j() || !canPredictImages()) return
+    const loadout = createLoadout([weapon], weapon)
+    warmSkillArt(loadout, () => p.skillPlan(weapon, X(weapon)), 'low')
   }
   function q(w) {
     let A = I?.sets.length === 2 && I.sets.includes(w)
@@ -247,6 +253,7 @@ function createArmory(e, t, i) {
       let { createClassStage: Ve } = await import('../characters/class-stage.js')
       if (C !== w) return
       ;((G = Ve(R('classStage'), A)), G.pause(T), G.select(I.opener), (R('watchCombo').disabled = !1))
+      o.previewPage(1)
     } catch (_) {
       console.warn('职业预览暂不可用', _)
     }
@@ -297,6 +304,7 @@ function createArmory(e, t, i) {
         (n.hidden = !1),
         (I = A),
         o.open(re, A?.opener),
+        warmSkillSheets(I, 'high'),
         Bn(_, w),
         navigator.getGamepads &&
           ((P ??= createController({

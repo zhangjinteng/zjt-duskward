@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
@@ -6,6 +6,14 @@ const manifest = fileURLToPath(new URL('./src/config/solo-assets.json', import.m
 
 export default defineConfig({
   appType: 'mpa',
+  define: {
+    // Publish only the local icon names. The browser loads just the selected kit.
+    __MOTION_ICONS__: JSON.stringify(
+      globSync('**/*.svg', { cwd: fileURLToPath(new URL('./public/app/motions/', import.meta.url)) })
+        .map((file) => file.replaceAll('\\', '/').slice(0, -4))
+        .sort(),
+    ),
+  },
   plugins: [
     {
       name: 'duskward-asset-manifest',

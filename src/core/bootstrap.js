@@ -7,6 +7,7 @@ import '../config/quality.js'
 import '../ui/settings.js'
 import '../input/gamepad-bindings.js'
 import { tierIcon } from '../ui/armory.js'
+import { warmSkillArt } from '../ui/skill-art.js'
 import '../ui/skill-description.js'
 import '../skills/fusion.js'
 import '../audio/playback.js'
@@ -55,7 +56,7 @@ export async function startGame({ query, scene, selection, overlay }) {
   const armory = createArmory(settings, platform, comboStore)
   const rematch = readRematch(query, loadoutRules, records)
   const choice = rematch ?? resolveSelection(query, records.choice)
-  const preloader = createPreloader(query)
+  const preloader = createPreloader(query, window, comboStore.read)
   let activeEncounter
 
   for (const button of document.querySelectorAll('.key-settings')) {
@@ -88,6 +89,7 @@ export async function startGame({ query, scene, selection, overlay }) {
         const build = resolveBuild(weapon, comboStore.read(weapon))
         configureSkills(weapon, build.order, build.classic)
       }
+      warmSkillArt(fight.loadout)
       const trial = await start.prepareTrial?.(fight, query)
       const rendered = await createRenderer({
         canvas: scene,

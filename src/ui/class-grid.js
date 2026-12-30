@@ -3,7 +3,7 @@ import { bindSwipe } from './encounter-card.js'
 
 var minimumColumns = 3
 
-function createClassGrid(e, t, i) {
+function createClassGrid(e, t, i, preview) {
   let n = Object.keys(t),
     r = Math.max(minimumColumns, Math.ceil(n.length / 2)),
     o = (d) => d % r,
@@ -25,6 +25,7 @@ function createClassGrid(e, t, i) {
           '</span><i class="equipped-mark" aria-hidden="true">' +
           tierIcon('check') +
           '</i>'),
+        (v.onpointerenter = () => preview(d)),
         (v.onclick = () => b(g)),
         e.append(v),
         v
@@ -46,11 +47,19 @@ function createClassGrid(e, t, i) {
     }),
       i(n[d]))
   }
-  function m(d) {
+  function pageIndex(d) {
     let g = d < 0 ? c - 1 : c + minimumColumns
     if (g < 0 || g >= r) return
     let v = g + r
-    b(u >= r && v < h.length ? v : g)
+    return u >= r && v < h.length ? v : g
+  }
+  function m(d) {
+    const index = pageIndex(d)
+    if (index !== undefined) b(index)
+  }
+  function previewPage(direction) {
+    const index = pageIndex(direction)
+    if (index !== undefined) preview(n[index])
   }
   function p(d) {
     if (d === 'PageUp' || d === 'PageDown') {
@@ -74,6 +83,8 @@ function createClassGrid(e, t, i) {
   return (
     r > minimumColumns &&
       ((l.getElementById('classPaging').hidden = !1),
+      (a.onpointerenter = () => previewPage(-1)),
+      (s.onpointerenter = () => previewPage(1)),
       (a.onclick = () => m(-1)),
       (s.onclick = () => m(1)),
       bindSwipe(e, m, {
@@ -85,6 +96,7 @@ function createClassGrid(e, t, i) {
       },
       keydown: p,
       browse: m,
+      previewPage,
       choose(d) {
         b(n.indexOf(d))
       },
