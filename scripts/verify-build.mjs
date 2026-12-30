@@ -164,7 +164,8 @@ for (const file of entries) {
     // from the head, and avoid dragging either rendering engine into the menu.
     assert.deepEqual(initialScripts, new Set(modules.keys()), 'Startup preloads and static graph differ')
     const bytes = [...initialScripts].reduce((sum, path) => sum + sums.get(path).size, 0)
-    assert(initialScripts.size <= 5 && bytes <= 240 * 1024, 'Startup module budget exceeded')
+    // Preserve the request count and uncompressed boot budget of 61068b4.
+    assert(initialScripts.size <= 3 && bytes <= 176820, 'Startup module budget exceeded')
     console.log('Startup:', initialScripts.size, 'JS requests,', bytes, 'bytes')
   }
 }

@@ -1,6 +1,6 @@
 # 暮行 · Duskward
 
-[在线游戏](https://duskward.irun.top/) · [开发指南](docs/development.md) · [验收与发布](docs/release.md)
+[在线游戏](https://duskward.irun.top/) · [开发指南](docs/development.md) · [验收与发布](docs/release.md) · [Blender 制作工程](authoring/README.md) · [类型声明](types/README.md)
 
 这是从中文静态版本 `53935be` 重建的前端工程。菜单、人物预览、战斗模拟、渲染和存档均在浏览器运行。日常开发使用 `main`，网站从 `release` 获取纯静态构建。线上无需 Node 服务。
 
@@ -22,11 +22,18 @@ npm run dev -- --port 8081 --strictPort
 | `npm run build` | 类型检查并生成 `dist/` |
 | `npm run preview` | 本地预览最近一次生产构建 |
 | `python3 serve.py --port 8080` | 用独立静态服务测试生产包和 Range 请求 |
-| `npm run verify` | 源码测试、构建、资源校验、产物测试 |
+| `npm run verify` | 接口验收、源码测试、构建、资源校验、分发包测试、调试映射核对 |
+| `npm run verify:authoring` | 重建网格、GLB 和骨架基准，检查所有动作包与代表片段往返，需另装制作依赖 |
+| `npm run verify:library` | 在已有动作基准上分卷生成全库并重开检查每个关键帧 |
+| `npm run verify:types` | 编译接口和负例，检查实际战斗、渲染、技能与资源 |
+| `npm run types:emit` | 在 .work 下生成并独立检查所有声明与覆盖报告 |
+| `npm run debug:maps` | 对照已构建的 dist 生成仅本地可用的源码映射 |
 | `npm run release` | 在已提交且干净的 main 上复验并生成静态 Git 树，默认不推送 |
 
 ## 重建范围
 
-原包未附 source map。此版本保留原始画面资源、着色器、动画、战斗公式、存档协议和随包引擎，整理出可独立修改的模块。核心部分采用严格 TypeScript，其余逻辑保留为可编辑 JavaScript。部分局部短名、打包过的引擎代码仍保留。原作者的注释、历史类型声明和模型制作文件无法从发布包完整恢复。
+本工程保留原始画面资源、动画、战斗公式、存档协议和随包引擎。模型与骨架可从仓库资源生成可编辑工程。技能、战斗、角色和渲染接口有手写类型，核心模块使用严格 TypeScript。其余 JavaScript 可生成声明，部分回调与对象的推断仍含 `any`。
+
+原包未附 source map、完整的制作文件或历史声明。当前工程的命名、中文说明、控制器和类型根据现有证据重建。无法确定含义的短名、旧版兼容导出和随包第三方库没有强行替换。详见[五阶段验收记录](docs/reconstruction.md)。
 
 不直接编辑 `dist/` 或把仓库根目录设为网站目录。若只需要成品，使用经过验证的 `release` 提交。

@@ -9,10 +9,13 @@
 | 首领卡片、可挑战状态、默认难度 | `config/roster.js`、`ui/selection.js` |
 | 武器规则、双持组合、存档 | `config/rules.js`、`config/pairs.js`、`core/loadout.ts`、`core/progress.ts` |
 | 职业台、装备、技能预览 | `ui/class-picker.js`、`characters/class-stage.js`、`ui/skill-preview.js` |
+| 角色身份、演出片段、插值 | `animation/idle.ts` |
+| 画质、限帧、纹理回退、闪避 | `config/graphics.ts`、`config/resolution.ts`、`config/quality.ts`、`config/evasion.ts` |
+| 徽记、分武器技能说明 | `ui/emblems.ts`、`skills/weapon-descriptions.ts`、`effects/hammer-descriptions.ts` |
 | 技能顺序、技能组装 | `core/combo-store.ts`、`skills/build.js`、`skills/fusion.js` |
 | 控制器、键盘和手柄 | `input/controller.js`、`input/keyboard.js`、`input/gamepad-bindings.js` |
 | 开战、输入轮询和暂停 | `core/bootstrap.js`、`core/session.js`、`core/frame-loop.ts` |
-| 伤害、位移、招式与碰撞 | `combat/damage.js`、`combat/mobility.ts`、`combat/actions.js`、`combat/moves.js` |
+| 伤害、位移、招式与碰撞 | `combat/damage.js`、`combat/mobility.ts`、`combat/actions.ts`、`combat/moves.js` |
 | 奥尔斯、奥瑞尔、莫罗 | `bosses/warden-simulation.js`、`bosses/lion.js`、`combat/ai.js`、`bosses/morrow.js` |
 | 镜头、动态分辨率和后端选择 | `rendering/camera.js`、`rendering/adaptive-resolution.js`、`rendering/renderer.js` |
 | 场景、角色骨骼和特效 | `scenes/`、`animation/`、`characters/`、`effects/`、`shaders/` |
