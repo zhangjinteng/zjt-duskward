@@ -1,4 +1,6 @@
+/** @import * as E from './contracts.ts' */
 // 场地攻击的着色和实例数据。
+/** @import * as THREE from 'three' */
 import { shaderSource2, vertexSource3, vertexSource4, vertexSource5 } from '../../shaders/environment-sources.ts'
 import { F as la, J as To } from '../../animation/lion.js'
 import { seededRandom } from '../../core/random.ts'
@@ -24,7 +26,7 @@ import { nn, Ea } from './animation-data.js'
 var Yn = shaderSource2,
   ln = 144,
   _r = 64,
-  Oc = ({ radius }) =>
+  Oc = (/** @type {E.Layout} */ { radius }) =>
     Yn +
     `
   attribute vec4 origin, bounds, state;
@@ -115,11 +117,11 @@ var Yn = shaderSource2,
     #include <colorspace_fragment>
   }
 `
-function jr(n, e) {
+function jr(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e) {
   let instancedBufferGeometry = new InstancedBufferGeometry(),
     geometry = new ge(2, 2)
   ;(instancedBufferGeometry.setIndex(geometry.index), instancedBufferGeometry.setAttribute('position', geometry.attributes.position))
-  function r(y) {
+  function r(/** @type {string} */ y) {
     let instancedBufferAttribute = new InstancedBufferAttribute(new Float32Array(_r * 4), 4, !1, ln)
     return (instancedBufferGeometry.setAttribute(y, instancedBufferAttribute.setUsage(Re)), instancedBufferAttribute)
   }
@@ -148,29 +150,31 @@ function jr(n, e) {
     (mesh.visible = !1),
     (mesh.renderOrder = 6),
     n.add(mesh))
+  /** @type {E.Attack|null|undefined} */
   let l,
     born = 0,
     d = 0,
     edge = 0,
     set = new Set(),
+    /** @type {{zone:E.Outline;kind:number;id:number;born:number;power:number;edge:number}[]} */
     c = []
-  function f(y, v, u, w, b, x) {
+  function f(/** @type {E.Outline} */ y, /** @type {number} */ v, /** @type {number} */ u, /** @type {number} */ w, /** @type {number} */ b, /** @type {number} */ x) {
     if (d >= _r) return
     let { x: T, z: S, yaw = 0 } = y
     ;(a.setXYZW(d, T, S, Math.sin(yaw), Math.cos(yaw)),
       y.shape === 'arc'
-        ? s.setXYZW(d, y.outer, y.inner ?? 0, y.arc ?? Math.PI, x)
-        : s.setXYZW(d, y.width, y.length, 0, x),
+        ? s.setXYZW(d, /** @type {number} */ (y.outer), y.inner ?? 0, y.arc ?? Math.PI, x)
+        : s.setXYZW(d, /** @type {number} */ (y.width), /** @type {number} */ (y.length), 0, x),
       i.setXYZW(d, v, u, w, b),
       d++)
   }
   return {
-    begin(y, v) {
+    begin(/** @type {E.Attack|null|undefined} */ y, /** @type {number} */ v) {
       ;(v < born && (c.length = 0), (v < born || l !== y) && set.clear(), (l = y), (born = v), (edge = d = 0))
     },
-    add(y, kind, u) {
+    add(/** @type {E.Outline} */ y, /** @type {number} */ kind, /** @type {number} */ u) {
       let power = kind === 1 ? 0.29 : Math.min(1.37, 0.51 + u * 0.27)
-      ;(f(y, kind, l.id, l.elapsed, -Math.min(2.4, u), edge),
+      ;(f(y, kind, /** @type {E.Attack} */ (l).id, /** @type {E.Attack} */ (l).elapsed, -Math.min(2.4, u), edge),
         y.active &&
           !set.has(edge) &&
           (set.add(edge),
@@ -179,7 +183,7 @@ function jr(n, e) {
               ...y,
             },
             kind,
-            id: l.id,
+            id: /** @type {E.Attack} */ (l).id,
             born,
             power,
             edge,
@@ -233,7 +237,7 @@ var vertexShader3 = vertexSource3,
   vec3 tint() { return flame(phase.x,moveId); }
   vec3 peak() { return core(phase.x,moveId); }
 `,
-  Nc = ({ radius }) =>
+  Nc = (/** @type {E.Layout} */ { radius }) =>
     qr +
     Xn +
     `
@@ -398,7 +402,7 @@ var vertexShader3 = vertexSource3,
     #include <colorspace_fragment>
   }
 `,
-  Qc = ({ radius }) =>
+  Qc = (/** @type {E.Layout} */ { radius }) =>
     qr +
     `
   void main() {
@@ -450,7 +454,7 @@ var vertexShader3 = vertexSource3,
     #include <colorspace_fragment>
   }
 `
-function Ir(n, e, uniforms, t) {
+function Ir(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {E.Uniforms} */ uniforms, /** @type {boolean} */ t) {
   let r = t ? 64 : 32,
     instancedBufferGeometry = new InstancedBufferGeometry(),
     geometry = new ge(2, 2, t ? 112 : 1, t ? 8 : 1)
@@ -483,12 +487,12 @@ function Ir(n, e, uniforms, t) {
     n.add(mesh))
   let instanceCount = 0
   return {
-    add(h, d, g = 0, m = 0) {
+    add(/** @type {E.Outline} */ h, /** @type {number} */ d, g = 0, m = 0) {
       let { x: c, z: f, yaw = 0, active = !1 } = h
       ;(i[0].setXYZW(instanceCount, c, f, Math.sin(yaw), Math.cos(yaw)),
         h.shape === 'arc'
-          ? i[1].setXYZW(instanceCount, h.outer, h.inner ?? 0, h.arc ?? Math.PI, 0)
-          : i[1].setXYZW(instanceCount, h.width, h.length, 0, m),
+          ? i[1].setXYZW(instanceCount, /** @type {number} */ (h.outer), h.inner ?? 0, h.arc ?? Math.PI, 0)
+          : i[1].setXYZW(instanceCount, /** @type {number} */ (h.width), /** @type {number} */ (h.length), 0, m),
         i[2].setXYZW(instanceCount, d, Number(active), g, 0),
         instanceCount++)
     },
@@ -498,6 +502,7 @@ function Ir(n, e, uniforms, t) {
     },
   }
 }
+/** @type {Record<string,number>} */
 var Wr = {
     high: 0,
     low: 1,
@@ -520,6 +525,7 @@ var Wr = {
     ['pinwheel', 2.7],
     ['last-breath', 2.47],
   ])
+/** @param {E.Layout} options @param {E.Attack} e @param {(zone:E.Outline)=>void} o */
 function Nn({ radius }, e, o) {
   if (e.sunMarks)
     for (let sunMark of e.sunMarks) {
@@ -588,7 +594,7 @@ function Nn({ radius }, e, o) {
       active: resolved,
     })
 }
-function Ur(n, e) {
+function Ur(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e) {
   let o = {
       arenaRadius: {
         value: e.radius,
@@ -612,13 +618,18 @@ function Ur(n, e) {
     t = Ir(n, e, o, !1),
     r = Ir(n, e, o, !0),
     a = jr(n, e),
+    /** @type {E.Outline[]} */
     s = [],
+    /** @type {E.Outline[]} */
     i = [],
+    /** @type {E.Outline[]} */
     p = [],
+    /** @type {E.Outline[]} */
     l = [],
     h = [s, i, p, l],
+    /** @type {E.Attack} */
     d
-  function g(m) {
+  function g(/** @type {E.Outline} */ m) {
     let { key } = d,
       f = Wr[m.kind],
       y = m.kind === 'low'
@@ -651,16 +662,16 @@ function Ur(n, e) {
                 f,
                 x,
               ))
-          : (r.add(m, f, x, -m.width), r.add(m, f, x, m.width))))
+          : (r.add(m, f, x, -/** @type {number} */ (m.width)), r.add(m, f, x, /** @type {number} */ (m.width)))))
   }
-  return (m, c) => {
+  return (/** @type {E.Attack|null|undefined} */ m, /** @type {number} */ c) => {
     if ((a.begin(m, c), m && !m.shade)) {
-      ;((o.progress.value = clamp(m.elapsed / m.wind)),
+      ;((o.progress.value = clamp(/** @type {E.Attack} */ (m).elapsed / /** @type {E.Attack} */ (m).wind)),
         (o.seconds.value = c),
-        (o.release.value = Math.max(0, m.elapsed - m.wind)),
-        (o.moveId.value = m.id),
-        (d = m),
-        Nn(e, m, g))
+        (o.release.value = Math.max(0, /** @type {E.Attack} */ (m).elapsed - /** @type {E.Attack} */ (m).wind)),
+        (o.moveId.value = /** @type {E.Attack} */ (m).id),
+        (d = /** @type {E.Attack} */ (m)),
+        Nn(e, /** @type {E.Attack} */ (m), g))
       for (let f of h) {
         for (let y of f) t.add(y, Wr[y.kind])
         f.length = 0
@@ -718,15 +729,15 @@ var Fo = 111,
     'last-breath',
     'fracture',
   ])
-function _o(n) {
+function _o(/** @type {string} */ n) {
   return t0.has(n) ? Kc : Hc.has(n) ? Jc : o0.has(n) ? e0 : $c
 }
 var n0 = new Set(['black-rain', 'duskfall', 'sunspots', 'totality', 'moving-shelter']),
   s0 = new Set(['tail-scythe', 'sundial', 'orbit', 'halo', 'pinwheel', 'false-moon', 'compass-rose'])
-function Lr(n) {
+function Lr(/** @type {E.Attack} */ n) {
   return nn(n) ? 3 : n0.has(n.key) ? 2 : s0.has(n.key) ? 1 : 0
 }
-function fn(n, e) {
+function fn(/** @type {E.Attack} */ n, /** @type {E.Point&{yaw?:number}} */ e) {
   return n.track?.yaw ?? n.direction ?? e.yaw ?? 0
 }
 var vertexShader4 = vertexSource4,
@@ -759,7 +770,7 @@ var vertexShader4 = vertexSource4,
     gl_FragColor=vec4(body,opacity);
     #include <colorspace_fragment>
   }`
-function i0(n, uniforms) {
+function i0(/** @type {THREE.Scene} */ n, /** @type {E.Uniforms} */ uniforms) {
   let geometry = new ge(2, 2, 46, 1),
     instancedBufferGeometry = new InstancedBufferGeometry()
   ;(instancedBufferGeometry.setIndex(geometry.index),
@@ -779,7 +790,7 @@ function i0(n, uniforms) {
     mesh = new Mesh(instancedBufferGeometry, shaderMaterial)
   return ((mesh.name = 'Solar prominences'), (mesh.frustumCulled = !1), (mesh.renderOrder = 5), n.add(mesh), mesh)
 }
-function c0(n, uniforms) {
+function c0(/** @type {THREE.Scene} */ n, /** @type {E.Uniforms} */ uniforms) {
   let shaderMaterial = new ShaderMaterial({
       uniforms,
       transparent: !0,
@@ -822,7 +833,7 @@ function c0(n, uniforms) {
     mesh = new Mesh(new ge(2, 2), shaderMaterial)
   return ((mesh.name = 'Crown eclipse'), (mesh.renderOrder = 6), n.add(mesh), mesh)
 }
-function Rr(n, e) {
+function Rr(/** @type {THREE.Scene} */ n, /** @type {E.Model} */ e) {
   let o = {
       gesture: {
         value: 0,
@@ -862,9 +873,9 @@ function Rr(n, e) {
     r = c0(n, o),
     color = new Color(0.27, 0.099, 0.011),
     pointLight = new PointLight(16754762, 0, 8, 2),
-    objectByName = e.root.getObjectByName('Chest'),
-    p = e.root
-      .getObjectsByProperty('isSkinnedMesh', !0)
+    objectByName = /** @type {THREE.Object3D} */ (e.root.getObjectByName('Chest')),
+    p = /** @type {THREE.SkinnedMesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>[]} */ (e.root
+      .getObjectsByProperty('isSkinnedMesh', !0))
       .filter((h) => ['Inlay', 'Gold', 'Silk'].includes(h.material.name))
       .map((h) => ({
         material: h.material,
@@ -874,7 +885,7 @@ function Rr(n, e) {
     matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
   return (
     n.add(pointLight),
-    (h, d) => {
+    (/** @type {E.Frame} */ h, /** @type {THREE.PerspectiveCamera} */ d) => {
       let g = h.hunt && !h.integrated ? null : h.attack,
         m = g ? clamp(g.elapsed / g.wind) : 0,
         c = g ? smoothStep((g.elapsed - g.wind) / (g.caught ? 0.18 : 0.45)) : 0,
@@ -897,7 +908,7 @@ function Rr(n, e) {
           h.profile && material.name === 'Silk' && material.emissive.add(color))
       if (((pointLight.intensity = 0), h.profile && h.phase === 'exposed'))
         return (
-          pointLight.position.set(h.sun.x, 0.94, h.sun.z),
+          pointLight.position.set(/** @type {E.Point} */ (h.sun).x, 0.94, /** @type {E.Point} */ (h.sun).z),
           pointLight.color.setHex(16757829),
           (pointLight.intensity = matches ? 4 : 4 + 0.45 * Math.sin(4 * h.time)),
           0
@@ -910,10 +921,10 @@ function Rr(n, e) {
         (u.outflow.value = c),
         (u.span.value = (f ? 3.12 : 1.75) * (0.38 + 0.69 * v + c * 0.57)),
         (u.scatter.value = f ? 1 : 0),
-        (u.gesture.value = Lr(g)),
-        (u.spin.value = (g.id % 5) * 0.14 - 0.21 + m * 0.23),
+        (u.gesture.value = Lr(/** @type {E.Attack} */ (g))),
+        (u.spin.value = (/** @type {E.Attack} */ (g).id % 5) * 0.14 - 0.21 + m * 0.23),
         u.forward.value.set(Math.sin(h.boss.yaw), 0, Math.cos(h.boss.yaw)),
-        u.hue.value.copy(_o(g.key)),
+        u.hue.value.copy(_o(/** @type {E.Attack} */ (g).key)),
         u.shoulder.value.setFromMatrixPosition(objectByName.matrixWorld),
         u.crest.value.setFromMatrixPosition(e.orb.matrixWorld),
         r.position.copy(u.crest.value),
@@ -979,7 +990,7 @@ var l0 = vertexSource5,
     gl_FragColor=vec4(max(vec3(0.),color),clamp(alpha*fade,0.,1.));
     #include <colorspace_fragment>
   }`
-function Br(n, e, o) {
+function Br(/** @type {THREE.Scene} */ n, /** @type {number} */ e, /** @type {boolean} */ o) {
   let t = o ? 64 : 192,
     geometry = new ge(2, 2),
     instancedBufferGeometry = new InstancedBufferGeometry()
@@ -1006,7 +1017,7 @@ function Br(n, e, o) {
     (mesh.visible = !1),
     (mesh.renderOrder = 6),
     n.add(mesh),
-    (g) => {
+    (/** @type {E.Ejecta[]} */ g) => {
       let m = 0
       for (let position2 of g)
         position2.age >= 1.24 ||
@@ -1018,13 +1029,13 @@ function Br(n, e, o) {
     }
   )
 }
-function Xe(n, e, o, t, r) {
+function Xe(/** @type {THREE.Scene} */ n, /** @type {string} */ e, /** @type {THREE.BufferGeometry} */ o, /** @type {THREE.Material} */ t, /** @type {number} */ r) {
   let instancedMesh = new InstancedMesh(o, t, r)
   return (
     (instancedMesh.name = e),
     instancedMesh.instanceMatrix.setUsage(Re),
     instancedMesh.setColorAt(0, new Color()),
-    instancedMesh.instanceColor.setUsage(Re),
+    /** @type {THREE.InstancedBufferAttribute} */ (instancedMesh.instanceColor).setUsage(Re),
     (instancedMesh.frustumCulled = !1),
     (instancedMesh.count = 0),
     (instancedMesh.visible = !1),
@@ -1032,14 +1043,14 @@ function Xe(n, e, o, t, r) {
     instancedMesh
   )
 }
-function Ce(n, e) {
+function Ce(/** @type {THREE.InstancedMesh} */ n, /** @type {number} */ e) {
   ;((n.count = e),
     (n.visible = e > 0),
-    e && ((n.instanceMatrix.needsUpdate = !0), (n.instanceColor.needsUpdate = !0)))
+    e && ((n.instanceMatrix.needsUpdate = !0), (/** @type {THREE.InstancedBufferAttribute} */ (n.instanceColor).needsUpdate = !0)))
 }
 var Qn = 14,
   jo = 3
-function Zn(n, e, o) {
+function Zn(/** @type {E.Layout['surfaces']} */ n, /** @type {()=>number} */ e, /** @type {number} */ o) {
   let t = n(),
     r = e() * 21,
     a = [],
@@ -1067,7 +1078,7 @@ function Zn(n, e, o) {
   }
   return t.geometry()
 }
-function Hn(n, e) {
+function Hn(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e) {
   let o =
     e.paving(n)?.clone() ??
     new MeshStandardMaterial({
@@ -1113,7 +1124,7 @@ function Hn(n, e) {
     o
   )
 }
-function f0(n) {
+function f0(/** @type {()=>number} */ n) {
   let e = []
   for (let index = 0; index < Qn; index++) {
     let angle = ((index + n() * 0.62) * TAU) / Qn,
@@ -1154,7 +1165,7 @@ function f0(n) {
   }
   return e
 }
-function Gr(n, e, o) {
+function Gr(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {number} */ o) {
   let { radius, surfaces } = e,
     a = seededRandom(7127),
     s = Hn(n, e),
@@ -1176,7 +1187,7 @@ function Gr(n, e, o) {
     ),
     object3D = new Object3D(),
     color = new Color()
-  return function (m) {
+  return function (/** @type {E.Ejecta[]} */ m) {
     uint16Array.fill(0)
     for (let [c, position2] of m.entries())
       if (!(position2.stone !== !0 || !(position2.age >= 0 && position2.age < 1.42)))

@@ -1,4 +1,9 @@
 // 重复场景物件共享几何与材质，位置等差异由实例属性携带。提交时按实际实例数限制绘制范围。
+/** @import * as THREE from 'three' */
+/** @typedef {THREE.ShaderMaterial['uniforms']} Uniforms */
+/** @typedef {ReturnType<typeof be>} Terrain */
+// 运行时的 InstancedBufferGeometry.copy 也支持拷贝普通平面，随后单独设置实例数。
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
 import { a as W, b as j, g as $e } from '../shaders/forge-glsl.js'
 import { seededRandom } from '../core/random.ts'
 import {
@@ -201,18 +206,18 @@ var Ie = `
   `,
   }
 function _e() {
-  let v = [],
-    t = [],
-    a = [],
-    faces = []
-  function s(l, o, i) {
+  let v = /** @type {number[]} */ ([]),
+    t = /** @type {number[]} */ ([]),
+    a = /** @type {number[]} */ ([]),
+    /** @type {number[]} */ faces = []
+  function s(/** @type {number[]} */ l, /** @type {number[]} */ o, /** @type {number[]} */ i) {
     return (t.push(...o), a.push(...i), v.push(...l) / 3 - 1)
   }
-  function c(l, o) {
+  function c(/** @type {number[]} */ l, /** @type {number[]} */ o) {
     let i = s([-1, -1, 0], l, o)
     ;(s([1, -1, 0], l, o), s([1, 1, 0], l, o), s([-1, 1, 0], l, o), faces.push(i, i + 1, i + 2, i, i + 2, i + 3))
   }
-  function f(uniforms, o, i) {
+  function f(/** @type {Uniforms} */ uniforms, /** @type {THREE.ShaderMaterialParameters} */ o, /** @type {THREE.Material|undefined} */ i) {
     let instancedBufferGeometry = new InstancedBufferGeometry()
     ;(instancedBufferGeometry.setAttribute('position', new A(v, 3)),
       instancedBufferGeometry.setAttribute('source', new A(t, 4)),
@@ -251,7 +256,7 @@ function De(v, t, a) {
     s = 2 * Math.PI,
     c = _e(),
     f = _e()
-  function l(o, i, n, r, m) {
+  function l(/** @type {number[]} */ o, /** @type {number[]} */ i, /** @type {number} */ n, /** @type {number} */ r, /** @type {number} */ m) {
     let h = o[3] === 1,
       u = h ? 4 : 6,
       p = h ? m : -0.021,
@@ -355,8 +360,8 @@ var tt = {
   blending: Se,
   transparent: !0,
 }
-function ot(uniforms) {
-  let geometry = new InstancedBufferGeometry().copy(new me()),
+function ot(/** @type {Uniforms} */ uniforms) {
+  let geometry = /** @type {THREE.InstancedBufferGeometry & { copy(source: THREE.BufferGeometry): THREE.InstancedBufferGeometry }} */ (new InstancedBufferGeometry()).copy(new me()),
     a = [
       [12.1, -6.4, 8.1, 0.119],
       [11.68, -6.7, 1.5, 0.139],
@@ -437,7 +442,7 @@ var at = {
     }
   `,
 }
-function nt(uniforms) {
+function nt(/** @type {Uniforms} */ uniforms) {
   let t = seededRandom(558234),
     instancedBufferGeometry = new InstancedBufferGeometry(),
     e = []
@@ -550,13 +555,13 @@ var { sin, cos, PI: rt } = Math,
   `,
   }
 function je() {
-  let v = [],
-    faces = [],
-    a = []
-  function e(position, f, l) {
+  let /** @type {number[]} */ v = [],
+    faces = /** @type {number[]} */ ([]),
+    a = /** @type {number[]} */ ([])
+  function e(/** @type {BoundariesTypes.Position} */ position, /** @type {number} */ f, /** @type {number} */ l) {
     return (a.push(f, l), v.push(position.x, position.y, position.z) / 3 - 1)
   }
-  function s(c, uniforms) {
+  function s(/** @type {THREE.ShaderMaterialParameters} */ c, /** @type {Uniforms} */ uniforms) {
     let bufferGeometry = new BufferGeometry()
     return (
       bufferGeometry.setAttribute('position', new A(v, 3)),
@@ -578,7 +583,7 @@ function je() {
     mesh: s,
   }
 }
-function he(v, t, a, e, s) {
+function he(/** @type {ReturnType<typeof je>} */ v, /** @type {THREE.Vector3[]} */ t, /** @type {number[]} */ a, /** @type {number} */ e, /** @type {number} */ s) {
   let catmullRomCurve3 = new CatmullRomCurve3(t),
     f = (t.length - 1) * 2
   catmullRomCurve3.arcLengthDivisions = f * 4
@@ -603,11 +608,11 @@ function he(v, t, a, e, s) {
   }
   return catmullRomCurve3
 }
-function it(v, position, a, e) {
+function it(/** @type {ReturnType<typeof je>} */ v, /** @type {THREE.Vector3} */ position, /** @type {number} */ a, /** @type {()=>number} */ e) {
   let vector3 = new Vector3(),
     c = 0.045 + 0.68 * e() ** 2
   for (let index = 0; index < 48; index++) {
-    let d = function (w, S, b, T) {
+    let d = function (/** @type {number} */ w, /** @type {number} */ S, /** @type {number} */ b, /** @type {number} */ T) {
         return (
           vector3.set(i + m * (cos(u) * w - sin(u) * S), n + m * (w * p + b), r + m * (sin(u) * w + cos(u) * S)),
           v.add(vector3, h * T, w)
@@ -631,12 +636,12 @@ function it(v, position, a, e) {
     }
   }
 }
-function* Ve(v, t, a) {
+function* Ve(/** @type {THREE.Group} */ v, /** @type {Uniforms} */ t, /** @type {readonly {angle:number;height:number}[]} */ a) {
   let e = je(),
     s = je(),
     c = seededRandom(38205)
   for (let { angle, height } of a) {
-    let r = function (u, p, d) {
+    let r = function (/** @type {number} */ u, /** @type {number} */ p, /** @type {number} */ d) {
         let g = 18.65 - d
         return new Vector3(g * sin(angle) + u * cos(angle), p, -g * cos(angle) + u * sin(angle))
       },
@@ -664,7 +669,7 @@ function* Ve(v, t, a) {
       let p = (we * (index + c() * 0.66)) / 13,
         d = 2.51 + c() * 0.94,
         g = 2.51 + c() * 1.81,
-        x = (w, S, b) => r(0.21 * o + w * sin(p + b), S, w * cos(p + b)),
+        x = (/** @type {number} */ w, /** @type {number} */ S, /** @type {number} */ b) => r(0.21 * o + w * sin(p + b), S, w * cos(p + b)),
         y = [
           x(0.25, g, 0.61),
           x(0.99 * n, 2.26, 0.39),
@@ -761,7 +766,7 @@ var ct = {
     }
   `,
 }
-function lt(uniforms, t, a, e, s, c) {
+function lt(/** @type {Uniforms} */ uniforms, /** @type {number} */ t, /** @type {number} */ a, /** @type {number} */ e, /** @type {()=>number} */ s, /** @type {boolean} */ c) {
   let f = (41 - e) / a,
     l = [
       [-0.17, 0.22, -0.17, 0.38],
@@ -841,7 +846,7 @@ function lt(uniforms, t, a, e, s, c) {
     position = geometry.attributes.position,
     w = t * (c ? 0.51 : 0.44)
   for (let index3 = 0; index3 < 78; index3++) {
-    let T = r[Math.floor(s() * r.length)] * 3,
+    let /** @type {number} */ T = r[Math.floor(s() * r.length)] * 3,
       k = (Math.abs(o[T]) - w) / 1.42,
       z = Math.min(k, a * (0.066 + 0.124 * s() ** 2))
     if (z < 0.27) continue
@@ -985,7 +990,7 @@ var vt = {
     }
   `,
   }
-function Le(uniforms, t, a, renderOrder) {
+function Le(/** @type {Uniforms} */ uniforms, /** @type {THREE.BufferGeometry} */ t, /** @type {THREE.ShaderMaterialParameters} */ a, /** @type {number} */ renderOrder) {
   let mesh = new Mesh(
     t,
     new ShaderMaterial({
@@ -999,19 +1004,19 @@ function Le(uniforms, t, a, renderOrder) {
   )
   return ((mesh.renderOrder = renderOrder), mesh)
 }
-function ge(v, t, angle, e, s, c, f = 'split') {
+function ge(/** @type {THREE.Group} */ v, /** @type {Uniforms} */ t, /** @type {number} */ angle, /** @type {number} */ e, /** @type {number} */ s, /** @type {number} */ c, f = 'split') {
   let l = f === 'cascade',
     o = l ? c * 0.71 : c,
     i = seededRandom(Math.round(angle * 19345) + 7),
     group = new Group()
   ;(group.position.set(Math.sin(angle) * e, -0.42, -Math.cos(angle) * e), (group.rotation.y = -angle))
-  let r = [],
-    m = [],
-    h = [],
-    u = [],
-    p = [],
-    d = []
-  function g(S, b, T, k, z, C, F) {
+  let /** @type {number[]} */ r = [],
+    /** @type {number[]} */ m = [],
+    /** @type {number[]} */ h = [],
+    /** @type {number[]} */ u = [],
+    /** @type {number[]} */ p = [],
+    /** @type {number[]} */ d = []
+  function g(/** @type {number} */ S, /** @type {number} */ b, /** @type {number} */ T, /** @type {number} */ k, /** @type {number} */ z, /** @type {number} */ C, /** @type {number} */ F) {
     let M = (b - z) * o,
       root = Math.sqrt(M / 4.905),
       I = (S + F) * s,
@@ -1061,7 +1066,7 @@ function ge(v, t, angle, e, s, c, f = 'split') {
     bufferGeometry.setAttribute('uv', new A(m, 2)),
     bufferGeometry.setAttribute('stream', new A(h, 2)),
     bufferGeometry.setIndex(u))
-  let geometry = new InstancedBufferGeometry().copy(new me(2, 2))
+  let geometry = /** @type {THREE.InstancedBufferGeometry & { copy(source: THREE.BufferGeometry): THREE.InstancedBufferGeometry }} */ (new InstancedBufferGeometry()).copy(new me(2, 2))
   ;((geometry.instanceCount = p.length / 4),
     geometry.setAttribute('source', new InstancedBufferAttribute(new Float32Array(p), 4)),
     geometry.setAttribute('motion', new InstancedBufferAttribute(new Float32Array(d), 4)),
@@ -1275,15 +1280,16 @@ var ne = Math.PI * 2,
   `,
   }
 function be() {
-  let v = [],
-    t = [],
-    faces = []
-  function e(f, l, o, i, n = i, r = i) {
+  let v = /** @type {number[]} */ ([]),
+    t = /** @type {number[]} */ ([]),
+    faces = /** @type {number[]} */ ([])
+  function e(/** @type {number} */ f, /** @type {number} */ l, /** @type {number} */ o, /** @type {number} */ i, n = i, r = i) {
     return (t.push(i, n, r), v.push(f, l, o) / 3 - 1)
   }
-  function s(f, l, o, i) {
+  function s(/** @type {number} */ f, /** @type {number} */ l, /** @type {number} */ o, /** @type {number} */ i) {
     faces.push(f, l, o, o, i, f)
   }
+  /** @param {THREE.ShaderMaterialParameters} f @param {Uniforms} uniforms @param {THREE.Matrix4[]} [o] */
   function c(f, uniforms, o) {
     let bufferGeometry = new BufferGeometry()
     ;(bufferGeometry.setAttribute('position', new A(v, 3)),
@@ -1296,7 +1302,7 @@ function be() {
     })
     if (!o) return new Mesh(bufferGeometry, shaderMaterial)
     let instancedMesh = new InstancedMesh(bufferGeometry, shaderMaterial, o.length)
-    return (o.forEach((m, index) => instancedMesh.setMatrixAt(index, m)), instancedMesh.computeBoundingSphere(), instancedMesh)
+    return (o.forEach((/** @type {THREE.Matrix4} */ m, /** @type {number} */ index) => instancedMesh.setMatrixAt(index, m)), instancedMesh.computeBoundingSphere(), instancedMesh)
   }
   return {
     vertex: e,
@@ -1305,13 +1311,13 @@ function be() {
     mesh: c,
   }
 }
-function ut(v, t) {
+function ut(/** @type {Terrain} */ v, /** @type {()=>number} */ t) {
   for (let index = 0; index < 296; index++) {
     let s = (ne * index) / 296,
       c = 0.19 * sin2(s * 13) + 0.11 * cos2(s * 23) + 0.13 * t(),
       f = 15.07 + c,
       l = 0.034 + 0.068 * t(),
-      o = (r, m, h) => v.vertex(sin2(s) * r, m, -cos2(s) * r, h),
+      o = (/** @type {number} */ r, /** @type {number} */ m, /** @type {number} */ h) => v.vertex(sin2(s) * r, m, -cos2(s) * r, h),
       i = o(14.18 + c, -0.052, 0.34)
     ;(o(14.62 + c * 0.28, 0.011, 0.85),
       o(f, l, 1),
@@ -1321,16 +1327,16 @@ function ut(v, t) {
     for (let index2 = 0; index2 < 4; index2++) v.quad(i + index2, n + index2, n + index2 + 1, i + index2 + 1)
   }
 }
-function le(v, t, a, e, s, c, f = !1) {
+function le(/** @type {Terrain} */ v, /** @type {()=>number} */ t, /** @type {number} */ a, /** @type {number} */ e, /** @type {number} */ s, /** @type {number} */ c, f = !1) {
   let l = s > 2 ? 17 : s > 0.45 ? 10 : 7,
     o = 0.4 * t() - 0.2,
     i = s * (s > 2 ? 0.95 : 0.64 + 0.25 * t()),
     n = sin2(a),
     r = cos2(a),
-    m = (u, p, d, g) => v.vertex(u, p, d, g, f ? g * 1.24 : g, g),
+    m = (/** @type {number} */ u, /** @type {number} */ p, /** @type {number} */ d, /** @type {number} */ g) => v.vertex(u, p, d, g, f ? g * 1.24 : g, g),
     h = m(n * e, c, -r * e, 1.13)
   for (let index = 0; index < l; index++) {
-    let w = function (T, k, z) {
+    let w = function (/** @type {number} */ T, /** @type {number} */ k, /** @type {number} */ z) {
         m(n * e + T * (r * g - n * x), k, -r * e + T * (n * g + r * x), z)
       },
       p = (ne * (index + 0.48 * t())) / l,
@@ -1348,10 +1354,10 @@ function le(v, t, a, e, s, c, f = !1) {
     v.faces.push(h, b + 3, S + 3)
   }
 }
-function dt(v, t, a, e, s) {
+function dt(/** @type {Terrain} */ v, /** @type {()=>number} */ t, /** @type {number} */ a, /** @type {number} */ e, /** @type {number} */ s) {
   let c = t() * ne
   for (let index = 0; index < 7; index++) {
-    let h = function (d, g, x, y) {
+    let h = function (/** @type {number} */ d, /** @type {number} */ g, /** @type {number} */ x, /** @type {number} */ y) {
         let w = g * s,
           S = n * d,
           b = r * d * (2.05 - 1.49 * d) + x * s
@@ -1385,7 +1391,7 @@ function dt(v, t, a, e, s) {
     v.faces.push(u, p, h(1, 0, 0, 1.34))
   }
 }
-function Ge(v, t, a, e, s) {
+function Ge(/** @type {Terrain} */ v, /** @type {()=>number} */ t, /** @type {number} */ a, /** @type {number} */ e, /** @type {number} */ s) {
   for (let index = 0; index < 12; index++) {
     let f = index * 2.4 + t() * 0.6,
       l = cos2(f),
@@ -1407,7 +1413,7 @@ function Ge(v, t, a, e, s) {
     }
   }
 }
-function pt(v, t, a, e, s) {
+function pt(/** @type {Terrain} */ v, /** @type {()=>number} */ t, /** @type {number} */ a, /** @type {number} */ e, /** @type {number} */ s) {
   let c = t() < 0.34
   for (let index = 0; index < 5; index++) {
     let l = index * 2.4,
@@ -1417,11 +1423,11 @@ function pt(v, t, a, e, s) {
       r = s * (1.07 + t() * 0.68),
       m = s * (0.124 + t() * 0.061),
       h = v.vertex(i, r, n, 1, 0.32, 0.009),
-      u = (p, d) => v.vertex((d ? i : a) + p * cos2(l), d || -0.02, (d ? n : e) + p * sin2(l), 0.053, 0.137, 0.009)
+      u = (/** @type {number} */ p, /** @type {number} */ d) => v.vertex((d ? i : a) + p * cos2(l), d || -0.02, (d ? n : e) + p * sin2(l), 0.053, 0.137, 0.009)
     v.quad(u(-0.013, 0), u(0.013, 0), u(0.007, r), u(-0.007, r))
     for (let index2 = 0; index2 < 7; index2++) {
       let d = (index2 * ne) / 7,
-        g = (x, y) =>
+        g = (/** @type {number} */ x, /** @type {number} */ y) =>
           v.vertex(
             i + y * m * cos2(d + x),
             r + m * (0.21 + 0.78 * sin2(d + l)),
@@ -1434,10 +1440,10 @@ function pt(v, t, a, e, s) {
     }
   }
 }
-function Qe(v, t, a, e) {
+function Qe(/** @type {Terrain} */ v, /** @type {()=>number} */ t, /** @type {number} */ a, /** @type {number} */ e) {
   let s = 4 + t() * 13
   for (let index = 0; index < s; index++) {
-    let u = function (x, y, w, S) {
+    let u = function (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ S) {
         return v.vertex(
           o + r * (cos2(n) * x - sin2(n) * y),
           -0.006 + w * r,
@@ -1464,9 +1470,9 @@ function Qe(v, t, a, e) {
     }
   }
 }
-function mt(v) {
-  let instances = []
-  function a(e, s, c, f) {
+function mt(/** @type {()=>number} */ v) {
+  let /** @type {THREE.Matrix4[]} */ instances = []
+  function a(/** @type {number} */ e, /** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ f) {
     let l = Math.min(f, (s - 13.57) / 0.88),
       rotationY = new Matrix4().makeRotationY(ne * v())
     ;(rotationY.scale(new Vector3(l, f, l)), rotationY.setPosition(s * sin2(e), c - 0.045, -s * cos2(e)), instances.push(rotationY))
@@ -1476,7 +1482,7 @@ function mt(v) {
     instances,
   }
 }
-function ht(v, t, a, e, s) {
+function ht(/** @type {Terrain} */ v, /** @type {ReturnType<typeof mt>} */ t, /** @type {()=>number} */ a, /** @type {number} */ e, /** @type {number} */ s) {
   let c = 0.37 + 0.38 * s
   le(v, a, e, 18.65, 3.18, c)
   for (let index = 0; index < 14; index++) {
@@ -1488,7 +1494,7 @@ function ht(v, t, a, e, s) {
     ;(le(v, a, i, o, n, r), sin2(l) < 0.25 && t.place(i, o, r, 0.75 + a() * 0.72))
   }
 }
-function* Ye(v, t, a) {
+function* Ye(/** @type {THREE.Group} */ v, /** @type {Uniforms} */ t, /** @type {readonly {point:THREE.Vector3Like;size:number}[]} */ a) {
   let e = seededRandom(32871),
     s = be(),
     c = be(),
@@ -1646,7 +1652,7 @@ function yt() {
   }
   return geometry.translate(0, -0.42, 0)
 }
-function Ee(v, uniforms) {
+function Ee(/** @type {THREE.Group} */ v, /** @type {Uniforms} */ uniforms) {
   let shaderMaterial = new ShaderMaterial({
     name: 'Far bank',
     vertexShader,
@@ -1673,10 +1679,10 @@ function Ze(v, uniforms) {
   ;((mesh.position.y = -0.42), v.add(mesh))
 }
 function wt() {
-  let v = [],
+  let /** @type {number[]} */ v = [],
     t = [],
-    a = []
-  function e(l, o, i, n) {
+    /** @type {number[]} */ a = []
+  function e(/** @type {number} */ l, /** @type {number} */ o, /** @type {number} */ i, /** @type {number} */ n) {
     return (v.push(l, o, i), a.push(n) - 1)
   }
   let s = e(0, -0.022, 0.365, 0.31),
@@ -1711,7 +1717,7 @@ function wt() {
       let d = e(l * m, h, u, 0.54)
       ;(e(l * m, h - 0.036, p, 1.55), r !== void 0 && t.push(r, d, d + 1, r, d + 1, r + 1), (r = d))
     }
-    t.push(r, e(l, -0.018, -0.285, 1.13), r + 1)
+    t.push(/** @type {number} */ (r), e(l, -0.018, -0.285, 1.13), /** @type {number} */ (r) + 1)
   }
   let instancedBufferGeometry = new InstancedBufferGeometry()
   return (instancedBufferGeometry.setAttribute('position', new A(v, 3)), instancedBufferGeometry.setAttribute('plumage', new A(a, 1)), instancedBufferGeometry.setIndex(t), instancedBufferGeometry)
@@ -1809,9 +1815,9 @@ var vertexShader2 = `
  */
 function Je(v, uniforms) {
   let geometry = wt(),
-    e = [],
-    s = []
-  function c(f, l, o, i, n) {
+    /** @type {number[]} */ e = [],
+    s = /** @type {number[]} */ ([])
+  function c(/** @type {number} */ f, /** @type {number} */ l, /** @type {number} */ o, /** @type {number} */ i, /** @type {number[][]} */ n) {
     for (let [r, m, h, u, p] of n) (e.push(f - r * l, l, o - r * 1.08, i - r * 0.83), s.push(m, h, u, p))
   }
   ;(c(0.025, 0.343, -2.46, -2.727, [

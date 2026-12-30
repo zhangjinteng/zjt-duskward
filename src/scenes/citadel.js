@@ -1,4 +1,5 @@
 // 角色位置与地面冲击写入场景材质参数。阴影尺寸和反射目标变化时要同步更新引用。
+/** @import * as THREE from 'three' */
 import { c as st, d as ut, e as ft, f as lt, g as ct } from '../shaders/forge-glsl.js'
 import {
   Bd as Points,
@@ -38,7 +39,8 @@ import { loadTexture, texturePath, readBinary } from '../core/assets.ts'
 async function Ft() {
   let binary = await readBinary('citadel.bin'),
     e = 0
-  function t(u, f) {
+  /** @template {Uint32Array|Float32Array|Int8Array|Uint8Array} T @param {new (b:ArrayBuffer,o:number,l:number)=>T} u */
+  function t(u, /** @type {number} */ f) {
     let c = new u(binary, e, f)
     return ((e += c.byteLength), c)
   }
@@ -64,7 +66,7 @@ async function Ft() {
     fires,
   }
 }
-function mt(o) {
+function mt(/** @type {number} */ o) {
   return () => ((o = (Math.imul(o, 1664525) + 1013904223) >>> 0), o / 4294967296)
 }
 function bt() {
@@ -81,7 +83,7 @@ function bt() {
     dataTexture
   )
 }
-function gt(o) {
+function gt(/** @type {Float32Array[] | number[][]} */ o) {
   let e = [],
     t = [],
     r = [],
@@ -103,7 +105,7 @@ function gt(o) {
     bufferGeometry
   )
 }
-function yt(o) {
+function yt(/** @type {Float32Array[] | number[][]} */ o) {
   let e = [],
     t = [],
     r = mt(17516)
@@ -120,7 +122,7 @@ function yt(o) {
   let bufferGeometry = new BufferGeometry()
   return (bufferGeometry.setAttribute('position', new p(e, 3)), bufferGeometry.setAttribute('spark', new p(t, 4)), bufferGeometry)
 }
-function At(o) {
+function At(/** @type {THREE.Scene} */ o) {
   let directionalLight = new DirectionalLight(11128831, 4.5)
   ;(directionalLight.position.set(-11, 19, -15),
     (directionalLight.castShadow = !0),
@@ -142,7 +144,7 @@ function At(o) {
     lights = [new HemisphereLight(11917311, 13933711, 1.05), directionalLight, directionalLight2, directionalLight3]
   ;(o.add(...lights), (o.fog = new FogExp2(4939637, 0.018)))
   let vector3 = new Vector3()
-  function i(u, f) {
+  function i(/** @type {THREE.Camera} */ u, /** @type {number} */ f) {
     ;(u.getWorldDirection(vector3),
       directionalLight3.position.set(-vector3.x - 0.67, 0.83 - vector3.y * 0.5, -vector3.z + 0.14),
       (directionalLight2.intensity = 2.05 + 0.085 * Math.sin(f * 7.6) + 0.045 * Math.sin(f * 13.4)))
@@ -154,13 +156,13 @@ function At(o) {
   }
 }
 var R = 256
-function ht(o, e, t = R, r = WebGLCubeRenderTarget) {
+function ht(/** @type {THREE.WebGLRenderer & {isWebGPURenderer?:boolean}} */ o, /** @type {THREE.Group} */ e, t = R, /** @type {typeof THREE.WebGLCubeRenderTarget | typeof import('three/webgpu').CubeRenderTarget} */ r = WebGLCubeRenderTarget) {
   let s = new r(t, {
       type: o.isWebGPURenderer || o.extensions.has('EXT_color_buffer_float') ? O : j,
       minFilter: G,
       generateMipmaps: !0,
     }),
-    a = new nt(0.1, 92, s)
+    a = new nt(0.1, 92, /** @type {THREE.WebGLCubeRenderTarget} */ (s))
   a.position.y = 1
   let scene = new Scene()
   scene.background = new Color(1517110)
@@ -174,10 +176,13 @@ function ht(o, e, t = R, r = WebGLCubeRenderTarget) {
     ;(scene.remove(e), parent?.add(e))
   }
 }
+/** @type {typeof Ft | null} */
 var xt = null
-async function Lt(o, e, material = {}) {
+/** @typedef {typeof Ft | (()=>{walls:THREE.BufferGeometry;fires:number[][]})} Build */
+/** @param {{build?:Build; uniforms?:Record<string,THREE.IUniform>;sky?:THREE.ShaderMaterialParameters;masonry?:THREE.ShaderMaterialParameters;floor?:THREE.ShaderMaterialParameters;ground?:THREE.BufferGeometry;decorate?:(g:THREE.Group,u:Record<string,THREE.IUniform>)=>void}} [material] */
+async function Lt(/** @type {THREE.Scene} */ o, /** @type {THREE.WebGLRenderer} */ e, material = {}) {
   let [{ walls, fires }, texture] = await Promise.all([
-    (material.build ?? xt)(),
+    /** @type {Build} */ (material.build ?? xt)(),
     loadTexture(new rt(), texturePath('basalt')),
   ])
   ;((texture.colorSpace = X),
@@ -308,13 +313,14 @@ async function Lt(o, e, material = {}) {
       dispose() {
         ;(y.dispose(), A.moon.shadow.dispose())
       },
-      setShadowSize(l) {
+      setShadowSize(/** @type {number} */ l) {
         A.moon.shadow.mapSize.set(l, l)
       },
-      setShadows(castShadow) {
+      setShadows(/** @type {boolean} */ castShadow) {
         A.moon.castShadow = castShadow
       },
-      update(l, b, U, M, H) {
+      /** @param {number[]} [M] @param {number[]} [H] */
+      update(/** @type {number} */ l, /** @type {number} */ b, /** @type {THREE.Camera} */ U, M, H) {
         if (l < uTime.value) for (let wt of x) wt.w = 0
         ;((uTime.value = l),
           (uHeight.value = e.domElement.height),
@@ -322,7 +328,7 @@ async function Lt(o, e, material = {}) {
           H && vector32.fromArray(H),
           A.update(U, l))
       },
-      impact(l, b, U, M) {
+      impact(/** @type {number} */ l, /** @type {number} */ b, /** @type {number} */ U, /** @type {number} */ M) {
         ;(x[k].set(l, b, U, M), (k = (k + 1) % x.length))
       },
     }

@@ -1,4 +1,7 @@
+/** @import * as E from './contracts.ts' */
 // 场地光束、门和战斗特效装配。
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { fragmentSource9 } from '../../shaders/environment-sources.ts'
 import { C as Xt, H as Xo } from '../../animation/lion.js'
 import { a as withWarmupVisibility } from '../../rendering/visibility.js'
@@ -26,7 +29,7 @@ import { Te, Xn, Ur, Fo, pn, Rr } from './hazard-materials.js'
 import { li, pi, fi, ui } from './impact.js'
 import { hi, gi, ss, mi, yi, xi, io, co, gn, qo, N0, is, Q0, Z0, H0, xt, $0, J0, K0 } from './solar-effects.js'
 
-function wi(n, e, o) {
+function wi(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {E.Model} */ o) {
   let { gateHeight, radius } = e,
     a = xt(n, 'sparks', new ut(), new MeshBasicMaterial(qo), 400),
     material = N0(),
@@ -78,14 +81,14 @@ function wi(n, e, o) {
     objectByName = o?.root.getObjectByName('Paw_FL'),
     G = ui(e, o, O, a, S, y),
     objectByName2 = o?.root.getObjectByName('Jaw')
-  function O(position2, position3, oe, ne, D = 1) {
+  function O(/** @type {THREE.Vector3} */ position2, /** @type {THREE.Vector3} */ position3, /** @type {number} */ oe, /** @type {number} */ ne, D = 1) {
     vector32.subVectors(position3, position2)
     let N = vector32.length()
     N < 0.005 ||
       (quaternion4.setFromUnitVectors(vector3, vector32.normalize()),
       d.add((position2.x + position3.x) * 0.5, (position2.y + position3.y) * 0.5, (position2.z + position3.z) * 0.5, oe, N, oe, quaternion4, 0, 0, ne, D))
   }
-  function X(B, K, oe) {
+  function X(/** @type {E.Position} */ B, /** @type {number} */ K, /** @type {THREE.PerspectiveCamera} */ oe) {
     if (K <= 0.001) return
     let { x: ne, y: D, z: N } = B
     x.add(ne, D, N, K, K, K, 0, 0, 0, 526357)
@@ -94,7 +97,7 @@ function wi(n, e, o) {
     let $ = K * 1.72 + Math.max(0, D - K) * 0.15
     m.add(ne, 0.028, N, $, $, 1, -Math.PI / 2, 0, 0, co, 1 / (1 + Math.max(0, D - K) * 0.28))
   }
-  function Q(B, from, oe, ne) {
+  function Q(/** @type {E.Attack} */ B, /** @type {THREE.Vector3} */ from, /** @type {THREE.PerspectiveCamera} */ oe, /** @type {number} */ ne) {
     let fraction = smoothStep(B.elapsed / 0.61)
     ;(L.set(B.gate.x, gateHeight, B.gate.z).lerp(from, 1 - fraction),
       (L.y += 2.52 * Math.sin(fraction * Math.PI)),
@@ -145,7 +148,7 @@ function wi(n, e, o) {
       )
     }
   }
-  function J(B, K) {
+  function J(/** @type {E.Attack} */ B, /** @type {number} */ K) {
     let { x: oe, z: ne } = B.focus,
       D = B.key === 'glass-house',
       N = D ? 3.45 : 1.4,
@@ -168,7 +171,7 @@ function wi(n, e, o) {
         c.add(ee, ie, ce, 0.053, ie, 0.053, 0, angle, 0, 12816639)
       }
   }
-  function Z(B, K) {
+  function Z(/** @type {E.Attack} */ B, /** @type {number} */ K) {
     let echo,
       flash = 0
     if (B.sunMarks)
@@ -241,7 +244,7 @@ function wi(n, e, o) {
       let [position2, position3] = B.objects
       ;(vector33.set(position2.x, position2.y, position2.z),
         vector34.set(position3.x, position3.y, position3.z),
-        O(vector33, vector34, 0.08, B.zones.at(-1).kind === 'low' ? gn : 16728859, 1.3),
+        O(vector33, vector34, 0.08, /** @type {E.Zone} */ (B.zones.at(-1)).kind === 'low' ? gn : 16728859, 1.3),
         O(vector33, vector34, 0.026, co, 1.2))
     }
     if (
@@ -266,7 +269,7 @@ function wi(n, e, o) {
       flash,
     }
   }
-  return (B, K, from, ne) => {
+  return (/** @type {E.Frame} */ B, /** @type {THREE.Object3D} */ K, /** @type {THREE.Vector3} */ from, /** @type {THREE.PerspectiveCamera} */ ne) => {
     let D = B.hunt ? null : B.attack,
       time = B.time,
       se = !B.hunt && B.phase === 'exposed',
@@ -282,7 +285,7 @@ function wi(n, e, o) {
     M(visible, echo)
     let ie = flash ?? 0
     ;(se &&
-      (L.set(B.sun.x, $ && matches ? 0.75 : 0.75 + 0.098 * Math.sin(time * 4), B.sun.z),
+      (L.set(/** @type {E.Point} */ (B.sun).x, $ && matches ? 0.75 : 0.75 + 0.098 * Math.sin(time * 4), /** @type {E.Point} */ (B.sun).z),
       X(L, 0.51, ne),
       (ie = $ ? 0.42 : 0.88)),
       D?.shade && Q(D, from, ne, time),
@@ -318,7 +321,7 @@ var el = `
   }
 `,
   tl = fragmentSource9
-function vi(n, e) {
+function vi(/** @type {THREE.Scene} */ n, /** @type {E.Model} */ e) {
   let uniforms = {
       close: {
         value: 0,
@@ -342,35 +345,35 @@ function vi(n, e) {
   ;((mesh.name = 'Lion \xB7 closing jaws'), (mesh.renderOrder = 12), (mesh.visible = !1), n.add(mesh))
   let objectByName = e?.root.getObjectByName('Jaw'),
     matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
-    position2 = {
+    position2 = /** @type {E.Outline} */ ({
       kind: 'high',
       shape: 'arc',
       outer: Xo.bite,
-    },
-    i = {
+    }),
+    i = /** @type {E.Attack} */ ({
       zones: [position2],
       key: 'hunt-bite',
-    }
-  return ({ boss, attack, phase, grab, profile }) => {
+    })
+  return (/** @type {E.Frame} */ { boss, attack, phase, grab, profile }) => {
     let m = profile && phase === 'fight' && !grab && attack?.seizes && !attack.evaded && !attack.damaged && !attack.disarmed
-    if (((mesh.visible = !!m && attack.elapsed < attack.wind), !m)) return
+    if (((mesh.visible = !!m && /** @type {E.Attack} */ (attack).elapsed < /** @type {E.Attack} */ (attack).wind), !m)) return
     let c = boss.x + Math.sin(boss.yaw) * Xo.reach,
       f = boss.z + Math.cos(boss.yaw) * Xo.reach
     if (
       (mesh.visible &&
         (objectByName ? objectByName.getWorldPosition(mesh.position) : mesh.position.set(c, boss.y + 1.2, f),
         (mesh.position.y += 1.42),
-        (uniforms.close.value = matches ? 0 : smoothStep01(1 - (attack.wind - attack.elapsed) / 0.36)),
-        (uniforms.gold.value = +(attack.seizes === 'gold'))),
-      !!attack.hunting)
+        (uniforms.close.value = matches ? 0 : smoothStep01(1 - (/** @type {E.Attack} */ (attack).wind - /** @type {E.Attack} */ (attack).elapsed) / 0.36)),
+        (uniforms.gold.value = +(/** @type {E.Attack} */ (attack).seizes === 'gold'))),
+      !!/** @type {E.Attack} */ (attack).hunting)
     )
       return (
         (position2.x = c),
         (position2.z = f),
-        (position2.active = attack.live),
-        (i.id = attack.id),
-        (i.elapsed = attack.elapsed),
-        (i.wind = attack.wind),
+        (position2.active = /** @type {E.Attack} */ (attack).live),
+        (i.id = /** @type {E.Attack} */ (attack).id),
+        (i.elapsed = /** @type {E.Attack} */ (attack).elapsed),
+        (i.wind = /** @type {E.Attack} */ (attack).wind),
         i
       )
   }
@@ -382,7 +385,7 @@ var ol = `
     world=pos.xz;
     gl_Position=projectionMatrix*viewMatrix*pos;
   }`,
-  nl = ({ radius, gateHeight }) =>
+  nl = (/** @type {E.Layout} */ { radius, gateHeight }) =>
     Te +
     Xn +
     `
@@ -523,10 +526,10 @@ var ol = `
     #include <colorspace_fragment>
   }
 `
-function mn(n, position2) {
+function mn(/** @type {THREE.Vector4} */ n, /** @type {(E.Point&{yaw:number})|null} */ position2) {
   position2 ? n.set(position2.x, position2.z, Math.sin(position2.yaw), Math.cos(position2.yaw)) : n.set(0, 0, 0, 0)
 }
-function bi(n, uniforms, o, t, r) {
+function bi(/** @type {THREE.Scene} */ n, /** @type {E.Uniforms} */ uniforms, /** @type {string} */ o, /** @type {number} */ t, /** @type {number} */ r) {
   let mesh = new Mesh(
     new ge(t, r).rotateX(-Math.PI / 2),
     new ShaderMaterial({
@@ -539,7 +542,7 @@ function bi(n, uniforms, o, t, r) {
   )
   return ((mesh.position.y = 0.036), (mesh.renderOrder = 2), n.add(mesh), mesh)
 }
-function il(n, e) {
+function il(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e) {
   let { radius, gates, gateRadius, gateHeight } = e,
     s = gates.map((gate) => {
       let g = (2 * gateRadius) / 0.47,
@@ -627,12 +630,12 @@ function il(n, e) {
     h = bi(n, l, nl(e), 2 * radius + 1, 2 * radius + 1)
   return (
     (h.name = 'Lion \xB7 solar shelter'),
-    (d, g, m) => {
+    (/** @type {E.Attack|null} */ d, /** @type {number} */ g, /** @type {THREE.Vector3} */ m) => {
       h.visible = !!d?.gate
       for (let { g: c, plane, beam } of s) {
         let visible = d?.gate === c || d?.other === c
         if (((plane.visible = visible), (beam.visible = !1), !visible)) continue
-        let fraction = clamp(d.elapsed / d.wind)
+        let fraction = clamp(/** @type {E.Attack} */ (d).elapsed / /** @type {E.Attack} */ (d).wind)
         if (((plane.material.uniforms.progress.value = fraction), (plane.material.uniforms.seconds.value = g), fraction > 0.78))
           continue
         ;((beam.visible = !0), vector32.subVectors(plane.position, m))
@@ -643,19 +646,20 @@ function il(n, e) {
           (beam.material.opacity = 0.58 * (1 - smoothStep((fraction - 0.18) / 0.6))))
       }
       h.visible &&
-        ((l.progress.value = clamp(d.elapsed / d.wind)),
+        ((l.progress.value = clamp(/** @type {E.Attack} */ (d).elapsed / /** @type {E.Attack} */ (d).wind)),
         (l.seconds.value = g),
-        (l.impact.value = d.elapsed >= d.wind ? 1 : 0),
-        (l.release.value = d.elapsed - d.wind),
-        mn(l.gate.value, d.gate),
-        mn(l.other.value, d.other),
-        mn(l.shadow.value, d.shade),
-        mn(l.cover.value, d.cover),
-        l.shape.value.set(d.shade?.width ?? 0, d.shade?.flare ?? 0),
-        l.spare.value.set(d.cover?.width ?? 0, d.cover?.flare ?? 0))
+        (l.impact.value = /** @type {E.Attack} */ (d).elapsed >= /** @type {E.Attack} */ (d).wind ? 1 : 0),
+        (l.release.value = /** @type {E.Attack} */ (d).elapsed - /** @type {E.Attack} */ (d).wind),
+        mn(l.gate.value, /** @type {E.Attack} */ (d).gate),
+        mn(l.other.value, /** @type {E.Attack} */ (d).other),
+        mn(l.shadow.value, /** @type {E.Attack} */ (d).shade),
+        mn(l.cover.value, /** @type {E.Attack} */ (d).cover),
+        l.shape.value.set(/** @type {E.Attack} */ (d).shade?.width ?? 0, /** @type {E.Attack} */ (d).shade?.flare ?? 0),
+        l.spare.value.set(/** @type {E.Attack} */ (d).cover?.width ?? 0, /** @type {E.Attack} */ (d).cover?.flare ?? 0))
     }
   )
 }
+/** @param {E.Frame & {plate:E.Point}} options */
 function cl({ boss, player, plate }) {
   let t = plate.x - boss.x,
     r = plate.z - boss.z,
@@ -666,7 +670,7 @@ function cl({ boss, player, plate }) {
     magnitude2 = Math.hypot(plate.x - player.x, plate.z - player.z, player.y)
   return 1 - smoothStep(Math.min((magnitude - 1.08) / 0.9, (magnitude2 - 0.82) / 0.72))
 }
-function ll(n) {
+function ll(/** @type {THREE.Scene} */ n) {
   let group = new Group()
   group.name = 'Lion \xB7 shelter plate'
   let meshStandardMaterial = new MeshStandardMaterial({
@@ -689,11 +693,11 @@ function ll(n) {
     )
   ;((mesh3.scale.z = 4.2), group.add(mesh, mesh2, mesh3), n.add(group))
   let i = 0,
-    p
-  return (l) => {
+    /** @type {E.Frame['plate']} */ p
+  return (/** @type {E.Frame} */ l) => {
     if (((group.visible = !!l.plate), l.plate !== p && ((i = l.time), (p = l.plate)), !l.plate)) return
     let cover = l.attack?.cover,
-      d = cover ? 0 : cl(l),
+      d = cover ? 0 : cl(/** @type {E.Frame & {plate:E.Point}} */ (l)),
       angle = -d * Math.PI * 0.5
     ;(group.position.set(l.plate.x, 0.076 + 0.684 * Math.cos(angle), l.plate.z),
       group.scale.set(0.68 + 0.45 * d, 1.13, 0.19 - 0.145 * d).multiplyScalar(smoothStep((l.time - i) / 0.17)),
@@ -701,7 +705,7 @@ function ll(n) {
       mesh2.scale.setScalar(1 + 0.39 * d))
   }
 }
-function Mi(n, e, o) {
+function Mi(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {E.Model} */ o) {
   let vector4 = new Vector4(),
     r = bi(
       n,
@@ -721,7 +725,7 @@ function Mi(n, e, o) {
     p = wi(n, e, o),
     l = vi(n, o),
     vector3 = new Vector3()
-  return (d, g, m) => {
+  return (/** @type {E.Frame} */ d, /** @type {THREE.Object3D} */ g, /** @type {THREE.PerspectiveCamera} */ m) => {
     if (((r.visible = !!d.shade), d.shade)) {
       let { x: y, z: v, radius, strength } = d.shade
       ;((r.position.z = v + 2), vector4.set(y, radius, v, strength))
@@ -733,31 +737,31 @@ function Mi(n, e, o) {
     ;(s(c ?? f, d.time), i(d), p(d, g, vector3, m))
   }
 }
-function ki(n) {
-  return n.isMesh && !n.isSkinnedMesh
+function ki(/** @type {THREE.Object3D} */ n) {
+  return /** @type {THREE.SkinnedMesh} */ (n).isMesh && !/** @type {THREE.SkinnedMesh} */ (n).isSkinnedMesh
 }
-function zi(n, e, o) {
+function zi(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {E.Model} */ o) {
   n.add(o.root)
   let t = n.children.length,
     r = pi(n, e),
     a = Rr(n, o),
     s = Mi(n, e, o),
     i = li(n, e),
-    p = n.children.slice(t).filter((l) => ki(l) || (l.isGroup && l.children.every(ki)))
+    p = n.children.slice(t).filter((l) => ki(l) || (/** @type {THREE.Group} */ (l).isGroup && l.children.every(ki)))
   return {
     fx: i,
-    prepare: (l) => withWarmupVisibility(p, l),
-    pose(l, h) {
+    prepare: (/** @type {()=>void|Promise<void>} */ l) => withWarmupVisibility(/** @type {(THREE.Object3D & import('../../../types/index.ts').WarmNode)[]} */ (p), l),
+    pose(/** @type {E.Frame} */ l, /** @type {number} */ h) {
       let { boss } = l
       ;(o.root.position.set(boss.x, boss.y, boss.z),
         (o.root.rotation.y = boss.yaw),
         o.update(h, boss.motion, boss.motionTime, l),
         o.root.updateMatrixWorld(!0))
     },
-    strike(l, h) {
+    strike(/** @type {E.Frame} */ l, /** @type {number} */ h) {
       return i.update(h, l, o)
     },
-    cast(l, h) {
+    cast(/** @type {E.Frame} */ l, /** @type {THREE.PerspectiveCamera} */ h) {
       s(l, o.orb, h)
       let d = a(l, h)
       return (r(l, d), d)

@@ -1,4 +1,5 @@
 // 列表选择驱动技能弹层与连招播放。切换空中变体时同步准备预览图并更新说明。
+/** @import * as App from '../../types/index.ts' */
 import { pairName } from '../config/pairs.js'
 import { bindingLabels } from './icons.js'
 import { paintEmblem, tierIcon } from './armory.js'
@@ -8,14 +9,19 @@ import { weapons } from '../config/roster.js'
 import { airVariant } from '../skills/labels.js'
 import { skillDetails } from './skill-tips.js'
 
-var ue = (e) => document.getElementById(e)
+var ue = /** @template {import('../../types/platform.ts').ShellId} K @param {K} e */
+  (e) => document.getElementById(e)
 
+/**
+ * @param {HTMLElement} e
+ * @returns {(active: boolean) => Promise<void>}
+ */
 function classLayout(e) {
   let t = ue('classStage'),
     i = matchMedia('(prefers-reduced-motion: reduce)'),
-    n
+    /** @type {Animation} */ n
   return async function (o) {
-    let l = t.querySelector('canvas'),
+    let l = /** @type {HTMLCanvasElement} */ (t.querySelector('canvas')),
       boundingClientRect = l.getBoundingClientRect()
     if (
       (n?.cancel(), e.toggleAttribute('data-combo', o), i.matches || document.hidden || !boundingClientRect.width || !boundingClientRect.height)
@@ -41,28 +47,33 @@ function classLayout(e) {
         easing: 'cubic-bezier(.22,.72,.22,1)',
       },
     )),
-      await new Promise((oncancel) => {
+      await new Promise(/** @param {(event: AnimationPlaybackEvent) => void} oncancel */ (oncancel) => {
         n.onfinish = n.oncancel = oncancel
       }))
   }
 }
 
+/**
+ * @param {App.Settings} e
+ * @param {() => void} onclick
+ */
 function createComboPlayback(e, onclick) {
   let i = classLayout(ue('armory')),
-    n = ['gameBar', 'classPanel', 'comboEditor', 'turntable'].map(ue),
+    n = /** @type {App.ShellId[]} */ (['gameBar', 'classPanel', 'comboEditor', 'turntable']).map(ue),
     r = ue('comboPlayback'),
     o = ue('stopCombo'),
-    l = ue('comboSteps'),
+    l = /** @type {App.ComboSteps} */ (ue('comboSteps')),
     a = ue('comboCurrent'),
-    s
+    /** @type {HTMLElement | null} */ s
   o.onclick = onclick
+  /** @param {App.PreviewStep} m */
   function c(m) {
     let element = document.createElement('li'),
       element2 = document.createElement('i')
     return (
       paintEmblem(element2, m),
       (element.dataset.binding = m.binding),
-      m.hold && (element.dataset.hold = m.hold),
+      m.hold && (/** @type {{hold?: number | string}} */ (element.dataset).hold = m.hold),
       m.aerial && (element.dataset.aerial = 'true'),
       element.setAttribute('aria-label', m.name),
       element.append(element2, document.createElement('b')),
@@ -78,6 +89,10 @@ function createComboPlayback(e, onclick) {
       childrenItem.lastElementChild.textContent = g ? g + ' \u2192 ' + d : hold ? d + ' \xB7 ' + hold + 's' : d
     }
   }
+  /**
+   * @param {HTMLElement} m
+   * @param {readonly App.PreviewStep[]} p
+   */
   function f(m, p) {
     s = m
     let { weapon } = p[0],
@@ -96,6 +111,7 @@ function createComboPlayback(e, onclick) {
       P
     )
   }
+  /** @param {App.Binding | App.Reserve} m */
   function h(m, p = 0) {
     for (let childrenItem of l.children)
       childrenItem === l.children[p] && childrenItem.dataset.binding === m
@@ -124,27 +140,33 @@ function createComboPlayback(e, onclick) {
   }
 }
 
-var pe = (e) => document.getElementById(e)
+var pe = /** @template {import('../../types/platform.ts').ShellId} K @param {K} e */
+  (e) => document.getElementById(e)
 
+/** @param {(action: App.PreviewSkill) => App.SkillDescription} e */
 function createSkillPopover(e) {
   let element = pe('skillPopover'),
-    i = element.querySelector('dl'),
-    geometry,
-    r,
-    o
+    i = /** @type {HTMLElementTagNameMap['dl']} */ (element.querySelector('dl')),
+    /** @type {HTMLElement | null} */ geometry,
+    /** @type {App.ReadSkill | null} */ r,
+    /** @type {ReturnType<typeof setTimeout>} */ o
   function l() {
     ;(clearTimeout(o), geometry?.removeAttribute('aria-describedby'), (geometry = r = null), (element.hidden = !0))
   }
+  /**
+   * @param {HTMLElement} c
+   * @param {App.ReadSkill} u
+   */
   function a(c, u) {
     ;(l(), (geometry = c), (r = u))
     let { action, key } = u(),
       b = e(action)
     ;(geometry.setAttribute('aria-describedby', element.id),
-      paintEmblem(element.querySelector('i'), action),
-      (element.querySelector('strong').textContent = action.name),
-      (element.querySelector('h3').textContent = b.category),
-      (element.querySelector('p').textContent = b.description),
-      (element.querySelector('b').textContent = key ?? ''),
+      paintEmblem(/** @type {HTMLElementTagNameMap['i']} */ (element.querySelector('i')), action),
+      (/** @type {HTMLElementTagNameMap['strong']} */ (element.querySelector('strong')).textContent = action.name),
+      (/** @type {HTMLElementTagNameMap['h3']} */ (element.querySelector('h3')).textContent = b.category),
+      (/** @type {HTMLElementTagNameMap['p']} */ (element.querySelector('p')).textContent = b.description),
+      (/** @type {HTMLElementTagNameMap['b']} */ (element.querySelector('b')).textContent = key ?? ''),
       i.replaceChildren())
     for (let [textContent, textContent2] of b.facts) {
       let element2 = document.createElement('dt'),
@@ -153,7 +175,7 @@ function createSkillPopover(e) {
     }
     element.hidden = !1
     let boundingClientRect = c.getBoundingClientRect(),
-      p = c.closest('#comboEditor, #classPanel'),
+      p = /** @type {HTMLElement} */ (c.closest('#comboEditor, #classPanel')),
       d = Math.max(8, p.getBoundingClientRect().left - 8),
       g = boundingClientRect.left + (boundingClientRect.width - element.offsetWidth) / 2,
       v = boundingClientRect.top - element.offsetHeight - 12
@@ -161,6 +183,10 @@ function createSkillPopover(e) {
       (element.style.top =
         Math.max(8, v > 8 ? v : Math.min(innerHeight - element.offsetHeight - 8, boundingClientRect.bottom + 12)) + 'px'))
   }
+  /**
+   * @param {HTMLElement} c
+   * @param {App.ReadSkill} u
+   */
   function s(c, u) {
     ;((c.onpointerenter = (f) => {
       f.pointerType === 'mouse' && a(c, u)
@@ -178,16 +204,16 @@ function createSkillPopover(e) {
     hide: l,
     describe: s,
     refresh() {
-      geometry && (a(geometry, r), (o = setTimeout(l, 3200)))
+      geometry && (a(geometry, /** @type {App.ReadSkill} */ (r)), (o = setTimeout(l, 3200)))
     },
   }
 }
 
 /**
  * @param {import('../../types/index.ts').Settings} e
- * @param {() => import('../../types/index.ts').ClassStage | undefined} t
+ * @param {() => import('../../types/index.ts').ClassStage | null | undefined} t
  * @param {() => import('../../types/index.ts').BookPlan} i
- * @param {(skill: import('../../types/index.ts').BookSkill) => import('../../types/index.ts').SkillDescription} n
+ * @param {(skill: import('../../types/index.ts').PreviewSkill) => import('../../types/index.ts').SkillDescription} n
  * @param {import('../../types/index.ts').PreviewSequence} r
  * @returns {import('../../types/index.ts').SkillPreview}
  */
@@ -196,27 +222,35 @@ function createSkillPreview(e, t, i, n, r) {
     l = pe('armory'),
     a = pe('stopSkill'),
     comboPlayback = createComboPlayback(e, u),
-    c
+    /** @type {App.Binding | App.Reserve | null | undefined} */ c
   function u() {
     ;(skillPopover.hide(), t()?.stop(), comboPlayback.leave(), (a.hidden = !0), (c = void 0))
-    for (let h of l.querySelectorAll('[data-playing]')) delete h.dataset.playing
+    for (let h of /** @type {NodeListOf<HTMLElement>} */ (l.querySelectorAll('[data-playing]'))) delete h.dataset.playing
   }
+  /**
+   * @param {App.Binding | null} h
+   * @param {HTMLElement} [b]
+   */
   function f(h, b, aerial = !1) {
     let p = t()
     if (!p) return
     let d = !h && b === pe('watchCombo'),
       { selected, partner, steps } = r(d, h, i()),
-      P = Be(selected.id, partner?.id, selected.skills).map((M) => (aerial && M.binding === h ? airVariant(M) : M)),
-      F = steps ? steps.map((step) => step.binding) : h ? [h] : ['arc', 'sky', 'lastLight', 'undertow', 'ult']
+      P = /** @type {App.DisplaySkill[]} */ (Be(selected.id, partner?.id, selected.skills).map((M) => (aerial && M.binding === h ? airVariant(M) : M))),
+      F = steps ? steps.map((step) => step.binding) : h ? [h] : /** @type {App.Binding[]} */ (['arc', 'sky', 'lastLight', 'undertow', 'ult'])
     ;(b ? skillPopover.hide() : skillPopover.refresh(), e.stopPreview(), p.stop())
-    let x = b && comboPlayback.enter(b, steps ?? F.map((M) => P.find((W) => W.binding === M)))
+    let x = b && comboPlayback.enter(b, steps ?? F.map((M) => /** @type {App.DisplaySkill} */ (P.find((W) => W.binding === M))))
+    /**
+     * @param {App.Binding | App.Reserve | null} M
+     * @param {number} [W]
+     */
     function T(M, W) {
-      for (let C of l.querySelectorAll('[data-playing]')) delete C.dataset.playing
+      for (let C of /** @type {NodeListOf<HTMLElement>} */ (l.querySelectorAll('[data-playing]'))) delete C.dataset.playing
       if (((c = M), (a.hidden = !M || comboPlayback.active), !M)) return comboPlayback.leave()
       if (comboPlayback.active) return comboPlayback.show(M, W)
-      let k = P.find((C) => C.binding === M)
+      let k = /** @type {App.DisplaySkill} */ (P.find((C) => C.binding === M))
       pe('playingName').textContent = k.name
-      for (let C of l.querySelectorAll('[data-binding="' + M + '"]')) C.dataset.playing = 'true'
+      for (let C of /** @type {NodeListOf<HTMLElement>} */ (l.querySelectorAll('[data-binding="' + M + '"]'))) C.dataset.playing = 'true'
     }
     ;(T(F[0]),
       p.play(selected, F, e.skillAudio, T, x, {
@@ -226,11 +260,11 @@ function createSkillPreview(e, t, i, n, r) {
   }
   return (
     (a.onclick = u),
-    (pe('watchCombo').onclick = pe('playCombo').onclick = (event) => f(null, event.currentTarget)),
+    (pe('watchCombo').onclick = pe('playCombo').onclick = (event) => f(null, /** @type {HTMLButtonElement} */ (event.currentTarget))),
     window.addEventListener('resize', skillPopover.hide),
     l.addEventListener('scroll', skillPopover.hide, !0),
     l.addEventListener('pointerdown', (event) => {
-      event.target.closest('[aria-describedby=skillPopover]') || skillPopover.hide()
+      /** @type {App.ComboButton} */ (event.target).closest('[aria-describedby=skillPopover]') || skillPopover.hide()
     }),
     {
       describe: skillPopover.describe,
@@ -247,7 +281,8 @@ function createSkillPreview(e, t, i, n, r) {
   )
 }
 
-var Ge = (e) => document.getElementById(e)
+var Ge = /** @template {import('../../types/platform.ts').ShellId} K @param {K} e */
+  (e) => document.getElementById(e)
 
 /**
  * @param {import('../../types/index.ts').Settings} e
@@ -255,17 +290,22 @@ var Ge = (e) => document.getElementById(e)
  * @returns {(weapon: import('../../types/index.ts').Weapon, skills: readonly import('../../types/index.ts').BookSkill[], partner?: import('../../types/index.ts').BookPreview | null) => void}
  */
 function createSkillList(e, t) {
-  let i = Ge('classSkills'),
+  let i = /** @type {App.ComboList} */ (Ge('classSkills')),
     geometry = Ge('groundSkills'),
     geometry2 = Ge('airSkills'),
-    o = [],
-    l,
-    a,
+    /** @type {App.TipRow[]} */ o = [],
+    /** @type {string} */ l,
+    /** @type {Parameters<ReturnType<typeof createSkillList>>} */ a,
     s = !1
+  /**
+   * @param {App.ShellId} m
+   * @param {string | null} p
+   */
   function c(m, p) {
     let d = Ge(m)
     ;((d.hidden = !p), (d.textContent = p ?? ''))
   }
+  /** @param {number} m */
   function u(m) {
     let { action, cooldown, hold } = o[m]
     for (let [v, geometry3] of Array.from(i.children).entries())
@@ -304,19 +344,25 @@ function createSkillList(e, t) {
     }[event.code]
     if (!p || event.ctrlKey || event.metaKey || event.altKey) return
     event.preventDefault()
-    let g = (Array.from(i.children).indexOf(event.target) + p + o.length) % o.length
+    let g = (Array.from(i.children).indexOf(/** @type {App.ComboButton} */ (event.target)) + p + o.length) % o.length
     ;(u(g),
       i.children[g].focus({
         preventScroll: !0,
       }))
   }
+  /** @param {boolean} m */
   function h(m) {
     !a || s === m || (t.stop(), (s = m), b(...a))
   }
   ;((geometry.onclick = () => h(!1)), (geometry2.onclick = () => h(!0)))
+  /**
+   * @param {App.Weapon} m
+   * @param {readonly App.BookSkill[]} p
+   * @param {App.BookPreview | null} [d]
+   */
   function b(m, p, d) {
     a = [m, p, d]
-    let g = (P) => skillDetails(m, e.bindings, e.layout, document.documentElement.dataset.gamepad, p, P, d),
+    let g = /** @param {boolean} P */ (P) => skillDetails(m, e.bindings, e.layout, document.documentElement.dataset.gamepad, p, P, d),
       v = g(!0)
     ;((geometry2.disabled = !v.length),
       (s = s && !geometry2.disabled),

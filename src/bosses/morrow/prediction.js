@@ -1,4 +1,7 @@
 // 应对预判、反击、模仿与追击的动作选择。
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
 import { T as Ve } from '../../skills/techniques.js'
 import { h as ln } from '../../combat/moves.js'
 import {
@@ -18,7 +21,7 @@ import { to2, mirrorPaneCenter, Un, vt } from './mirror-panes.js'
 import { Xn } from './motion-library.js'
 import { pn, vc, $u, I0, Zi, Uo, Wr, xc, At, Uw, kt, gc } from './duel-timing.js'
 
-function copyTacticalChoice(t) {
+function copyTacticalChoice(/** @type {DuelTypes.Choice} */ t) {
   return {
     ...t,
     streak: {
@@ -33,7 +36,7 @@ function copyTacticalChoice(t) {
     })),
   }
 }
-function recordTacticalChoice(enemy, e) {
+function recordTacticalChoice(/** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Choice} */ e) {
   let mind = enemy.mind
   return (
     (mind.choice = copyTacticalChoice(e)),
@@ -43,7 +46,7 @@ function recordTacticalChoice(enemy, e) {
     copyTacticalChoice(e)
   )
 }
-function G0(enemy, e, n) {
+function G0(/** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Pattern | null} */ e, /** @type {string} */ n) {
   let tactics = enemy.mind.tactics
   if (!e) return
   let i = (tactics.recentNative ??= []),
@@ -54,11 +57,11 @@ function G0(enemy, e, n) {
   }
   ;(i.push(r), i.length > 2 && i.shift(), (tactics.lastChosenId = e.native ?? r))
 }
-var Ja = (battle2, e, n, a) => ln(battle2.state.seed, e.exchange, n, a)
-function rt(t) {
+var Ja = (/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Tactics} */ e, /** @type {string} */ n, /** @type {number} */ a) => ln(battle2.state.seed, e.exchange, n, a)
+function rt(/** @type {DuelTypes.Tactics} */ t) {
   t.vxStep = t.vzStep = 0
 }
-function setDuelIntent(enemy, intent = 'circle', n = !1, a = 0) {
+function setDuelIntent(/** @type {DuelTypes.Morrow} */ enemy, intent = 'circle', n = !1, a = 0) {
   let tactics = enemy.mind.tactics
   ;(a > 0 ? ((tactics.vxStep = sinAngle(enemy.yaw) * a), (tactics.vzStep = cosAngle(enemy.yaw) * a)) : rt(tactics),
     (!n || (tactics.sample && enemy.ticks - tactics.sample.tick > 30)) &&
@@ -68,7 +71,7 @@ function setDuelIntent(enemy, intent = 'circle', n = !1, a = 0) {
     (tactics.bait = !1),
     (tactics.until = enemy.mind.wait))
 }
-function Vu(battle2, origin, target) {
+function Vu(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let mind = origin.mind,
     tactics = mind.tactics,
     { delay } = Wr[battle2.rules.tier],
@@ -127,17 +130,17 @@ function Vu(battle2, origin, target) {
     ;(Math.abs(m) >= 0.85 && (cast.escape = Math.sign(m)),
       v >= 0.72 && Math.abs(m) < 0.85 ? (cast.retreatEscape = !0) : v < 0.35 && (cast.stoodGround = !0))
   }
-  cast?.hits?.length && cast.index - cast.delay === cast.hits.at(-1).frame && (cast.lastContactTick = origin.ticks)
+  cast?.hits?.length && cast.index - cast.delay === /** @type {DuelTypes.Contact} */ (cast.hits.at(-1)).frame && (cast.lastContactTick = origin.ticks)
   let recording = mind.recording
   ;(sample.ready &&
     origin.ticks >= sample.ready &&
     ((sample.ready = 0),
     (tactics.pressure = Math.min(4, tactics.pressure + 1)),
     (tactics.lastAttack = origin.clock),
-    !sample.ranged && sample.range <= 4.35 && ((tactics.lastMeleeAttack = origin.clock), (tactics.lastMeleeStart = sample.meleeStart ?? -10)),
-    (tactics.heavy = sample.heavy),
-    (tactics.missed = sample.missed),
-    (tactics.range = lerp(tactics.range, clamp(sample.range, 1.4, 4.2), 0.45))),
+    !/** @type {DuelTypes.Observation} */ (sample).ranged && /** @type {DuelTypes.Observation} */ (sample).range <= 4.35 && ((tactics.lastMeleeAttack = origin.clock), (tactics.lastMeleeStart = /** @type {DuelTypes.Observation} */ (sample).meleeStart ?? -10)),
+    (tactics.heavy = /** @type {DuelTypes.Observation} */ (sample).heavy),
+    (tactics.missed = /** @type {DuelTypes.Observation} */ (sample).missed),
+    (tactics.range = lerp(tactics.range, clamp(/** @type {DuelTypes.Observation} */ (sample).range, 1.4, 4.2), 0.45))),
     recording?.serial &&
       recording.serial > tactics.observed &&
       ((tactics.observed = recording.serial),
@@ -149,13 +152,13 @@ function Vu(battle2, origin, target) {
       (sample.meleeStart = Number.isFinite(recording.start) ? origin.clock - (target.clock - recording.start) : -10)),
     I0(battle2, origin, target))
 }
-function Ji(battle2, position) {
+function Ji(/** @type {DuelTypes.Duel} */ battle2, /** @type {IdleTypes.PlanarPoint} */ position) {
   return lengthXZ(position.x, position.z) > battle2.rules.ring - 2.1
 }
-function Vt(t, e, n, a = 6.4) {
+function Vt(/** @type {{yaw:number}} */ t, /** @type {number} */ e, /** @type {number} */ n, a = 6.4) {
   t.yaw += clamp(shortestAngleDelta(t.yaw, e), -a * n, a * n)
 }
-function Gr(battle2, unit, angle, a, i) {
+function Gr(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ unit, /** @type {number} */ angle, /** @type {number} */ a, /** @type {number} */ i) {
   let tactics = unit.mind.tactics,
     o = sinAngle(angle),
     s = cosAngle(angle),
@@ -169,7 +172,7 @@ function Gr(battle2, unit, angle, a, i) {
     clampToRing(unit, battle2.rules.ring),
     advanceLoopingClip(unit, lengthXZ(tactics.vxStep, tactics.vzStep) > 2.2 ? 'run_combat_fast_loop' : Ve.idle, battle2.tick))
 }
-function applyCrossingBias(origin, target, n) {
+function applyCrossingBias(/** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {ContractsTypes.Approach|null|undefined} */ n) {
   let tactics = origin.mind.tactics,
     distance = distanceXZ(origin, target),
     r = distance > 3.7
@@ -194,7 +197,7 @@ function applyCrossingBias(origin, target, n) {
     until: origin.clock + 4,
   }
 }
-function $w(enemy, e) {
+function $w(/** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Cast} */ e) {
   let tactics = enemy.mind.tactics
   ;((e.landed || !e.escape || enemy.clock - tactics.lastEscape > xc) && (tactics.escapes.length = 0),
     e.retreatEscape
@@ -204,8 +207,8 @@ function $w(enemy, e) {
     !(e.landed || !e.escape) &&
       ((tactics.lastEscape = enemy.clock), tactics.escapes.push(e.escape), tactics.escapes.length > 3 && tactics.escapes.shift()))
 }
-function Hw(t, e) {
-  let n = e.at(-1)
+function Hw(/** @type {string} */ t, /** @type {number[]} */ e) {
+  let n = /** @type {number} */ (e.at(-1))
   return t === 'easy'
     ? e.length === 3 && e.every((a) => a === n)
       ? n
@@ -216,7 +219,7 @@ function Hw(t, e) {
         ? -n
         : 0
 }
-function q0(origin, target = null, n = 2) {
+function q0(/** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint | null} */ target = null, n = 2) {
   let mind = origin.mind,
     tactics = mind.tactics
   return mind.spar ||
@@ -229,7 +232,7 @@ function q0(origin, target = null, n = 2) {
     ? !1
     : !target || distanceXZ(origin, target) <= 4.65
 }
-function U0(enemy, e, n) {
+function U0(/** @type {DuelTypes.Morrow} */ enemy, /** @type {number} */ e, /** @type {number} */ n) {
   let tactics = enemy.mind.tactics
   return (
     tactics.observed >= 2 &&
@@ -239,16 +242,16 @@ function U0(enemy, e, n) {
     (tactics.retreatReads ?? 0) < 2
   )
 }
-function Qa(t, e = null) {
+function Qa(/** @type {DuelTypes.Morrow} */ t, /** @type {IdleTypes.PlanarPoint | null} */ e = null) {
   return q0(t, e, 2)
 }
-function $o(enemy, e = null) {
+function $o(/** @type {DuelTypes.Morrow} */ enemy, /** @type {IdleTypes.PlanarPoint | null} */ e = null) {
   let mind = enemy.mind
   if (mind.spar || mind.practiceExecution || mind.bladePlan?.practice || !q0(enemy, e, 1)) return !1
   let a = enemy.clock - mind.tactics.lastRoll
   return a >= 0 && a <= 0.85
 }
-function ha(enemy, e = null) {
+function ha(/** @type {DuelTypes.Morrow} */ enemy, /** @type {IdleTypes.PlanarPoint | null} */ e = null) {
   if (!Qa(enemy, e)) return !1
   let mind = enemy.mind,
     tactics = mind.tactics,
@@ -260,7 +263,7 @@ function ha(enemy, e = null) {
     Math.max(evidence?.escapeLeft ?? 0, evidence?.escapeRight ?? 0) >= 1.35
   )
 }
-function $0(battle2, origin, n, a = !1) {
+function $0(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Cast} */ n, a = !1) {
   let mind = origin.mind,
     tactics = mind.tactics,
     o = !!n.landed,
@@ -348,7 +351,7 @@ function $0(battle2, origin, n, a = !1) {
     (tactics.until = origin.clock + (tactics.intent === 'withdraw' ? 0.61 : tactics.intent === 'watch' ? 0.45 : 0.74)),
     s && tactics.intent === 'watch' && (tactics.until = mind.wait))
 }
-function H0(battle2, origin, target, a = 0, i = 1) {
+function H0(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, a = 0, i = 1) {
   let tactics = origin.mind.tactics,
     o = Wr[battle2.rules.tier].anticipation * i,
     distance = distanceXZ(origin, target),
@@ -364,13 +367,13 @@ function H0(battle2, origin, target, a = 0, i = 1) {
   }
   return yawTo(origin, unit) + l
 }
-function wc(t, e) {
+function wc(/** @type {DuelTypes.Morrow} */ t, /** @type {DuelTypes.Tactics} */ e) {
   return e.intent === 'withdraw' && e.missed && e.lastAttack > e.gaveGround && t.clock - e.lastAttack < 0.57
 }
-function yc(battle2, e) {
+function yc(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Mind} */ e) {
   return battle2.rules.tier === 'hard' && !e.spar && !e.focus && !e.practiceExecution && !e.bladePlan?.practice
 }
-function Ho(t, enemy, n) {
+function Ho(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy, /** @type {Pick<DuelTypes.Challenger,"ranged"> | null} */ n) {
   let mind = enemy.mind,
     tactics = mind.tactics,
     duelist = mind.duelist,
@@ -387,7 +390,7 @@ function Ho(t, enemy, n) {
     (mind.airPursuit?.rangedSpam?.length ?? 0) >= 2
   )
 }
-function V0(t, enemy, n, a) {
+function V0(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ n, /** @type {number} */ a) {
   let mind = enemy.mind,
     tactics = mind.tactics
   return (
@@ -396,7 +399,7 @@ function V0(t, enemy, n, a) {
     (a <= 4.5 || (!tactics.escapes.length && !tactics.bait && a <= 12.5 && Ho(t, enemy, n)))
   )
 }
-function kc(battle2, origin, target, a, i = 0, r = null) {
+function kc(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {number} */ a, i = 0, /** @type {DuelTypes.SensedThreat|null} */ r = null) {
   let mind = origin.mind,
     tactics = mind.tactics,
     yaw = yawTo(origin, target)
@@ -553,7 +556,7 @@ function kc(battle2, origin, target, a, i = 0, r = null) {
             (L = Math.max(L, 2.95))
   return a <= i || a <= (f || (w && z) || tactics.bait || wc(origin, tactics) ? _ : L)
 }
-function Mc(t, origin, target) {
+function Mc(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target) {
   let mind = origin.mind,
     tactics = mind.tactics
   if (mind.chain || tactics.bait || tactics.intent === 'cutoff' || tactics.exchange - tactics.feinted < 2 || distanceXZ(origin, target) > 3.35)
@@ -574,15 +577,15 @@ function Mc(t, origin, target) {
     o = !!mind.mindgame?.respected && tactics.exchange >= 2 && Ja(t, tactics, 'respectFeint', 3) === 0
   return r || o || (tactics.exchange >= 2 && Ja(t, tactics, 'feint', 5) === 0)
 }
-function E0(t) {
+function E0(/** @type {DuelTypes.Pattern | null | undefined} */ t) {
   let hit = t?.hits?.[0]
   return hit
     ? hit.reach > 6
       ? Math.min(8.5, hit.reach * 0.85)
-      : Math.min(6, hit.reach + Math.min(2.6, t.forwardTravel ?? 0) * 0.85)
+      : Math.min(6, hit.reach + Math.min(2.6, /** @type {DuelTypes.Pattern} */ (t).forwardTravel ?? 0) * 0.85)
     : 0
 }
-function Vw(t, enemy, n, a, i, r) {
+function Vw(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Pattern} */ n, /** @type {DuelTypes.Pattern} */ a, /** @type {DuelTypes.Pattern} */ i, /** @type {DuelTypes.Pattern} */ r) {
   let mind = enemy.mind,
     tactics = mind.tactics,
     c = mind.memory.findLast((f) => vt(mind, f)),
@@ -596,8 +599,8 @@ function Vw(t, enemy, n, a, i, r) {
       ? a
       : tactics.flight > 1.4 || (tactics.chasing && tactics.whiffs)
         ? i
-        : l && (!tactics.whiffs || c.outcome === 'hit' || tactics.exchange < 2)
-          ? c
+        : l && (!tactics.whiffs || /** @type {DuelTypes.Recording} */ (c).outcome === 'hit' || tactics.exchange < 2)
+          ? /** @type {DuelTypes.Recording} */ (c)
           : tactics.crossing?.plan === 'intercept'
             ? i
             : tactics.pressure > 1.35 || tactics.bait
@@ -608,7 +611,7 @@ function Vw(t, enemy, n, a, i, r) {
                   ? [r, a, n][Ja(t, tactics, 'cut', 3)]
                   : n
 }
-function Nu(battle2, origin, n, a) {
+function Nu(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger | null} */ n, /** @type {DuelTypes.Selection} */ a) {
   let mind = origin.mind,
     tactics = mind.tactics,
     { opening: opening2, sweep, pursuit, quick, pursuitCut = null, shot = !1, reply = null } = a,
@@ -647,7 +650,7 @@ function Nu(battle2, origin, n, a) {
     }
   if (mind.spar) {
     let move = Vw(battle2, origin, opening2, sweep, pursuit, quick),
-      attackKey = gc(move)
+      attackKey = /** @type {string} */ (gc(move))
     return {
       move,
       decision: {
@@ -682,8 +685,8 @@ function Nu(battle2, origin, n, a) {
       },
     }
   }
-  let D = [],
-    I = (fe, move2, role, native, eligible, me) => {
+  let /** @type {DuelTypes.Ranked[]} */ D = [],
+    I = (/** @type {string} */ fe, /** @type {DuelTypes.Pattern | null} */ move2, /** @type {string} */ role, /** @type {boolean} */ native, /** @type {boolean} */ eligible, /** @type {string | null} */ me) => {
       D.push({
         id: fe,
         move: move2,
@@ -746,7 +749,7 @@ function Nu(battle2, origin, n, a) {
             ? I('opening', opening2, 'opener', !0, !1, 'outOfRange')
             : I('opening', opening2, 'opener', !0, !0, null),
     I('feint', null, 'delay', !1, R, h > 3.35 ? 'outOfRange' : 'notTriggered'))
-  let N = (fe) => D.find((ue) => ue.id === fe),
+  let N = (/** @type {string} */ fe) => D.find((ue) => ue.id === fe),
     capped = !1
   if (!T && runLength >= 2 && previousKey && D.filter((ue) => ue.native && ue.eligible && ue.attackKey !== previousKey).length > 0)
     for (let ue of D)
@@ -755,12 +758,12 @@ function Nu(battle2, origin, n, a) {
         ue.attackKey === previousKey &&
         ((ue.eligible = !1), (ue.rejectReason = 'streakCap'), (capped = !0))
   let Y = D.filter((fe) => fe.eligible && fe.move),
-    J = Y.filter((fe) => fe.native)
+    J = /** @type {(DuelTypes.Ranked & {score:number})[]} */ (Y.filter((fe) => fe.native))
   for (let fe of Y) {
     let ue = 2,
       Pe = previousKey && fe.attackKey === previousKey
     ;(fe.id === 'copy'
-      ? (ue = shot ? 6 : w && (!tactics.whiffs || x.outcome === 'hit' || tactics.exchange < 2) ? 4.8 : 2.1)
+      ? (ue = shot ? 6 : w && (!tactics.whiffs || /** @type {DuelTypes.Recording} */ (x).outcome === 'hit' || tactics.exchange < 2) ? 4.8 : 2.1)
       : fe.id === 'pursuit'
         ? T
           ? (ue = 7)
@@ -833,7 +836,7 @@ function Nu(battle2, origin, n, a) {
     ((E = he), (reason = 'closingCarryLunge'))
   else if (Ho(battle2, origin, n) && !tactics.escapes.length && !tactics.bait && Math.abs(tactics.drift) > 2.75 && ne?.eligible)
     ((E = ne), (reason = 'rangedDashSweep'))
-  else if (q?.eligible && w && (!tactics.whiffs || x.outcome === 'hit' || tactics.exchange < 2))
+  else if (q?.eligible && w && (!tactics.whiffs || /** @type {DuelTypes.Recording} */ (x).outcome === 'hit' || tactics.exchange < 2))
     ((E = q), (reason = 'freshCopy'))
   else if (M) {
     if (!tactics.exchange && ne?.eligible) ((E = ne), (reason = 'orbitOpenSweep'))
@@ -951,7 +954,7 @@ function Nu(battle2, origin, n, a) {
     decision,
   }
 }
-function bc(t, e, opening2, sweep, pursuit, quick, o = null) {
+function bc(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Armed} */ opening2, /** @type {DuelTypes.Armed} */ sweep, /** @type {DuelTypes.Armed} */ pursuit, /** @type {DuelTypes.Armed} */ quick, /** @type {(Pick<DuelTypes.Selection,"pursuitCut"|"reply"|"shot"> & {player?:DuelTypes.Challenger})|null} */ o = null) {
   return Nu(t, e, o?.player ?? t.unit('p1'), {
     opening: opening2,
     sweep,
@@ -962,7 +965,7 @@ function bc(t, e, opening2, sweep, pursuit, quick, o = null) {
     reply: o?.reply ?? null,
   }).move
 }
-function N0(battle2, origin, target, a, i) {
+function N0(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {DuelTypes.Cast & {plant:number;range:number}} */ a, /** @type {number} */ i) {
   let tactics = origin.mind.tactics,
     o = a.plant - i,
     distance = distanceXZ(origin, target),
@@ -971,7 +974,7 @@ function N0(battle2, origin, target, a, i) {
       a.leadAim != null
         ? a.leadAim
         : a.flank
-          ? yawTo(origin, target) + a.bias
+          ? yawTo(origin, target) + /** @type {number} */ (a.bias)
           : a.move?.habitBias
             ? yawTo(origin, target) + a.move.habitBias
             : a.intercept
@@ -1034,12 +1037,12 @@ var Xu = 7.5,
       feint: 47,
     },
   },
-  hn = ({ x: t, z: e }) => ({
+  hn = (/** @type {IdleTypes.PlanarPoint} */ { x: t, z: e }) => ({
     x: t,
     z: e,
   }),
-  Y0 = (pane) => {
-    let { yaw } = mirrorPaneCenter(pane)
+  Y0 = (/** @type {number} */ pane) => {
+    let { yaw } = /** @type {import('../../combat/runtime.ts').Heading} */ (mirrorPaneCenter(pane))
     return {
       pane,
       yaw,
@@ -1047,24 +1050,24 @@ var Xu = 7.5,
       z: -to2 * cosAngle(yaw),
     }
   },
-  Rn = (battle2, e, cue, position, i) =>
+  Rn = /** @param {Partial<DuelTypes.DuelEvent>} [i] */ (/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ e, /** @type {string} */ cue, /** @type {IdleTypes.PlanarPoint} */ position, i) =>
     battle2.emit('morrow', e, position.x, 0, position.z, {
       cue,
       ...i,
     })
-function Pa(position, angle, n, a = 0) {
+function Pa(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ angle, /** @type {number} */ n, a = 0) {
   return {
     x: position.x + sinAngle(angle) * n + cosAngle(angle) * a,
     z: position.z + cosAngle(angle) * n - sinAngle(angle) * a,
   }
 }
-function Ba(unit, position, position2, fraction, outerRadius2) {
+function Ba(/** @type {IdleTypes.PlanarPoint} */ unit, /** @type {IdleTypes.PlanarPoint} */ position, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ fraction, /** @type {number} */ outerRadius2) {
   ;((unit.x = lerp(position.x, position2.x, fraction)), (unit.z = lerp(position.z, position2.z, fraction)), clampToRing(unit, outerRadius2))
 }
-function bi(t, stage, frames) {
+function bi(/** @type {DuelTypes.Finish} */ t, /** @type {string} */ stage, /** @type {number} */ frames) {
   ;((t.stage = stage), (t.frame = t.progress = 0), (t.frames = frames))
 }
-function ya(battle2, origin, target) {
+function ya(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let mind = origin.mind,
     tactics = mind.tactics,
     distance = distanceXZ(origin, target)
@@ -1082,8 +1085,8 @@ function ya(battle2, origin, target) {
   )
     return
   let o = Un(mind.panes, origin, target, () => !0),
-    s = Un(mind.panes, target, origin, (w, M) => M !== o && w.move && cosAngle(yawTo(target, mirrorPaneCenter(M)) - yawTo(target, origin)) > 0.62),
-    c = s >= 0 ? s : Un(mind.panes, target, origin, (w, M) => M !== o)
+    s = Un(mind.panes, target, origin, (w, /** @type {number} */ M) => M !== o && w.move && cosAngle(yawTo(target, mirrorPaneCenter(M)) - yawTo(target, origin)) > 0.62),
+    c = s >= 0 ? s : Un(mind.panes, target, origin, (w, /** @type {number} */ M) => M !== o)
   if (o < 0 || c < 0) return
   let yaw = yawTo(origin, target),
     take = distance > 4.05 && battle2.rules.tier !== 'easy' ? 'tackle' : 'shove',
@@ -1119,9 +1122,9 @@ function ya(battle2, origin, target) {
       perfect: !1,
       steer: 0,
     }
-  return (bi(y, 'windup', y.lead), y)
+  return (bi(/** @type {DuelTypes.Finish} */ (y), 'windup', y.lead), /** @type {DuelTypes.Finish} */ (y))
 }
-function Z0(battle2, enemy, execution) {
+function Z0(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Finish} */ execution) {
   let mind = enemy.mind
   mind.execution = execution
   let i = execution.take === 'tackle' ? 0.66 : execution.spacing
@@ -1143,9 +1146,9 @@ function Z0(battle2, enemy, execution) {
     (enemy.yaw = execution.yaw),
     Rn(battle2, enemy, 'execution', execution.mark))
 }
-function Nw(battle2, origin, n, a, i) {
-  let r = Or[battle2.rules.tier],
-    samples = a.samples
+function Nw(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ n, /** @type {DuelTypes.Finish} */ a, /** @type {number} */ i) {
+  let r = /** @type {(typeof Or)[keyof typeof Or] & {feint?:number}} */ (Or[battle2.rules.tier]),
+    samples = /** @type {IdleTypes.PlanarPoint[]} */ (a.samples)
   if (
     (samples.push(hn(n)),
     samples.length > r.delay + 7 && samples.shift(),
@@ -1155,7 +1158,7 @@ function Nw(battle2, origin, n, a, i) {
       }),
       (a.feint = !0),
       Rn(battle2, origin, 'feint', a.ghost)),
-    a.feint && i > r.feint - 9)
+    a.feint && i > /** @type {number} */ (r.feint) - 9)
   )
     return
   a.feint = !1
@@ -1184,7 +1187,7 @@ function Nw(battle2, origin, n, a, i) {
       clampToRing(a.mark, battle2.rules.ring))
   }
   ;(i === r.commit && ((a.locked = !0), (a.samples = null), Rn(battle2, origin, 'commit', a.mark)),
-    Object.assign(origin.mind.warning, {
+    Object.assign(/** @type {NonNullable<DuelTypes.Mind["warning"]>} */ (origin.mind.warning), {
       x: a.mark.x,
       z: a.mark.z,
       yaw: a.yaw,

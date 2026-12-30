@@ -1,4 +1,7 @@
 // 连接战斗模拟与角色表现，处理重置和场景切换。
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { copyActorPose, FighterPresentation } from '../../combat/damage.js'
 import { c as Ps } from '../../animation/locomotion.js'
 import { O as Li, T as Ve } from '../../skills/techniques.js'
@@ -8,10 +11,11 @@ import { gu } from './fracture-effects.js'
 import { createDuelSimulation, createDueTickCounter, Fg, Dg } from './duel-driver.js'
 
 var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
-  rs = class extends FighterPresentation {
+  rs = class extends /** @type {new () => DuelTypes.DuelViewBase} */ (FighterPresentation) {
     visualTime = 0
-    stance = {}
+    stance = /** @type {import("../../skills/combat.ts").FootState} */ ({})
     movement = Fg()
+    /** @type {DuelTypes.Actor} */
     boss = Object.assign(createActor(2, 'hero', 0, 0, 0), {
       rival: !0,
     })
@@ -31,23 +35,27 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
         previewTarget: !0,
       }),
     )
+    /** @type {DuelTypes.VisualPose | null} */
     #s = null
+    /** @type {DuelTypes.VisualPose | null} */
     #a = null
+    /** @type {DuelTypes.VisualPose | null} */
     #c = null
+    /** @type {DuelTypes.VisualPose | null} */
     #n = null
     #r = !1
-    #l = new WeakMap()
+    #l = /** @type {WeakMap<DuelTypes.Cast, number>} */ (new WeakMap())
     #p = 0
     #e = 0
     #t = -999
     #u = !1
-    #o(e) {
+    #o(/** @type {DuelTypes.Cast | null} */ e) {
       if (!e) return null
       if (e.serial != null) return e.serial
-      let n = this.#l.get(e)
+      let n = /** @type {number | undefined} */ (this.#l.get(e))
       return (n == null && ((n = ++this.#p), this.#l.set(e, n)), n)
     }
-    constructor(e, image, stage, i) {
+    constructor(/** @type {ContractsTypes.DuelOptions['start']} */ e, /** @type {ContractsTypes.DuelOptions["image"]} */ image, /** @type {ContractsTypes.Stage} */ stage, /** @type {ContractsTypes.DuelOptions & {seed?:number}} */ i) {
       super()
       let stage2 = {
         stage,
@@ -85,7 +93,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
         i = !1,
         r = !1
       for (let index = e; index < this.events.length; index++) {
-        let event = this.events[index]
+        let /** @type {DuelTypes.DuelEvent} */ event = this.events[index]
         event.kind === 'morrow' &&
           (event.cue === 'deflect'
             ? (i = r = !0)
@@ -94,12 +102,12 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
               : (event.cue === 'slam' ||
                   event.cue === 'airLand' ||
                   event.cue === 'airCrash' ||
-                  (event.cue === 'step' && (event.pane >= 0 || event.move === 'evasiveLand' || event.landing))) &&
+                  (event.cue === 'step' && (/** @type {number} */ (event.pane) >= 0 || event.move === 'evasiveLand' || event.landing))) &&
                 ((this.#t = this.combat.state.frame), (this.#e = 0)))
       }
       for (let index2 = this.events.length - 1; index2 >= e; index2--) {
-        let event2 = this.events[index2]
-        if (!(event2.actor === this.boss || event2.damage > 0 || (!(a || r) && event2.damage !== 0))) {
+        let /** @type {DuelTypes.DuelEvent} */ event2 = this.events[index2]
+        if (!(event2.actor === this.boss || /** @type {number} */ (event2.damage) > 0 || (!(a || r) && event2.damage !== 0))) {
           if (event2.kind === 'bolt' && i) {
             event2.impactScale = 0
             continue
@@ -111,9 +119,9 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
       let { split, fragment, future, blades } = this.foe.mind
       this.foe.mind.perfect && Dg(this, this.foe.mind.perfect)
       let echo = blades?.echo
-      if (echo && !echo.broken && blades.time < echo.at + 0.34) {
-        let { move, x: p, z: h, yaw } = echo,
-          v = blades.time - echo.at,
+      if (echo && !echo.broken && /** @type {DuelTypes.Blades} */ (blades).time < echo.at + 0.34) {
+        let { move, x: p, z: h, yaw } = /** @type {typeof echo & {x:number;z:number;yaw:number}} */ (echo),
+          v = /** @type {DuelTypes.Blades} */ (blades).time - echo.at,
           x = move.hits[0].frame + Math.round(v / this.combat.tick),
           frame2 = move.frames[Math.max(0, Math.min(x, move.frames.length - 1))],
           copy = this.copies[0]
@@ -125,7 +133,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
           flash: 0.15,
           weapon: move.weapon,
           secondary: move.secondary,
-          opacity: 0.72 * Math.min(1, blades.time * 4, (0.34 - v) * 3),
+          opacity: 0.72 * Math.min(1, /** @type {DuelTypes.Blades} */ (blades).time * 4, (0.34 - v) * 3),
         }),
           this.actors.push(copy))
       }
@@ -134,7 +142,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
         let { move: move2 } = theft,
           doubles = move2.frames[theft.index - theft.delay]?.doubles
         if (doubles) {
-          let angle = this.foe.yaw - move2.origin.yaw,
+          let angle = this.foe.yaw - /** @type {NonNullable<typeof move2.origin>} */ (move2.origin).yaw,
             cosine = Math.cos(angle),
             sine = Math.sin(angle)
           for (let index3 = 0; index3 < doubles.length; index3++) {
@@ -155,7 +163,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
       if (future?.stage === 'preview') {
         let { site, twin } = future.steps[future.index]
         for (let index4 = 0; index4 < (twin ? 2 : 1); index4++) {
-          let { x: m, z: v, yaw: yaw2 } = index4 ? twin : site,
+          let { x: m, z: v, yaw: yaw2 } = index4 ? /** @type {DuelTypes.VisionSite} */ (twin) : site,
             copy2 = this.copies[index4],
             progress = future.progress
           ;(Object.assign(copy2, {
@@ -216,7 +224,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
     placeGuards() {
       let { base, tip } = this.boss
       for (let index = 0; index < this.events.length; index++) {
-        let event = this.events[index]
+        let /** @type {DuelTypes.DuelEvent} */ event = this.events[index]
         if (!(event.kind !== 'morrow' || (event.cue !== 'brace' && event.cue !== 'deflect' && event.cue !== 'turnblade'))) {
           if (base && tip && this.foe.mind.stage === 'ward') {
             let r = base.x + 0.36 * (tip.x - base.x),
@@ -231,7 +239,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
           }
           if (event.cue === 'deflect')
             for (let index2 = index + 1; index2 < this.events.length; index2++) {
-              let event2 = this.events[index2]
+              let /** @type {DuelTypes.DuelEvent} */ event2 = this.events[index2]
               if (event2.kind === 'morrow' && event2.cue === 'deflect') break
               if (event2.kind === 'bolt' && event2.impactScale === 0 && !event2._placed) {
                 ;(Object.assign(event2, {
@@ -246,8 +254,8 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
         }
       }
     }
-    plantRival(position) {
-      let { boss: boss2, foe, stance: stance2, combat } = this,
+    plantRival(/** @type {import("../../combat/runtime.ts").Heading} */ position) {
+      let { boss: boss2, foe, stance: stance2, combat } = /** @type {this & {boss:DuelTypes.Actor & {weapon:import("../../core/loadout.ts").Weapon;footwork:import("../../skills/combat.ts").Footwork & {phase:number}}}} */ (this),
         { stage, cast, split, transit, fragment, execution } = foe.mind,
         d = boss2.footwork?.phase ?? 0,
         magnitude = Math.hypot(boss2.x - position.x, boss2.z - position.z),
@@ -277,7 +285,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
       )
         return
       this.movement(boss2, foe, position, combat.tick, magnitude / combat.tick)
-      let v = execution?.stage === 'windup' || (stage === 'cast' && cast && cast.index - cast.delay <= cast.plant + 1)
+      let v = execution?.stage === 'windup' || (stage === 'cast' && cast && cast.index - cast.delay <= /** @type {number} */ (cast.plant) + 1)
       if (
         !foe.alive ||
         !foe.present ||
@@ -300,7 +308,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
         z: boss2.z,
       })
     }
-    #i(position) {
+    #i(/** @type {DuelTypes.VisualPose} */ position) {
       return {
         x: position.x,
         y: position.y,
@@ -309,7 +317,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
         displayYaw: position.displayYaw,
       }
     }
-    #f(position, position2) {
+    #f(/** @type {DuelTypes.VisualPose} */ position, /** @type {DuelTypes.VisualPose | null} */ position2) {
       position2 &&
         ((position.x = position2.x),
         (position.y = position2.y),
@@ -317,7 +325,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
         (position.yaw = position2.yaw),
         position2.displayYaw !== void 0 && (position.displayYaw = position2.displayYaw))
     }
-    #d(position, position2, position3, i, r) {
+    #d(/** @type {DuelTypes.VisualPose} */ position, /** @type {DuelTypes.VisualPose | null} */ position2, /** @type {DuelTypes.VisualPose | null} */ position3, /** @type {number} */ i, /** @type {boolean} */ r) {
       if (!position2 || !position3 || r || i <= 1e-4) return
       let o = position3.x - position2.x,
         s = position3.y - position2.y,
@@ -328,11 +336,11 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
       if (
         (Math.abs(angle) < 0.6 && (position.yaw = position3.yaw + angle * i), position3.displayYaw !== void 0 && position2.displayYaw !== void 0)
       ) {
-        let angle2 = Math.atan2(Math.sin(position3.displayYaw - position2.displayYaw), Math.cos(position3.displayYaw - position2.displayYaw))
-        Math.abs(angle2) < 0.6 && (position.displayYaw = position3.displayYaw + angle2 * i)
+        let angle2 = Math.atan2(Math.sin(/** @type {number} */ (position3.displayYaw) - /** @type {number} */ (position2.displayYaw)), Math.cos(/** @type {number} */ (position3.displayYaw) - /** @type {number} */ (position2.displayYaw)))
+        Math.abs(angle2) < 0.6 && (position.displayYaw = /** @type {number} */ (position3.displayYaw) + angle2 * i)
       }
     }
-    step(delta, n = zeroDirection) {
+    step(/** @type {number} */ delta, /** @type {import("../../../types/combat.ts").FrameInput} */ n = zeroDirection) {
       let combat = this.combat
       ;((this.visualTime += delta),
         this.#r && (this.#f(this.hero, this.#a), this.#f(this.boss, this.#n), (this.#r = !1)))
@@ -389,7 +397,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
           { clip, time, loop } = this.boss
         ;(combat.step([r]),
           this.observePlaytest?.(r),
-          (r = this.spent(r)),
+          (r = /** @type {typeof r} */ (this.spent(r))),
           this.sync(),
           this.observeDialogue?.(this, combat.events))
         let A = !!(g && g.next > M),
@@ -399,10 +407,10 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
           I = !1,
           G = !1
         for (let index2 = T; index2 < this.events.length; index2++) {
-          let event = this.events[index2]
+          let /** @type {DuelTypes.DuelEvent} */ event = this.events[index2]
           if (event.kind === 'hurt' && event.actor === this.hero) {
             if (((I = !0), A)) {
-              let heavy = !!(g.hits?.[M]?.heavy || move?.fullLunge || move?.heavy || move?.slam || b?.kind === 'counter')
+              let heavy = !!(/** @type {DuelTypes.Cast} */ (g).hits?.[M]?.heavy || move?.fullLunge || move?.heavy || move?.slam || b?.kind === 'counter')
               ;((event.yaw = b?.yaw ?? this.boss.yaw),
                 (event.lunge = !!move?.lunge),
                 (event.fullLunge = !!move?.fullLunge),
@@ -423,7 +431,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
                 ((event.lunge = !!move?.lunge),
                 (event.fullLunge = !!move?.fullLunge),
                 (event.native = move?.native ?? null),
-                (event.heavy = !!(g.hits?.[M]?.heavy || move?.fullLunge || move?.heavy || move?.slam)),
+                (event.heavy = !!(/** @type {DuelTypes.Cast} */ (g).hits?.[M]?.heavy || move?.fullLunge || move?.heavy || move?.slam)),
                 (event.airPursuit = move?.airPursuit ?? null),
                 (event.airborne = !!(move?.airborne || move?.air)),
                 (event.slam = !!move?.slam),
@@ -478,7 +486,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
                 : event.kind === 'morrow' && (event.cue === 'airLand' || event.cue === 'airCrash')
                   ? ((G = !0), (this.#t = combat.state.frame), (this.#e = 0))
                   : event.kind === 'morrow' && event.cue === 'step'
-                    ? event.pane >= 0 && !event.site && Number.isFinite(event.x) && Number.isFinite(event.z)
+                    ? /** @type {number} */ (event.pane) >= 0 && !event.site && Number.isFinite(event.x) && Number.isFinite(event.z)
                       ? ((event.site = {
                           x: event.x,
                           y: 0,
@@ -541,9 +549,9 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
         ;(!combat.result &&
           A &&
           !I &&
-          g.outcome === 'whiff' &&
-          g.next >= (g.hits?.length ?? 1) &&
-          !g.hits?.[M]?.bolt &&
+          /** @type {DuelTypes.Cast} */ (g).outcome === 'whiff' &&
+          /** @type {DuelTypes.Cast} */ (g).next >= (/** @type {DuelTypes.Cast} */ (g).hits?.length ?? 1) &&
+          !/** @type {DuelTypes.Cast} */ (g).hits?.[M]?.bolt &&
           this.events.push({
             kind: 'morrow',
             cue: 'whiff',
@@ -564,7 +572,7 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
             mirrorExit: !!move?.mirrorExit,
             comboRole: move?.comboRole ?? null,
             castSerial,
-            flank: !!g.flank,
+            flank: !!/** @type {DuelTypes.Cast} */ (g).flank,
           }),
           !!combat.result ||
           !!mind.aerial ||
@@ -597,17 +605,17 @@ var playableStages = new Set(['arena', 'pursuit', 'return', 'duel']),
                   }),
                   (this.#t = combat.state.frame)),
                 (this.#e = 0)),
-          m?.next > note &&
-            m.move.frames &&
-            m.move.pane >= 0 &&
-            this.events.push({
+          /** @type {number} */ (m?.next) > /** @type {number} */ (note) &&
+            /** @type {DuelTypes.Recording} */ (/** @type {DuelTypes.Cast} */ (m).move).frames &&
+            /** @type {DuelTypes.Recording} */ (/** @type {DuelTypes.Cast} */ (m).move).pane >= 0 &&
+            this.events.push(/** @type {DuelTypes.DuelEvent} */ ({
               kind: 'morrow',
               cue: 'resonate',
               actor: this.boss,
-              pane: m.move.pane,
-              site: m.site,
+              pane: /** @type {DuelTypes.Recording} */ (/** @type {DuelTypes.Cast} */ (m).move).pane,
+              site: /** @type {DuelTypes.Cast} */ (m).site,
               note,
-            }))
+            })))
         let aerial = this.foe.mind.aerial
         ;(c ||
           this.plant(

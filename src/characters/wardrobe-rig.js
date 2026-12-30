@@ -1,4 +1,10 @@
 // 将穿戴模型、武器和技能效果绑定到角色骨架。准备渲染管线时按设备能力选择可用效果。
+/** @import * as THREE from 'three' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
+/** @import * as IdleTypes from '../animation/idle.ts' */
+/** @import * as Pass from './wardrobe-gpu.ts' */
+/** @import * as GPU from 'three/webgpu' */
+/** @import * as App from '../../types/index.ts' */
 import {
   b as lt,
   c as ts,
@@ -101,6 +107,8 @@ import {
   ya as _t,
   za as be,
 } from '../vendor/three-webgl.js'
+
+/** @param {THREE.BufferGeometry} geometry @param {number} t @param {number} e @param {THREE.Matrix4} [s] */
 function ds(geometry, t, e, s) {
   let { position, paletteIndex, skinIndex } = geometry.attributes,
     d = paletteIndex ?? skinIndex,
@@ -118,24 +126,24 @@ function ds(geometry, t, e, s) {
   }
   return c
 }
-function zs(r) {
-  let t = []
-  r.traverse((mesh) => {
-    if (!mesh.isSkinnedMesh || mesh.material.userData.kind !== 'outfit') return
-    let bones = mesh.skeleton.bones
+function zs(/** @type {THREE.Object3D} */ r) {
+  let /** @type {Pass.FootVertex[]} */ t = []
+  r.traverse((/** @type {Pass.Selectable} */ mesh) => {
+    if (!mesh.isSkinnedMesh || /** @type {THREE.Material} */ (mesh.material).userData.kind !== 'outfit') return
+    let bones = /** @type {THREE.Skeleton} */ (mesh.skeleton).bones
     for (let o of ['l', 'r']) {
       let l = bones.findIndex((bone) => bone.name === 'foot_' + o),
         d = bones.findIndex((bone) => bone.name === 'ball_' + o)
       if (!(l < 0))
-        for (let a of ds(mesh.geometry, l, d, mesh.bindMatrix))
-          t.push({
+        for (let a of ds(/** @type {THREE.BufferGeometry} */ (mesh.geometry), l, d, mesh.bindMatrix))
+          t.push(/** @type {Pass.FootVertex} */ ({
             mesh,
             index: a,
-          })
+          }))
     }
   })
   let vector3 = new Vector3()
-  return function (n, o) {
+  return function (/** @type {THREE.Vector4[]} */ n, /** @type {number} */ o) {
     r.updateMatrixWorld(!0)
     for (let index = 0; index < 4; index++) {
       let d = t[index]
@@ -148,7 +156,8 @@ function zs(r) {
     }
   }
 }
-function us(r, t, e, s, n, o) {
+/** @param {THREE.InstancedMesh} e @param {Pass.Feet} n @param {App.HeroWeapons} o */
+function us(/** @type {THREE.Scene} */ r, /** @type {THREE.Object3D} */ t, e, /** @type {Float32Array} */ s, n, o) {
   let l = zs(t),
     d = [n.foot_l, n.foot_r].flatMap(([T]) => ds(e.geometry, T, T)),
     { position, paletteIndex, paletteWeight } = e.geometry.attributes,
@@ -157,7 +166,7 @@ function us(r, t, e, s, n, o) {
     vector3 = new Vector3(),
     vector32 = new Vector3(),
     y = o.primary === 'hammer' ? ts(r) : null
-  return function (p) {
+  return function (/** @type {THREE.Vector4[]} */ p) {
     let B = r.userData.groundOffset ?? 0
     ;(l(p, B), y ? y(p, B) : (p[4].setScalar(0), p[5].setScalar(0)), e.getMatrixAt(0, matrix4))
     for (let index = 0; index < d.length; index++) {
@@ -173,21 +182,21 @@ function us(r, t, e, s, n, o) {
     }
   }
 }
-var te = new Me(),
+var te = new /** @type {Pass.Quad} */ (Me)(),
   vector2 = new Vector2(),
   vector22 = new Vector2(1, 0),
   vector23 = new Vector2(0, 1),
-  ct,
-  highPassFn = U(({ input, threshold, smoothWidth }) => {
+  /** @type {Pass.RenderState} */ ct,
+  highPassFn = /** @type {typeof import('three/tsl').Fn} */ (U)((/** @type {Pass.HighPass} */ { input, threshold, smoothWidth }) => {
     let s = Zt(input.rgb),
       n = He(threshold, threshold.add(smoothWidth), s)
     return Te(V(0), input, n)
   }),
-  dt = class extends _e {
+  dt = class extends /** @type {Pass.ColorPass} */ (_e) {
     static get type() {
       return 'BloomNode'
     }
-    constructor(inputNode, e = 1, s = 0, n = 0) {
+    constructor(/** @type {Pass.Vec4} */ inputNode, /** @type {Pass.Channel} */ e = 1, /** @type {Pass.Channel} */ s = 0, /** @type {Pass.Channel} */ n = 0) {
       ;(super('vec4'),
         (this.inputNode = inputNode),
         (this.strength = e.isNode ? e : v(e)),
@@ -230,26 +239,26 @@ var te = new Me(),
       }
       ;((this._compositeMaterial = null),
         (this._highPassFilterMaterial = null),
-        (this._separableBlurMaterials = []),
+        (this._separableBlurMaterials = /** @type {Pass.BlurMaterial[]} */ ([])),
         (this._textureNodeBright = j(this._renderTargetBright.texture)),
         (this._textureNodeBlur0 = j(this._renderTargetsVertical[0].texture)),
         (this._textureNodeBlur1 = j(this._renderTargetsVertical[1].texture)),
         (this._textureNodeBlur2 = j(this._renderTargetsVertical[2].texture)),
         (this._textureNodeBlur3 = j(this._renderTargetsVertical[3].texture)),
         (this._textureNodeBlur4 = j(this._renderTargetsVertical[4].texture)),
-        (this._textureOutput = Ye(this, this._renderTargetsHorizontal[0].texture)),
+        (this._textureOutput = /** @type {typeof Ye & Pass.PassTexture} */ (Ye)(this, this._renderTargetsHorizontal[0].texture)),
         (this.updateBeforeType = we.FRAME))
     }
     getTextureNode() {
       return this._textureOutput
     }
-    setResolutionScale(_resolutionScale) {
+    setResolutionScale(/** @type {number} */ _resolutionScale) {
       return ((this._resolutionScale = _resolutionScale), this)
     }
     getResolutionScale() {
       return this._resolutionScale
     }
-    setSize(t, e) {
+    setSize(/** @type {number} */ t, /** @type {number} */ e) {
       let s = Math.floor(t * this._resolutionScale),
         n = Math.floor(e * this._resolutionScale)
       this._renderTargetBright.setSize(s, n)
@@ -260,6 +269,7 @@ var te = new Me(),
           (s = Math.floor(s / 2)),
           (n = Math.floor(n / 2)))
     }
+    /** @param {Pass.RenderFrame} t @returns {undefined} */
     updateBefore(t) {
       let { renderer } = t
       ct = ze.resetRendererState(renderer, ct)
@@ -289,7 +299,7 @@ var te = new Me(),
         te.render(renderer),
         ze.restoreRendererState(renderer, ct))
     }
-    setup(t) {
+    setup(/** @type {Pass.PassBuilder} */ t) {
       let contextNode = Ve(t.getSharedContext())
       ;((this._highPassFilterMaterial = this._highPassFilterMaterial || new oe()),
         (this._highPassFilterMaterial.contextNode = contextNode),
@@ -303,9 +313,9 @@ var te = new Me(),
       let s = [6, 10, 14, 18, 22]
       for (let index = 0; index < this._nMips; index++)
         this._separableBlurMaterials.push(this._getSeparableBlurMaterial(contextNode, s[index]))
-      let n = De([1, 0.8, 0.6, 0.4, 0.2]),
-        o = We(this.bloomTintColors),
-        l = U(() => {
+      let n = /** @type {typeof De & Pass.FloatArray} */ (De)([1, 0.8, 0.6, 0.4, 0.2]),
+        o = /** @type {((values:THREE.Vector3[])=> Pass.ArrayData<Pass.Vec3>) & typeof We} */ (We)(this.bloomTintColors),
+        l = /** @type {typeof import('three/tsl').Fn} */ (U)(() => {
           let d = Ee(n.element(0), this.radius)
               .mul(V(o.element(0), 1))
               .mul(this._textureNodeBlur0),
@@ -342,7 +352,7 @@ var te = new Me(),
         this._compositeMaterial !== null && this._compositeMaterial.dispose())
       for (let index3 = 0; index3 < this._separableBlurMaterials.length; index3++) this._separableBlurMaterials[index3].dispose()
     }
-    _getSeparableBlurMaterial(contextNode, e) {
+    _getSeparableBlurMaterial(/** @type {ReturnType<typeof Ve>} */ contextNode, /** @type {number} */ e) {
       let s = [],
         n = e / 3
       for (let index = 0; index < e; index++) s.push((0.39894 * Math.exp((-0.5 * index * index) / (n * n))) / n)
@@ -355,14 +365,14 @@ var te = new Me(),
           u = B + N
         ;(l.push((p * B + (p + 1) * N) / u), d.push(u))
       }
-      let colorTexture = j(null),
-        c = De(l),
-        g = De(d),
+      let colorTexture = /** @type {typeof j & ((value:null)=>GPU.TextureNode)} */ (j)(null),
+        c = /** @type {typeof De & Pass.FloatArray} */ (De)(l),
+        g = /** @type {typeof De & Pass.FloatArray} */ (De)(d),
         invSize = v(new Vector2()),
         direction = v(new Vector2(0.5, 0.5)),
         x = fe(),
-        w = (p) => colorTexture.sample(p),
-        y = U(() => {
+        w = (/** @type {Pass.Vec2} */ p) => colorTexture.sample(p),
+        y = /** @type {typeof import('three/tsl').Fn} */ (U)(() => {
           let p = w(x).rgb.mul(o).toVar()
           return (
             pe(
@@ -383,7 +393,7 @@ var te = new Me(),
             V(p, 1)
           )
         }),
-        T = new oe()
+        T = /** @type {Pass.BlurMaterial} */ (new oe())
       return (
         (T.contextNode = contextNode),
         (T.fragmentNode = y()),
@@ -396,7 +406,7 @@ var te = new Me(),
       )
     }
   },
-  Ee = U(
+  Ee = /** @type {typeof U & ((body: (values:{factor:Pass.Float; radius:Pass.Float}) => Pass.Float, layout: Record<'factor'|'radius'|'return','float'>) => Pass.BlurKernel)} */ (U)(
     ({ factor, radius }) => {
       let e = M(1.2).sub(factor)
       return Te(factor, e, radius)
@@ -407,38 +417,39 @@ var te = new Me(),
       return: 'float',
     },
   ),
-  ms = (r, t, e, s) => new dt(Pe(r), t, e, s)
-var ut = class extends _e {
+  ms = (/** @type {Pass.Vec4} */ r, /** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ s) => new dt(Pe(r), t, e, s)
+var ut = class extends /** @type {Pass.ColorPass} */ (_e) {
   static get type() {
     return 'FXAANode'
   }
-  constructor(textureNode) {
+  constructor(/** @type {GPU.TextureNode} */ textureNode) {
     ;(super('vec4'), (this.textureNode = textureNode), (this.updateBeforeType = we.FRAME), (this._invSize = v(new Vector2())))
   }
+  /** @returns {undefined} */
   updateBefore() {
-    let t = this.textureNode.value
+    let t = /** @type {THREE.Texture<{width:number; height:number}>} */ (this.textureNode.value)
     this._invSize.value.set(1 / t.image.width, 1 / t.image.height)
   }
   setup() {
-    let t = this.textureNode.bias(-100),
-      e = t.uvNode || fe(),
+    let t = /** @type {GPU.TextureNode & {bias(value:number):GPU.TextureNode}} */ (this.textureNode).bias(-100),
+      e = /** @type {Pass.Vec2} */ (t.uvNode || fe()),
       s = M(6),
       n = M(8),
-      o = We([1, 1.5, 2, 2, 2, 4]),
+      o = /** @type {((values:number[])=> Pass.ArrayData<Pass.Float>) & typeof We} */ (We)([1, 1.5, 2, 2, 2, 4]),
       l = M(0.0312),
       d = M(0.063),
       a = M(1),
-      c = U(([u]) => t.sample(u)),
-      g = U(([u]) => ae(c(u).rgb, K(0.3, 0.59, 0.11))),
-      m = U(([u, i, h, S]) => {
+      c = /** @type {typeof import('three/tsl').Fn} */ (U)((/** @type {[Pass.Vec2]} */ [u]) => t.sample(u)),
+      g = /** @type {typeof import('three/tsl').Fn} */ (U)((/** @type {[Pass.Vec2]} */ [u]) => ae(c(u).rgb, K(0.3, 0.59, 0.11))),
+      m = /** @type {typeof import('three/tsl').Fn} */ (U)((/** @type {[Pass.Vec2,Pass.Vec2,Pass.Float,Pass.Float]} */ [u, i, h, S]) => {
         let _ = i.add(u.mul(J(h, S)))
         return g(_)
       }),
-      f = (u) => {
+      f = (/** @type {Pass.Luminance} */ u) => {
         let i = W(l, d.mul(u.highest))
         return u.contrast.lessThan(i)
       },
-      x = (u, i) => {
+      x = (/** @type {Pass.Vec2} */ u, /** @type {Pass.Vec2} */ i) => {
         let h = g(i),
           S = m(u, i, 0, -1),
           _ = m(u, i, 1, 0),
@@ -466,7 +477,7 @@ var ut = class extends _e {
           contrast,
         }
       },
-      w = (u) => {
+      w = (/** @type {Pass.Luminance} */ u) => {
         let i = M(2).mul(u.s.add(u.e).add(u.n).add(u.w))
         ;((i = i.add(u.se.add(u.sw).add(u.ne).add(u.nw))),
           (i = i.mul(1 / 12)),
@@ -475,7 +486,7 @@ var ut = class extends _e {
         let h = He(0, 1, i)
         return h.mul(h).mul(a)
       },
-      y = (position, i) => {
+      y = (/** @type {Pass.Vec2} */ position, /** @type {Pass.Luminance} */ i) => {
         let h = A(i.s.add(i.n).sub(i.m.mul(2)))
             .mul(2)
             .add(A(i.se.add(i.ne).sub(i.e.mul(2))).add(A(i.sw.add(i.nw).sub(i.w.mul(2))))),
@@ -504,7 +515,7 @@ var ut = class extends _e {
           }
         )
       },
-      T = (position, i, h, position2) => {
+      T = (/** @type {Pass.Vec2} */ position, /** @type {Pass.Luminance} */ i, /** @type {Pass.Edge} */ h, /** @type {Pass.Vec2} */ position2) => {
         let position3 = position2.toVar(),
           b = J().toVar()
         I(h.isHorizontal, () => {
@@ -570,7 +581,7 @@ var ut = class extends _e {
         })
         let E = M().toVar()
         return (
-          I(G.equal(i.m.sub(C).greaterThanEqual(0)), () => {
+          I(/** @type {typeof G & {equal(other:Pass.Flag):Pass.Flag}} */ (G).equal(i.m.sub(C).greaterThanEqual(0)), () => {
             E.assign(0)
           }).Else(() => {
             E.assign(M(0.5).sub(ie.div(re.add(k))))
@@ -578,7 +589,7 @@ var ut = class extends _e {
           E
         )
       },
-      p = U(([u, i]) => {
+      p = /** @type {typeof import('three/tsl').Fn} */ (U)((/** @type {[Pass.Vec2,Pass.Vec2]} */ [u, i]) => {
         let h = x(i, u),
           position = J(u).toVar()
         return (
@@ -596,20 +607,20 @@ var ut = class extends _e {
           c(position)
         )
       })
-    return U(() => p(e, this._invSize))()
+    return /** @type {typeof import('three/tsl').Fn} */ (U)(() => p(e, this._invSize))()
   }
 }
-var ps = (r) => new ut($t(r))
-var mt = new Me(),
+var ps = (/** @type {GPU.Node} */ r) => new ut($t(r))
+var mt = new /** @type {Pass.Quad} */ (Me)(),
   vector24 = new Vector2(),
   Vs = [60, 300, 180, 240, 120, 0],
   js = [0, 0.5, 0.25, 0.75],
-  pt,
-  ft = class extends _e {
+  /** @type {Pass.RenderState} */ pt,
+  ft = class extends /** @type {Pass.ScalarPass} */ (_e) {
     static get type() {
       return 'GTAONode'
     }
-    constructor(depthNode, normalNode, _camera) {
+    constructor(/** @type {GPU.TextureNode} */ depthNode, /** @type {GPU.TextureNode|null} */ normalNode, /** @type {THREE.PerspectiveCamera} */ _camera) {
       ;(super('float'),
         (this.depthNode = depthNode),
         (this.normalNode = normalNode),
@@ -643,18 +654,19 @@ var mt = new Me(),
         (this._sharedContext = null),
         (this._material = new oe()),
         (this._material.name = 'GTAO'),
-        (this._textureNode = Ye(this, this._aoRenderTarget.texture)))
+        (this._textureNode = /** @type {typeof Ye & Pass.PassTexture} */ (Ye)(this, this._aoRenderTarget.texture)))
     }
     getTextureNode() {
       return this._textureNode
     }
-    setSize(t, e) {
+    setSize(/** @type {number} */ t, /** @type {number} */ e) {
       ;((t = Math.round(this.resolutionScale * t)),
         (e = Math.round(this.resolutionScale * e)),
         (this._resolutionScale.value = this.resolutionScale),
         this._resolution.value.set(t, e),
         this._aoRenderTarget.setSize(t, e))
     }
+    /** @param {Pass.RenderFrame} t @returns {undefined} */
     updateBefore(t) {
       let { renderer } = t
       if (((pt = ze.resetRendererState(renderer, pt)), this.useTemporalFiltering === !0)) {
@@ -664,7 +676,7 @@ var mt = new Me(),
       this.samples.value !== this._currentSamples &&
         ((this._currentSamples = this.samples.value),
         (this._material.contextNode = Ve(this._sharedContext)),
-        (this._material.fragmentNode = this._ao()),
+        (this._material.fragmentNode = /** @type {NonNullable<typeof this._ao>} */ (this._ao)()),
         (this._material.needsUpdate = !0))
       let drawingBufferSize = renderer.getDrawingBufferSize(vector24)
       ;(this.setSize(drawingBufferSize.width, drawingBufferSize.height),
@@ -675,10 +687,10 @@ var mt = new Me(),
         mt.render(renderer),
         ze.restoreRendererState(renderer, pt))
     }
-    setup(graphics) {
+    setup(/** @type {Pass.PassBuilder} */ graphics) {
       let position = fe(),
-        s = (a) => nt(this.depthNode.sample(a).r, this._cameraNear, this._cameraFar),
-        n = (a) => {
+        s = (/** @type {Pass.Vec2} */ a) => nt(this.depthNode.sample(a).r, this._cameraNear, this._cameraFar),
+        n = (/** @type {Pass.Vec2} */ a) => {
           let position2 = this.depthNode.gather().sample(a),
             g =
               graphics.renderer.reversedDepthBuffer === !0
@@ -686,12 +698,12 @@ var mt = new Me(),
                 : me(me(position2.x, position2.y), me(position2.z, position2.w))
           return nt(g, this._cameraNear, this._cameraFar)
         },
-        o = (a) => this._noiseNode.sample(a),
-        l = (a) =>
+        o = (/** @type {Pass.Vec2} */ a) => this._noiseNode.sample(a),
+        l = (/** @type {Pass.Vec2} */ a) =>
           this.normalNode !== null
             ? this.normalNode.sample(a).rgb.normalize()
-            : Jt(a, this.depthNode.value, this._cameraProjectionMatrixInverse),
-        d = U(
+            : /** @type {typeof Jt & ((uv:Pass.Vec2,texture:THREE.Texture,matrix:GPU.Node<'mat4'>)=>Pass.Vec3)} */ (Jt)(a, this.depthNode.value, this._cameraProjectionMatrixInverse),
+        d = /** @type {typeof U & ((body: (args:[Pass.Vec2,Pass.Vec2,Pass.Vec2]) => Pass.Flag, layout: Record<'uv'|'centerTexel'|'size','vec2'> & {return:'bool'})=>Pass.InBounds)} */ (U)(
           ([position2, position3, g]) => {
             let position4 = position2.mul(g).floor().toConst()
             return position2.x
@@ -709,10 +721,10 @@ var mt = new Me(),
           },
         )
       return (
-        (this._ao = U(() => {
+        (this._ao = /** @type {typeof import('three/tsl').Fn} */ (U)(() => {
           let a = this._resolutionScale.lessThan(1).select(n(position), s(position)).toConst()
           Qt(a).discard()
-          let c = J(rt(this.depthNode, 0)).toConst(),
+          let c = J(/** @type {typeof rt & Pass.SampleSize} */ (rt)(this.depthNode, 0)).toConst(),
             g = position.mul(c).floor().toConst(),
             m = Ge(position, a, this._cameraProjectionMatrixInverse).toConst(),
             f = l(position).toConst(),
@@ -720,8 +732,8 @@ var mt = new Me(),
             w = radius.reciprocal().toConst(),
             y = this._camera.isPerspectiveCamera === !0 ? st(m.xyz.negate()).toConst() : K(0, 0, 1).toConst(),
             T = this._cameraProjectionMatrix.mul(V(m, 1)).toConst(),
-            p = rt(this._noiseNode, 0),
-            B = J(position.x, position.y.oneMinus())
+            p = /** @type {typeof rt & Pass.SampleSize} */ (rt)(this._noiseNode, 0),
+            /** @type {Pass.Vec2} */ B = J(position.x, position.y.oneMinus())
           B = B.mul(this._resolution.div(p))
           let u = o(B).xyz.mul(2).sub(1),
             position2 = K(u.xy, 0).normalize(),
@@ -757,7 +769,7 @@ var mt = new Me(),
                   Ae = Le(H, k).toConst(),
                   Be = ae(y, Ae).toConst(),
                   position3 = J(Be, Be.negate()).toVar()
-                pe(
+                ;/** @type {typeof pe & Pass.NamedLoop} */ (pe)(
                   {
                     end: ge(C),
                     type: 'int',
@@ -806,7 +818,7 @@ var mt = new Me(),
         (this._sharedContext = graphics.getSharedContext()),
         (this._currentSamples = this.samples.value),
         (this._material.contextNode = Ve(graphics.getSharedContext())),
-        (this._material.fragmentNode = this._ao()),
+        (this._material.fragmentNode = /** @type {NonNullable<typeof this._ao>} */ (this._ao)()),
         (this._material.needsUpdate = !0),
         this._textureNode
       )
@@ -835,7 +847,7 @@ function Es(r = 5) {
   let dataTexture = new DataTexture(uint8Array, t, t)
   return ((dataTexture.wrapS = tt), (dataTexture.wrapT = tt), (dataTexture.needsUpdate = !0), dataTexture)
 }
-function As(r) {
+function As(/** @type {number} */ r) {
   let t = Math.floor(r) % 2 === 0 ? Math.floor(r) + 1 : Math.floor(r),
     e = t * t,
     s = Array(e).fill(0),
@@ -853,12 +865,19 @@ function As(r) {
   }
   return s
 }
-var fs = (r, t, e) => new ft(Pe(r), Pe(t), e)
+var fs = (/** @type {GPU.TextureNode} */ r, /** @type {GPU.TextureNode|null} */ t, /** @type {THREE.PerspectiveCamera} */ e) => new ft(Pe(r), Pe(t), e)
+/**
+ * @param {Pass.Shader} r
+ * @param {Pass.Shader} t
+ * @param {Pass.SceneFields} [e]
+ * @returns {Pass.SceneShader}
+ */
 function hs(r, t, e) {
-  let s = e?.fields.map((field, index) => `field${index}`) ?? [],
+  let s = e?.fields.map((field, /** @type {number} */ index) => `field${index}`) ?? [],
     n = s.map((d) => `, ${d}: vec4f`).join(''),
     o = [r, t]
   e && o.push(e.shader)
+  /** @type {Pass.SceneShader} */
   let l = Z(
     `
 fn resolveScene(
@@ -1001,12 +1020,13 @@ var xs = [
     [3, -2],
     [-3, 2],
   ],
-  ht = (r) =>
+  ht = (/** @type {THREE.RenderTargetOptions} */ r) =>
     new RenderTarget(1, 1, {
       type: be,
       ...r,
     })
-function qs(camera, camera2, e) {
+/** @param {THREE.PerspectiveCamera} camera */
+function qs(camera, /** @type {THREE.PerspectiveCamera} */ camera2, /** @type {number} */ e) {
   ;((camera2.coordinateSystem = camera.coordinateSystem),
     (camera2.near = camera.near),
     (camera2.far = camera.far),
@@ -1030,7 +1050,7 @@ function Ds() {
     clear() {
       e = !1
     },
-    advance(o, l, d) {
+    advance(/** @type {THREE.PerspectiveCamera} */ o, /** @type {number} */ l, /** @type {number} */ d) {
       let a = l - s,
         c =
           e &&
@@ -1050,7 +1070,14 @@ function Ds() {
     },
   }
 }
-function _o(renderer, t, camera, s, n, o) {
+/**
+ * @param {THREE.Scene} t
+ * @param {THREE.PerspectiveCamera} camera
+ * @param {Pass.Reflections} s
+ * @param {Pass.Impact} n
+ * @param {Pass.Flags} o
+ */
+function _o(/** @type {BoundariesTypes.GpuRenderer} */ renderer, t, camera, s, n, o) {
   let l = ss(t, camera, n.illumination),
     d = s.finish ?? gs,
     a = new Vector2(),
@@ -1069,7 +1096,7 @@ function _o(renderer, t, camera, s, n, o) {
         depthBuffer: !1,
       }),
     ],
-    w = j(renderer2.depthTexture),
+    w = j(/** @type {THREE.DepthTexture} */ (renderer2.depthTexture)),
     y = j(renderer2.texture),
     T = j(renderer3.texture),
     p = Ds(),
@@ -1094,15 +1121,16 @@ function _o(renderer, t, camera, s, n, o) {
   k.outputColorTransform = !1
   let rgb = n.refract(N).rgb,
     G = 0,
-    E,
-    H,
-    le,
-    ce,
-    ve,
-    he
+    /** @type {App.CombatTier} */ E,
+    /** @type {boolean} */ H,
+    /** @type {boolean} */ le,
+    /** @type {boolean} */ ce,
+    /** @type {ReturnType<typeof ms> | null | undefined} */ ve,
+    /** @type {ReturnType<typeof ps> | null | undefined} */ he
   function Ae() {
     ;(he?.textureNode.dispose(), ve?.dispose())
   }
+  /** @param {App.CombatTier} q */
   function Be(q) {
     let ne = !E
     ;((E = q),
@@ -1121,7 +1149,7 @@ function _o(renderer, t, camera, s, n, o) {
       ee = !!(!o.aa && E.fxaa)
     if (!ne && R === !!ve && ee === !!he) return
     ;(Ae(), (ve = R ? ms(N, 0.37, 0.34, 1.19) : null))
-    let ye = ve ? rgb.add(ve.rgb) : rgb,
+    let ye = ve ? rgb.add(/** @type {typeof ve & Pass.Vec4} */ (ve).rgb) : rgb,
       Ce = Ut(V(ye, 1), wt, St)
     ;((he = ee ? ps(Ce) : null), (k.outputNode = he ?? Ce), (k.needsUpdate = !0))
   }
@@ -1137,7 +1165,8 @@ function _o(renderer, t, camera, s, n, o) {
       renderer.setClearAlpha(clearAlpha)
     }
   }
-  function Ne(q, ne) {
+  /** @param {Pass.Frame} q */
+  function Ne(q, /** @type {number} */ ne) {
     ;(renderer.getDrawingBufferSize(a),
       (renderer2.width !== a.x || renderer2.height !== a.y) && p.clear(),
       renderer2.setSize(a.x, a.y),
@@ -1171,7 +1200,11 @@ function _o(renderer, t, camera, s, n, o) {
     }
     H && (matrix4.copy(camera.projectionMatrix), matrix42.copy(camera.matrixWorldInverse))
   }
-  function Oe(q, ne, Y, R) {
+  /**
+   * @param {Pass.Frame} q
+   * @param {boolean} R
+   */
+  function Oe(q, /** @type {number} */ ne, /** @type {boolean} */ Y, R) {
     if ((l.update(q, o.lighting, n, Y), R && H)) {
       p.clear()
       for (let index = 0; index < 4; index++) Ne(q, 1 / 60)
@@ -1182,6 +1215,10 @@ function _o(renderer, t, camera, s, n, o) {
     configure: Be,
     render: Oe,
     reset: p.clear,
+    /**
+     * @param {keyof Pass.Flags} q
+     * @param {boolean} ne
+     */
     set(q, ne) {
       ;((o[q] = ne), E && Be(E))
     },
@@ -1201,17 +1238,33 @@ var Rs = {
   bloom: 'Bloom',
   particles: 'Impact FX',
 }
+/**
+ * @param {URLSearchParams} r
+ * @returns {Pass.Flags}
+ */
 function So(r) {
   let set = new Set(r.get('off')?.split(','))
-  return Object.fromEntries(Object.keys(Rs).map((e) => [e, !set.has(e)]))
+  return /** @type {Pass.Flags} */ (Object.fromEntries(Object.keys(Rs).map((e) => [e, !set.has(e)])))
 }
+/**
+ * @param {(THREE.Object3D & {count?:number}) | undefined | null | false} r
+ * @param {()=>void} t
+ */
 function Is(r, t) {
   if (!r || r.visible || r.count) return t()
-  withWarmupVisibility([r], t)
+  withWarmupVisibility([/** @type {typeof r & App.WarmNode} */ (r)], t)
 }
-async function Eo(r, t, e, bossFinish, n, o, l) {
+/**
+ * @param {App.WardenRenderOptions['library']} t
+ * @param {ReturnType<App.WardenRenderOptions['body']>} e
+ * @param {App.ForgeSkin & import('../animation/library.ts').Finish} bossFinish
+ * @param {Pass.Warden} n
+ * @param {boolean} o
+ * @param {Promise<void>} l
+ */
+async function Eo(/** @type {THREE.Scene} */ r, t, e, bossFinish, n, o, l) {
   let d = await Promise.allSettled([Et(t, e, bossFinish, { standaloneBoss: true }), Pt(), e, l]),
-    [a, c, g] = d.map((i) => i.value)
+    [a, c, g] = /** @type {Pass.CastParts} */ (d.map((i) => /** @type {Extract<typeof i, {status:'fulfilled'}>} */ (i).value))
   function m() {
     g?.dispose()
     for (let i of Object.values(a?.textures ?? {})) (i.albedo.dispose(), i.normal.dispose())
@@ -1221,33 +1274,36 @@ async function Eo(r, t, e, bossFinish, n, o, l) {
   let x = rs(bossFinish),
     w = n.kit.afterImages || n.reserve?.afterImages,
     y = v(0),
-    T,
-    p,
-    B,
+    /** @type {Float32Array} */ T,
+    /** @type {ReturnType<typeof ns> | undefined} */ p,
+    /** @type {ReturnType<typeof us>} */ B,
     N = At(r, {
       ...a,
       bossFinish,
       bossDeform: c(n, o),
       propModel: is(t.model, y),
-      nodeMaterial(i, h, { maps, mannequin, atlas, skinMap }) {
+      nodeMaterial(/** @type {string} */ i, h, { maps, mannequin, atlas, skinMap }) {
         return i === 'boss'
-          ? ((T = h.image.data), x.material(h, maps))
+          ? ((T = /** @type {Float32Array} */ (h.image.data)), x.material(h, maps))
           : (i === 'echo' && w && (h.needsUpdate = !0), mannequin ? os(i, h, atlas, skinMap) : as(h, y, n))
       },
     }),
     u = w && r.getObjectByName('echo-batch-hero')
   return {
+    /** @param {()=>void} i */
     prepare(i) {
       return Is(u, i)
     },
-    update(i, h, S = 1) {
+    /** @param {import("../animation/library.ts").Actor[]} i */
+    update(i, /** @type {number} */ h, S = 1) {
       if ((N.update(i, h, S), !p)) {
-        let objectByName = r.getObjectByName('fighter-body')
+        let objectByName = /** @type {THREE.Group} */ (r.getObjectByName('fighter-body'))
         ;((p = ns(objectByName, n.primary)),
-          (B = us(r, objectByName, r.getObjectByName('boss-batch-boss'), T, a.meta.boss.bind, n)))
+          (B = us(r, objectByName,  /** @type {THREE.InstancedMesh} */ (r.getObjectByName('boss-batch-boss')), T,  /** @type {Pass.Feet} */ (a.meta.boss.bind), n)))
       }
       ;((y.value = n.visualTime), x.update(n.visualTime, S), p.update(n.hero))
     },
+    /** @param {THREE.Vector4[]} i */
     sampleContacts(i) {
       B(i)
     },
@@ -1448,6 +1504,11 @@ fn crust(p: vec3f) -> f32 {
   return min(abs(diagonal)*.57735,min(face.x,min(face.y,face.z)));
 }
 `)
+/**
+ * @param {App.ForgeMesh} r
+ * @param {Pass.Vec4} vertexNode
+ * @param {Pass.Vec4} fragmentNode
+ */
 function gt(r, vertexNode, fragmentNode) {
   let { side, transparent, depthWrite, forceSinglePass } = r.material
   ;(r.material.dispose(),
@@ -1462,10 +1523,11 @@ function gt(r, vertexNode, fragmentNode) {
       fragmentNode,
     })))
 }
-function ys(r, t) {
-  let e = j(t.value),
-    s = (N) => Xt.mul(V(N, 1)),
-    n = (N) => Wt.mul(N),
+/** @param {Pass.Emission['noise']} t */
+function ys(/** @type {THREE.Scene} */ r, t) {
+  let e = j(/** @type {THREE.Texture} */ (t.value)),
+    s = (/** @type {Pass.Vec3} */ N) => Xt.mul(V(N, 1)),
+    n = (/** @type {Pass.Vec4} */ N) => Wt.mul(N),
     o = Se('origin', 'vec4'),
     position = Se('shape', 'vec4'),
     d = Se('state', 'vec4'),
@@ -1473,7 +1535,7 @@ function ys(r, t) {
     position3 = position2.xy.mul(position.xy),
     position4 = o.xz.add(J(position.w, position.z.negate()).mul(position3.x)).add(position.zw.mul(position3.y))
   gt(
-    r.getObjectByName('Ors \u2022 Cooling fractures'),
+    /** @type {App.ForgeMesh} */ (r.getObjectByName('Ors \u2022 Cooling fractures')),
     n(s(K(position4.x, 0.003, position4.y))),
     Hs(e, je(e), xe(V(position3, position.xy)), d, xe(K(position4, o.w))),
   )
@@ -1481,7 +1543,7 @@ function ys(r, t) {
     f = s(o.xyz.add(position.zyw.mul(m))),
     x = V(position2.x, m, o.w, f.z.negate().smoothstep(1.2, 4.7))
   gt(
-    r.getObjectByName('Ors \u2022 Flame and ash'),
+    /** @type {App.ForgeMesh} */ (r.getObjectByName('Ors \u2022 Flame and ash')),
     n(f.add(V(position2.x.mul(position.x), 0, 0, 0))),
     Us(e, je(e), xe(x), d),
   )
@@ -1491,12 +1553,16 @@ function ys(r, t) {
     p = s(T),
     B = K(position2.x, y.w.lessThan(0).select(position2.y, position2.y.greaterThanEqual(0).select(1, 0)), position2.z)
   gt(
-    r.getObjectByName('Ors \u2022 Basalt shards'),
+    /** @type {App.ForgeMesh} */ (r.getObjectByName('Ors \u2022 Basalt shards')),
     n(p),
     Xs(xe(T), xe(B), y.wx, xe(p.z.negate().smoothstep(0.9, 2.6)), Gt, Xe),
   )
 }
-function Jo(r, t, e) {
+/**
+ * @param {App.LightReceiver} t
+ * @param {App.HeroWeapons} e
+ */
+function Jo(/** @type {THREE.Object3D} */ r, t, e) {
   let s = e.primary === 'hammer' || e.alternate === 'hammer' ? ls(r, t) : null
   if (s && !e.alternate) return s
   /** @type {ReturnType<typeof ls>['illumination']} */
@@ -1506,20 +1572,27 @@ function Jo(r, t, e) {
       well: v(new Vector4(0, 0, 0, 0)),
     },
     { focus, light } = illumination,
-    d
+    /** @type {THREE.PointLight | undefined} */ d
   return {
     illumination,
     prepare: s?.prepare,
     fields: s?.fields,
-    refract: s?.refract ?? ((a, c) => (c ? a.sample(c) : a)),
-    update(a, c, g, m, f, x) {
+    refract: s?.refract ?? ((/** @type {GPU.TextureNode} */ a, /** @type {Pass.Vec2 | undefined} */ c) => (c ? a.sample(c) : a)),
+    /**
+     * @param {GPU.WebGPURenderer} a
+     * @param {Pass.Frame & {weapon?: App.Weapon}} c
+     * @param {App.CombatTier} g
+     * @param {boolean} m
+     * @param {THREE.PerspectiveCamera} f
+     */
+    update(a, c, g, m, f, /** @type {boolean} */ x) {
       let w = c.weapon === 'hammer'
       if (!(s && (s.update(a, c, g, m && w, f, x), w))) {
-        if (((d ??= r.getObjectByName('Impact')), light.setScalar(0), m && d?.intensity > 0.001)) {
-          focus.copy(d.position)
-          let { r: y, g: T, b: p } = d.color
+        if (((d ??= /** @type {THREE.PointLight | undefined} */ (r.getObjectByName('Impact'))), light.setScalar(0), m && /** @type {number} */ (d?.intensity) > 0.001)) {
+          focus.copy(/** @type {THREE.PointLight} */ (d).position)
+          let { r: y, g: T, b: p } = /** @type {THREE.PointLight} */ (d).color
           light.set(y, T, p)
-            .multiplyScalar(0.52 * d.intensity)
+            .multiplyScalar(0.52 * /** @type {THREE.PointLight} */ (d).intensity)
             .clampLength(0, 3.5)
         }
         t.setLight(focus, light)
@@ -1533,24 +1606,39 @@ function Jo(r, t, e) {
     },
   }
 }
-function Ko(r, t, e, s, n, { impact, noise, impulse }) {
+/**
+ * @param {Pass.Warden} t
+ * @param {App.WardenRenderOptions['accents']} e
+ * @param {App.WardenRenderOptions['weaponFX']} s
+ * @param {boolean} n
+ */
+function Ko(/** @type {THREE.Scene} */ r, t, e, s, n,  /** @type {Pass.Emission} */ { impact, noise, impulse }) {
   let a = Gs(r, t, e, s, n, impact, {
     bossFX: (c) => Ft(t, c, noise, impulse),
   })
   return (ys(r, noise), a)
 }
-function Gs(r, t, e, s, n, o, l) {
+/**
+ * @param {App.HeroWeapons} t
+ * @param {App.WardenRenderOptions['accents']} e
+ * @param {App.WardenRenderOptions['weaponFX']} s
+ * @param {boolean} n
+ * @param {Pass.Impact} o
+ * @param {import('../effects/contracts.ts').Options} [l]
+ */
+function Gs(/** @type {THREE.Scene} */ r, t, e, s, n, o, l) {
   let d = t.primary === 'hammer' && !t.alternate ? null : cs,
     a = Ot(r, e, {
-      weaponFX: s ?? ((c) => Ct(c, !1, null, n ? null : o.fields)),
+      weaponFX: s ?? ((/** @type {THREE.Object3D} */ c) => Ct(c, !1, null, n ? null : o.fields)),
       ...l,
     })
   return (
     $e(r, Qe, d),
     {
       ...a,
+      /** @param {()=>void} c */
       prepare(c, g = !0) {
-        ;(o.fields && (a.resolveWeapon('hammer').prepare(createWeaponTrail), $e(r, Qe, d)),
+        ;(o.fields && (/** @type {NonNullable<ReturnType<typeof a.resolveWeapon>>} */ (a.resolveWeapon('hammer')).prepare(createWeaponTrail), $e(r, Qe, d)),
           (a.prepare ?? ((f) => f()))(() => {
             let objectByName = r.getObjectByName('Combat skills')
             if (!objectByName) return c()
@@ -1562,12 +1650,20 @@ function Gs(r, t, e, s, n, o, l) {
                 r.getObjectByName('Duskward \u2022 Combat light'),
                 g && r.getObjectByName('Hammer particle trails'),
               ].filter(Boolean)
-              withWarmupVisibility(w, c)
+              withWarmupVisibility(/** @type {(App.WarmNode & THREE.Object3D)[]} */ (w), c)
             } finally {
               objectByName.visible = visible
             }
           }))
       },
+      /**
+       * @param {readonly import('../effects/contracts.ts').Frame[]} c
+       * @param {readonly import('../effects/contracts.ts').Impact[]} g
+       * @param {number} m
+       * @param {THREE.PerspectiveCamera} f
+       * @param {number} [x]
+       * @param {readonly import('../effects/contracts.ts').Field[]} [w]
+       */
       update(c, g, m, f, x, w) {
         ;(a.update(c, g, m, f, x, w), $e(r, Qe, d))
       },
@@ -1577,12 +1673,20 @@ function Gs(r, t, e, s, n, o, l) {
     }
   )
 }
+/**
+ * @param {Pass.Startup} startup
+ * @param {Pass.Compile | null} l
+ */
 function er({ renderer, device, pipeline, impact, reduced, flags }, l) {
   let d = !reduced && flags.particles,
     a = d ? impact.prepare?.(renderer) : null
   return (
     a?.catch(() => {}),
     {
+      /**
+       * @param {Pass.Frame} c
+       * @param {number} g
+       */
       render(c, g) {
         if (!l) return pipeline.render(c, g, !reduced, !1)
         ;(l(() => pipeline.render(c, g, !reduced, !1), d), (l = null), flags.aa && pipeline.render(c, 0, !reduced, !1))

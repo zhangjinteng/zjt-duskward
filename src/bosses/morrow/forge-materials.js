@@ -1,4 +1,11 @@
+/** @import * as Mo from './stage-types.ts' */
+/** @typedef {ReturnType<typeof y4>} Approach */
 // 锻造场景材质、光照与脉冲参数。
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { shaderSource4 } from '../../shaders/morrow-sources.ts'
 import { a as ie, b as Kt, c as Ms } from '../../shaders/forge-glsl.js'
 import {
@@ -110,7 +117,7 @@ var m4 = `
     ${ie}
   }
 `
-function Xs(uniforms) {
+function Xs(/** @type {Mo.Uniforms} */ uniforms) {
   return new ShaderMaterial({
     uniforms,
     vertexShader: m4,
@@ -118,7 +125,7 @@ function Xs(uniforms) {
     side: ze,
   })
 }
-function q1(uniforms) {
+function q1(/** @type {Mo.Uniforms} */ uniforms) {
   return new ShaderMaterial({
     uniforms,
     vertexShader: `
@@ -168,7 +175,8 @@ var Na = [-1, 1],
   w4 = [1209189, 3],
   U1 = [3491413, 4],
   Zs = [7467732, 5]
-function Va(t, e) {
+/** @template T */
+function Va(/** @type {number} */ t, /** @type {(t:number)=>T} */ e) {
   return Array.from(
     {
       length: t + 1,
@@ -177,17 +185,18 @@ function Va(t, e) {
   )
 }
 function y4() {
-  let t = [],
-    e = [],
-    n = [],
-    a = []
-  function i([l, u], f, d, p, h) {
+  let /** @type {number[]} */ t = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = [],
+    /** @type {number[]} */ a = []
+  /** @param {Mo.Palette} palette @param {number[]} [h] */
+  function i([l, u], /** @type {number[]} */ f, /** @type {number[]} */ d, /** @type {number[]} */ p, h) {
     let m = t.length / 3
     for (let [v, x, g, y = 0, w = 0] of h ? [f, d, p, h] : [f, d, p])
       (t.push(v, x, g), e.push(l >> 16, (l >> 8) & 255, l & 255, u), n.push(y, w))
     ;(a.push(m, m + 1, m + 2), h && a.push(m, m + 2, m + 3))
   }
-  function r(l, u, f) {
+  function r(/** @type {number[][]} */ l, /** @type {number[][]} */ u, /** @type {Mo.Palette} */ f) {
     for (let index = 0; index < l.length; index++) {
       let p = (index + 1) % l.length
       l[index] === l[p]
@@ -197,7 +206,7 @@ function y4() {
           : i(f, l[index], u[index], u[p], l[p])
     }
   }
-  function o(l, u, f, d = 8) {
+  function o(/** @type {number} */ l, /** @type {number} */ u, /** @type {Mo.Profile} */ f, d = 8) {
     let p
     for (let [h, m, v] of f) {
       let x =
@@ -212,10 +221,11 @@ function y4() {
                 return [l + m * Math.sin(angle), h, u + m * Math.cos(angle)]
               },
             )
-      ;(p && r(p, x, v), (p = x))
+      ;(p && r(p, x, /** @type {Mo.Palette} */ (v)), (p = x))
     }
   }
-  function s(l, u, f, d, p = !1) {
+  function s(/** @type {number[][]} */ l, /** @type {number} */ u, /** @type {number} */ f, /** @type {Mo.Palette} */ d, p = !1) {
+    /** @type {Mo.Quad|undefined} */
     let h
     for (let index = 0; index < l.length; index++) {
       let v = l[Math.max(index - 1, 0)],
@@ -225,11 +235,12 @@ function y4() {
         w = u * Math.sin(angle),
         M = -u * Math.cos(angle),
         [k, z, P] = l[index],
-        b = (C, S) => (p ? [k + f * S, z + C * M, P + C * w] : [k + C * w, z + C * M, P + f * S]),
+        b = (/** @type {number} */ C, /** @type {number} */ S) => (p ? [k + f * S, z + C * M, P + C * w] : [k + C * w, z + C * M, P + f * S]),
+        /** @type {Mo.Quad} */
         T = [b(-1, 1), b(1, 1), b(1, -1), b(-1, -1)]
       ;(h ? r(h, T, d) : i(d, ...T), (h = T))
     }
-    i(d, ...h)
+    i(d, .../** @type {Mo.Quad} */ (h))
   }
   function c() {
     let bufferGeometry = new BufferGeometry()
@@ -249,8 +260,9 @@ function y4() {
     build: c,
   }
 }
+/** @param {Approach} surface */
 function k4({ face, rib }) {
-  let n = (a) => Math.sqrt(160.0225 - a * a)
+  let n = (/** @type {number} */ a) => Math.sqrt(160.0225 - a * a)
   for (let index = 0; index < 16; index++) {
     let i = (index - 8) * 0.32,
       r = i + 0.32,
@@ -263,7 +275,7 @@ function k4({ face, rib }) {
     face(sa, [-2.56, -0.9, 38], [-2.56, 0, 38], [2.56, 0, 38], [2.56, -0.9, 38]),
     face(sa, [-2.56, -0.9, 12.34], [2.56, -0.9, 12.34], [2.56, -0.9, 38], [-2.56, -0.9, 38]))
   for (let a of Na) {
-    let i = (r, o, s, c, l) =>
+    let i = (/** @type {number} */ r, /** @type {number} */ o, /** @type {number} */ s, /** @type {number} */ c, /** @type {number[]} */ l) =>
       rib(
         [
           [a * r, o, 12.36],
@@ -285,14 +297,14 @@ function k4({ face, rib }) {
     for (let index2 = -2; index2 < 5; index2++) {
       let o = Qt + (index2 + 0.5) * wi
       for (let s of Na) {
-        let c = (l) => [
+        let c = (/** @type {number} */ l) => [
           2.36 * a,
           -3.36 + 2.48 * Math.sin(l * 1.42),
           o + s * 1.63 * Math.cos((l * Math.PI) / 2),
         ]
         ;(rib(Va(9, c), 0.24, 0.24, yt, !0),
           rib(
-            Va(9, (l) => {
+            Va(9, (/** @type {number} */ l) => {
               let [u, f, d] = c(l)
               return [u + a * 0.25, f, d]
             }),
@@ -306,7 +318,7 @@ function k4({ face, rib }) {
         let c = o + s
         for (let l of Na)
           rib(
-            Va(6, (u) => [2.414 * a, 0.24 + 0.39 * (1 - u * u), c + l * u * 0.53]),
+            Va(6, (/** @type {number} */ u) => [2.414 * a, 0.24 + 0.39 * (1 - u * u), c + l * u * 0.53]),
             0.061,
             0.076,
             jt,
@@ -346,7 +358,8 @@ function k4({ face, rib }) {
     }
   }
 }
-function $1({ shaft }, e, n, a, i) {
+/** @param {Approach} surface */
+function $1({ shaft }, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ i) {
   shaft(
     e,
     a,
@@ -362,7 +375,7 @@ function $1({ shaft }, e, n, a, i) {
     5,
   )
 }
-function M4(t, e, n, a) {
+function M4(/** @type {Approach} */ t, /** @type {number[][]} */ e, /** @type {number} */ n, /** @type {number} */ a) {
   let { shaft, rib } = t,
     o = 2.46 * n,
     s = Qt + a * wi,
@@ -414,7 +427,7 @@ function M4(t, e, n, a) {
       )
   if ((e.push([o, 1.46 + c, s]), a < 5)) {
     ;(rib(
-      Va(15, (l) => [n * 2.68, -2.5 - 6.8 * l * (1 - l), s + l * wi]),
+      Va(15, (/** @type {number} */ l) => [n * 2.68, -2.5 - 6.8 * l * (1 - l), s + l * wi]),
       0.026,
       0.033,
       Tt,
@@ -435,7 +448,8 @@ function M4(t, e, n, a) {
       )
   }
 }
-function b4({ face, rib, shaft }, a) {
+/** @param {Approach} surface */
+function b4({ face, rib, shaft }, /** @type {number} */ a) {
   let r = a * 5.05,
     o = 20.46
   rib(
@@ -461,7 +475,7 @@ function b4({ face, rib, shaft }, a) {
       5,
     )
   }
-  let s = (c, l) => {
+  let s = (/** @type {number} */ c, /** @type {number} */ l) => {
     let u = 2 * c - 1
     return [
       r + a * 0.819 * u,
@@ -480,7 +494,8 @@ function b4({ face, rib, shaft }, a) {
       face(w4, s(u, f), s(d, f), s(d, p), s(u, p))
     }
 }
-function Ks({ shaft }, e, n, a, i, r) {
+/** @param {Approach} surface */
+function Ks({ shaft }, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ r) {
   shaft(
     e,
     n,
@@ -499,7 +514,7 @@ function Ks({ shaft }, e, n, a, i, r) {
     6,
   )
 }
-function z4(t, e) {
+function z4(/** @type {Approach} */ t, /** @type {number} */ e) {
   let { shaft, rib } = t,
     i = e * 3.49,
     r = e === -1
@@ -556,15 +571,15 @@ function z4(t, e) {
         6,
       )
     }
-    let l = (angle, f, d) => [i + f * Math.sin(angle), 3.45 + d * Math.cos(angle), Qt + s * 0.826]
+    let l = (/** @type {number} */ angle, /** @type {number} */ f, /** @type {number} */ d) => [i + f * Math.sin(angle), 3.45 + d * Math.cos(angle), Qt + s * 0.826]
     ;(rib(
-      Va(4, (u) => l(u * Tr, 0.285, 1.34)),
+      Va(4, (/** @type {number} */ u) => l(u * Tr, 0.285, 1.34)),
       0.038,
       0.022,
       Tt,
     ),
       rib(
-        Va(4, (u) => l(u * Tr, 0.134, 0.59)),
+        Va(4, (/** @type {number} */ u) => l(u * Tr, 0.134, 0.59)),
         0.028,
         0.024,
         Zs,
@@ -605,10 +620,10 @@ function z4(t, e) {
   ]),
     Ks(t, o, Qt, 4.76, r ? 5.73 : 4.21, 0.56))
   for (let s of Na) {
-    let c = (l) => [o - e * l * 3.1, s > 0 ? 4.49 + 3.59 * l * l : -3.76 + 3.63 * Math.sin(l * 1.56), Qt]
+    let c = (/** @type {number} */ l) => [o - e * l * 3.1, s > 0 ? 4.49 + 3.59 * l * l : -3.76 + 3.63 * Math.sin(l * 1.56), Qt]
     ;(rib(Va(12, c), 0.231, 0.36, yt),
       rib(
-        Va(12, (l) => {
+        Va(12, (/** @type {number} */ l) => {
           let [u, f] = c(l)
           return [u, f + s * 0.15, Qt]
         }),
@@ -619,22 +634,22 @@ function z4(t, e) {
   }
   b4(t, e)
 }
-function S4(t, e) {
+function S4(/** @type {Approach} */ t, /** @type {number[][]} */ e) {
   let { rib, shaft } = t,
     i = 3.26
   for (let r of Na) {
     z4(t, r)
-    let o = (s, c, l) => [r * (i + c) * (1 - s * s), 5.47 + (4.02 + 1.24 * c) * s, Qt + l]
-    for (let [s, c, l, u] of [
+    let o = (/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ l) => [r * (i + c) * (1 - s * s), 5.47 + (4.02 + 1.24 * c) * s, Qt + l]
+    for (let [s, c, l, u] of /** @type {[number,number,number,Mo.Palette][]} */ ([
       [0, 0.565, 0.48, sa],
       [-0.354, 0.136, 0.58, jt],
       [-0.51, 0.056, 0.62, Tt],
       [-0.615, 0.041, 0.46, ct],
       [0.29, 0.194, 0.54, yt],
       [0.49, 0.084, 0.59, ct],
-    ])
+    ]))
       rib(
-        Va(20, (f) => o(f, s, 0)),
+        Va(20, (/** @type {number} */ f) => o(f, s, 0)),
         c,
         l,
         u,
@@ -642,19 +657,19 @@ function S4(t, e) {
     for (let index = 1; index < 13; index++) rib([o(index / 13, -0.29, 0), o(index / 13, 0.314, 0)], 0.026, 0.53, ct)
     for (let s of Na) {
       rib(
-        Va(20, (l) => o(l, -0.202, s * 0.5)),
+        Va(20, (/** @type {number} */ l) => o(l, -0.202, s * 0.5)),
         0.033,
         0.024,
         Tt,
       )
-      let c = (l) => {
+      let c = (/** @type {number} */ l) => {
         let angle = Tr * l,
           f = 0.968 + 0.071 * Math.cos(10 * angle)
         return [r * 2.158 + f * Math.cos(angle), 8.87 + f * Math.sin(angle), Qt + s * 0.13]
       }
       ;(rib(Va(60, c), 0.035, 0.045, ct),
         rib(
-          Va(28, (l) => [
+          Va(28, (/** @type {number} */ l) => [
             r * 2.158 + 0.795 * Math.cos(l * Tr),
             8.87 + 0.795 * Math.sin(l * Tr),
             Qt + s * 0.15,
@@ -666,7 +681,7 @@ function S4(t, e) {
       for (let index2 = 0; index2 < 5; index2++) rib([c(index2 / 5), c((index2 + 2) / 5)], 0.024, 0.037, ct)
     }
     ;(rib(
-      Va(24, (s) => [r * 3.46 * s, 9.36 - s * 0.86 - 6.1 * s * (1 - s), Qt + 0.7]),
+      Va(24, (/** @type {number} */ s) => [r * 3.46 * s, 9.36 - s * 0.86 - 6.1 * s * (1 - s), Qt + 0.7]),
       0.023,
       0.024,
       Tt,
@@ -684,8 +699,9 @@ function S4(t, e) {
     ]),
     e.push([0, 8.67, Qt]))
 }
-function H1(t, e) {
+function H1(/** @type {THREE.Group} */ t, /** @type {Mo.Uniforms} */ e) {
   let n = y4(),
+    /** @type {number[][]} */
     a = []
   k4(n)
   for (let o of Na) for (let index = -2; index <= 5; index++) M4(n, a, o, index)
@@ -695,7 +711,7 @@ function H1(t, e) {
   let mesh2 = new Mesh(P4(a), q1(e))
   ;((mesh2.name = 'Morrow | Lanterns'), t.add(mesh, mesh2))
 }
-function P4(t) {
+function P4(/** @type {number[][]} */ t) {
   let e = [],
     n = [],
     a = []
@@ -708,7 +724,7 @@ function P4(t) {
   let bufferGeometry = new BufferGeometry()
   return (bufferGeometry.setAttribute('position', new ce(e, 3)), bufferGeometry.setAttribute('uv', new ce(n, 2)), bufferGeometry.setIndex(a), bufferGeometry)
 }
-function ea(t) {
+function ea(/** @type {DuelTypes.Mind} */ t) {
   return !!(t?.final && !t.final.temporary)
 }
 var T4 = [
@@ -733,14 +749,14 @@ var T4 = [
     gain: 0.26,
   },
 ]
-function V1(t) {
-  return (e, n, a = 2) => {
+function V1(/** @type {PresentationTypes.Mixer} */ t) {
+  return (/** @type {number} */ e, /** @type {number} */ n, a = 2) => {
     if (!(n <= e || !t.audible || !t.levels.effects))
       for (let i of T4)
-        (i.name === 'turn' && a !== 1) || e >= i.phase || n < i.phase || t.hall.play(i.name, i.gain)
+        (i.name === 'turn' && a !== 1) || e >= i.phase || n < i.phase || /** @type {NonNullable<typeof t.hall>} */ (t.hall).play(i.name, i.gain)
   }
 }
-function uu(t) {
+function uu(/** @type {Mo.Uniforms} */ t) {
   return (
     (t.uHallWave ??= {
       value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)],
@@ -754,6 +770,7 @@ var Qs = `
     return abs(amplitude)*mix(vec3(.17,.52,1.),vec3(1.,.54,.16),step(0.,amplitude));
   }`,
   Js = 72,
+  /** @type {Record<string,number>} */
   C4 = {
     reversal: 1,
     airReverse: 0.92,
@@ -773,27 +790,27 @@ var Qs = `
     survive: 0.28,
     restore: 0.58,
   }
-function fu(t, e) {
+function fu(/** @type {THREE.Scene} */ t, /** @type {Mo.Uniforms} */ e) {
   let [n, a] = uu(e),
     environmentIntensity = t.environmentIntensity,
     r = 0
   function o() {
     ;((r = 0), n.set(0, 0, 0, 0), a.copy(n), (t.environmentIntensity = environmentIntensity))
   }
-  function s(f, d) {
+  function s(/** @type {THREE.Vector4} */ f, /** @type {number} */ d) {
     f.w && ((f.z += d * Js), f.z >= 92 && (f.w = 0))
   }
-  function c(position, d) {
+  function c(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ d) {
     if (n.w && n.z < Js * 0.135) {
       if (Math.abs(d) <= Math.abs(n.w)) return
     } else a.copy(n)
     n.set(position.x, position.z, 0, d)
   }
-  function l(f) {
+  function l(/** @type {THREE.Vector4} */ f) {
     let d = f.z / Js
     return Math.abs(f.w) * K.smoothstep(d, 0, 0.046) * (1 - K.smoothstep(d, 0.046, 0.24))
   }
-  function u(f, d, p) {
+  function u(/** @type {DuelTypes.BattleView} */ f, /** @type {number} */ d, /** @type {boolean} */ p) {
     let { foe, events } = f,
       { phase, split, stage, targetPhase } = foe.mind,
       w = stage === 'turn' && r < 1.31 && phase >= 1.31,
@@ -806,11 +823,11 @@ function fu(t, e) {
     ;(s(n, d), s(a, d), w && (a.set(0, 0, 0, -0.78), n.set(0, 0, -Js * 0.215, 0.58)))
     let k = 0,
       z
-    for (let event of events) {
+    for (let event of /** @type {(DuelTypes.DuelEvent & {pane:number;cue:string;perfect:boolean})[]} */ (events)) {
       let b = event.kind === 'parry' ? (event.perfect ? 0.82 : 0.48) : event.kind === 'morrow' ? C4[event.cue] : 0
       b && Math.abs(b) > Math.abs(k) && ((k = b), (z = event.site ?? (event.pane >= 0 ? mirrorPaneCenter(event.pane) : event)))
     }
-    ;(k && c(z, k), (t.environmentIntensity = environmentIntensity * (1 + 0.61 * Math.max(l(n), l(a)))))
+    ;(k && c(/** @type {IdleTypes.PlanarPoint} */ (z), k), (t.environmentIntensity = environmentIntensity * (1 + 0.61 * Math.max(l(n), l(a)))))
   }
   return {
     update: u,
@@ -1013,7 +1030,7 @@ var N1 = `
     gl_FragColor = vec4(stoneColor(),1.);
     ${ie}
   }`
-function X1(t, uniforms) {
+function X1(/** @type {THREE.Group} */ t, /** @type {Mo.Uniforms} */ uniforms) {
   uu(uniforms)
   let mesh = new Mesh(
     new ur(2, 2, 2),
@@ -1027,14 +1044,14 @@ function X1(t, uniforms) {
   )
   ;((mesh.frustumCulled = !1), (mesh.renderOrder = 2), t.add(mesh))
 }
-function K1(t, e) {
+function K1(/** @type {THREE.Scene} */ t, /** @type {THREE.Vector3} */ e) {
   let directionalLight = new DirectionalLight(14083839, 3.5)
   directionalLight.position.copy(e)
   let hemisphereLight = new HemisphereLight(7375010, 14150911, 0.26)
   return (
     (t.environmentIntensity = 0.36),
     t.add(directionalLight, hemisphereLight),
-    (i, r, o = 0) => {
+    (/** @type {number} */ i, /** @type {{z:number} | null} */ r, o = 0) => {
       ;(directionalLight.position.copy(e),
         r && (directionalLight.position.z -= r.z),
         (directionalLight.intensity = 3.5 - 0.65 * i + 3.8 * i * (1 - i) + 0.42 * o),
@@ -1279,7 +1296,7 @@ var An = 2 * Math.PI,
   Ar = Math.sin(Jn / 2) * pu,
   da = [-1, 1],
   js = 16
-function dn(t, e = 0) {
+function dn(/** @type {number} */ t, e = 0) {
   return [t >> 16, (t >> 8) & 255, t & 255, e]
 }
 var aa = dn(2503750),
@@ -1294,31 +1311,34 @@ var aa = dn(2503750),
   _r = dn(4571584, 2),
   hu = dn(12320747, 3)
 function L4() {
+  /** @type {number[]} */
   let t = [],
-    e = [],
-    n = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = [],
+    /** @type {number[]} */
     a = [],
-    i = [],
-    r = [],
-    o,
-    s,
-    c,
-    l,
-    u
-  function f(angle, g, y = 0, w = 0) {
+    /** @type {number[]} */ i = [],
+    /** @type {number[]} */ r = [],
+    /** @type {number} */ o,
+    /** @type {number} */ s,
+    /** @type {number} */ c,
+    /** @type {number} */ l,
+    /** @type {number} */ u
+  function f(/** @type {number} */ angle, /** @type {number} */ g, y = 0, w = 0) {
     ;((o = g), (l = y), (u = w), (s = Math.cos(angle)), (c = Math.sin(angle)))
   }
-  function d(x, g, y) {
+  function d(/** @type {number} */ x, /** @type {number} */ g, /** @type {number} */ y) {
     let w = o - y
     return [s * x + c * w, l + (u ? -g : g), c * x - s * w]
   }
-  function p([x, g, y, w], M, k, z, P) {
+  /** @param {Mo.Palette} palette @param {number[]} [P] */
+  function p([x, g, y, w], /** @type {number[]} */ M, /** @type {number[]} */ k, /** @type {number[]} */ z, P) {
     let b = t.length / 3
-    for (let T of P ? [M, k, z, P] : [M, k, z]) (t.push(...d(...T)), e.push(x, g, y, w + 4 * u))
+    for (let T of P ? [M, k, z, P] : [M, k, z]) (t.push(...d(.../** @type {[number,number,number]} */ (T))), e.push(x, g, y, w + 4 * u))
     ;(n.push(b, b + 1, b + 2), P && n.push(b, b + 2, b + 3))
   }
-  function h(x, g, y, w = 8) {
-    function M(z) {
+  function h(/** @type {number} */ x, /** @type {number} */ g, /** @type {Mo.Profile} */ y, w = 8) {
+    function M(/** @type {number} */ z) {
       let angle = ((z + 0.5) * An) / w,
         sine = Math.sin(angle),
         cosine = Math.cos(angle)
@@ -1328,7 +1348,7 @@ function L4() {
     for (let index = 1; index <= w; index++) {
       let P = M(index)
       for (let index2 = 1; index2 < y.length; index2++) {
-        let T = y[index2][2]
+        let T = /** @type {Mo.Palette} */ (y[index2][2])
         y[index2][1]
           ? y[index2 - 1][1]
             ? p(T, k[index2 - 1], P[index2 - 1], P[index2], k[index2])
@@ -1338,7 +1358,7 @@ function L4() {
       k = P
     }
   }
-  function m(x, g, y, w) {
+  function m(/** @type {number} */ x, /** @type {number} */ g, /** @type {number} */ y, /** @type {number} */ w) {
     let M = a.length / 3
     for (let index = 0; index <= 10; index++) {
       let z = index / 10,
@@ -1348,7 +1368,7 @@ function L4() {
       index && r.push(b - 2, b, b + 1, b - 2, b + 1, b - 1)
     }
   }
-  function v(x, uniforms, y, w) {
+  function v(/** @type {THREE.Group} */ x, /** @type {Mo.Uniforms} */ uniforms, /** @type {boolean} */ y, /** @type {number} */ w) {
     let bufferGeometry = new BufferGeometry()
     ;(bufferGeometry.setAttribute('position', new ce(t, 3)),
       bufferGeometry.setAttribute('finishData', new cr(e, 4)),
@@ -1363,7 +1383,7 @@ function L4() {
       }),
     )
     if (((mesh.name = 'Mirror cloister'), x.add(mesh), y))
-      return (bufferGeometry.setDrawRange(0, w), (b) => bufferGeometry.setDrawRange(0, b ? bufferGeometry.index.count : w))
+      return (bufferGeometry.setDrawRange(0, w), (/** @type {boolean} */ b) => bufferGeometry.setDrawRange(0, b ? /** @type {THREE.BufferAttribute} */ (bufferGeometry.index).count : w))
     let bufferGeometry2 = new BufferGeometry()
     ;(bufferGeometry2.setAttribute('position', new ce(a, 3)), bufferGeometry2.setAttribute('uv', new ce(i, 2)), bufferGeometry2.setIndex(r))
     let mesh2 = new Mesh(
@@ -1390,7 +1410,7 @@ function L4() {
     },
   }
 }
-function Ya({ shaft }, e, n, a, i, r) {
+function Ya(/** @type {ReturnType<typeof L4>} */ { shaft }, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ r) {
   shaft(
     e,
     a,

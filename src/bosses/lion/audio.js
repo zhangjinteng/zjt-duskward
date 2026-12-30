@@ -1,4 +1,9 @@
+/** @import { LionContext, LionBoss, LionMixer, CuePlayer, HuntState, Attack, Reaction, Grab } from '../../combat/lion.ts' */
+/** @import { Camera } from 'three' */
+/** @typedef {(pan:number, gain:number)=>void} FollowCue */
 // 脚步、咆哮与命中反馈。
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as PlatformTypes from '../../../types/platform.ts' */
 import { m as me } from '../../scenes/environment.js'
 import { seededRandom } from '../../core/random.ts'
 import { foleyUrl, stoneSamples } from '../../audio/mixer.js'
@@ -6,15 +11,17 @@ import { clamp as clampRef, q as TAU } from '../../animation/idle.ts'
 import { Zo, $t } from './camera.js'
 
 var Il = Object.fromEntries(
+    /** @type {Record<string,import("../../combat/lion.ts").SoundCue>} */
     Object.entries($t).map(([s, t]) => [
       s,
       {
         gap: t.gap,
-        layers: [[t.bank, t.gain, 1, 0.034]],
+        layers: [/** @type {import("../../combat/lion.ts").Layer} */ ([t.bank, t.gain, 1, 0.034])],
         call: t,
       },
     ]),
   ),
+  /** @type {Record<string,import("../../combat/lion.ts").SoundCue>} */
   tr = {
     ...Il,
     pad: {
@@ -206,19 +213,20 @@ var Tt = 22050,
     grit: 0.21,
     body: 0.48,
   }
-function Zt(s, t) {
+function Zt(/** @type {number} */ s, /** @type {number} */ t) {
   let n = Math.exp((-Math.PI * t) / Tt),
     e = 1 - n,
     i = 2 * n * Math.cos((TAU * s) / Tt),
     o = 0,
     r = 0,
     a = 0
-  return (c) => {
+  return (/** @type {number} */ c) => {
     let l = e * (c - a) + i * o - n ** 2 * r
     return ((a = c), (r = o), (o = l), o)
   }
 }
-function Fl(s, t) {
+/** @param {()=>number} t */
+function Fl(/** @type {Float32Array} */ s, t) {
   let n = 0.95 + t() * 0.1,
     e = Zt(83 * n, 109),
     i = Zt(728 * n, 831),
@@ -239,8 +247,8 @@ function Fl(s, t) {
     s[index] = 0.92 * y * Math.tanh(g + m)
   }
 }
-function Tl(s, t, n) {
-  let e = er[t],
+function Tl(/** @type {AudioContext} */ s, /** @type {string} */ t, /** @type {number} */ n) {
+  let e = er[/** @type {keyof typeof er} */ (t)],
     i = seededRandom(11719 + 301 * n + 83 * Math.round(e * Tt)),
     buffer = s.createBuffer(1, Math.ceil(Tt * e), Tt),
     channelData = buffer.getChannelData(0)
@@ -291,33 +299,46 @@ function Tl(s, t, n) {
   for (let index2 = 0; index2 < channelData.length; index2++) channelData[index2] *= 0.9 / v
   return buffer
 }
-function nr(s, t) {
+function nr(/** @type {AudioContext} */ s, /** @type {string} */ t) {
   if (!Object.hasOwn(er, t)) return
+  /** @type {AudioBuffer[]} */
   let n = []
   return {
     count: 3,
     previous: -1,
-    take: (e) => (n[e] ??= Tl(s, t, e)),
+    take: (/** @type {number} */ e) => (n[e] ??= Tl(s, t, e)),
   }
 }
+/** @param {CuePlayer} s @param {FollowCue} [t] */
 function sr(s, t, n = !1) {
   let e = n ? Zo(b) : null,
     i = 1,
     o = 0,
+    /** @type {HuntState} */
     r,
+    /** @type {Attack|null} */
     a,
-    c,
-    l,
+    /** @type {boolean} */ c,
+    /** @type {boolean} */ l,
+    /** @type {LionBoss|null} */
     h,
+    /** @type {number} */
     d,
+    /** @type {Reaction|null} */
     u,
+    /** @type {Attack} */
     f,
+    /** @type {LionBoss} */
     m,
-    g,
+    /** @type {number} */ g,
+    /** @type {Attack} */
     y,
+    /** @type {Grab} */
     w,
+    /** @type {Grab} */
     v
-  function b(x, position2, B, S = 1, k = 1) {
+  /** @param {LionContext} B */
+  function b(/** @type {string} */ x, /** @type {IdleTypes.PlanarPoint} */ position2, B, S = 1, k = 1) {
     let P = position2.x - B.player.x,
       E = position2.z - B.player.z,
       magnitude = Math.hypot(P, E),
@@ -325,7 +346,8 @@ function sr(s, t, n = !1) {
       I = 1 / (1 + (magnitude / 12.5) ** 2)
     s(x, T, S * I, k)
   }
-  function M(x, position2, B, S) {
+  /** @param {LionContext} B */
+  function M(/** @type {string} */ x, /** @type {IdleTypes.PlanarPoint} */ position2, B, /** @type {number} */ S) {
     if (B.phase === 'fight' && !(e && x === 'wound')) {
       if (e && x === 'landing') return b('marble', position2, B, S)
       if (x === 'pad' || x === 'landing' || x === 'skid' || x === 'scuff' || x === 'brace')
@@ -346,13 +368,14 @@ function sr(s, t, n = !1) {
           ? b('lunge', position2, B, 1.04)
           : B.attack?.kind === 'rush' && b('draw', position2, B, 0.76, 1.13)
       else if (x === 'tell') {
-        let k = B.attack?.flood || B.attack?.gate || B.attack?.wind > 1.46
+        let k = B.attack?.flood || B.attack?.gate || /** @type {number} */ (B.attack?.wind) > 1.46
         ;(b(k ? 'roar' : 'growl', position2, B, k ? 1.24 : 1.02),
-          me.has(B.attack?.key) ? b('lunge', position2, B, 1.1, 0.89) : k || b('draw', position2, B, 0.86))
+          me.has(/** @type {string} */ (B.attack?.key)) ? b('lunge', position2, B, 1.1, 0.89) : k || b('draw', position2, B, 0.86))
       } else x === 'roar' ? b('roar', position2, B, 1.18) : x === 'evade' && s(x)
     }
   }
-  function z(x, position2, B, S = 1) {
+  /** @param {LionContext} B */
+  function z(/** @type {string} */ x, /** @type {IdleTypes.PlanarPoint} */ position2, B, S = 1) {
     let { player, grab, boss } = B,
       F = (position2.x - player.x) * i + (position2.z - player.z) * o,
       T = x === 'wrench' ? (grab?.shake ?? 0) : 0,
@@ -364,14 +387,15 @@ function sr(s, t, n = !1) {
       Y = x === 'body' ? S ** 0.72 : S
     s(x, N, Y, G)
   }
-  function A(x, C, B) {
+  /** @param {LionContext} x @param {Camera} [B] */
+  function A(x, /** @type {number} */ C, B) {
     let { boss, attack: attack2, hunt } = x
     if (x.phase !== 'fight' || !C) return
     ;(B && ((i = B.matrixWorld.elements[0]), (o = B.matrixWorld.elements[2])), e?.update(x))
     let reaction = boss.reaction
     if (attack2?.retaliation && f !== attack2) {
       f = attack2
-      let N = reaction?.broken || reaction?.power > 0.7
+      let N = reaction?.broken || /** @type {number} */ (reaction?.power) > 0.7
       m !== boss || (N && x.time - g > 4.1)
         ? ((m = boss), (g = x.time), b('rage', boss, x, 1, attack2.kind === 'bite' ? 0.94 : 1.035))
         : attack2.kind === 'bite'
@@ -395,7 +419,7 @@ function sr(s, t, n = !1) {
           magnitude = Math.hypot(N, G),
           L = (0.71 * (N * i + G * o)) / Math.max(5.7, magnitude),
           ut = 1 / (1 + (magnitude / 10.2) ** 2)
-        t(L, ut)
+        ;/** @type {FollowCue} */ (t)(L, ut)
       }
       return
     }
@@ -425,15 +449,15 @@ function sr(s, t, n = !1) {
       !attack2 || a === attack2)
     )
       return
-    let W = attack2.wind - attack2.elapsed,
-      q = attack2.kind === 'pounce' ? attack2.airTime : attack2.kind === 'swipe' ? 0.09 : 0.17
+    let W = /** @type {Attack} */ (attack2).wind - /** @type {Attack} */ (attack2).elapsed,
+      q = /** @type {Attack} */ (attack2).kind === 'pounce' ? /** @type {Attack} */ (attack2).airTime : /** @type {Attack} */ (attack2).kind === 'swipe' ? 0.09 : 0.17
     W > q ||
       ((a = attack2),
-      attack2.retaliation ||
-        (attack2.kind === 'bite'
-          ? ((y = attack2), b('bite', boss, x, 1, 1.06))
-          : b('snarl', boss, x, 1, attack2.kind === 'pounce' ? 0.91 : attack2.kind === 'rush' ? 0.98 : 1.07)),
-      !e && (attack2.kind === 'swipe' ? b('swat', boss, x) : attack2.kind === 'rush' && b('rush', boss, x)))
+      /** @type {Attack} */ (attack2).retaliation ||
+        (/** @type {Attack} */ (attack2).kind === 'bite'
+          ? ((y = /** @type {Attack} */ (attack2)), b('bite', boss, x, 1, 1.06))
+          : b('snarl', boss, x, 1, /** @type {Attack} */ (attack2).kind === 'pounce' ? 0.91 : /** @type {Attack} */ (attack2).kind === 'rush' ? 0.98 : 1.07)),
+      !e && (/** @type {Attack} */ (attack2).kind === 'swipe' ? b('swat', boss, x) : /** @type {Attack} */ (attack2).kind === 'rush' && b('rush', boss, x)))
   }
   return {
     hunt: M,
@@ -442,7 +466,7 @@ function sr(s, t, n = !1) {
     resolve: e?.resolve,
   }
 }
-function Pl(s) {
+function Pl(/** @type {AudioContext} */ s) {
   let sampleRate = s.sampleRate,
     n = seededRandom(203111),
     buffer = s.createBuffer(2, Math.ceil(0.93 * sampleRate), sampleRate)
@@ -458,7 +482,8 @@ function Pl(s) {
   }
   return buffer
 }
-function _l(s, t) {
+/** @param {AudioNode} t */
+function _l(/** @type {AudioContext} */ s, t) {
   if (!s.createWaveShaper || !s.createBiquadFilter) return
   let waveShaper = s.createWaveShaper()
   waveShaper.curve = Float32Array.from(
@@ -470,10 +495,13 @@ function _l(s, t) {
   let biquadFilter = s.createBiquadFilter()
   return ((biquadFilter.type = 'highpass'), (biquadFilter.frequency.value = 255), (biquadFilter.Q.value = 0.68), waveShaper.connect(biquadFilter).connect(t), waveShaper)
 }
-function ir(s, t) {
+/** @param {AudioNode} t */
+function ir(/** @type {AudioContext} */ s, t) {
   let n = _l(s, t),
-    buffer = s.createConvolver ? Pl(s) : null,
+    buffer = /** @type {Partial<AudioContext>} */ (s).createConvolver ? Pl(s) : null,
+    /** @type {ConvolverNode|null} */
     i
+  /** @param {AudioNode} a @param {boolean} c @param {boolean} l */
   function o(a, c, l) {
     ;(a.connect(t),
       c && n && a.connect(n),
@@ -498,10 +526,13 @@ var ar = {
   prism: 1,
   nova: 1,
 }
-function Rl(s, t) {
+/** @param {ReturnType<typeof ir>} t */
+function Rl(/** @type {LionMixer} */ s, t) {
+  /** @type {Map<string,{node:GainNode;channel:string; vocal:boolean;resonant:boolean}>} */
   let map = new Map(),
-    e = (a) => (a === 'voices' && !s.speech ? 0 : s.levels[a])
-  function i(a, vocal, resonant, channel) {
+    e = (/** @type {string} */ a) => (a === 'voices' && !s.speech ? 0 : s.levels[a])
+  /** @param {AudioNode} a @param {boolean} vocal @param {boolean} resonant */
+  function i(a, vocal, resonant, /** @type {string} */ channel) {
     let d = vocal ? 'call' : resonant ? 'impact' : channel,
       u = map.get(d)
     if (!u) {

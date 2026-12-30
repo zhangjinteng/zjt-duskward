@@ -12,14 +12,22 @@ import {
   isSecondaryEcho,
   clamp,
 } from '../animation/idle.ts'
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} t
+ * @param {string} className
+ * @param {HTMLElement} n
+ */
 function W(t, className, n) {
   let element2 = document.createElement(t)
   return ((element2.className = className), n.append(element2), element2)
 }
-var V = (t, textContent) => {
+var V = /** @param {HTMLElement} t @param {string} textContent */ (t, textContent) => {
     t.textContent !== textContent && (t.textContent = textContent)
   },
+  /** @type {(element: HTMLElement, ratio: number) => string} */
   Z = (t, r) => (t.style.transform = 'scaleX(' + clamp(r) + ')')
+/** @param {HTMLElement} t */
 function ye(t) {
   let divElement = document.createElement('div')
   divElement.className = 'frame-body'
@@ -37,6 +45,7 @@ function ye(t) {
     S = W('b', 'frame-timer', x)
   t.prepend(divElement)
   let y = ''
+  /** @param {readonly number[]} p */
   function M(p) {
     let N = p.join()
     if (N !== y) {
@@ -44,13 +53,14 @@ function ye(t) {
       for (let D of p) W('i', '', h).style.left = D * 100 + '%'
     }
   }
+  /** @param {import('../../types/index.ts').EnemyPanel} p */
   function B(p) {
     let { health = null, stagger = null, progress = null, cue = '' } = p
     ;(V(n, p.name ?? ''),
       (n.hidden = !p.name),
       (a.hidden = health === null),
       health !== null && (Z(b, health), Z(f, health), M(p.marks ?? []), V(c, p.value ?? '')),
-      (T.parentElement.hidden = stagger === null),
+      (/** @type {HTMLElement} */ (T.parentElement).hidden = stagger === null),
       stagger !== null && Z(T, stagger),
       V(z, p.tag ?? ''),
       V(F, p.cast ?? ''),
@@ -113,6 +123,10 @@ var Ee = Object.freeze(new Set(['hit', 'heavy', 'cut', 'bolt', 'finish'])),
   ge = 0.03,
   Te = 0.1,
   Xe = 4.5
+/**
+ * @param {import('../../types/index.ts').DamageFrame} battle
+ * @param {import('../../types/index.ts').DamageFrame['boss']} r
+ */
 function ve(battle, r) {
   return r?.rival || r?.side === 'hero'
     ? 1.68
@@ -120,6 +134,12 @@ function ve(battle, r) {
       ? 1.62
       : 2.05
 }
+/**
+ * @param {import('../../types/index.ts').DamageEvent} position
+ * @param {import('../../types/index.ts').DamageFrame} r
+ * @param {import('../../types/index.ts').HitNumber} n
+ * @returns {import('../../types/index.ts').HitNumber | null}
+ */
 function be(position, r, n) {
   if (!position) return null
   let a = position.kind === 'morrow' && position.cue === 'slam' && position.reversed === !0
@@ -156,20 +176,21 @@ function be(position, r, n) {
     z,
     F
   if (T)
-    x && Math.hypot(position.x - boss.x, position.z - boss.z) <= Xe
-      ? ((z = boss.x + (position.x - boss.x) * 0.4), (F = boss.z + (position.z - boss.z) * 0.4))
+    x && Math.hypot(/** @type {number} */ (position.x) - boss.x, /** @type {number} */ (position.z) - boss.z) <= Xe
+      ? ((z = boss.x + (/** @type {number} */ (position.x) - boss.x) * 0.4), (F = boss.z + (/** @type {number} */ (position.z) - boss.z) * 0.4))
       : ((z = boss.x), (F = boss.z))
-  else if (x) ((z = position.x), (F = position.z))
+  else if (x) ((z = /** @type {number} */ (position.x)), (F = /** @type {number} */ (position.z)))
   else return null
   let S = Number.isFinite(boss?.y) ? boss.y : 0,
     y = ve(r, boss),
     M
-  a || position.kind === 'finish' || !Number.isFinite(position.y) || position.y < S + 0.75
+  a || position.kind === 'finish' || !Number.isFinite(position.y) || /** @type {number} */ (position.y) < S + 0.75
     ? (M = S + y + 0.1)
-    : (M = Math.max(S + y - 0.14, Math.min(S + y + 0.65, position.y + 0.34)))
+    : (M = Math.max(S + y - 0.14, Math.min(S + y + 0.65, /** @type {number} */ (position.y) + 0.34)))
   let B = typeof position.armor == 'number' && Number.isFinite(position.armor) && position.armor < 1,
     p = !f && (position.kind === 'finish' || amount >= 100),
     N = !f && !p && (position.kind === 'heavy' || (position.kind === 'bolt' && !!position.finisher) || amount >= 45),
+    /** @type {keyof typeof He} */
     tier = p ? 'finish' : N ? 'heavy' : B ? 'armored' : 'normal',
     side = position.impact?.side === -1 || position.hand === 'left' ? -1 : position.impact?.side === 1 || position.hand === 'right' ? 1 : 0
   return n
@@ -184,6 +205,11 @@ function be(position, r, n) {
         wz: F,
       }
 }
+/**
+ * @param {HTMLElement} t
+ * @param {HTMLElement | null} r
+ * @param {{ width: number, height: number }} n
+ */
 function De(t, r, n) {
   let a = r?.ownerDocument?.defaultView ?? t?.ownerDocument?.defaultView ?? globalThis
   return (
@@ -192,12 +218,26 @@ function De(t, r, n) {
     n
   )
 }
+/**
+ * @param {number} t
+ * @param {number} r
+ * @param {number} n
+ * @param {number} a
+ */
 function G(t, r, n, a) {
   let s = 18 * a + r,
     f = Math.min(s, n * 0.5),
     b = Math.max(f, n - s)
   return Math.max(f, Math.min(b, t))
 }
+/**
+ * @param {number} t
+ * @param {number} r
+ * @param {number} n
+ * @param {number} a
+ * @param {number} s
+ * @param {number} f
+ */
 function R(t, r, n, a, s, f) {
   let h =
       (Math.abs(r - a * 0.5) < Math.max(180 * f, a * 0.24)
@@ -206,6 +246,14 @@ function R(t, r, n, a, s, f) {
     c = Math.max(h, Math.min(s - 56 * f, s * 0.8) - n)
   return Math.max(h, Math.min(c, t))
 }
+/**
+ * @param {number} t
+ * @param {number} r
+ * @param {number} n
+ * @param {number} a
+ * @param {import('../../types/index.ts').HitLabel[]} s
+ * @param {import('../../types/index.ts').HitLabel} f
+ */
 function J(t, r, n, a, s, f) {
   let b = 0
   for (let index = 0; index < s.length; index++) {
@@ -218,6 +266,7 @@ function J(t, r, n, a, s, f) {
   }
   return b
 }
+/** @param {boolean | undefined} t */
 function Ae(t) {
   return t === !0
     ? !0
@@ -225,6 +274,11 @@ function Ae(t) {
       ? !1
       : !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
 }
+/**
+ * @param {import('../../types/index.ts').HitLabel} t
+ * @param {boolean} r
+ * @param {{ riseY: number, driftX: number, scaleFactor: number, opacity: number }} n
+ */
 function we(t, r, n) {
   let a = Math.max(0, Math.min(1, t.age / t.life))
   if (r)
@@ -245,16 +299,23 @@ function we(t, r, n) {
     c = a <= 0.62 ? 1 : Math.pow(Math.max(0, 1 - (a - 0.62) / 0.38), 1.5)
   return ((n.opacity = h * c), n)
 }
+/**
+ * @param {HTMLElement} t
+ * @param {{ capacity?: number }} [options]
+ */
 function Me(t, { capacity: capacity2 = ke } = {}) {
   let n = Math.max(1, Math.floor(capacity2)),
     a = t?.ownerDocument ?? globalThis.document ?? null,
+    /** @type {HTMLDivElement | null} */
     geometry = null
   a?.createElement &&
     ((geometry = a.createElement('div')),
     (geometry.className = 'damage-numbers'),
     geometry.setAttribute?.('aria-hidden', 'true'),
     t?.prepend ? t.prepend(geometry) : t?.append && t.append(geometry))
+  /** @type {import('../../types/index.ts').HitLabel[]} */
   let array = new Array(n),
+    /** @type {import('../../types/index.ts').HitNumber[]} */
     array2 = new Array(n)
   for (let index = 0; index < n; index++) {
     let l = null
@@ -315,6 +376,7 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
       scaleFactor: 1,
       opacity: 1,
     },
+    /** @type {import('../../types/index.ts').HitNumber} */
     z = {
       amount: 0,
       text: '',
@@ -331,6 +393,14 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
     B = 0,
     weakSet = new WeakSet(),
     N = !1
+  /**
+   * @param {import("three").Camera | null} camera
+   * @param {number} l
+   * @param {number} i
+   * @param {number} g
+   * @param {number} w
+   * @param {number} d
+   */
   function D(camera, l, i, g, w, d) {
     if (
       !camera?.matrixWorldInverse ||
@@ -344,9 +414,11 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
       ? !1
       : ((position.x = (E * 0.5 + 0.5) * w), (position.y = (0.5 - o * 0.5) * d), !0)
   }
+  /** @param {import('../../types/index.ts').HitLabel} e */
   function q(e) {
     ;((e.visible = !1), e.el && !e.el.hidden && (e.el.hidden = !0))
   }
+  /** @param {import('../../types/index.ts').HitLabel} e */
   function A(e) {
     e.active &&
       ((e.active = !1),
@@ -368,6 +440,16 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
     }
     return (A(e), e)
   }
+  /**
+   * @param {import('../../types/index.ts').HitLabel} e
+   * @param {number} l
+   * @param {number} i
+   * @param {number} g
+   * @param {number} w
+   * @param {number} d
+   * @param {number} E
+   * @param {boolean} o
+   */
   function Q(e, l, i, g, w, d, E, o) {
     let X = E === 0 || M % 2 === (E < 0 ? 0 : 1) ? M : (M + 1) % _.length
     M = (X + 1) % _.length
@@ -402,6 +484,13 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
       }
     ;((e.ox = screenX - l), (e.oy = screenY - i), (e.side = side), (e.screenX = screenX), (e.screenY = screenY))
   }
+  /**
+   * @param {import('../../types/index.ts').HitLabel} e
+   * @param {number} screenX
+   * @param {number} screenY
+   * @param {number} g
+   * @param {number} w
+   */
   function $(e, screenX, screenY, g, w) {
     ;((e.screenX = screenX), (e.screenY = screenY), (e.visible = !0))
     let { el: element2 } = e
@@ -419,6 +508,14 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
         ')'),
       (element2.style.opacity = w.toFixed(3)))
   }
+  /**
+   * @param {import('../../types/index.ts').HitNumber} e
+   * @param {import("three").Camera | null} l
+   * @param {number} i
+   * @param {number} g
+   * @param {number} w
+   * @param {boolean} d
+   */
   function ee(e, l, i, g, w, d) {
     let E = He[e.tier],
       o = C()
@@ -450,6 +547,7 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
       ;((M = (M + 1) % _.length), (o.ox = O[0] * w), (o.oy = O[1] * w), (o.side = O[0] < 0 ? -1 : 1), q(o))
     }
   }
+  /** @param {import('../../types/index.ts').DamageFrame} e */
   function Fe(e) {
     if (N) return
     let events = e?.events
@@ -461,6 +559,10 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
         be(event, e, array2[w]) && (typeof event == 'object' && weakSet.add(event), y === n ? (S = (S + 1) % n) : y++)
       }
   }
+  /**
+   * @param {import('../../types/index.ts').DamageFrame} e
+   * @param {import('../../types/index.ts').DamageView} [options]
+   */
   function Se(
     e,
     { dt: l = 0, camera = null, reduced, cinematic = !1, paused = !1, ended = !1 } = {},
@@ -557,7 +659,12 @@ function Me(t, { capacity: capacity2 = ke } = {}) {
     },
   }
 }
-var U = (t) => document.getElementById(t)
+var U = /** @template {import('../../types/platform.ts').ShellId} K @param {K} t */
+  (t) => document.getElementById(t)
+/**
+ * @param {import('../../types/index.ts').KeyBindings} t
+ * @param {{ capacity?: number }} [r]
+ */
 function createHud(t, r = {}) {
   let n = ye(U('frame')),
     dock = U('dock'),
@@ -566,7 +673,16 @@ function createHud(t, r = {}) {
     b = U('damage'),
     damageNumbers = Me(U('hud'), r),
     c = -1,
+    /** @type {import('../../types/index.ts').Tier | undefined} */
     T
+  /**
+   * @param {import('../../types/index.ts').HudFighter & import('../../types/index.ts').DamageFrame & { hero: { flash: number } }} z
+   * @param {import('../../types/index.ts').EnemyPanel} F
+   * @param {number} S
+   * @param {import('../../types/index.ts').Tier} y
+   * @param {(key: string, reserve: boolean) => boolean} [M]
+   * @param {import('../../types/index.ts').DamageView} [B]
+   */
   function x(z, F, S, y, M, B) {
     ;(y !== T && ((U('tier').innerHTML = tierIcon(y) + difficulties[y]), (T = y)),
       n.update(F),

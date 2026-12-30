@@ -7,8 +7,8 @@ import { pt } from './shield.js'
 import { Ut } from './choreography.js'
 
 /** @import * as Wm from './contracts.ts' */
-/** @type {Wm.IllustratedCatalog & {kit: Wm.Kit}} */
-var qc = {}
+// 由下一行 defineGetters 一次性注册各延迟属性。
+var qc = /** @type {Wm.IllustratedCatalog & {kit: Wm.Kit}} */ ({})
 defineGetters(qc, {
   details: () => fistSkillInfo,
   icons: () => xd,
@@ -39,14 +39,14 @@ function l1(t, o) {
           power = (0.6 + 0.4 * f) * (l.reduced ? 0.36 : 1),
           forward = frame.forward,
           side = l.v().crossVectors(vector33, forward).normalize(),
-          socket = point.distanceToSquared(frame.tip) > point.distanceToSquared(frame.shield) ? 'shield' : 'tip',
+          /** @type {Wm.Socket} */ socket = point.distanceToSquared(frame.tip) > point.distanceToSquared(frame.shield) ? 'shield' : 'tip',
           hit = s.hits[h],
           velocity = l
             .v()
             .subVectors(l.point(hit + 0.042, socket), l.point(hit - 0.042, socket))
             .normalize()
         velocity.lengthSq() || velocity.copy(forward)
-        let S = {
+        let /** @type {Wm.Melee} */ S = {
           clip: s.clip,
           time: hit,
           socket,
@@ -169,11 +169,11 @@ function Zo(t, o, s, e, n = 'shaft') {
   return {
     ...t,
     cast(r, c, a) {
-      let l = r.t - a.charge,
-        i = M(l, -a.charge, -0.07, 0.03, 0.25)
+      let l = r.t - /** @type {number} */ (a.charge),
+        i = M(l, -/** @type {number} */ (a.charge), -0.07, 0.03, 0.25)
       if (!i || r.reduced) return
       let { base, forward, up: h } = r.current,
-        u = r.current[a.chargeAt],
+        u = r.current[/** @type {Wm.Socket} */ (a.chargeAt)],
         f = n === 'fist',
         m = f ? forward : r.v().subVectors(u, base).normalize(),
         _ = r.offset(u, m, -0.4),
@@ -228,9 +228,9 @@ function xs(t, o, s, e, n, r, c, a, l, i, d) {
 function Qo(t, angle, s = 0) {
   return t.v(Math.sin(angle), s, Math.cos(angle)).normalize()
 }
-/** @type {(fx: Wm.Fx, skill: Wm.Motion & Wm.Palette) => Wm.Finale} */
+/** @type {(fx: Wm.Fx, skill: Pick<Wm.Motion,"hits" | "contacts" | "offhand" | "landingTimes"> & Wm.Palette) => Wm.Finale} */
 function Yo(t, skill) {
-  let s = skill.hits.at(-1),
+  let s = /** @type {number} */ (skill.hits.at(-1)),
     frame = t.at(s),
     point = t.v().copy(frame.tip)
   point.y = Math.max(0.076, point.y)
@@ -398,10 +398,14 @@ var N = {
   fists_grz_attack_gauntlet_3combo_b_all: [19, 55, 120, 42, 129, 153, 241, 59, 164, 34, 125, 163],
   fists_grz_attack_rapid_combo_all: [5, 32, 20, 167, 116, 196, 249, 34, 218, 181, 121, 207],
 }
-var Xn = [0.225, 0.032, 0.64],
+var /** @type {Wm.RGB} */ Xn = [0.225, 0.032, 0.64],
+  /** @type {Wm.RGB} */
   Pd = [0.34, 0.08, 0.6],
+  /** @type {Wm.RGB} */
   je = [0.99, 0.358, 0.046],
+  /** @type {Wm.RGB} */
   Pe = [0.34, 0.94, 1],
+  /** @type {Wm.RGB} */
   Mc = [1, 0.91, 0.52],
   Te = [
     [1, 0.58],
@@ -447,6 +451,7 @@ var Xn = [0.225, 0.032, 0.64],
     [-0.131, -0.179, 0.128, 0.113],
     [-0.082, -0.16, 0, 0],
   ]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function Td(t, o, s, e, n, r) {
   if (e < 0.01 || n < 0.01) return
   let angle = 0.32 + 0.85 * r,
@@ -454,8 +459,8 @@ function Td(t, o, s, e, n, r) {
     l = t.v().crossVectors(vector, s)
   vector.multiplyScalar(Math.cos(angle)).addScaledVector(l, -Math.sin(angle))
   let i = t.v().crossVectors(vector, s),
-    d = (V) => (V < -0.68 ? -0.68 + (V + 0.68) * 0.67 : V),
-    p = (V, S, L) =>
+    d = /** @param {number} V */ (V) => (V < -0.68 ? -0.68 + (V + 0.68) * 0.67 : V),
+    p = /** @param {number} V @param {number} S @param {number} L */ (V, S, L) =>
       t
         .offset(o, s, d(V) * e)
         .addScaledVector(vector, S * e)
@@ -466,6 +471,7 @@ function Td(t, o, s, e, n, r) {
     m = t.v(),
     _ = Te.map(() => t.v()),
     g = Te.map(() => t.v())
+  /** @param {readonly (readonly number[])[]} V @param {Wm.RGB} S */
   function b(V, S, L = 0, Z = 0, Q = 0, gilt = T.gilt) {
     for (let index = 0; index < V.length; index++) {
       let [A, F, H, G] = V[index]
@@ -571,7 +577,7 @@ function Td(t, o, s, e, n, r) {
 }
 var te = [0.35, 1.167, 1.667, 2, 2.917, 3.233, 3.633, 4.017],
   offhand = [1, 3, 5, 6],
-  Xh = [
+  /** @type {[number, 1|-1][]} */ Xh = [
     [0.433, 1],
     [0.95, 1],
     [1.083, -1],
@@ -596,33 +602,37 @@ var te = [0.35, 1.167, 1.667, 2, 2.917, 3.233, 3.633, 4.017],
     [3.533, -1],
   ],
   /** @type {[time: number, hand: 1 | -1, hit?: boolean][]} */
-  Qs = [...Xh, ...te.map((t, index) => [t, offhand.includes(index) ? 1 : -1, !0])].sort((t, o) => t[0] - o[0]),
+  Qs = [...Xh, ...te.map(/** @returns {[number,1|-1,boolean]} */ (t, index) => [t, offhand.includes(index) ? 1 : -1, !0])].sort((t, o) => t[0] - o[0]),
   Id = 2.34,
+  /** @type {Wm.RGB} */
   Sc = [0.18, 0.72, 1],
-  Cd = te.at(-1),
+  Cd = /** @type {number} */ (te.at(-1)),
   $1 = 4.168,
   p1 = 4.443,
   _o = $1 - Cd,
   weakMap = new WeakMap()
+/** @param {Partial<Pick<Wm.Actor,"x"|"y"|"z"|"yaw">>} position @param {{travel?: number[][]}} o @param {number} s */
 function kc(position, o, s) {
-  da(o.travel, s, position)
-  let e = M(s, 0.57, 0.938, 3.69, te.at(-1)),
+  da(o.travel, s, /** @type {Pick<Wm.Actor,"x"|"y"|"z"|"yaw">} */ (position))
+  let e = M(s, 0.57, 0.938, 3.69, /** @type {number} */ (te.at(-1))),
     n = M(s, 0.645, 0.95, 0.97, 1.093),
     r = 0.117 * M(s, 0.945, 1.09, 1.101, 1.188) + 0.052 * M(s, 1.547, 1.667, 1.678, 1.786),
     c = 0.041 * M(s, 4.09, $1, $1, 4.28) + 0.067 * M(s, 4.35, p1, p1, 4.53),
     a = 0.021 * k(s, 4.916, 4.953) + 0.053 * k(s, 4.99, 5.045)
   return (
-    (position.x = -position.x - r),
-    (position.y += a - 0.143 * e - 0.355 * n - c),
-    (position.z = 0.09 + 0.231 * k(s, 1.164, 0.9) + 0.22 * k(s, 3.69, te.at(-1)) - position.z),
-    (position.yaw += Math.PI),
-    position
+    (position.x = -/** @type {number} */ (position.x) - r),
+    (/** @type {number} */ (position.y) += a - 0.143 * e - 0.355 * n - c),
+    (position.z = 0.09 + 0.231 * k(s, 1.164, 0.9) + 0.22 * k(s, 3.69, /** @type {number} */ (te.at(-1))) - /** @type {number} */ (position.z)),
+    (/** @type {number} */ (position.yaw) += Math.PI),
+    /** @type {Pick<Wm.Actor,"x"|"y"|"z"|"yaw">} */ (position)
   )
 }
+/** @param {Wm.Track} t @param {Wm.Motion} o @param {Parameters<Wm.ThunderStrike["spawnTargets"]>[2]} [s] */
 function $h(t, o, s) {
-  let e = o.hits.at(-1),
+  let e = /** @type {number} */ (o.hits.at(-1)),
     tip = t.sample(e).tip,
-    actor = createActor(113, 'hero', tip.x, tip.z, Math.PI),
+    /** @type {Wm.Actor} */
+actor = createActor(113, 'hero', tip.x, tip.z, Math.PI),
     combo = s?.combo
   if (combo) {
     let a = kc({}, combo, $1),
@@ -634,7 +644,7 @@ function $h(t, o, s) {
         second,
       }))
   } else weakMap.delete(t)
-  return (a, l) => {
+  return /** @param {Wm.Preview} a @param {boolean} l */ (a, l) => {
     let clock = a.clock,
       d = l ? 0.35 : 1,
       p = 0,
@@ -672,8 +682,9 @@ function $h(t, o, s) {
           : setClip(actor, 'hit_combat_f', time, !1, -0.31 * d * M(m, 0, 0.05, 0.09, _o)))
   }
 }
+/** @param {number} t @param {Wm.Preview} o */
 function Nh(t, o) {
-  let s = t - te.at(-1),
+  let s = t - /** @type {number} */ (te.at(-1)),
     e = k(s, -0.42, 0.31),
     n = k(s, -0.18, 0.41),
     r = k(s, 0.86, 1.38),
@@ -698,13 +709,14 @@ function N1(t, o) {
   }
   return s
 }
+/** @param {Pick<Wm.Brush, "fx" | "power" | "accent">} options */
 function Ad({ fx: t, power, accent }) {
   for (let [e, n, r] of Qs) {
     let c = t.t - e
     if (c < 0) break
     let a = e === Cd
     if (c > (a ? 0.61 : r ? 0.37 : 0.19)) continue
-    let l = n < 0 ? 'tip' : 'shield',
+    let /** @type {Wm.Socket} */ l = n < 0 ? 'tip' : 'shield',
       i = t.point(e, l),
       axis = t
         .v()
@@ -775,11 +787,12 @@ var Rd = {
   offhand,
   spawnTargets: $h,
   focus: Nh,
+  /** @param {Wm.Track} t @param {number} o */
   impactPoint(t, o) {
     return t.sample(te[o])[offhand.includes(o) ? 'shield' : 'tip']
   },
 }
-var xh = [
+var /** @type {Wm.Profile} */ xh = [
     [-1.42, 0],
     [-1.17, 0.31, 0.75],
     [-0.91, 0.27],
@@ -787,17 +800,23 @@ var xh = [
     [-0.41, 0.32],
     [-0.16, 0.33],
   ],
-  t5 = [
+  /** @type {Wm.Profile} */ t5 = [
     [-0.37, 0.096],
     [-0.18, 0.122],
     [-0.052, 0.117, 0.91],
     [0, 0.057],
   ],
+  /** @type {Wm.RGB} */
   u1 = [0.42, 0.84, 1],
+  /** @type {Wm.RGB} */
   xn = [0.44, 0.102, 1],
+  /** @type {Wm.RGB} */
   o5 = [0.057, 0.41, 1],
+  /** @type {Wm.RGB} */
   Fd = [1, 0.53, 0.038],
+  /** @type {Wm.RGB} */
   x1 = [1, 0.91, 0.43]
+/** @param {Wm.Brush} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function Lc(t, o, s, e, n, r) {
   let { fx: c, tint, accent, power } = t,
     d = c.v().crossVectors(vector33, s).normalize(),
@@ -854,6 +873,7 @@ function Jo(t, o, s, e, n, r) {
     d.copy(p)
   }
 }
+/** @param {Wm.Finale} t @param {Wm.Socket} o @param {number} s */
 function Dd(t, o, s) {
   let { fx: e, age, power } = t,
     c = k(e.t, 0, 0.23) * k(age, 0.095, -0.038)
@@ -973,6 +993,7 @@ function zc(t) {
         seed: 761,
       }))
 }
+/** @param {Wm.Finale} t */
 function s5(t) {
   let { fx: o, point, frame, age, power } = t,
     c = age - _o
@@ -1009,6 +1030,7 @@ var tn = {
 }
 
 // ── 拳套各招的逐击特效。Od 以片段标识索引手势、施放及命中。
+/** @param {Wm.Melee} t @param {number} angle @param {number} s @param {number} e @param {number} n */
 function oe(t, angle, s, e, n) {
   let {
       fx: r,
@@ -1023,7 +1045,7 @@ function oe(t, angle, s, e, n) {
       power,
       accent,
     } = t,
-    _ = N[clip],
+    _ = N[/** @type {keyof typeof N} */ (clip)],
     g = r.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(forward, Math.sin(angle)),
     b = r.v().crossVectors(g, vector33)
   for (let w = 0; w < _.length; w += 6) {
@@ -1053,6 +1075,7 @@ function oe(t, angle, s, e, n) {
       r.glint(Q, 0.17 * size, accent, power * V))
   }
 }
+/** @param {number} t @param {Wm.DrawMelee} o @returns {Wm.DrawMelee} */
 function f1(t, o) {
   return (s) => {
     let { age, size, fx: r, wind, socket, last, tint, power, point, velocity } = s,
@@ -1078,6 +1101,7 @@ function f1(t, o) {
         }))
   }
 }
+/** @param {number} t @param {number} o */
 function se(t, o, s = 1) {
   return f1(0.17, (e) => {
     let { fx: n, side, velocity, age, point, forward, last, size, tint } = e
@@ -1101,6 +1125,7 @@ function se(t, o, s = 1) {
     }
   })
 }
+/** @param {number} t @param {number} o @param {number} s @param {number} e */
 function Bo(t, o, s, e) {
   return f1(t, (n) => {
     let { fx: r, point, age, side, velocity, hand, last, size } = n
@@ -1116,6 +1141,7 @@ function Bo(t, o, s, e) {
     }
   })
 }
+/** @param {number} t @param {number} o @param {number} s */
 function ee(t, o, s, e = 0) {
   return f1(-0.58, (n) => {
     let { fx: r, age, ground, point, last, size, tint, velocity } = n
@@ -1141,6 +1167,7 @@ function ee(t, o, s, e = 0) {
     }
   })
 }
+/** @param {number} t @param {number} o @param {number} s */
 function Ie(t, o, s) {
   return f1(0.64, (e) => {
     let { fx: n, point, age, last, wind, socket, side, index } = e
@@ -1156,6 +1183,7 @@ function Ie(t, o, s) {
       }
   })
 }
+/** @param {number} t @param {number} o @param {number} s */
 function Ce(t, o, s) {
   return f1(t * 0.47, (e) => {
     let { fx: n, last, point, age, frame, forward, hand, side, size, index } = e
@@ -1179,6 +1207,7 @@ function Ce(t, o, s) {
     }
   })
 }
+/** @param {number} t @param {number} o @param {number} s */
 function ds(t, o, s) {
   return f1(0.41, (e) => {
     let { fx: n, age, last, point, size, index, power, tint } = e
@@ -1194,6 +1223,7 @@ function ds(t, o, s) {
       }
   })
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawMelee} */
 function tr(t, o) {
   return (s) => {
     oe(s, t, 1.23, 0.26, 0.12)
@@ -1205,9 +1235,11 @@ function tr(t, o) {
     }
   }
 }
+/** @param {Wm.Melee} t */
 function Hd(t) {
   oe(t, t.hand * 0.38, t.last ? 1.44 : 0.63, 0.34, 0.071)
 }
+/** @param {Wm.Melee} t */
 function Bd(t) {
   let { fx: o, age, point } = t,
     n = k(age, -0.24, 0.084),
@@ -1227,6 +1259,7 @@ function Bd(t) {
     ;(Lc(t, d, p, (1.17 - 0.85 * to2) * c, c, l), Gt(t, d, from, o.light.right, l * 0.67, age - 0.09, 0.56, 0.29))
   }
 }
+/** @param {Wm.Melee} t */
 function Gd(t) {
   let { fx: o, age, ground, accent, power } = t,
     right = o.light.right
@@ -1244,6 +1277,7 @@ function Gd(t) {
     }
   }
 }
+/** @param {Wm.Melee} t */
 function Ud(t) {
   let { fx: o, age, point, power, accent } = t,
     right = o.light.right,
@@ -1283,6 +1317,7 @@ function Ud(t) {
     }
   }
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawMelee} */
 function it(t, o, s = 0) {
   return (e) => {
     let { fx: n, age, forward, size, point, hand, phase, tint, power } = e,
@@ -1300,6 +1335,7 @@ function it(t, o, s = 0) {
     ;(n.light.line(m, g, 0.074 * size, tint, 0.79 * u * power), n.glint(g, size * 0.118, tint, u * power))
   }
 }
+/** @param {number} angle @param {number} o @returns {Wm.DrawMelee} */
 function nt(angle, o, s = !1) {
   return (e) => {
     let { fx: n, side, point, forward, size, age, hand, phase, tint, power } = e,
@@ -1325,6 +1361,7 @@ function nt(angle, o, s = !1) {
     }
   }
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawMelee} */
 function ft(t, o, s = 0) {
   return (e) => {
     let { fx: n, age, forward, side, size, point, phase, hand } = e,
@@ -1355,6 +1392,7 @@ function ft(t, o, s = 0) {
     }
   }
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawMelee} */
 function Mo(t, o) {
   return (s) => {
     let { fx: e, age, point, size, phase, hand, ground, tint, power } = s,
@@ -1368,6 +1406,7 @@ function Mo(t, o) {
     e.wave(ground, age, 0.94 * size, 0.36, tint, power)
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {Wm.DrawMelee} */
 function uo(t, o, s) {
   return (e) => {
     let { fx: n, age, ground, forward, size, tint, accent, power } = e
@@ -1390,6 +1429,7 @@ function uo(t, o, s) {
     }
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {Wm.DrawMelee} */
 function Ae(t, o, s) {
   return (e) => {
     let { fx: n, age, forward, size, tint, power } = e,
@@ -1407,15 +1447,24 @@ function Ae(t, o, s) {
       }
   }
 }
-var ps = [1, 0.076, 0.012],
+var /** @type {Wm.RGB} */ ps = [1, 0.076, 0.012],
+  /** @type {Wm.RGB} */
   ne = [1, 0.19, 0.023],
+  /** @type {Wm.RGB} */
   qs = [0.91, 0.029, 0.146],
+  /** @type {Wm.RGB} */
   re = [0.92, 0.279, 0.045],
+  /** @type {Wm.RGB} */
   Re = [0.51, 0.1, 0.92],
+  /** @type {Wm.RGB} */
   ce = [1, 0.17, 0.124],
+  /** @type {Wm.RGB} */
   m1 = [1, 0.74, 0.19],
+  /** @type {Wm.RGB} */
   _1 = [1, 0.79, 0.61],
+  /** @type {Wm.RGB} */
   g1 = [0.26, 0.83, 1],
+  /** @type {Wm.RGB} */
   b1 = [1, 0.47, 0.61],
   Od = {
     fists_charge_attack_sequence: Zo(
@@ -1708,10 +1757,14 @@ var ps = [1, 0.076, 0.012],
   }
 
 // ── 拳套特殊连击与龙拳音效。
-var or = [1, 0.049, 0.013],
+var /** @type {Wm.RGB} */ or = [1, 0.049, 0.013],
+  /** @type {Wm.RGB} */
   Ps = [1, 0.245, 0.024],
+  /** @type {Wm.RGB} */
   ae = [1, 0.59, 0.079],
+  /** @type {Wm.RGB} */
   Zc = [1, 0.913, 0.54],
+  /** @type {Wm.RGB} */
   Wd = [0.035, 0.95, 0.97],
   e5 = [
     [-0.72, -0.01, 0.23, 0.24],
@@ -1740,14 +1793,17 @@ var or = [1, 0.049, 0.013],
       return [Math.cos(angle), Math.sin(angle)]
     },
   )
+/** @param {Wm.Track} t @param {Wm.AimedMotion} o */
 function Ed(t, o) {
   let { hits } = o,
     e = hits.map((hit, index) => o.impactPoint(t, index)),
-    n = hits.at(-1),
+    n = /** @type {number} */ (hits.at(-1)),
     forward = t.sample(n).forward,
-    actor = createActor(113, 'hero', 0, 0, Math.PI)
+    /** @type {Wm.Actor} */
+actor = createActor(113, 'hero', 0, 0, Math.PI)
   return (
     (actor.tumbling = !0),
+    /** @param {Wm.Preview} a @param {boolean} l */
     (a, l) => {
       let clock = a.clock,
         d = hits.findLastIndex((y) => y <= clock),
@@ -1774,6 +1830,7 @@ function Ed(t, o) {
     }
   )
 }
+/** @param {number} t @param {Wm.Preview} o */
 function Yd(t, o) {
   let s = k(t, 1.54, 2.25)
   return {
@@ -1786,6 +1843,7 @@ function Yd(t, o) {
     },
   }
 }
+/** @param {Wm.Fx} t @param {number} o @param {(position: Wm.Vector, side: Wm.Vector, up: Wm.Vector, ratio: number, index: number) => number} s @param {Wm.RGB} e @param {number} n @param {number} r */
 function Kd(t, o, s, e, n, r) {
   let c = t.v(),
     a = t.v(),
@@ -1810,6 +1868,7 @@ function Kd(t, o, s, e, n, r) {
     ;((i = d), (d = _))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {number} n @param {Wm.RGB} r @param {number} c */
 function js(t, o, s, e, n, r, c) {
   let a = t.v().lerpVectors(o, s, 0.29),
     l = t.offset(a, e, n),
@@ -1818,12 +1877,13 @@ function js(t, o, s, e, n, r, c) {
     t.line(l, s, n * 0.17, ae, c * 1.32),
     t.line(o, s, n * 0.24, r, c * 0.77))
 }
+/** @param {Wm.Finale} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function r5(t, o, s, e, n, r) {
   let { fx: c, age, power } = t,
     i = c.v().crossVectors(vector33, s).normalize(),
     d = c.v().crossVectors(s, i),
     p = n * power,
-    h = (b, w, y) =>
+    h = /** @param {number} b @param {number} w @param {number} y */ (b, w, y) =>
       c
         .offset(o, s, b * e)
         .addScaledVector(i, w * e)
@@ -1831,6 +1891,7 @@ function r5(t, o, s, e, n, r) {
     u = h(-0.04, 0, -0.282 - 0.17 * r),
     f = c.offset(s, d, -0.55 * r).normalize(),
     m = c.v().crossVectors(f, i).normalize()
+  /** @param {Wm.Vector} b @param {Wm.Vector} w @param {Wm.Vector} y @param {readonly (readonly number[])[]} V @param {Wm.RGB} S */
   function _(b, w, y, V, S) {
     Kd(
       c,
@@ -1908,6 +1969,7 @@ function r5(t, o, s, e, n, r) {
       ))
   }
 }
+/** @param {Wm.Finale} t @param {number} o @param {number} s */
 function c5(t, o, s) {
   let { fx: e, point, age, power, frame } = t,
     l = k(age, -0.66, -0.048),
@@ -1919,6 +1981,7 @@ function c5(t, o, s) {
     u = e.t * 4.56 + 2.16,
     position2 = e.v(),
     position3 = e.v()
+  /** @param {Wm.Vector} Q @param {number} j */
   function _(Q, j) {
     let angle = u - j * 7.96,
       A = h * (1 - 0.42 * j)
@@ -1984,6 +2047,7 @@ function c5(t, o, s) {
   let Z = 0.23 + 0.53 * s + 0.69 * M(age, -0.48, -0.15, 0.047, 0.29)
   ;(r5(t, g, b, d, o, Z), e.illuminate(g, Ps, o * power * (1.47 + s * 1.86)))
 }
+/** @param {Wm.Finale} t */
 function a5(t) {
   let { fx: o, point, frame, ground, age, power } = t,
     a = M(age, -0.26, 0.01, 0.15, 0.63)
@@ -2024,6 +2088,7 @@ function a5(t) {
       life: 0.56,
     }))
 }
+/** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
 function Jd(t, o, s) {
   let e = M(t.t, 0.04, 0.35, 2.18, 2.5)
   if (!e) return
@@ -2040,6 +2105,7 @@ var Xd = {
   offset: 0,
   sync: !0,
 }
+/** @param {Wm.Motion} skill */
 function $d({ hits }) {
   return [
     {
@@ -2052,7 +2118,7 @@ function $d({ hits }) {
     },
     {
       ...Xd,
-      at: hits.at(-1) - 0.66,
+      at: /** @type {number} */ (hits.at(-1)) - 0.66,
       level: 0.85,
       rate: 1,
       pan: 0,
@@ -2062,7 +2128,9 @@ function $d({ hits }) {
 }
 
 // ── 拳套图标、音色与基础技能表。顺序同时决定技能的 order。
+/** @type {Wm.Catalog['details']} */
 var fistSkillInfo = fistSkillInfoData
+/** @param {readonly number[]} t */
 function st(t) {
   let o = ''
   for (let s = 0; s < t.length; s += 6) {
@@ -2533,6 +2601,7 @@ var i5 = {
     distance: 1.3,
     lead: 0.38,
   }
+/** @param {number} turn */
 function Fe(turn) {
   let { pitch, distance, lead } = en
   return {

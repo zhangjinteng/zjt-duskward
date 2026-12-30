@@ -1,4 +1,5 @@
 // 菜单音乐等待音频上下文可用后启动，离开时取消待执行的播放并释放连接。
+/** @import * as App from '../../types/index.ts' */
 import { a as be, c as lt, d as ut } from './playback.js'
 
 var beatDuration = 60 / 128
@@ -9,7 +10,7 @@ var beatDuration = 60 / 128
  * @param {EventTarget} i
  */
 function createMusic(e, t, i) {
-  let n
+  let /** @type {ReturnType<typeof createMenuMusic> | null} */ n
   return (
     e.skillAudio.onPlayback((r) => n?.preview(r)),
     {
@@ -28,6 +29,13 @@ function createMusic(e, t, i) {
   )
 }
 
+/**
+ * @param {App.VoiceMixer} e
+ * @param {App.PlatformListener & { connected: Promise<void> }} t
+ * @param {EventTarget} i
+ * @param {Window & typeof globalThis} browser
+ * @param {{encounters: App.MusicTrack, classes?: App.MusicTrack}} [r]
+ */
 function createMenuMusic(e, t, i, browser = window, r = ut) {
   let abortController = new AbortController(),
     l = {
@@ -37,13 +45,13 @@ function createMenuMusic(e, t, i, browser = window, r = ut) {
       classes: r.encounters,
       ...r,
     },
-    s = 'encounters',
-    battle,
-    u,
-    f,
-    h,
-    b,
-    m,
+    /** @type {'classes' | 'encounters'} */ s = 'encounters',
+    /** @type {AudioContext} */ battle,
+    /** @type {GainNode} */ u,
+    /** @type {App.TrackPlayer} */ f,
+    /** @type {number | undefined} */ h,
+    /** @type {number | undefined} */ b,
+    /** @type {number | undefined} */ m,
     p = !1,
     d = !1,
     g = !1,
@@ -57,6 +65,7 @@ function createMenuMusic(e, t, i, browser = window, r = ut) {
       f?.dispose(),
       battle && ((battle.onstatechange = null), u.disconnect(), battle.close().catch(() => {})))
   }
+  /** @param {number} k */
   function F(k) {
     let C = s === 'classes' && a.classes === a.encounters,
       I = E && e.enabled('effects') && e.level('effects') > 0,
@@ -84,7 +93,7 @@ function createMenuMusic(e, t, i, browser = window, r = ut) {
       ;((u = battle.createGain()),
         u.connect(battle.destination),
         (f = lt(browser, battle, u, (j) => {
-          v = j.name === 'NotAllowedError'
+          v = /** @type {DOMException} */ (j).name === 'NotAllowedError'
         })),
         (battle.onstatechange = () => {
           battle.state === 'running' && x()
@@ -103,12 +112,13 @@ function createMenuMusic(e, t, i, browser = window, r = ut) {
       u.gain.setTargetAtTime(0, battle.currentTime, be.fadeOut),
       (b = browser.setTimeout(P, be.tail * 1e3)))
   }
+  /** @param {MouseEvent | KeyboardEvent} k */
   function M(k) {
-    k.repeat ||
+    /** @type {KeyboardEvent} */ (k).repeat ||
       k.metaKey ||
       k.altKey ||
       k.ctrlKey ||
-      (k.type === 'pointerup' && k.target.closest?.('button')) ||
+      (k.type === 'pointerup' && /** @type {Element} */ (k.target).closest?.('button')) ||
       x(!0)
   }
   let W = t.listen((k, C) => {
@@ -124,15 +134,18 @@ function createMenuMusic(e, t, i, browser = window, r = ut) {
     browser.document.addEventListener('visibilitychange', () => x(), l),
     i.addEventListener('input', () => x(), l),
     {
+      /** @param {"classes" | "encounters"} k */
       select(k) {
         ;((s = k), s !== 'classes' && (E = !1), x())
       },
+      /** @param {boolean} k */
       preview(k) {
         ;((E = s === 'classes' && k), x())
       },
       loading() {
         ;((p = !0), f?.active && f.cancel(), x())
       },
+      /** @param {PromiseLike<unknown>} [k] */
       dispose(k) {
         if (!(b || m || abortController.signal.aborted)) {
           if (!f?.active || battle.state !== 'running') return P()

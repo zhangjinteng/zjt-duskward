@@ -1,4 +1,10 @@
 // 命中标记、碎裂音效与镜头避障。
+/** @import * as THREE from 'three' */
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as RuntimeTypes from '../../combat/runtime.ts' */
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
 import { bosses } from '../../config/roster.js'
@@ -84,7 +90,7 @@ var Nk = `
     gl_FragColor = vec4(col,alpha*fade*smoothstep(.0,.28,open));
     ${ie}
   }`
-function Jf(t, e) {
+function Jf(/** @type {THREE.Scene} */ t, /** @type {ContractsTypes.ForgeUniforms} */ e) {
   let instancedBufferGeometry = new InstancedBufferGeometry()
   ;(instancedBufferGeometry.setAttribute('position', new ce([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)),
     instancedBufferGeometry.setIndex([0, 1, 2, 0, 2, 3]))
@@ -120,9 +126,9 @@ function Jf(t, e) {
   function s() {
     ;((e.uShadow.value = 0), (mesh.visible = !1))
   }
-  function c(u, f, d) {
+  function c(/** @type {number} */ u, /** @type {DuelTypes.Split | null} */ f, /** @type {boolean} */ d) {
     let stage = f?.stage,
-      progress = f?.progress,
+      progress = /** @type {number} */ (f?.progress),
       uShadow = e.uShadow
     if (
       ((uShadow.value = f ? (stage === 'vanish' ? K.smoothstep(progress, 0, 1) : 1) : Math.max(0, uShadow.value - u * 2.7)),
@@ -134,7 +140,7 @@ function Jf(t, e) {
         (uniforms.uLock.value = stage === 'commit' ? progress : stage === 'strike' ? 1 : 0),
         (uniforms.uClose.value = stage === 'strike' ? K.smoothstep(progress, 0, 1) : 0))
       for (let index = 0; index < 3; index++) {
-        let { startX, startZ, yaw } = f.points[index]
+        let { startX, startZ, yaw } = /** @type {DuelTypes.Split} */ (f).points[index]
         a.setXYZW(index, startX, startZ, Math.sin(yaw), Math.cos(yaw))
       }
       a.needsUpdate = !0
@@ -352,7 +358,7 @@ function e6() {
     instancedBufferGeometry
   )
 }
-function td(t) {
+function td(/** @type {THREE.Scene} */ t) {
   let geometry = e6(),
     { mark, phase } = geometry.attributes,
     uniforms = {
@@ -375,22 +381,22 @@ function td(t) {
   let mesh = new Mesh(geometry, shaderMaterial)
   ;((mesh.name = 'False Reflection glass'), (mesh.frustumCulled = !1), (mesh.renderOrder = 4), t.add(mesh))
   let float32Array = new Float32Array(Qf * 4),
-    c
+    /** @type {number} */ c
   function l() {
     ;((c = geometry.instanceCount = 0), (mesh.visible = !1))
   }
-  function u(p, h, m = 'fracture') {
+  function u(/** @type {number} */ p, /** @type {number} */ h, m = 'fracture') {
     c === Qf && (float32Array.copyWithin(0, 4), c--)
     let v = c++ * 4
-    ;((float32Array[v] = p), (float32Array[v + 1] = h), (float32Array[v + 2] = $g[m]), (float32Array[v + 3] = 0))
+    ;((float32Array[v] = p), (float32Array[v + 1] = h), (float32Array[v + 2] = $g[/** @type {keyof typeof $g} */ (m)]), (float32Array[v + 3] = 0))
   }
-  function f(p, h, m) {
+  function f(/** @type {number} */ p, /** @type {DuelTypes.Split | null} */ h, /** @type {boolean} */ m) {
     if (!h && !c) return l()
     let stage = h?.stage,
       x = h?.progress ?? 0,
       instanceCount = 0,
       y = 0
-    if (stage === 'vanish') (mark.setXYZW(instanceCount, h.origin.x, h.origin.z, 0, Xk), phase.setXY(instanceCount++, x, 1))
+    if (stage === 'vanish') (mark.setXYZW(instanceCount, /** @type {DuelTypes.Split} */ (h).origin.x, /** @type {DuelTypes.Split} */ (h).origin.z, 0, Xk), phase.setXY(instanceCount++, x, 1))
     else if (h) {
       let M = stage === 'rise',
         k = stage === 'strike' ? 1 - K.smoothstep(x, 0.55, 1) : 1
@@ -495,7 +501,7 @@ var t6 = `
     gl_FragColor = vec4(col,strength*min(.95,alpha)*(.45+.55*spread)*opacity);
     ${ie}
   }`
-function ad(t) {
+function ad(/** @type {THREE.Scene} */ t) {
   let instancedBufferGeometry = new InstancedBufferGeometry(),
     n = new InstancedBufferAttribute(new Float32Array(12), 4).setUsage(et),
     a = new InstancedBufferAttribute(new Float32Array(9), 3).setUsage(et)
@@ -528,16 +534,16 @@ function ad(t) {
   function c() {
     mesh.visible = !1
   }
-  function l(f, d, p) {
+  function l(/** @type {number} */ f, /** @type {DuelTypes.Split | null} */ d, /** @type {boolean} */ p) {
     let h = d?.stage === 'strike'
     if (!h && d?.stage !== 'commit') return c()
     ;((mesh.visible = !0),
-      (uniforms.uCommit.value = h ? 1 : d.progress),
-      (uniforms.uStrike.value = h ? d.progress : 0),
+      (uniforms.uCommit.value = h ? 1 : /** @type {DuelTypes.Split} */ (d).progress),
+      (uniforms.uStrike.value = h ? /** @type {DuelTypes.Split} */ (d).progress : 0),
       (uniforms.uReduced.value = p ? 1 : 0))
     for (let index = 0; index < instancedBufferGeometry.instanceCount; index++) {
-      let { startX, startZ, yaw, halfWidth, length, targetDistance } = d.points[index]
-      ;(n.setXYZW(index, startX, startZ, Math.sin(yaw), Math.cos(yaw)), a.setXYZ(index, halfWidth, length, targetDistance), i.setX(index, +(index !== d.real)))
+      let { startX, startZ, yaw, halfWidth, length, targetDistance } = /** @type {DuelTypes.Split} */ (d).points[index]
+      ;(n.setXYZW(index, startX, startZ, Math.sin(yaw), Math.cos(yaw)), a.setXYZ(index, halfWidth, length, targetDistance), i.setX(index, +(index !== /** @type {DuelTypes.Split} */ (d).real)))
     }
     n.needsUpdate = a.needsUpdate = i.needsUpdate = !0
   }
@@ -553,7 +559,7 @@ function ad(t) {
     }
   )
 }
-var mL = bosses.find((bosse) => bosse.id === 'morrow').name
+var mL = /** @type {(typeof bosses)[number]} */ (bosses.find((bosse) => bosse.id === 'morrow')).name
 var preload = [
   ...voiceClips,
   'music_victory',
@@ -577,20 +583,20 @@ var preload = [
   'sk_trinity_dive',
   'sk_trinity_slam',
 ]
-function Yg(t, e, n) {
-  let a,
-    i,
-    r,
+function Yg(/** @type {PresentationTypes.Mixer} */ t, /** @type {THREE.PerspectiveCamera} */ e, /** @type {{step(position:IdleTypes.PlanarPoint,reduced:boolean):void}} */ n) {
+  let /** @type {ReturnType<typeof Ts> | null} */ a,
+    /** @type {GainNode | null} */ i,
+    /** @type {StereoPannerNode | null} */ r,
     o = !1,
     s = !1
   function c() {
     if (s || o || !t.audible || !t.levels.effects) return
     ;(a ||
-      ((i = t.ctx.createGain()),
-      (r = t.ctx.createStereoPanner?.()),
+      ((i = /** @type {AudioContext} */ (t.ctx).createGain()),
+      (r = /** @type {AudioContext} */ (t.ctx).createStereoPanner?.()),
       i.connect(r ?? t.effects),
-      r?.connect(t.effects),
-      (a = Ts(t.ctx, i, t.voices, async (x) => {
+      r?.connect(/** @type {GainNode} */ (t.effects)),
+      (a = Ts(/** @type {AudioContext} */ (t.ctx), i, t.voices, async (/** @type {string} */ x) => {
         let g = await t.sampleFile(x)
         return (g && ((s = !0), t.clips?.set('morrow_step_return', [g])), g)
       }))),
@@ -600,15 +606,15 @@ function Yg(t, e, n) {
       o = !1
     })
   }
-  function l(v, x) {
+  function l(/** @type {number} */ v, /** @type {number} */ x) {
     if (!a || !t.audible || !t.levels.effects || t.voices.size >= 22) return
-    let currentTime = t.ctx.currentTime
-    ;(i.gain.setTargetAtTime ? i.gain.setTargetAtTime(v, currentTime, 0.006) : (i.gain.value = v),
+    let currentTime = /** @type {AudioContext} */ (t.ctx).currentTime
+    ;(/** @type {{gain:Partial<AudioParam>}} */ (i).gain.setTargetAtTime ? /** @type {GainNode} */ (i).gain.setTargetAtTime(v, currentTime, 0.006) : (/** @type {GainNode} */ (i).gain.value = v),
       r && (r.pan.setTargetAtTime ? r.pan.setTargetAtTime(x, currentTime, 0.006) : (r.pan.value = x)),
       a.play('light'))
   }
-  function u(position, x) {
-    let position2 = x.actor[x.foot] ?? x
+  function u(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {DuelTypes.DuelEvent} */ x) {
+    let position2 = /** @type {{leftFoot?:IdleTypes.PlanarPoint;rightFoot?:IdleTypes.PlanarPoint}} */ (x.actor)[/** @type {'leftFoot'|'rightFoot'} */ (x.foot)] ?? x
     n.step(position2, !1)
     let y = position2.x - position.x,
       w = position2.z - position.z,
@@ -616,9 +622,9 @@ function Yg(t, e, n) {
       elements = e.matrixWorld.elements
     l(0.68 / (1 + 0.026 * magnitude * magnitude), (0.65 * (y * elements[0] + w * elements[2])) / Math.max(2.5, magnitude))
   }
-  let answer = (v) => l(0.79, 0.84 * Math.sign(v) * e.matrixWorld.elements[0]),
-    d
-  function p(v) {
+  let answer = (/** @type {number} */ v) => l(0.79, 0.84 * Math.sign(v) * e.matrixWorld.elements[0]),
+    /** @type {number | undefined} */ d
+  function p(/** @type {import('./stage-types.ts').TimedEnding} */ v) {
     if (!v || v.done || v.time < v.timing.walkAt || v.time >= v.timing.cross) return
     let x = (v.time - v.timing.turnAt) / 1.0667,
       g = Math.floor((x - 0.2) * 2)
@@ -639,9 +645,9 @@ function Yg(t, e, n) {
     dispose: m,
   }
 }
-function createFractureAudio(t) {
-  function e(c, l, u, f = 0) {
-    t.audible && t.levels.effects && t.hall.play(c, l, u, f)
+function createFractureAudio(/** @type {PresentationTypes.Mixer} */ t) {
+  function e(/** @type {string} */ c, /** @type {number} */ l, /** @type {number} */ u, f = 0) {
+    t.audible && t.levels.effects &&  /** @type {NonNullable<typeof t.hall>} */ (t.hall).play(c, l, u, f)
   }
   let n = seededRandom(19507),
     a = 0,
@@ -650,7 +656,7 @@ function createFractureAudio(t) {
   function o() {
     e('crack', 0.072, 0.91 + 0.18 * n(), 0.32 * n() - 0.16)
   }
-  function s(c, l) {
+  function s(/** @type {PresentationTypes.FractureState | null} */ c, /** @type {number} */ l) {
     if (!c?.active) {
       ;((a = i = 0), (r = !1))
       return
@@ -677,10 +683,10 @@ function createFractureAudio(t) {
     step: o,
   }
 }
-function jc(position, position2) {
+function jc(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {IdleTypes.PlanarPoint} */ position2) {
   return Math.atan2(position2.x - position.x, position.z - position2.z)
 }
-function el(position, position2, angle, a, i) {
+function el(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ angle, /** @type {number} */ a, /** @type {number} */ i) {
   let magnitude = Math.hypot(position2.x, position2.z)
   if (magnitude && magnitude + a > i) {
     let angle2 = Math.atan2(-position2.x, position2.z),
@@ -691,7 +697,7 @@ function el(position, position2, angle, a, i) {
   ;((position.x = position2.x + a * Math.sin(angle)), (position.z = position2.z - a * Math.cos(angle)))
 }
 var eo = 1.9
-function n6(position, e, angle, a, i, radius) {
+function n6(/** @type {RuntimeTypes.Heading} */ position, /** @type {IdleTypes.PlanarPoint} */ e, /** @type {number} */ angle, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ radius) {
   let o = a * 4.7 * Math.max(0, 1.86 - i),
     actor = {
       x: position.x + o * Math.sin(position.yaw),
@@ -712,7 +718,7 @@ function n6(position, e, angle, a, i, radius) {
     m = Math.sqrt(Math.max(0, radius ** 2 - h ** 2)) - p
   return (el(position2, actor, angle3, K.clamp(m, eo, 5), radius), position2)
 }
-function Kg(radius, target, n) {
+function Kg(/** @type {number} */ radius, /** @type {RuntimeTypes.Heading} */ target, /** @type {{yaw:number}} */ n) {
   let image = {
       x: 0,
       y: 0,
@@ -721,8 +727,9 @@ function Kg(radius, target, n) {
       opacity: 0,
     },
     i = 0,
-    position = null,
-    previous = null
+    /** @type {IdleTypes.PlanarPoint | null} */ position = null,
+    /** @type {number | null} */ previous = null
+  /** @param {PresentationTypes.CameraCheckpoint} [f] */
   function s(f) {
     ;((i = f?.appearance ?? 0),
       (previous = f?.previous ?? null),
@@ -745,11 +752,11 @@ function Kg(radius, target, n) {
       },
     }
   }
-  function l(f, d) {
+  function l(/** @type {number} */ f, /** @type {number} */ d) {
     let p = 1.95 * (1 - 2 * K.smoothstep(target.x, 5, 9))
     ;((image.x = target.x + f + p), (image.z = -target.z - d), (image.yaw = Math.PI - target.yaw), confineActor(image, radius))
   }
-  function u(f, d, p, h, m, v) {
+  function u(/** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p, /** @type {number} */ h, /** @type {number} */ m, /** @type {boolean} */ v) {
     let fraction = K.smoothstep(d, 1.29, 1.49)
     if (!fraction && !position && !f && previous !== null) return ((image.opacity = i), image)
     let from = image.x,
@@ -766,7 +773,7 @@ function Kg(radius, target, n) {
       b = (v ? 4.75 : 8.5) * f
     if (
       (M && Math.abs(angle) > b
-        ? el(image, target, previous + Math.sign(angle) * b, Math.max(eo, distance * Math.cos(angle)), radius)
+        ? el(image, target,  /** @type {number} */ (previous) + Math.sign(angle) * b, Math.max(eo, distance * Math.cos(angle)), radius)
         : distance < eo && el(image, target, z, eo, radius),
       M && !fraction)
     ) {
@@ -780,7 +787,7 @@ function Kg(radius, target, n) {
     return (
       (previous = jc(target, image)),
       fraction && (image.yaw = yawTowards(image, target)),
-      fraction === 1 && ((position.x = image.x), (position.z = image.z)),
+      fraction === 1 && ((/** @type {IdleTypes.PlanarPoint} */ (position).x = image.x), (/** @type {IdleTypes.PlanarPoint} */ (position).z = image.z)),
       (i = Math.min(1, Math.max(i + f * 2, (12.5 - target.z) / 2))),
       (image.opacity = i),
       image
@@ -803,7 +810,7 @@ var i6 = {
   ss = 12.06,
   to = 1.87,
   root4 = Math.sqrt(ss * ss - to * to)
-function r6(position, e, n) {
+function r6(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ e, /** @type {number} */ n) {
   let a = position.x + e,
     i = position.z + n
   if (i >= root4 && (Math.abs(a) <= to || (position.z >= root4 && Math.abs(position.x) <= to)))
@@ -813,10 +820,10 @@ function r6(position, e, n) {
     ;((position.x = a * r), (position.z = i * r))
   }
 }
-function o6(camera) {
-  let angle, pitch, distance, i, r, o
-  function s(f) {
-    let [d, p, h, m, v, x] = i6[f]
+function o6(/** @type {THREE.PerspectiveCamera} */ camera) {
+  let /** @type {number} */ angle, /** @type {number} */ pitch, /** @type {number} */ distance, /** @type {number} */ i, /** @type {number} */ r, /** @type {number} */ o
+  function s(/** @type {string} */ f) {
+    let [d, p, h, m, v, x] = i6[/** @type {keyof typeof i6} */ (f)]
     ;((i = m),
       (r = v),
       (o = x),
@@ -827,10 +834,10 @@ function o6(camera) {
       (camera.fov = f === 'wide' ? 68 : 54),
       camera.updateProjectionMatrix())
   }
-  function c(f, d) {
+  function c(/** @type {number} */ f, /** @type {number} */ d) {
     ;((angle -= 0.0052 * f), (pitch = K.clamp(pitch + 0.0045 * d, -0.06, 1.47)))
   }
-  function l(f) {
+  function l(/** @type {number} */ f) {
     distance = K.clamp(distance * Math.exp(0.00125 * f), 2.65, 36)
   }
   function u() {
@@ -858,7 +865,7 @@ function o6(camera) {
       pitch,
       distance,
     }),
-    restore(f) {
+    restore(/** @type {{angle:number,pitch:number,distance:number}} */ f) {
       ;({ angle, pitch, distance } = f)
     },
   }

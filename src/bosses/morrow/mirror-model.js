@@ -1,4 +1,12 @@
+/** @import * as Mo from './stage-types.ts' */
 // 镜面显隐、角色蒙皮数据和实例几何。
+/** @import * as ContractsTypes from '../../characters/wardrobe/contracts.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as LocalContractsTypes from './contracts.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { shaderSource3 } from '../../shaders/morrow-sources.ts'
 import { reservedSkills } from '../../ui/settings.js'
 import { a as ie, b as Kt } from '../../shaders/forge-glsl.js'
@@ -40,17 +48,19 @@ import { distanceXZ } from '../../combat/unit.js'
 import { loadTexture, assetRoot, readBinary } from '../../core/assets.ts'
 import { groundOffset } from './reflection.js'
 
-function K3(t) {
+function K3(/** @type {THREE.InstancedMesh} */ t) {
   let geometry = t.geometry,
     n = Jd(geometry)
   if (n < 0) throw new Error('Missing echo props')
   geometry.setDrawRange(n, 1 / 0)
 }
-function Z3(t, e) {
+function Z3(/** @type {Mo.Outfit} */ t, /** @type {ContractsTypes.BindPose} */ e) {
   let n = Zd(t.root),
     group = new Group()
   ;((group.name = 'Mirror fighter \xB7 ' + t.weapon), (group.matrixAutoUpdate = !1), group.add(n))
+  /** @type {Set<THREE.Skeleton>} */
   let set = new Set(),
+    /** @type {Map<THREE.Material,THREE.Material>} */
     map = new Map(),
     o = {
       value: 1,
@@ -64,8 +74,8 @@ function Z3(t, e) {
     l = {
       value: 0,
     }
-  function u(d) {
-    if (map.has(d)) return map.get(d)
+  function u(/** @type {THREE.Material} */ d) {
+    if (map.has(d)) return /** @type {THREE.Material} */ (map.get(d))
     let p = d.clone()
     map.set(d, p)
     let h = d.customProgramCacheKey()
@@ -106,10 +116,10 @@ function Z3(t, e) {
     )
   }
   n.traverse((mesh) => {
-    mesh.isMesh &&
+    /** @type {THREE.SkinnedMesh} */ (mesh).isMesh &&
       ((mesh.castShadow = !1),
-      mesh.skeleton && set.add(mesh.skeleton),
-      (mesh.material = Array.isArray(mesh.material) ? mesh.material.map(u) : u(mesh.material)))
+      /** @type {THREE.SkinnedMesh} */ (mesh).skeleton && set.add(/** @type {THREE.SkinnedMesh} */ (mesh).skeleton),
+      (/** @type {THREE.SkinnedMesh} */ (mesh).material = Array.isArray(/** @type {THREE.SkinnedMesh} */ (mesh).material) ? /** @type {THREE.SkinnedMesh} */ (mesh).material.map(u) : u(/** @type {THREE.SkinnedMesh} */ (mesh).material)))
   })
   let rig = Qd(n, e)
   return {
@@ -126,22 +136,24 @@ function Z3(t, e) {
     },
   }
 }
-async function L1(t, e, n, a, i, r) {
+async function L1(/** @type {THREE.WebGLRenderer} */ t, /** @type {Parameters<typeof cp>[1] | undefined} */ e, /** @type {ContractsTypes.Weapon} */ n, /** @type {import("../../../types/index.ts").Tier} */ a, /** @type {LocalContractsTypes.Library} */ i, /** @type {ContractsTypes.Weapon|null} */ r) {
   let guests = reservedSkills(a, n, r),
     s = [n, ...guests],
     c = await Promise.allSettled(s.map((p) => cp(p, e, t))),
     l = c.find((p) => p.status === 'rejected')
   if (l) {
-    for (let p of c) p.value?.dispose()
+    for (let p of c) /** @type {{value?:Mo.Outfit}} */ (p).value?.dispose()
     throw l.reason
   }
-  let u = c.map(({ value }) => ({
+  let u = /** @type {PromiseFulfilledResult<Mo.Outfit>[]} */ (c).map(({ value }) => ({
       template: value,
-      slots: [],
+      slots: /** @type {ReturnType<typeof Z3>[]} */ ([]),
       used: 0,
     })),
+    /** @type {THREE.InstancedMesh|undefined} */
     f
-  function d(p, h, m, v, x, g, y) {
+  /** @param {PresentationTypes.Frame|null} [g] @param {boolean} [y] */
+  function d(/** @type {PresentationTypes.EchoSurface} */ p, /** @type {Mo.MirrorActor[]} */ h, /** @type {number} */ m, /** @type {number} */ v, /** @type {number} */ x, g, y) {
     let { batch, poses } = p
     batch !== f && (K3(batch), (f = batch))
     let { data, width: width2 } = poses.image,
@@ -154,9 +166,9 @@ async function L1(t, e, n, a, i, r) {
         S = g ? C?.witnessIndex : null,
         _ =
           S != null && u.length > 1
-            ? (u.find((R) => R.template.weapon === C.weapon && !g.opening) ?? u[1 + (S % 2)])
+            ? (u.find((R) => R.template.weapon === C.weapon && !/** @type {PresentationTypes.Frame} */ (g).opening) ?? u[1 + (S % 2)])
             : u[0],
-        L = (_.slots[_.used++] ??= Z3(_.template, i.hero)),
+        L = (_.slots[_.used++] ??= Z3(_.template, /** @type {import("../../animation/library.ts").Index["hero"]} */ (i.hero))),
         { group } = L
       ;(group.parent !== batch && batch.add(group),
         batch.getMatrixAt(index, group.matrix),
@@ -170,7 +182,7 @@ async function L1(t, e, n, a, i, r) {
             C ?? {
               y: 0,
             },
-          data.subarray(index * width2 * 4, (index + 1) * width2 * 4),
+          /** @type {Float32Array} */ (data).subarray(index * width2 * 4, (index + 1) * width2 * 4),
         ),
         (group.visible = !0),
         y && index === batch.count - 1 && ((b = group), (group.visible = !1)))
@@ -192,7 +204,7 @@ async function L1(t, e, n, a, i, r) {
 var J3 = shaderSource3,
   matrix43 = new Matrix4(),
   quaternion = new Quaternion()
-function Q3(t, e, n, a) {
+function Q3(/** @type {ArrayLike<number>} */ t, /** @type {number} */ e, /** @type {Float32Array} */ n, /** @type {number} */ a) {
   let i = t[e],
     r = t[e + 1],
     o = t[e + 2],
@@ -229,12 +241,13 @@ function Q3(t, e, n, a) {
     !0
   )
 }
-function D1(t, e) {
+function D1(/** @type {Mo.Armor} */ t, /** @type {THREE.Texture|false|null} */ e) {
   let { geometry, material } = t,
     { paletteIndex, paletteWeight } = geometry.attributes
-  if (!e?.isDataTexture || !paletteIndex || !paletteWeight || material.isNodeMaterial) return
-  let o = e.image.width / 3,
-    s = Math.min(t.instanceMatrix.count, e.image.height),
+  if (!/** @type {THREE.DataTexture|null} */ (e)?.isDataTexture || !paletteIndex || !paletteWeight || material.isNodeMaterial) return
+  let o = /** @type {THREE.DataTexture} */ (e).image.width / 3,
+    s = Math.min(t.instanceMatrix.count, /** @type {THREE.DataTexture} */ (e).image.height),
+    /** @type {Set<number>} */
     set = new Set()
   for (let index = 0; index < paletteIndex.count; index++)
     for (let index2 = 0; index2 < 4; index2++) paletteWeight.getComponent(index, index2) > 0 && set.add(paletteIndex.getComponent(index, index2))
@@ -269,13 +282,13 @@ void main()`,
     v = 0,
     onBeforeRender = t.onBeforeRender
   ;((t.onBeforeRender = function (...g) {
-    if ((onBeforeRender.apply(this, g), !(m === e.version && v === t.count))) {
-      ;((m = e.version), (v = t.count), (volumeRows.value = 0))
+    if ((onBeforeRender.apply(this, g), !(m === /** @type {THREE.DataTexture} */ (e).version && v === t.count))) {
+      ;((m = /** @type {THREE.DataTexture} */ (e).version), (v = t.count), (volumeRows.value = 0))
       for (let index3 = 0; index3 < Math.min(v, s); index3++) {
         let w = !0
         for (let M of l) {
           let k = index3 * o + M
-          if (!Q3(e.image.data, k * 12, float32Array, k * 8)) {
+          if (!Q3(/** @type {Float32Array} */ (/** @type {THREE.DataTexture} */ (e).image.data), k * 12, float32Array, k * 8)) {
             w = !1
             break
           }
@@ -287,7 +300,7 @@ void main()`,
   }),
     material.addEventListener('dispose', () => dataTexture.dispose()))
 }
-function I1(t, e, n, a, i = !1) {
+function I1(/** @type {ArrayBuffer} */ t, /** @type {number} */ e, /** @type {Float32Array} */ n, /** @type {number} */ a, i = !1) {
   let [r, o, s] = new Uint32Array(t, e, 3),
     c = new Vector3().fromArray(new Float32Array(t, e + 12, 3)),
     l = r * 6,
@@ -316,7 +329,7 @@ function I1(t, e, n, a, i = !1) {
     end: e + int16Array2.byteLength,
     first: l,
     size: u,
-    move(b, T, C) {
+    move(/** @type {THREE.Matrix4} */ b, /** @type {ArrayLike<number>} */ T, /** @type {number} */ C) {
       let S = s * 12
       if (
         (matrix4
@@ -370,9 +383,9 @@ function I1(t, e, n, a, i = !1) {
     },
   }
 }
-function B1(geometry, e) {
+function B1(/** @type {THREE.BufferGeometry} */ geometry, /** @type {ArrayBuffer} */ e) {
   let [n, a] = new Uint32Array(e, 0, 2),
-    data = geometry.attributes.position.data
+    data = /** @type {THREE.InterleavedBufferAttribute} */ (geometry.attributes.position).data
   if (n !== 844579917 || a !== data.count) throw new Error('Morrow dynamics do not match the armor mesh')
   let float32Array = new Float32Array(a * 6)
   for (let index = 0; index < a; index++) for (let index2 = 0; index2 < 6; index2++) float32Array[6 * index + index2] = data.array[data.stride * index + index2]
@@ -382,24 +395,25 @@ function B1(geometry, e) {
     c = I1(e, s.end, float32Array, 19)
   if (c.first + c.size !== s.first || s.first + s.size !== float32Array.length || c.end !== e.byteLength)
     throw new Error('Invalid dynamic armor ranges')
-  let l
-  return (u, f) => {
+  let /** @type {number|undefined} */ l
+  return /** @param {PresentationTypes.EchoSurface} [u] @param {THREE.Matrix4} [f] */ (u, f) => {
     if (!f) {
       l = void 0
       return
     }
-    let d = u.clock.value
+    let d = /** @type {PresentationTypes.EchoSurface} */ (u).clock.value
     if (l === d) return
     let p = l === void 0 ? 0 : d - l
     l = d
-    let data2 = u.skinMap.image.data,
+    let data2 = /** @type {Float32Array} */ (/** @type {PresentationTypes.EchoSurface & {skinMap:THREE.DataTexture}} */ (u).skinMap.image.data),
       m = s.move(f, data2, p),
       v = c.move(f, data2, p)
     ;(!m && !v) || (interleavedBuffer.clearUpdateRanges(), interleavedBuffer.addUpdateRange(c.first, c.size + s.size), (interleavedBuffer.needsUpdate = !0))
   }
 }
 var Ys = 3
-async function E1(t, uniforms, n) {
+/** @param {Mo.ArmorFactory} [n] */
+async function E1(/** @type {PresentationTypes.Uniform<number>} */ t, /** @type {Record<string,THREE.IUniform>} */ uniforms, n) {
   let a = new Id(),
     [i, r, albedo, s] = await Promise.all([
       readBinary('morrow/armor.mesh'),
@@ -410,13 +424,13 @@ async function E1(t, uniforms, n) {
     [c, l] = new Uint32Array(i, 0, 2),
     interleavedBuffer = new InterleavedBuffer(new Float32Array(i, 8, c * 16), 16),
     bufferGeometry = new BufferGeometry()
-  for (let [g, y, w] of [
+  for (let [g, y, w] of /** @type {[string,number,number][]} */ ([
     ['position', 3, 0],
     ['normal', 3, 3],
     ['uv', 2, 6],
     ['paletteIndex', 4, 8],
     ['paletteWeight', 4, 12],
-  ])
+  ]))
     bufferGeometry.setAttribute(g, new InterleavedBufferAttribute(interleavedBuffer, y, w))
   bufferGeometry.setIndex(new BufferAttribute(new Uint32Array(i, 8 + interleavedBuffer.array.byteLength, l), 1))
   let d = B1(bufferGeometry, r),
@@ -448,7 +462,8 @@ async function E1(t, uniforms, n) {
       totalEmissiveRadiance+=counterLight*vec3(2.6,.63,.12)*(.31+1.65*armorRim);
       totalEmissiveRadiance+=vec3(1.,.8,.52)*3.5*crossingGlass*exp(-abs(armorHeight)*34.);`,
     },
-    m
+    /** @type {Mo.Armor} */ m
+  /** @param {PresentationTypes.EchoSurface} surface */
   function v({ batch, poses, skinMap, clock }) {
     ;(d(),
       m?.material.dispose(),
@@ -487,7 +502,7 @@ async function E1(t, uniforms, n) {
   }
   let matrix4 = new Matrix4()
   return {
-    update(g, y, w = 0) {
+    update(/** @type {PresentationTypes.EchoSurface} */ g, /** @type {boolean} */ y, w = 0) {
       if (
         (m?.parent !== g.batch && v(g),
         (m.count = y ? Math.min(Ys, g.batch.count, 1 + w) : 0),
@@ -577,7 +592,7 @@ var j3 = `
     gl_FragColor = vec4(col,fade*min(.98,opacity));
     ${ie}
   }`
-function W1(t) {
+function W1(/** @type {THREE.Scene} */ t) {
   let instancedBufferGeometry = new InstancedBufferGeometry(),
     instancedBufferAttribute = new InstancedBufferAttribute(new Float32Array(8), 4)
   ;(instancedBufferGeometry.setAttribute('position', new ce([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3)),
@@ -605,7 +620,7 @@ function W1(t) {
   function s() {
     mesh.visible = !1
   }
-  function c(u, f) {
+  function c(/** @type {DuelTypes.BattleView} */ u, /** @type {boolean} */ f) {
     let aerial = u.foe.mind.aerial
     if (!aerial || aerial.frame >= aerial.land + 24) return s()
     ;((mesh.visible = !0),
@@ -613,7 +628,7 @@ function W1(t) {
       (fracture.value = aerial.burned < 0 ? 0 : f ? 1 : K.clamp((aerial.frame - aerial.burnAt) / 14, 0, 1)))
     for (let index = 0; index < 2; index++) {
       let { x: h, z: m, radius } = aerial.pads[index],
-        x = aerial.frame >= aerial.land ? aerial.landed === index && !aerial.missed : Math.hypot(u.hero.x - h, u.hero.z - m) <= radius
+        x = aerial.frame >= aerial.land ? aerial.landed === index && !aerial.missed : Math.hypot(/** @type {DuelTypes.Actor} */ (u.hero).x - h, /** @type {DuelTypes.Actor} */ (u.hero).z - m) <= radius
       instancedBufferAttribute.setXYZW(index, h, m, radius, index === aerial.burned ? -1 : +x)
     }
     instancedBufferAttribute.needsUpdate = !0
@@ -737,7 +752,7 @@ var t4 = `
     gl_FragColor = vec4(tint * (rim + glow), a);
     ${ie}
   }`
-function o4(t) {
+function o4(/** @type {THREE.Group} */ t) {
   let instancedBufferGeometry = new InstancedBufferGeometry()
   ;(instancedBufferGeometry.setAttribute('position', new ce([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)),
     instancedBufferGeometry.setIndex([0, 1, 2, 2, 3, 0]),
@@ -815,7 +830,7 @@ function o4(t) {
     (mesh.frustumCulled = !1),
     (mesh.visible = !1),
     t.add(mesh))
-  function c(u, position, d, p) {
+  function c(/** @type {Mo.Aerial} */ u, /** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ d, /** @type {boolean} */ p) {
     if (
       ((mesh.visible = u.frame >= u.strike && u.frame < u.land && (!u.nightmare || u.burned >= 0)), !!mesh.visible)
     ) {
@@ -841,7 +856,7 @@ function o4(t) {
     hide: l,
   }
 }
-function s4(t) {
+function s4(/** @type {THREE.Group} */ t) {
   let instancedBufferGeometry = new InstancedBufferGeometry()
   ;(instancedBufferGeometry.setAttribute(
     'position',
@@ -904,7 +919,7 @@ function s4(t) {
     (mesh.frustumCulled = !1),
     (mesh.visible = !1),
     t.add(mesh),
-    (position, c, l, u, f, position2) => {
+    /** @param {IdleTypes.PlanarPoint} [position2] */ (/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ c, /** @type {number} */ l, /** @type {boolean} */ u, /** @type {boolean} */ f, position2) => {
       if (
         ((mesh.visible = !f && l >= 0 && l < 60),
         mesh.position.set(position.x, c, position.z),
@@ -912,13 +927,13 @@ function s4(t) {
         (armed.value = +u),
         position2 && Number.isFinite(position2.x) && Number.isFinite(position2.z))
       ) {
-        let magnitude = Math.hypot(position2.x, position2.z)
-        magnitude > 0.001 && strikeDir.value.set(position2.x / magnitude, 0, position2.z / magnitude)
+        let magnitude = Math.hypot(/** @type {IdleTypes.PlanarPoint} */ (position2).x, /** @type {IdleTypes.PlanarPoint} */ (position2).z)
+        magnitude > 0.001 && strikeDir.value.set(/** @type {IdleTypes.PlanarPoint} */ (position2).x / magnitude, 0, /** @type {IdleTypes.PlanarPoint} */ (position2).z / magnitude)
       }
     }
   )
 }
-function c4(t) {
+function c4(/** @type {THREE.Group} */ t) {
   let instancedBufferGeometry = new InstancedBufferGeometry()
   ;((instancedBufferGeometry.instanceCount = 112),
     instancedBufferGeometry.setAttribute('position', new ce([0, 1, 0, -0.35, -0.72, 0, 0.28, -0.32, 0, 0.02, -0.11, 0.15], 3)),
@@ -992,18 +1007,18 @@ function c4(t) {
   return (
     (mesh.frustumCulled = !1),
     t.add(mesh),
-    (c) => {
+    (/** @type {Mo.Aerial|null} */ c) => {
       ;((mesh.visible = !!c && c.frame >= c.launch),
         mesh.visible &&
-          (mesh.position.set(c.origin.x, groundOffset, c.origin.z),
-          (time.value = (c.frame - c.launch) / 60),
-          (mode.value = c.gravity ? 0 : c.nightmare ? 2 : 1),
-          (mesh.rotation.y = c.gravity ? 0 : c.yaw),
-          (rupture.value = c.nightmare
-            ? K.smoothstep(c.frame, c.burnAt, c.burnAt + 35) *
-              (1 - K.smoothstep(c.frame, c.land - 48, c.land))
-            : K.smoothstep(c.frame, c.strike - 5, c.strike + 16)),
-          (hit.value = (c.frame - (c.gravity ? c.land : c.dive)) / 60)))
+          (mesh.position.set(/** @type {Mo.Aerial} */ (c).origin.x, groundOffset, /** @type {Mo.Aerial} */ (c).origin.z),
+          (time.value = (/** @type {Mo.Aerial} */ (c).frame - /** @type {Mo.Aerial} */ (c).launch) / 60),
+          (mode.value = /** @type {Mo.Aerial} */ (c).gravity ? 0 : /** @type {Mo.Aerial} */ (c).nightmare ? 2 : 1),
+          (mesh.rotation.y = /** @type {Mo.Aerial} */ (c).gravity ? 0 : /** @type {Mo.Aerial} */ (c).yaw),
+          (rupture.value = /** @type {Mo.Aerial} */ (c).nightmare
+            ? K.smoothstep(/** @type {Mo.Aerial} */ (c).frame, /** @type {Mo.Aerial} */ (c).burnAt, /** @type {Mo.Aerial} */ (c).burnAt + 35) *
+              (1 - K.smoothstep(/** @type {Mo.Aerial} */ (c).frame, /** @type {Mo.Aerial} */ (c).land - 48, /** @type {Mo.Aerial} */ (c).land))
+            : K.smoothstep(/** @type {Mo.Aerial} */ (c).frame, /** @type {Mo.Aerial} */ (c).strike - 5, /** @type {Mo.Aerial} */ (c).strike + 16)),
+          (hit.value = (/** @type {Mo.Aerial} */ (c).frame - (/** @type {Mo.Aerial} */ (c).gravity ? /** @type {Mo.Aerial} */ (c).land : /** @type {Mo.Aerial} */ (c).dive)) / 60)))
     }
   )
 }
@@ -1051,14 +1066,14 @@ var l4 =
     gl_FragColor=vec4(c,fade*(1.-smoothstep(.45,1.,r))*min(1.,.68+ring+stream));
     ${ie}
   }`
-function su(t) {
+function su(/** @type {THREE.Scene} */ t) {
   let e = W1(t),
     group = new Group()
   ;((group.name = 'Morrow aerial duel'), t.add(group))
   let a = s4(group),
     i = c4(group),
     r = o4(group)
-  function o(fragmentShader3, T = group, C = null) {
+  function o(/** @type {string} */ fragmentShader3, T = group, /** @type {Record<string,THREE.IUniform>|null} */ C = null) {
     let shaderMaterial = new ShaderMaterial({
       vertexShader: t4,
       fragmentShader: fragmentShader3,
@@ -1123,7 +1138,7 @@ function su(t) {
   ;((v.name = 'Morrow air pursuit arc'), (v.renderOrder = 17))
   let x = o(r4, group2)
   ;((x.name = 'Morrow air pursuit shadow'), (x.rotation.x = -Math.PI / 2), (x.renderOrder = 1))
-  function g(b, T, C, S = 0) {
+  function g(/** @type {THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>} */ b, /** @type {number} */ T, /** @type {boolean} */ C, S = 0) {
     b.visible = T > 0
     let uniforms = b.material.uniforms
     ;((uniforms.fade.value = T), (uniforms.armed.value = +C), (uniforms.progress.value = S))
@@ -1149,7 +1164,7 @@ function su(t) {
   function M() {
     ;((group.visible = !1), y(), w())
   }
-  function k(b, T, C) {
+  function k(/** @type {DuelTypes.BattleView} */ b, /** @type {Mo.Pursuit} */ T, /** @type {boolean} */ C) {
     let boss2 = b.boss
     if (!boss2 || !Number.isFinite(boss2.x) || !Number.isFinite(boss2.z)) return M()
     ;(y(), (group.visible = !0), (group2.visible = !0))
@@ -1158,7 +1173,7 @@ function su(t) {
       A = L === 2,
       warning = b.foe?.mind?.warning,
       angle = Number.isFinite(warning?.yaw)
-        ? warning.yaw
+        ? /** @type {NonNullable<typeof warning>} */ (warning).yaw
         : Number.isFinite(T.launchYaw)
           ? T.launchYaw
           : Number.isFinite(boss2.yaw)
@@ -1178,9 +1193,9 @@ function su(t) {
       x.position.set(boss2.x, groundOffset + 0.004, boss2.z),
       x.scale.setScalar(0.72 + 0.22 * Math.min(2.5, D) * 0.4))
   }
-  function z(b, T) {
+  function z(/** @type {DuelTypes.BattleView} */ b, /** @type {boolean} */ T) {
     let mind = b?.foe?.mind,
-      aerial = mind?.aerial
+      aerial = /** @type {Mo.Aerial} */ (mind?.aerial)
     if (
       ((l.visible = s.visible = c.visible = !1),
       i(T ? null : aerial),
@@ -1191,7 +1206,7 @@ function su(t) {
     }
     ;(w(), aerial.gravity || aerial.frame >= aerial.land + 24 ? e.reset() : e.update(b, T))
     let { frame: frame2, lock: lock2, draw: draw2, mark, strike: strike2, reversed, land } = aerial,
-      hero = b.hero,
+      hero = /** @type {DuelTypes.Actor} */ (b.hero),
       { smoothstep, clamp: clamp2 } = K
     group.visible = !0
     let N = smoothstep(frame2, draw2 - 10, draw2) * (1 - smoothstep(frame2, strike2, strike2 + 13)),
@@ -1200,7 +1215,7 @@ function su(t) {
       g(u, N, B, T ? +(frame2 >= lock2) : clamp2((frame2 - lock2) / (strike2 - lock2), 0, 1)),
       u.scale.setScalar(mark.radius),
       u.position.set(mark.x, hero.y + 0.025, mark.z))
-    let Y = aerial.pads.findIndex((pad, index) => aerial.burned !== index && distanceXZ(hero, pad) <= pad.radius)
+    let Y = aerial.pads.findIndex((pad, /** @type {number} */ index) => aerial.burned !== index && distanceXZ(hero, pad) <= pad.radius)
     if (
       (aerial.gravity || frame2 >= land ? r.hide() : r.update(aerial, hero, Y, T),
       g(f, aerial.gravity ? 0 : smoothstep(hero.y, 0, 0.38), Y >= 0),
@@ -1252,7 +1267,7 @@ function su(t) {
     ;(e.dispose(),
       group.removeFromParent(),
       group.traverse((mesh2) => {
-        ;(mesh2.geometry?.dispose(), mesh2.material?.dispose())
+        ;(/** @type {Mo.Surface} */ (mesh2).geometry?.dispose(), /** @type {Mo.Surface} */ (mesh2).material?.dispose())
       }))
   }
   return (
@@ -1304,7 +1319,7 @@ var cu = `
       ${ie}
     }`,
   }
-function p4(t, e) {
+function p4(/** @type {Mo.Uniforms} */ t, /** @type {THREE.CubeTexture} */ e) {
   let instancedMesh = new InstancedMesh(
       new Ld(1),
       new ShaderMaterial({
@@ -1365,7 +1380,7 @@ function p4(t, e) {
   }
   return ((instancedMesh.name = 'Rising glass'), (instancedMesh.frustumCulled = !1), instancedMesh)
 }
-function h4(uniforms) {
+function h4(/** @type {Mo.Uniforms} */ uniforms) {
   let e = []
   for (let index = 0; index < 670; index++) {
     let angle = 2.39996323 * index,
@@ -1408,7 +1423,7 @@ function h4(uniforms) {
   )
   return ((points.name = 'Embers'), points)
 }
-function O1(t, uniforms, n) {
+function O1(/** @type {THREE.Scene} */ t, /** @type {Mo.Uniforms} */ uniforms, /** @type {THREE.CubeTexture} */ n) {
   let mesh = new Mesh(
     new Aa(192, 192, 96, 96).rotateX(-Math.PI / 2),
     new ShaderMaterial({
@@ -1422,7 +1437,7 @@ function O1(t, uniforms, n) {
   let i = p4(uniforms, n)
   return (
     t.add(mesh, h4(uniforms), i),
-    (r) => {
+    (/** @type {number} */ r) => {
       i.visible = r > 1.09
     }
   )

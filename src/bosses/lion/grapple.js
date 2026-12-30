@@ -1,4 +1,9 @@
+/** @import { Attack, Interruptible, LionContext, LionMove, LionAttack, LionBoss, LionArena, HuntState, Hunting, Intercept, ContinueBattle, Reaction, HuntPlan, Grab, LionEncounter, Decision } from '../../combat/lion.ts' */
+/** @import { Heading, Action } from '../../combat/runtime.ts' */
+/** @import { PlanarPoint } from '../../../types/index.ts' */
+/** @import { EscapeRoute, FloorHit } from './contracts.ts' */
 // 撕咬、抓取、腾空与抛掷。
+/** @import * as ContractsTypes from './contracts.ts' */
 import {
   A as Bi,
   chooseHuntAttack,
@@ -87,7 +92,8 @@ var io = 9.81,
       ],
     },
   ]
-function qc(s, t, n, e) {
+/** @param {LionArena} s @param {Heading} t */
+function qc(s, t, /** @type {number} */ n, /** @type {number} */ e) {
   let i
   for (let side of [n, -n])
     for (let index = 0; index <= 14; index++) {
@@ -109,7 +115,8 @@ function qc(s, t, n, e) {
     }
   return i
 }
-function Lc(s, t) {
+/** @param {Attack} t @returns {Grab} */
+function Lc(/** @type {ContractsTypes.AttackContext} */ s, t) {
   let { radius } = s.arena,
     { boss, player } = s,
     o = s.grabs
@@ -135,7 +142,7 @@ function Lc(s, t) {
       space,
       yaw,
       side,
-    } = qc(
+    } = /** @type {NonNullable<ReturnType<typeof qc>>} */ (qc(
       s.arena,
       {
         ...unit,
@@ -143,13 +150,13 @@ function Lc(s, t) {
       },
       h,
       angle,
-    ),
+    )),
     w = (lift + Math.sqrt(square(lift) + 2 * io * (from2 - Nc))) / io,
-    release = beats.at(-1)[0] + (side === h ? 0.213 : 0.335),
+    release = /** @type {number[]} */ (beats.at(-1))[0] + (side === h ? 0.213 : 0.335),
     land = release + w,
     M = Math.min(speed, Math.max(0, space) / (w + 0.19)),
     landing = pt(start, yaw, M * w)
-  return {
+  return /** @type {Grab} */ ({
     age: 0,
     grip: 0,
     phase: 'hold',
@@ -187,15 +194,17 @@ function Lc(s, t) {
       z: player.z,
     },
     strength: clamp((M + lift) / 11, 0.81, 1.17),
-  }
+  })
 }
-function ro(s, t, n) {
+/** @param {Attack} t */
+function ro(/** @type {ContractsTypes.AttackContext} */ s, t, /** @type {string|undefined} */ n) {
   if (t.hunting) return t.kind === 'bite'
   if (t.seizes !== 'any' && !(t.seizes === 'gold' && n === 'gold')) return !1
   let { boss, player } = s
   return player.y < Le.height && distanceXZ(pt(boss, boss.yaw, Le.reach), player) < Le.grab
 }
-function ao(battle2, t, n) {
+/** @param {Attack} t */
+function ao(/** @type {ContractsTypes.AttackContext} */ battle2, t, /** @type {number} */ n) {
   let { boss, battle: battle3, player } = battle2,
     grab = Lc(battle2, t),
     a = player.hp * battle3.heroHealth
@@ -203,7 +212,7 @@ function ao(battle2, t, n) {
     (grab.ragdoll = createRagdoll(grab, battle2.arena)),
     (battle2.grab = grab),
     battle3.hurt(grab.fatal ? a * 0.83 : n, 0),
-    (battle3.attack.length = grab.duration),
+    (/** @type {Action} */ (battle3.attack).length = grab.duration),
     (battle3.queue = null),
     (battle3.airSpent = !1),
     (player.dashing = !1),
@@ -221,12 +230,13 @@ function ao(battle2, t, n) {
     (battle2.integrated || !boss.speed) && (battle3.freeze = 0.071),
     battle2.emit('clamp', grab.point, grab.strength))
 }
-function Jn(from, to2, n, e, progress) {
+function Jn(/** @type {number} */ from, /** @type {number} */ to2, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ progress) {
   return lerp(from, to2, smoothStep01(progress)) + e * n * progress * progress * (progress - 1)
 }
+/** @param {Grab} s @param {LionBoss} t */
 function Wc(s, t) {
   let { age, beats, release, side, local } = s,
-    a = beats.at(-1)[0],
+    a = /** @type {number[]} */ (beats.at(-1))[0],
     c = age - a
   if (
     ((s.grip = smoothStep01(age / 0.087) * (1 - smoothStep01((age - release - 0.055) / (ss - 0.055)))),
@@ -248,7 +258,7 @@ function Wc(s, t) {
       ;((l = u), (from = f * s.first), (from4 = to2))
     }
   } else if (age <= release) {
-    let [, l, h] = beats.at(-1),
+    let [, l, h] = /** @type {number[]} */ (beats.at(-1)),
       d = release - a,
       u = c / d,
       angle = s.yaw - t.yaw,
@@ -265,7 +275,8 @@ function Wc(s, t) {
   }
   s.shake = local.x
 }
-function Vc({ radius }, t, position2, e) {
+/** @param {LionArena} arena @param {Grab} t @param {Heading} position2 */
+function Vc({ radius }, t, position2, /** @type {number} */ e) {
   let { age, release, point, local } = t
   if (age >= t.riseAt) {
     t.getUp = t.fatal ? 0 : clamp((age - t.riseAt) / is)
@@ -292,7 +303,8 @@ function Vc({ radius }, t, position2, e) {
     position4 = t.ragdoll.parts.waist.position
   return ((point.x = position4.x), (point.y = position4.y), (point.z = position4.z), clampToRing(point, radius), c)
 }
-function jc(battle2, t, n, landing) {
+/** @param {Grab} t @param {FloorHit|null|undefined} landing */
+function jc(/** @type {ContractsTypes.AttackContext} */ battle2, t, /** @type {number} */ n, landing) {
   let { point, age, release, strength } = t
   for (let index = 1; index < t.beats.length; index++) {
     let l = t.beats[index][0] - 0.026
@@ -310,15 +322,16 @@ function jc(battle2, t, n, landing) {
         (t.landing = landing),
         (t.riseAt = age + (t.fatal ? 2.25 : oo)),
         (t.duration = t.riseAt + (t.fatal ? 0 : is)),
-        (battle2.battle.attack.length = t.duration),
+        (/** @type {Action} */ (battle2.battle.attack).length = t.duration),
         battle2.emit('slam', landing, clamp(0.69 * strength + 0.46 * landing.weight, 0.82, 1.29)),
         (battle2.integrated || !battle2.boss.speed) && (battle2.battle.freeze = 0.076),
         t.fatal && ((battle2.player.hp = 0), battle2.battle.end(!1)))
       : landing.speed > 1.35 && age - t.lastImpact > 0.073 && (battle2.emit('body', landing, landing.weight), (t.lastImpact = age))
   }
 }
-function ln(s, t, n) {
-  let { boss, grab, player, battle: battle2 } = s,
+/** @param {(state:LionContext,attack:Attack)=>void} n */
+function ln(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t, n) {
+  let { boss, grab, player, battle: battle2 } = /** @type {LionContext & {grab:Grab}} */ (s),
     age = grab.age
   if (((grab.age = Math.min(grab.duration, grab.age + t)), s.attack)) {
     let attack2 = s.attack
@@ -352,11 +365,13 @@ function ln(s, t, n) {
         (s.hunt.deadline = s.time + s.hunt.rest + 0.27),
         (s.cool = 0.04))))
 }
-function kt(s, mode) {
+/** @param {HuntState} s */
+function kt(s, /** @type {string} */ mode) {
   s.mode !== mode && ((s.mode = mode), (s.age = 0))
 }
+/** @returns {HuntState} */
 function co() {
-  return {
+  return /** @type {HuntState} */ ({
     mode: 'watch',
     side: 1,
     age: 0,
@@ -377,18 +392,19 @@ function co() {
     exit: null,
     provoked: null,
     retaliateAt: 0,
-  }
+  })
 }
-function Oc(s, t) {
+function Oc(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t) {
   let { boss, hunt } = s,
-    i = (r) => li(s.arena, pt(boss, t, -4.8, r * 6.5), 2.1),
+    i = (/** @type {number} */ r) => li(s.arena, pt(boss, t, -4.8, r * 6.5), 2.1),
     target = i(hunt.side)
   ;((hunt.exit = distanceXZ(boss, target) >= 6 ? target : i(-hunt.side)),
     (hunt.until = 2.12 + s.random() * 0.72),
     (hunt.outflanked = hunt.closeStreak = 0),
     kt(hunt, 'circle'))
 }
-function Hc(s, t, n) {
+/** @param {Intercept} t */
+function Hc(/** @type {ContractsTypes.AttackContext} */ s, t, /** @type {boolean} */ n) {
   let { hunt, random, boss, hard } = s,
     { crossing, radial, gap, line } = t,
     d = distanceToArenaEdge(s.arena, boss, line + 1.14),
@@ -411,7 +427,8 @@ function Hc(s, t, n) {
     (hunt.until =
       (w ? 0.4 + 0.54 * random() : b ? 0.75 + 0.89 * random() : v ? 0.2 + 0.54 * random() : 0.65 + random()) * (hard ? 0.82 : 1)))
 }
-function os(s, t, n) {
+/** @param {Intercept} t */
+function os(/** @type {ContractsTypes.AttackContext} */ s, t, /** @type {boolean} */ n) {
   let { hunt, hard, random } = s
   if ((Hc(s, t, n), !s.integrated)) return
   let { gap, radial, crossing } = t,
@@ -431,7 +448,7 @@ function os(s, t, n) {
     kt(hunt, h || gap > 4.4 || n || hunt.ambush ? 'chase' : 'stalk'),
     (s.cool = cool))
 }
-function ze(s, t = !0) {
+function ze(/** @type {ContractsTypes.AttackContext} */ s, t = !0) {
   ;((s.cool = 0),
     os(s, predictIntercept(s), t),
     t &&
@@ -441,7 +458,8 @@ function ze(s, t = !0) {
       (s.hunt.deadline += s.profile.lead),
       (s.hunt.retaliateAt = s.battle.clock + s.profile.respite)))
 }
-function lo(s, t) {
+/** @param {Attack} t */
+function lo(/** @type {ContractsTypes.AttackContext} */ s, t) {
   let cadence = s.profile?.cadence
   if (!cadence) return
   let predator = s.predator,
@@ -450,13 +468,13 @@ function lo(s, t) {
     (predator.rest = i ? cadence.miss : predator.linked ? cadence.link : cadence.reset),
     (predator.provoked = null))
 }
-function hn(s, t = 0) {
+function hn(/** @type {ContractsTypes.AttackContext} */ s, t = 0) {
   let { boss, hunt, attack: attack2 } = s
   if (((hunt.exit = null), (hunt.outflanked = 0), attack2)) {
     ;((hunt.closeStreak = attack2.moving ? 0 : hunt.closeStreak + 1),
       (hunt.pursuitStreak = attack2.moving ? hunt.pursuitStreak + 1 : 0))
     let r = attack2.damaged ? 'hit' : attack2.evaded ? 'evaded' : t ? 'interrupt' : 'miss'
-    ;((s.decisions.at(-1).result = r), (hunt.last = attack2), (hunt.sinceStrike = 0), (s.attack = null))
+    ;((/** @type {Decision} */ (s.decisions.at(-1)).result = r), (hunt.last = attack2), (hunt.sinceStrike = 0), (s.attack = null))
   }
   let o = attack2 && !attack2.damaged && !t
   if (s.integrated && !t && attack2) {
@@ -468,7 +486,7 @@ function hn(s, t = 0) {
       updateLionGait(boss, !0))
     return
   }
-  ;((hunt.opening = o ? (attack2.moving ? 1.45 : 0.73) : 0),
+  ;((hunt.opening = o ? (/** @type {Attack} */ (attack2).moving ? 1.45 : 0.73) : 0),
     (hunt.until = t || (o ? 0.68 : 0.31) + 0.38 * hunt.effort + s.random() * 0.29),
     (hunt.brakeTime = boss.speed / 7),
     (s.cool = hunt.until + (t ? 0 : hunt.brakeTime)),
@@ -476,7 +494,8 @@ function hn(s, t = 0) {
     (hunt.age = 0),
     t ? ((boss.speed = 0), (hunt.accel = 0)) : updateLionGait(boss))
 }
-function Gc(s, t, n) {
+/** @param {Intercept} t */
+function Gc(/** @type {ContractsTypes.AttackContext} */ s, t, /** @type {number} */ n) {
   let { hunt, boss } = s,
     interrupted = boss.recovery?.interrupted
   if (hunt.mode === 'brake') {
@@ -490,7 +509,8 @@ function Gc(s, t, n) {
   }
   hunt.age >= hunt.until && (interrupted && updateLionGait(boss), (boss.recovery = null), (s.cool = 0), os(s, t, !1))
 }
-function Dc(s, t, n, e) {
+/** @param {Intercept} t @param {ContinueBattle} e */
+function Dc(/** @type {ContractsTypes.AttackContext} */ s, t, /** @type {number} */ n, e) {
   let { boss, hunt } = s
   if (s.cool > 0 || s.time < s.thinkAt) return !1
   let { gap, angle, line } = t,
@@ -505,12 +525,14 @@ function Dc(s, t, n, e) {
   }
   return e(s)
 }
-function Yc(s, t) {
+/** @param {HuntPlan} t */
+function Yc(/** @type {ContractsTypes.AttackContext} */ s, t) {
   return s.integrated
-    ? s.remaining.length >= 3 && s.time <= s.hunt.deadline && (t.speed > 0 || s.cool <= 0.135)
+    ? s.remaining.length >= 3 && s.time <= s.hunt.deadline && (/** @type {number} */ (t.speed) > 0 || s.cool <= 0.135)
     : !0
 }
-function rs(s, t, n) {
+/** @param {ContinueBattle} n */
+function rs(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t, n) {
   let { hunt, boss } = s
   ;((hunt.age += t),
     (hunt.sinceStrike += t),
@@ -558,11 +580,13 @@ function rs(s, t, n) {
       n(s)) ||
     (hunt.mode === 'chase' ? Ht(s, view, t) : Cn(s, view, t))
 }
+/** @param {LionContext} s @param {PlanarPoint} [player] */
 function as(s, player = s.player) {
   let { boss, hunt } = s
   return !hunt || hunt.opening <= 0 ? 1 : Math.abs(shortestAngleDelta(boss.yaw, yawTo(boss, player))) > 1.12 ? 1.4 : 1
 }
-function un(s, reaction) {
+/** @param {Reaction} reaction */
+function un(/** @type {ContractsTypes.AttackContext} */ s, reaction) {
   let predator = s.predator
   if (
     !predator ||
@@ -589,7 +613,8 @@ function un(s, reaction) {
     pursuit: 0,
   }
 }
-function Uc(s, t) {
+/** @param {Intercept} t @returns {HuntPlan} */
+function Uc(/** @type {ContractsTypes.AttackContext} */ s, t) {
   let { angle, crossing, radial, gap } = t,
     r = s.decisions.at(-1),
     a = r?.kind ?? r?.retaliation,
@@ -611,6 +636,7 @@ function Uc(s, t) {
     retaliation: !0,
   }
 }
+/** @param {Interruptible} s @param {Intercept} t */
 function Xc(s, t) {
   return (
     !s.hunting &&
@@ -625,7 +651,8 @@ function Xc(s, t) {
     t.gap < 5.4
   )
 }
-function ho(s, t, n) {
+/** @param {typeof pn} n */
+function ho(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t, n) {
   let { predator, boss, battle: battle2 } = s,
     provoked = predator?.provoked
   if (!provoked) return !1
@@ -663,7 +690,7 @@ function ho(s, t, n) {
     (predator.provoked = null),
     (predator.retaliateAt = battle2.clock + (s.profile?.respite ?? (s.hard ? 1.96 : 2.42))),
     (predator.mode = 'strike'),
-    (predator.side = plan.side),
+    (predator.side = /** @type {number} */ (plan.side)),
     beginPredatorMove(s, huntMoveKey(plan.kind), {
       plan,
       view,
@@ -672,8 +699,9 @@ function ho(s, t, n) {
     !0
   )
 }
-var ls = (s) => s.battle.combat.encounter
-function pn(battle2, t, n) {
+var ls = (/** @type {ContractsTypes.AttackContext} */ s) => /** @type {LionEncounter} */ (s.battle.combat.encounter)
+/** @param {string} [n] */
+function pn(/** @type {ContractsTypes.AttackContext} */ battle2, /** @type {number} */ t, n) {
   let { radius } = battle2.arena,
     boss = battle2.boss,
     attack2 = battle2.attack
@@ -682,7 +710,7 @@ function pn(battle2, t, n) {
     : attack2 &&
       (attack2.floodsArena && (battle2.plate = null),
       battle2.emit('spent', boss, attack2.id),
-      (battle2.decisions.at(-1).result = n ?? (attack2.damaged ? 'hit' : attack2.evaded ? 'evaded' : 'miss'))),
+      (/** @type {Decision} */ (battle2.decisions.at(-1)).result = n ?? (attack2.damaged ? 'hit' : attack2.evaded ? 'evaded' : 'miss'))),
     (boss.recovery =
       t > 0
         ? {
@@ -712,9 +740,10 @@ function pn(battle2, t, n) {
       ),
       (boss.motionTime = 0)))
 }
+/** @param {LionContext} battle2 @param {boolean} t */
 function $c(battle2, t) {
   ;(t && (battle2.grab = null),
-    battle2.integrated && (battle2.hunt = null),
+    battle2.integrated && (/** @type {{hunt:HuntState|null}} */ (battle2).hunt = null),
     (battle2.phase = t ? 'victory' : 'defeat'),
     (battle2.shade = battle2.plate = null),
     (battle2.boss.y = 0),
@@ -726,20 +755,21 @@ function $c(battle2, t) {
     setLionMotion(battle2.boss, t ? 'defeat' : 'roar', battle2.boss.yaw),
     battle2.emit(t ? 'win' : 'down', t ? (battle2.sun ?? battle2.boss) : battle2.player))
 }
-function Zc(s, t) {
+function Zc(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t) {
   return s.profile
     ? Math.min(s.profile.cap, Math.round(t * s.profile.force))
     : s.hard
       ? Math.min(119, Math.round(t * 1.42))
       : t
 }
-function uo(battle2, battle3) {
+/** @param {Attack} battle3 */
+function uo(/** @type {ContractsTypes.AttackContext} */ battle2, battle3) {
   let { battle: battle4, player, boss } = battle2
   if (battle3.disarmed || battle3.stagger) {
     ;(battle4.cancelBoss(battle3.stagger || 1.23), battle2.emit('counter', boss))
     return
   }
-  let o = battle3.hunting ? checkHuntContact(battle2) : checkLionContact(battle3, player)
+  let o = battle3.hunting ? checkHuntContact(/** @type {Hunting} */ (battle2)) : checkLionContact(battle3, player)
   if (
     (!battle3.resolved &&
       battle3.elapsed >= battle3.wind &&
@@ -754,7 +784,7 @@ function uo(battle2, battle3) {
         unavoidable,
       })
     if (c === 'parried') {
-      let l = battle3.alwaysPerfect || battle4.clock - battle4.attack.start < di,
+      let l = battle3.alwaysPerfect || battle4.clock - /** @type {Action} */ (battle4.attack).start < di,
         h = l && !battle3.hunting && !battle2.plate && battle2.remaining.some((d) => d.floodsArena)
       ;(h &&
         (battle2.plate = {
@@ -786,8 +816,9 @@ function uo(battle2, battle3) {
       a && !l && hs(battle2, battle3.coursing)
     }
 }
+/** @param {LionContext} battle2 @param {LionMove} t @param {LionAttack} attack2 @param {EscapeRoute} escape */
 function Kc(battle2, t, attack2, escape) {
-  ;((battle2.hunt = null),
+  ;((/** @type {{hunt:HuntState|null}} */ (battle2).hunt = null),
     (battle2.remaining = battle2.remaining.filter((i) => i !== t)),
     (battle2.boss.recovery = null),
     (battle2.boss.speed = 0),
@@ -812,7 +843,8 @@ function Kc(battle2, t, attack2, escape) {
     attack2.gate && battle2.emit('charge', attack2.gate),
     battle2.emit('tell', attack2.origin, attack2.id))
 }
-function po(s, t, attack2, escape) {
+/** @param {LionMove} t @param {LionAttack} attack2 @param {EscapeRoute} escape */
+function po(/** @type {ContractsTypes.AttackContext} */ s, t, attack2, escape) {
   return (
     beginPredatorMove(s, t.key, {
       attack: attack2,
@@ -821,7 +853,7 @@ function po(s, t, attack2, escape) {
     !0
   )
 }
-function dn(s) {
+function dn(/** @type {ContractsTypes.AttackContext} */ s) {
   let t = s.integrated && Math.abs(shortestAngleDelta(s.boss.yaw, yawTo(s.boss, s.player))) > 1.28,
     n = [...s.remaining],
     e
@@ -862,7 +894,7 @@ function dn(s) {
     ? ((s.reposition = 0), po(s, e.spec, e.m, e.route))
     : (s.reposition++, (s.thinkAt = s.time + (s.integrated ? 0.13 : 0.12)), !1)
 }
-function Qc(s, t) {
+function Qc(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t) {
   let { radius } = s.arena,
     { boss, player } = s
   if (s.time >= s.thinkAt && dn(s)) return
@@ -878,7 +910,7 @@ function Qc(s, t) {
     setLionMotion(boss, h < 5 ? 'walk' : 'run', l),
     moveWithinRadius(boss, l, boss.speed * t, radius - 1.2))
 }
-function hs(s, t = !1) {
+function hs(/** @type {ContractsTypes.AttackContext} */ s, t = !1) {
   let n = (s.hunt = s.predator),
     { boss } = s
   ;((n.last = null),
@@ -891,15 +923,16 @@ function hs(s, t = !1) {
     t && (n.mode = 'chase'),
     (s.cool = Math.min(s.hard ? 0.17 : 0.27, s.cool)))
 }
-function us(s, t) {
+/** @param {Attack} t */
+function us(/** @type {ContractsTypes.AttackContext} */ s, t) {
   ;(t.hunting ? hn(s) : (pn(s, 0), s.integrated && s.remaining.length && hs(s)),
-    s.hunt && ((s.hunt.sinceStrike = s.grab.age), (s.hunt.mode = 'chase'), (s.boss.recovery = null)))
+    s.hunt && ((s.hunt.sinceStrike = /** @type {Grab} */ (s.grab).age), (s.hunt.mode = 'chase'), (s.boss.recovery = null)))
 }
-function Jc(battle2, t) {
+function Jc(/** @type {ContractsTypes.AttackContext} */ battle2, /** @type {number} */ t) {
   let { radius } = battle2.arena,
     { boss, player, attack: attack2 } = battle2
   if (battle2.phase === 'entry') {
-    ;(ls(battle2).entrance(battle2, t), battle2.hunt && battle2.phase === 'fight' && ze(battle2))
+    ;(ls(battle2).entrance(battle2, t), battle2.hunt && /** @type {string} */ (battle2.phase) === 'fight' && ze(battle2))
     return
   }
   if (battle2.phase === 'fight') {

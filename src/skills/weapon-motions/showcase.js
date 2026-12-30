@@ -9,10 +9,15 @@ var X0 = 0.04,
   q1 = 1.395,
   ts = 1.64,
   mo = 1.87,
+  /** @type {Wm.RGB} */
   $0 = [1, 0.151, 0.023],
+  /** @type {Wm.RGB} */
   We = [1, 0.56, 0.11],
+  /** @type {Wm.RGB} */
   Sr = [1, 0.87, 0.48],
+  /** @type {Wm.RGB} */
   Sa = [1, 0.17, 0.36],
+  /** @type {Wm.RGB} */
   La = [1, 0.55, 0.81],
   j1 = [-Math.PI / 2, Math.PI / 6, (Math.PI * 5) / 6],
   Lr = Array.from(
@@ -42,12 +47,14 @@ function N0(actor, time, s, e = !1) {
 }
 /** @type {(time: number) => number} */
 var x0 = (t) => 0.83 * k(t, mo + 0.26, ts)
+/** @param {boolean} t @returns {Wm.Showcase["createPerformance"]} */
 function t4(t) {
   return () => {
-    let actor = createActor(112, 'hero', 0, 0, Math.PI),
+    let /** @type {Wm.Actor} */ actor = createActor(112, 'hero', 0, 0, Math.PI),
+      /** @type {Wm.Actor} */
       actor2 = createActor(0, 'hero', 0, -3.2, 0)
     ;((actor2.weapon = 'nodachi'), (actor.motionPreview = !0), (actor.previewTarget = !0))
-    let e = [actor2, ...[102, 103].map((actorId) => createActor(actorId, 'hero', actor2.x, actor2.z, actor2.yaw))],
+    let /** @type {Wm.Actor[]} */ e = [actor2, ...[102, 103].map((actorId) => createActor(actorId, 'hero', actor2.x, actor2.z, actor2.yaw))],
       n = {
         center: {
           x: actor.x,
@@ -77,6 +84,7 @@ function t4(t) {
     }
   }
 }
+/** @param {Wm.Flash} t */
 function o4(t) {
   let { fx: o, point, tint, accent, power } = t
   for (let { time, angle, slant } of Lr) {
@@ -112,6 +120,7 @@ function o4(t) {
       }))
   }
 }
+/** @param {Wm.Flash} t @param {Wm.Vector} o @param {number} s */
 function s4(t, o, s) {
   let { fx: e, power, age, tint, accent } = t,
     l = M(age, -0.04, 0.081, 0.173, 0.72)
@@ -139,6 +148,7 @@ function s4(t, o, s) {
   }
   e.wave(o, age, 1.63, 0.67, We, power)
 }
+/** @param {Wm.Flash} t @param {boolean} o */
 function e4(t, o) {
   let { fx: s, point, age, tint, accent, power } = t,
     l = k(s.t, X0, 0.226),
@@ -160,6 +170,7 @@ function e4(t, o) {
       o || s4(t, from, angle))
   }
 }
+/** @param {Wm.Flash} t */
 function n4(t) {
   let { fx: o, point, age, power, tint, accent } = t,
     a = M(o.t, q1 - 0.14, ts - 0.046, ts, mo + 0.105)
@@ -178,6 +189,7 @@ function n4(t) {
     }
   }
 }
+/** @param {Wm.Flash} t */
 function r4(t) {
   let { fx: o, point, age, tint, accent, power } = t
   if (
@@ -202,6 +214,7 @@ function r4(t) {
             .addScaledVector(vector33, -0.71 * p))
       })
 }
+/** @param {Wm.Flash} t */
 function c4(t) {
   let { fx: o, point, age, power, accent, tint } = t,
     a = M(age, -0.083, 0.05, 0.2, 0.71)
@@ -244,6 +257,7 @@ function c4(t) {
     life: 0.72,
   })
 }
+/** @param {Wm.Flash} t @param {boolean} o */
 function a4(t, o) {
   let { fx: s, point, power, age, tint, accent } = t,
     l = k(s.t, q1 - 0.093, mo),

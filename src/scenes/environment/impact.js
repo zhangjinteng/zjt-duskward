@@ -1,4 +1,8 @@
+/** @import * as E from './contracts.ts' */
 // 受击、格挡与落地反馈。
+/** @import * as THREE from 'three' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { J as To, q as st, v as mo } from '../../animation/lion.js'
 import { seededRandom } from '../../core/random.ts'
 import {
@@ -28,9 +32,13 @@ import { Te, Nn, Xe, Ce } from './hazard-materials.js'
 import { Dr, Er, Or } from './floor-effects.js'
 import { ni, si } from './paw-trails.js'
 
+/** @type {[number,number,number]} */
 var Wo = [1, 0.37, 0.031],
+  /** @type {[number,number,number]} */
   F0 = [1, 0.09, 0.025],
+  /** @type {[number,number,number]} */
   ts = [0.046, 0.67, 1],
+  /** @type {Record<string,E.HitProfile>} */
   Ne = {
     hit: {
       kind: 0,
@@ -111,12 +119,12 @@ var Wo = [1, 0.37, 0.031],
     },
   },
   os = 12
-function _0(n, e, o) {
+function _0(/** @type {E.Hit} */ n, /** @type {E.Frame} */ e, /** @type {E.BurstPoint|undefined} */ o) {
   let { kind } = n
   if (kind === 'hurt') return Ne.hurt
   if (kind === 'parry') return Ne.guard
-  if (e.profile && n.joint && n.impact?.weight > 0) {
-    let { weight, armored } = n.impact
+  if (e.profile && n.joint && /** @type {number} */ (n.impact?.weight) > 0) {
+    let { weight, armored } = /** @type {NonNullable<E.Hit["impact"]>} */ (n.impact)
     return kind === 'finish'
       ? Ne.finish
       : kind === 'bolt' && !n.finisher && weight < 0.55
@@ -143,15 +151,15 @@ function _0(n, e, o) {
           : Ne.hit
 }
 function j0() {
-  return {
+  return /** @type {E.Flash} */ ({
     start: new Vector3(),
     at: new Vector3(),
     local: new Vector3(),
     dir: new Vector3(),
     age: 1,
-  }
+  })
 }
-function ai(n, e) {
+function ai(/** @type {THREE.Scene} */ n, /** @type {THREE.PointLight} */ e) {
   let matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     t = Array.from(
       {
@@ -170,12 +178,13 @@ function ai(n, e) {
     vector32 = new Vector3(),
     l = 0,
     h = !1,
+    /** @type {E.Flash|null} */
     d
   function g() {
     for (let f of t) ((f.age = 1), (f.joint = f.marker = f.surface = null))
     ;((d = null), (l = 0), (impulse2.age = 1), (impulse2.strength = 0), (h = !1), r(t))
   }
-  function m(position2, profile, v, u) {
+  function m(/** @type {E.Position&Partial<E.Hit>} */ position2, /** @type {E.HitProfile} */ profile, /** @type {E.Frame} */ v, /** @type {E.Slash|null} */ u) {
     let w = t[l % os]
     ;((w.seed = ++l * 1.97), (w.age = 0), (w.profile = profile))
     let b = profile === Ne.hurt || profile === Ne.guard,
@@ -195,11 +204,11 @@ function ai(n, e) {
       profile.kind === 5)
     ) {
       let angle = position3.displayYaw ?? position3.yaw,
-        S = position2.impact.side ?? 1
+        S = /** @type {NonNullable<E.Hit["impact"]>} */ (position2.impact).side ?? 1
       ;(w.dir.multiplyScalar(-0.66),
         (w.dir.x += Math.cos(angle) * S * 0.72),
         (w.dir.z -= Math.sin(angle) * S * 0.72),
-        (w.dir.y = position2.impact.overhead ? -0.32 : 0.41),
+        (w.dir.y = /** @type {NonNullable<E.Hit["impact"]>} */ (position2.impact).overhead ? -0.32 : 0.41),
         position2.kind !== 'bolt' && vector32.lengthSq() > 0.01 && w.dir.addScaledVector(vector32, 0.22))
     } else
       b && u && w.at.distanceToSquared(u.tip) < 2.8 && u.velocity.lengthSq() > 0.1
@@ -212,13 +221,13 @@ function ai(n, e) {
       profile.shake
     )
   }
-  function c(f, y, v, u, position2) {
+  function c(/** @type {number} */ f, /** @type {E.Frame} */ y, /** @type {E.Hit[]} */ v, /** @type {E.Slash|null} */ u, /** @type {E.BurstPoint|undefined} */ position2) {
     impulse2.age += f
     for (let S of t)
       S.age > 0.63 ||
         ((S.age += f),
         S.surface
-          ? S.surface.getVertexPosition(S.vertex, S.at).applyMatrix4(S.surface.matrixWorld)
+          ? S.surface.getVertexPosition(/** @type {number} */ (S.vertex), S.at).applyMatrix4(S.surface.matrixWorld)
           : S.joint
             ? S.at.copy(S.local).applyMatrix4(S.joint.matrixWorld)
             : S.marker && S.at.addVectors(S.local, S.marker))
@@ -259,6 +268,7 @@ function ai(n, e) {
     impulse: impulse2,
   }
 }
+/** @type {Record<string,E.SparkStyle>} */
 var ri = {
     clamp: {
       color: 16763510,
@@ -317,9 +327,11 @@ var ri = {
     spread: 2.5,
     lift: 2.2,
   }
-function ii({ floorAt }, e, o, t, r) {
+/** @param {E.Layout} layout @param {E.Ground} e @param {E.Fractures} o @param {()=>E.Spark} r */
+function ii({ floorAt }, e, o, /** @type {THREE.PointLight} */ t, r) {
   let matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     s = seededRandom(87341),
+    /** @type {E.SparkBurst[]} */
     i = [],
     impulse2 = {
       age: 1,
@@ -328,9 +340,10 @@ function ii({ floorAt }, e, o, t, r) {
     },
     vector3 = new Vector3(),
     vector32 = new Vector3(),
+    /** @type {E.Frame['grab']} */
     d,
-    g
-  function m(w, position2, x) {
+    /** @type {string} */ g
+  function m(/** @type {string} */ w, /** @type {E.BurstPoint} */ position2, /** @type {number} */ x) {
     Object.hasOwn(ri, w) &&
       i.push({
         name: w,
@@ -340,7 +353,7 @@ function ii({ floorAt }, e, o, t, r) {
         weight: clamp(x, 0.5, 1.4),
       })
   }
-  function c(position2, b, x, T) {
+  function c(/** @type {E.Position} */ position2, /** @type {E.SparkStyle} */ b, /** @type {number} */ x, /** @type {number} */ T) {
     let S = Math.round(b.spark * T * (matches ? 0.35 : 1)),
       floor = floorAt(position2.x, position2.z)
     for (let index = 0; index < S; index++) {
@@ -361,11 +374,11 @@ function ii({ floorAt }, e, o, t, r) {
         (position3.size = (0.006 + s() * 0.009) * T))
     }
   }
-  function f(w, { boss, grab }) {
+  function f(/** @type {E.SparkBurst} */ w, /** @type {E.Frame} */ { boss, grab }) {
     let { x: T, y: S, z, name, weight } = w,
       M = ri[name],
       angle = grab?.yaw ?? boss.yaw,
-      F = Math.sign(grab?.shake) || grab?.side || 1,
+      F = Math.sign(/** @type {number} */ (grab?.shake)) || grab?.side || 1,
       A = name === 'wrench' ? boss.yaw + F * TAU * 0.25 : angle
     if (
       (c(w, M, A, weight),
@@ -384,7 +397,7 @@ function ii({ floorAt }, e, o, t, r) {
       }
     } else name === 'bounce' && e.scatter(w, Math.sin(angle), Math.cos(angle), 0.64 * weight)
   }
-  function y(w) {
+  function y(/** @type {E.Frame['grab']} */ w) {
     if (!w || w.phase === 'hold') {
       d = null
       return
@@ -415,7 +428,7 @@ function ii({ floorAt }, e, o, t, r) {
           c(vector32, W0, angle + Math.PI, fraction))
       } else c(vector3, I0, angle + Math.PI, 0.8)
   }
-  function v(w, b) {
+  function v(/** @type {number} */ w, /** @type {E.Frame} */ b) {
     impulse2.age += w
     for (let x of i) f(x, b)
     ;((i.length = 0), y(b.grab))
@@ -430,6 +443,7 @@ function ii({ floorAt }, e, o, t, r) {
     impulse: impulse2,
   }
 }
+/** @type {Record<string,{color:number;sparks:number;power:number;shake:number}>} */
 var ci = {
     evade: {
       color: 7722495,
@@ -462,10 +476,10 @@ var ci = {
     ['hurt', 0.063],
     ['parry', 0.075],
   ])
-function U0(n, position2, position3, t, r) {
+function U0(/** @type {E.Layout['floorAt']} */ n, /** @type {E.Point&{yaw:number}} */ position2, /** @type {IdleTypes.PlanarPoint} */ position3, /** @type {THREE.Object3D|undefined} */ t, /** @type {E.Ground['scatter']} */ r) {
   let sine = Math.sin(position2.yaw),
     cosine = Math.cos(position2.yaw)
-  function i(c, f) {
+  function i(/** @type {string} */ c, /** @type {number} */ f) {
     let objectByName = t?.getObjectByName(c)
     return objectByName ? new Vector3().setFromMatrixPosition(objectByName.matrixWorld) : new Vector3(position2.x + sine * f, 0, position2.z + cosine * f)
   }
@@ -474,7 +488,7 @@ function U0(n, position2, position3, t, r) {
     h = new Vector3().subVectors(position4, l)
   ;((h.y = 0), h.lengthSq() < 0.04 && h.set(sine, 0, cosine), h.normalize())
   let vector3 = new Vector3()
-  function g(c, f, y) {
+  function g(/** @type {THREE.Vector3} */ c, /** @type {number} */ f, /** @type {number} */ y) {
     vector3.set(c.x + h.z * f, 0, c.z - h.x * f)
     let v = n(vector3.x, vector3.z)
     v !== null && ((vector3.y = v), r(vector3, h.z * f, -h.x * f, y))
@@ -484,7 +498,7 @@ function U0(n, position2, position3, t, r) {
   let magnitude = Math.hypot(position4.x - position3.x, position4.z - position3.z)
   return 0.088 * (1 - ze.smoothstep(magnitude, 3.4, 22))
 }
-function li(n, e) {
+function li(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e) {
   let { floorAt } = e,
     t = seededRandom(33921),
     r = ni(n, e, t),
@@ -495,7 +509,7 @@ function li(n, e) {
       {
         length: 136,
       },
-      () => ({
+      () => /** @type {E.Spark} */ ({
         life: 0,
       }),
     ),
@@ -519,7 +533,9 @@ function li(n, e) {
   n.add(pointLight)
   let f = ai(n, pointLight),
     y = ii(e, r, a, pointLight, T),
+    /** @type {E.Burst[]} */
     v = [],
+    /** @type {(E.Point&{yaw:number})|null} */
     u,
     w = 0,
     b = 0,
@@ -527,9 +543,9 @@ function li(n, e) {
   function T() {
     return p[b++ % p.length]
   }
-  function S(M, point, attack, A = 1) {
+  function S(/** @type {string} */ M, /** @type {E.BurstPoint} */ point, /** @type {E.Attack|undefined} */ attack, A = 1) {
     ;(y.burst(M, point, A),
-      M === 'collapse' && (u = point),
+      M === 'collapse' && (u = /** @type {E.Point&{yaw:number}} */ (point)),
       (M === 'land' || M === 'counter' || Object.hasOwn(ci, M)) &&
         v.push({
           name: M,
@@ -537,6 +553,7 @@ function li(n, e) {
           attack,
         }))
   }
+  /** @param {E.Burst} effect @param {E.Frame} A */
   function z({ name, point, attack }, A) {
     if (name === 'land' && attack?.caught) return
     if (
@@ -579,7 +596,7 @@ function li(n, e) {
       name === 'flood' && (w = Math.max(w, shake2)),
       (x = Math.max(x, shake2)))
   }
-  function P(M, k, F) {
+  function P(/** @type {number} */ M, /** @type {E.Frame} */ k, /** @type {E.Model|undefined} */ F) {
     pointLight.intensity *= Math.exp(-17 * M)
     let A = u ? U0(floorAt, u, k.player, F?.root, r.scatter) : 0
     ;((u = null), y.update(M, k))
@@ -679,7 +696,7 @@ var L0 = `
     #include <colorspace_fragment>
   }
 `
-function pi(n, { radius }) {
+function pi(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ { radius }) {
   let uniforms = {
       seconds: {
         value: 0,
@@ -706,7 +723,7 @@ function pi(n, { radius }) {
     (mesh.name = 'Brass rim \xB7 heat'),
     (mesh.position.y = 0.575),
     n.add(mesh),
-    (a, s) => {
+    (/** @type {E.Frame} */ a, /** @type {number} */ s) => {
       ;((mesh.visible = a.integrated && a.phase === 'fight'),
         (uniforms.seconds.value = a.time),
         (uniforms.charge.value = s),
@@ -714,14 +731,14 @@ function pi(n, { radius }) {
     }
   )
 }
-function B0(n, { bridgeStart, radius }, t) {
+function B0(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ { bridgeStart, radius }, /** @type {E.Model} */ t) {
   if (!t?.runClip) return () => {}
-  let objectByProperty = t.root.getObjectByProperty('name', 'Root'),
-    a = t.root.getObjectsByProperty('isSkinnedMesh', !0).find((c) => c.material.name === 'Sable'),
+  let objectByProperty = /** @type {THREE.Object3D} */ (t.root.getObjectByProperty('name', 'Root')),
+    a = /** @type {E.Fur} */ (/** @type {E.Fur[]} */ (t.root.getObjectsByProperty('isSkinnedMesh', !0)).find((c) => c.material.name === 'Sable')),
     s = objectByProperty.clone(),
     map = new Map()
   s.traverse((c) => {
-    c.isBone ? ((c.matrixWorldAutoUpdate = !0), map.set(c.name, c)) : (c.visible = !1)
+    /** @type {THREE.Bone} */ (c).isBone ? ((c.matrixWorldAutoUpdate = !0), map.set(c.name, c)) : (c.visible = !1)
   })
   let p = new Ws(
       a.skeleton.bones.map((bone) => map.get(bone.name)),
@@ -746,7 +763,7 @@ function B0(n, { bridgeStart, radius }, t) {
     m = g.clipAction(t.runClip).play()
   return (
     (m.paused = !0),
-    (position2, f) => {
+    (/** @type {THREE.Vector3} */ position2, /** @type {number} */ f) => {
       if (((group.visible = f > 0), !group.visible)) return
       let v = f * 7.63,
         u = Math.max(1, Math.hypot(position2.x, position2.z - radius)),
@@ -763,10 +780,10 @@ function B0(n, { bridgeStart, radius }, t) {
     }
   )
 }
-function fi(n, e, o) {
+function fi(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {E.Model} */ o) {
   let t = B0(n, e, o),
     vector3 = new Vector3(),
-    a,
+    /** @type {E.Frame|undefined} */ a,
     s = [-1, 1].map((side) => {
       let group = new Group(),
         l = new Yt(0.54, 24, 18, 0, Math.PI)
@@ -796,7 +813,7 @@ function fi(n, e, o) {
         }
       )
     })
-  return (i, p, l) => {
+  return (/** @type {E.Frame} */ i, /** @type {THREE.Vector3} */ p, /** @type {THREE.PerspectiveCamera} */ l) => {
     let h = !i.hunt && i.phase === 'victory'
     ;(h || (a = void 0), h && a !== i && ((a = i), i.sun ? vector3.set(i.sun.x, 0.7, i.sun.z) : vector3.copy(p)))
     let endAge = i.endAge,
@@ -839,7 +856,7 @@ var di = new Map([
   ['gutter', ['Head']],
   ['sun-dog', ['Jaw']],
 ])
-function G0(n, e) {
+function G0(/** @type {E.Model} */ n, /** @type {E.Edge} */ e) {
   if (!n) return () => {}
   let map = new Map(),
     set = new Set([...di.values()].flat())
@@ -857,8 +874,9 @@ function G0(n, e) {
       points,
     })
   }
+  /** @type {E.Attack|undefined} */
   let r
-  return (a) => {
+  return (/** @type {E.Attack} */ a) => {
     let s = di.get(a?.key)
     if (!s) return
     let i = a.active > 0.37 ? 0.11 : 0.19,
@@ -883,6 +901,7 @@ function G0(n, e) {
     r = a
   }
 }
+/** @param {E.Layout} layout @param {E.Attack} e @param {E.Batch} o */
 function D0({ radius }, e, o) {
   let yaw = e.track.yaw,
     fraction = clamp((e.elapsed - 0.62) / 0.19)
@@ -895,7 +914,7 @@ function D0({ radius }, e, o) {
         o.add(position2.x, 0.06 + 0.42 * s, position2.z, p, p * 11, p, -0.94, yaw, 0, index % 3 ? 16761449 : 6614015, 1.38)
     }
 }
-function E0(n, e, o) {
+function E0(/** @type {E.Layout} */ n, /** @type {E.Batch} */ e, /** @type {E.Batch} */ o) {
   let { radius } = n,
     r = seededRandom(34187),
     a = Array.from(
@@ -910,15 +929,18 @@ function E0(n, e, o) {
         spin: r() * 6.28,
       }),
     ),
-    s = [],
+    /** @type {E.Zone[]} */ s = [],
+    /** @type {(E.Point&{angle:number;speed:number;rise:number;size:number;hue:number})[]} */
     i = []
-  function p(g) {
-    mo(g) || s.push(g)
+  function p(/** @type {E.Outline} */ g) {
+    mo(g) || s.push(/** @type {E.Zone} */ (g))
   }
+  /** @type {E.Attack|null|undefined} */
   let l,
-    h,
+    /** @type {number} */
+    /** @type {number} */ h,
     d = 0
-  return (g, m) => {
+  return (/** @type {E.Attack|null} */ g, /** @type {E.Frame} */ m) => {
     if (
       ((m.phase !== 'fight' || m.time < d) && ((i.length = 0), (l = void 0)),
       (d = m.time),
@@ -926,9 +948,9 @@ function E0(n, e, o) {
       g && !g.shade && Nn(n, g, p),
       s.length)
     ) {
-      let f = g.elapsed >= g.wind && g !== l
+      let f = /** @type {E.Attack} */ (g).elapsed >= /** @type {E.Attack} */ (g).wind && /** @type {E.Attack} */ (g) !== l
       f && ((l = g), (h = m.time), (i.length = 0))
-      let fraction = clamp(g.elapsed / g.wind),
+      let fraction = clamp(/** @type {E.Attack} */ (g).elapsed / /** @type {E.Attack} */ (g).wind),
         v = Math.round(14 + 94 * smoothStep(fraction)),
         u = 0.092 + 0.54 * smoothStep((fraction - 0.34) / 0.64)
       for (let index = 0; index < v; index++) {
@@ -936,8 +958,8 @@ function E0(n, e, o) {
           x = s[index % s.length],
           T = x.shape === 'arc',
           S = T ? 2 * x.outer * x.arc : x.length,
-          z = (b.phase + g.elapsed * (1.3 + b.shift)) % 1,
-          P = (b.shift + (g.elapsed * b.speed) / Math.max(S, 1.5)) % 1,
+          z = (b.phase + /** @type {E.Attack} */ (g).elapsed * (1.3 + b.shift)) % 1,
+          P = (b.shift + (/** @type {E.Attack} */ (g).elapsed * b.speed) / Math.max(S, 1.5)) % 1,
           V = b.phase * 0.14,
           M = T ? x.yaw + x.arc * (2 * P - 1) : x.yaw,
           position2 = T ? st(x, M, x.outer - V) : st(x, M, x.length * P, Math.sign(b.phase - 0.5) * (x.width - V))
@@ -960,7 +982,7 @@ function E0(n, e, o) {
           hue,
           A * C,
         )
-        let I = g.key === 'fault-line' && x.shape === 'strip'
+        let I = /** @type {E.Attack} */ (g).key === 'fault-line' && x.shape === 'strip'
         f &&
           !I &&
           x.active &&
@@ -1005,13 +1027,13 @@ function E0(n, e, o) {
     }
   }
 }
-function ui(n, e, o, t, r, a) {
+function ui(/** @type {E.Layout} */ n, /** @type {E.Model} */ e, /** @type {E.Edge} */ o, /** @type {E.Batch} */ t, /** @type {E.Batch} */ r, /** @type {E.Batch} */ a) {
   let s = E0(n, t, a),
     i = G0(e, o),
     objectByName = e?.root.getObjectByName('Tail_17'),
     vector3 = new Vector3(),
     vector32 = new Vector3()
-  return (d, g) => {
+  return (/** @type {E.Attack|null} */ d, /** @type {E.Frame} */ g) => {
     if ((s(d, g), !d)) return
     i(d)
     let fraction = clamp(d.elapsed / d.wind)

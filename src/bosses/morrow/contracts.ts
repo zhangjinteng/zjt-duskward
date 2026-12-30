@@ -12,7 +12,7 @@ export type Stage = 'arena' | 'pursuit' | 'return' | 'duel' | 'blades' | 'reflec
 
 // Crossing choices bias the first response, without modifying the incoming state.
 export interface Approach {
-  route?: 'nightmare' | 'towers' | 'mirrors'
+  route?: 'nightmare' | 'towers' | 'mirrors' | null
   left?: number
   right?: number
   dodges?: number
@@ -41,7 +41,7 @@ export interface ClipSource {
 
 export interface EndingOptions {
   dt?: number
-  input?: FrameInput
+  input?: FrameInput | null
   figures?: { ring: Position; ringNormal: Position }
   startAt?: number
 }
@@ -70,7 +70,7 @@ export interface EchoSample {
   d: number
   y: number
   yaw: number
-  clip: string
+  clip: string | null
   time: number
   loop: boolean
 }
@@ -120,6 +120,7 @@ export interface Readout {
 
 // The telegraph is populated in two steps. Some moves provide no visible arc.
 export interface WarningArc {
+  echo?: Partial<import("./duel.ts").Sample>
   x: number
   z: number
   yaw: number

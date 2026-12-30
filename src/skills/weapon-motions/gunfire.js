@@ -5,7 +5,8 @@ import { ct, Tt } from './projectile.js'
 import { P1 } from './audio.js'
 
 /** @import * as Wm from './contracts.ts' */
-var po = 'shield',
+var /** @type {Wm.Socket} */ po = 'shield',
+  /** @type {Wm.Socket} */
   Go = 'tip',
   qa = 'gun_skill_l_jumptwistshot_a_all',
   d4 = 'gun_skill_l_jumptwistshot_b_all'
@@ -49,7 +50,7 @@ var p4 = [
     Dt(2.35, 2.588, Go, null, 3, [-0.89, 0.06, 2.7], 'drop', 1),
     Dt(2.35, 2.666, Go, null, 7, [1.02, 0.06, 2.57], 'drop', 2),
   ]
-/** @type {(skill: Wm.Motion) => Wm.Motion} */
+/** @template {Wm.Motion} T @param {T} t @returns {T} */
 function vn(t) {
   if (t.rounds || (t.clip !== qa && t.clip !== d4)) return t
   let rounds = t.clip === qa ? p4 : h4
@@ -65,11 +66,13 @@ function vn(t) {
   }
 }
 var Ee = 0.044
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {number} n @param {number} r @param {Wm.RGB} c @param {number} a */
 function T1(t, o, s, e, n, r, c, a) {
   let l = clampRef(n / r),
     i = clampRef((n - 0.105) / r)
   if (l <= i) return
   let d = k(i, 1, 0),
+    /** @type {Wm.Curve} */
     p = (f, m) => {
       let _ = i + (l - i) * m
       f.copy(o)
@@ -84,8 +87,9 @@ function T1(t, o, s, e, n, r, c, a) {
   for (let index = 1; index <= 8; index++) (p(u, index / 8), t.line(h, u, a * 0.32, c, d * 2.35), h.copy(u))
   t.glint(u, a * 2.1, c, d)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Frame} s @param {number} e @param {number} n @param {number} r @param {Wm.AimedMotion} c */
 function u4(t, o, s, e, n, r, c) {
-  let round = c.rounds[n],
+  let round = /** @type {Wm.Round[]} */ (c.rounds)[n],
     l = s[round.hand],
     i = round.land - round.fire,
     d = t.t - round.fire,
@@ -131,6 +135,7 @@ function u4(t, o, s, e, n, r, c) {
     seed: 173 * n,
   })
 }
+/** @param {Wm.Fx} t @param {number} o @param {Wm.Palette} s */
 function f4(t, o, s) {
   let e = M(t.t, 1.402, 1.54, 2.017, 2.16)
   if (!(!e || t.reduced))
@@ -153,13 +158,13 @@ function ja(t) {
       })),
     ),
     view: {
-      ...t.view,
+      .../** @type {Wm.Camera} */ (t.view),
       distance: 1.76,
       lead: 1.15,
     },
   }
 }
-var m4 = {
+var /** @type {Record<string,[number, string]>} */ m4 = {
     barrels: [0.32, 'shear'],
     contacts: [0.36, 'depth'],
     collapse: [0.9, 'depth'],
@@ -167,6 +172,7 @@ var m4 = {
     tails: [0.76, 'wind'],
     tracers: [0.22, 'shear'],
   },
+  /** @type {Record<string,number[]>} */
   _4 = {
     gun_skill_a_spinner_all: [2, 4, 0, 5, 6],
     gun_skill_b_all: [7],
@@ -186,8 +192,9 @@ var m4 = {
     gun_atk_4comboshoot_b_all: [0, 6, 7],
     gun_atk_8combo_all: [5, 2, 0, 6, 1, 7],
   }
+/** @param {Wm.Round[]} t @param {Wm.SoundPart} o @param {(at:number, sample:number, volume:number, rate:number, pan:number)=>void} s @param {(at:number, sample:number, volume:number, pan:number)=>void} e */
 function g4(t, o, s, e) {
-  let n = t.at(-1).kind === 'drop'
+  let n = /** @type {Wm.Round} */ (t.at(-1)).kind === 'drop'
   ;(s(0.04, 0, 0.22, n ? 0.79 : 0.91, -0.23),
     s(0.73, 3, 0.16, 1.32, 0.22),
     s(1.164, 4, 0.21, n ? 0.83 : 0.97, 0.15),
@@ -222,6 +229,7 @@ function g4(t, o, s, e) {
       i && o(c.land + 0.018, 'tails', 2, 0.28, 1.13, -0.1))
   }
 }
+/** @param {number} t @param {string} o @param {number} s @param {number} level @param {number} rate @param {number} pan @param {Partial<Wm.Timing>} [c] */
 function os(t, o, s, level, rate, pan, c) {
   let [a, fallback] = m4[o]
   return {
@@ -236,17 +244,22 @@ function os(t, o, s, level, rate, pan, c) {
     ...c,
   }
 }
+/** @param {Wm.Motion & { voice: Wm.Voice }} t */
 function Pa(t) {
-  let { clip, hits, contacts, charge, voice, rounds } = vn(t),
+  let { clip, hits, contacts, charge, voice, rounds } = /** @type {typeof t & {contacts:readonly number[]}} */ (vn(t)),
+    /** @type {Wm.Timing[]} */
     a = []
+  /** @type {Wm.SoundPart} */
   function l(g, b, w, y, V, S, L) {
     a.push(os(g, b, w, y, V, S, L))
   }
+  /** @param {number} g @param {number} b @param {number} w @param {number} y @param {number} V */
   function i(g, b, w, y, V) {
     l(g, 'motion', b, w, y, V, {
       sync: !0,
     })
   }
+  /** @param {number} g @param {number} b @param {number} w @param {number} y */
   function d(g, b, w, y) {
     l(g, 'tracers', b, w, 1, y)
   }
@@ -260,7 +273,7 @@ function Pa(t) {
     u = clip === 'gun_skill_d_airspinatk_all',
     f = clip === 'gun_atk_4comboshoot_b_all',
     m = clip === 'gun_skill_b_all' || clip === 'gun_skill_k_uppercut_b',
-    _ = contacts.at(-1)
+    _ = /** @type {number} */ (contacts.at(-1))
   charge
     ? (i(0.12, 3, 0.23, 0.84, 0.16),
       l(charge - 0.77, 'tails', 3, 0.26, 0.87, -0.15, {
@@ -361,7 +374,7 @@ function Pa(t) {
         i(hits[3] - 0.48, 3, 0.24, 0.98, 0.22),
         l(_ + 0.08, 'tails', 1, 0.16, 1.2, 0.42))
       : clip === 'gun_atk_3combo_all'
-        ? (i(hits.at(-1) - 0.74, 3, 0.29, 0.83, -0.21), i(hits.at(-1) - 0.255, 2, 0.24, 1, 0.12))
+        ? (i(/** @type {number} */ (hits.at(-1)) - 0.74, 3, 0.29, 0.83, -0.21), i(/** @type {number} */ (hits.at(-1)) - 0.255, 2, 0.24, 1, 0.12))
         : clip === 'gun_skill_a_spinner_all'
           ? d(_ + 0.026, 3, 0.27, -0.31)
           : clip === 'gun_skill_i_boosterattack' && i(0.29, 4, 0.27, 1.42, 0.21)
@@ -376,6 +389,7 @@ var b4 = {
   counter: [4, 6],
   ult: [0, 2, 5, 3, 1, 4],
 }
+/** @param {string} t @param {number[]} o */
 function w4(t, o) {
   return o.map((s, index) => {
     let n = index === o.length - 1 && t !== 'ult',
@@ -411,14 +425,16 @@ var zr = Object.fromEntries(Object.entries(b4).map(([t, o]) => [t, w4(t, o)])),
     }),
     tail: os(0.025, 'tails', 2, 0.32, 0.95, 0.07),
   }
+/** @param {Wm.WeaponEvent} t @returns {{hit:Wm.Timing, muzzle?:Wm.Timing, tail?:Wm.Timing|null} | undefined} */
 function Ta(t) {
   if (t.kind === 'finish') return yn
   let { skill, index = 0, crown } = t,
-    n = zr[skill]
+    n = zr[/** @type {string} */ (skill)]
   if (!n) return
   let r = skill === 'ult' && !t.fusion ? Math.floor(index / 3) : index
   return n[crown != null ? (r + 1 + (index % 3)) % n.length : r]
 }
+/** @type {Record<string, string[]>} */
 var v4 = {
   plate: ['fists/plate-1.mp3', 'fists/plate-2.mp3'],
   hide: ['fists/hide-1.mp3', 'fists/hide-2.mp3'],
@@ -437,6 +453,7 @@ function h6(t) {
         })),
       ],
     }
+  /** @type {Wm.PlayImpact} */
   function n(c, a, l) {
     let { armored, side, weight } = l.impact,
       level = a.level * (armored ? 0.83 : 1),
@@ -459,6 +476,7 @@ function h6(t) {
           0.007,
         ))
   }
+  /** @param {Wm.CueSink} c @param {Wm.WeaponEvent} a */
   function r(c, a) {
     if (a.kind === 'parry' && a.perfect)
       c.play({
@@ -470,7 +488,7 @@ function h6(t) {
       })
     else if (a.impact) {
       let { hit, tail } = Ta(a) ?? yn
-      ;(n(c, hit, a), tail && c.play(tail, tail.at))
+      ;(n(c, hit, /** @type {Wm.WeaponEvent & {impact:Wm.Feedback}} */ (a)), tail && c.play(tail, tail.at))
     }
   }
   return {
@@ -485,15 +503,18 @@ function Ia(t, voice) {
       ...t,
       voice,
     }),
-    { contacts, clip } = t,
+    { contacts, clip } = /** @type {Wm.GunMotion} */ (t),
+    /** @type {Wm.Timing[][]} */
     r = contacts.map(() => []),
+    /** @type {Set<Wm.Timing>} */
     set = new Set()
   for (let cue of score.cues) {
-    let d = cue.impact ? cue.beat : (cue.follow ?? (cue.at > contacts.at(-1) ? contacts.length - 1 : null))
+    let d = cue.impact ? cue.beat : (cue.follow ?? (cue.at > /** @type {number} */ (contacts.at(-1)) ? contacts.length - 1 : null))
     d == null ? set.add(cue) : r[d].push(cue)
   }
+  /** @param {Wm.CueSink} i @param {Wm.PlayRange & {time:number}} event @param {boolean} [u] */
   function a(i, { from, to: p, time }, u) {
-    let f = contacts.at(-1)
+    let f = /** @type {number} */ (contacts.at(-1))
     if (!u && score.cues[from].at > f) return
     let m = !u && time >= f ? score.cues.length : p
     for (let index = from; index < m; index++) {
@@ -501,13 +522,15 @@ function Ia(t, voice) {
       ;(!u || set.has(cue2)) && i.play(cue2, Math.max(0, cue2.at - time))
     }
   }
+  /** @param {{strike:Wm.PlayImpact}} i */
   function l(i) {
+    /** @param {Wm.CueSink} p @param {Wm.WeaponEvent & {impact: Wm.Feedback; index:number}} h */
     function d(p, h) {
       for (let u of r[h.index]) u.impact ? i.strike(p, u, h) : p.play(u, u.at - contacts[h.index])
     }
     return {
       score,
-      play: (p, h) => a(p, h, !0),
+      play: /** @param {Wm.CueSink} p @param {Wm.PlayRange & {time:number}} h */ (p, h) => a(p, h, !0),
       contact: d,
     }
   }
@@ -521,12 +544,14 @@ function Ia(t, voice) {
 }
 /** @type {(loadout: Wm.GunnerLoadout, skipImpacts: boolean) => Wm.GunTrack} */
 function u6({ skills, paired }, s) {
-  let set = new Set(),
+  let /** @type {Set<string>} */ set = new Set(),
+    /** @type {Wm.GunTrack['scores'][number]} */
     n = {
       cues: [],
     },
     r = skills.find((skill) => skill.id === 'starfall'),
     c = os(0, 'motion', 3, 0.23, 0.86, 0.13),
+    /** @type {Record<string, Wm.Timing>} */
     a = {
       arc: os(0, 'motion', 0, 0.16, 1.14, -0.24),
       sky: os(0, 'motion', 4, 0.22, 0.92, 0.26),
@@ -542,14 +567,16 @@ function u6({ skills, paired }, s) {
     (set.has('sky') || set.has('tempest')) && n.cues.push(a.sky))
   for (let p of set) for (let { muzzle, hit, tail } of zr[p]) (n.cues.push(muzzle, hit), tail && n.cues.push(tail))
   set.has('ult') && n.cues.push(yn.hit, yn.tail)
-  let set2 = new Set(),
+  let /** @type {Set<Wm.WeaponEvent>} */ set2 = new Set(),
+    /** @type {boolean | undefined} */
     i = !1
+  /** @type {Wm.GunTrack['update']} */
   function d(p, h) {
     set2.clear()
     let { attack, clock, events, weapon } = p,
       b = r && weapon === 'gunner' && attack?.id === 'starfall' && attack.release == null
     ;(b
-      ? (i || h.play(c), h.charge(n.pitch, Math.min(1, (clock - attack.start) / n.charge)))
+      ? (i || h.play(c), h.charge(/** @type {number} */ (n.pitch), Math.min(1, (clock - /** @type {NonNullable<typeof attack>} */ (attack).start) / /** @type {number} */ (n.charge))))
       : i && h.charge(null, null),
       (i = b))
     for (let event of events) {
@@ -561,7 +588,7 @@ function u6({ skills, paired }, s) {
         continue
       }
       let L = kind === 'finish' ? 'ult' : skill2
-      if ((kind !== 'bolt' && kind !== 'finish') || !set.has(L)) continue
+      if ((kind !== 'bolt' && kind !== 'finish') || !set.has(/** @type {string} */ (L))) continue
       let Z = Ta(event)
       Z &&
         (set2.add(event),

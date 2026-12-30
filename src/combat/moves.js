@@ -1,3 +1,6 @@
+/** @import { LiveUnit, PlanarPoint } from '../../types/index.ts' */
+/** @import { Battle, Fighter, Restraint, Registry } from './runtime.ts' */
+/** @import { Boss, BasicEnemy, BossPlan, BossDefinition, BossMove, HammerMove, HammerHit, Cast, CastOptions, DirectCast, FieldCast, Field, FieldMove, Threat, Rotation } from './warden.ts' */
 // 招式按阶段执行移动、转向和攻击提示。取消或切换动作时要同时处理未触发的提示与受控状态。
 import {
   circleArea,
@@ -26,17 +29,23 @@ import {
   yawTo,
 } from './unit.js'
 import { difficultyRules } from '../config/rules.js'
-var de = ['id', 'name', 'idle', 'delay', 'brains', 'moves', 'stunned', 'caught', 'rest']
+var /** @type {(keyof (BossDefinition | import('./lion.ts').LionDefinition))[]} */ de = ['id', 'name', 'idle', 'delay', 'brains', 'moves', 'stunned', 'caught', 'rest']
+/** @import { LionDefinition, LionPlan } from './lion.ts' */
+/** @overload @param {BossDefinition} t @returns {BossPlan} */
+/** @overload @param {LionDefinition} t @returns {LionPlan} */
+/** @param {BossDefinition|LionDefinition} t */
 function ee(t) {
   for (let r of de) if (t[r] == null) throw new TypeError(`Boss ${t.id ?? '?'} is missing ${r}`)
-  let moves = indexMoves('Boss ' + t.id, t.moves)
+  let moves = indexMoves('Boss ' + t.id, /** @type {(BossMove | import('./lion.ts').DriverMove)[]} */ (t.moves))
   for (let r of moves.values()) if (!r.begin || !r.step) throw new TypeError(`Boss ${t.id} cannot play ${r.id}`)
   return Object.freeze({
     ...t,
     moves,
   })
 }
+/** @template {{id:string}} T @param {T[]} t */
 function Ce(t) {
+  /** @type {Map<string, T>} */
   let map = new Map()
   for (let r of t) {
     if (map.has(r.id)) throw new RangeError('Boss defined twice: ' + r.id)
@@ -44,23 +53,29 @@ function Ce(t) {
   }
   return map
 }
-var v = (t, e) => t.content.bosses.get(e.boss)
+var /** @type {(battle: Battle, unit: Boss) => BossPlan} */ v = (t, e) => t.content.bosses.get(e.boss)
+/** @param {Battle} t @param {Boss} e @param {string} r @param {CastOptions|import('../bosses/lion/contracts.ts').AttackStart} n */
 function Z(t, e, r, n) {
-  v(t, e).moves.get(r).begin(t, e, n)
+  /** @type {{begin(battle:Battle,actor:Boss,context:typeof n):void}} */ (v(t, e).moves.get(r)).begin(t, e, n)
 }
+/** @param {Battle} t @param {Boss} e @param {number} r */
 function I(t, e, r) {
-  v(t, e).moves.get(e.cast.key).step(t, e, e.cast, r)
+  v(t, e).moves.get(/** @type {Cast} */ (e.cast).key).step(t, e, /** @type {Cast} */ (e.cast), r)
 }
+/** @param {Battle} battle @param {Boss} e */
 function j(battle, e) {
   let { brains } = v(battle, e)
   return brains[battle.rules.tier] ?? brains.default
 }
+/** @param {Battle} t @param {Boss} e @param {number} r */
 function Le(t, e, r) {
   j(t, e).step(t, e, r)
 }
+/** @param {Battle} t @param {Boss} e @param {number} r */
 function me(t, e, r) {
   j(t, e).cancel(t, e, r)
 }
+/** @param {Battle} battle @param {LiveUnit} actor @param {{boss:string}} options */
 function ge(battle, actor, { boss }) {
   let bosse = battle.content.bosses?.get(boss)
   if (!bosse) throw new RangeError('Unknown boss: ' + boss)
@@ -77,7 +92,8 @@ function ge(battle, actor, { boss }) {
   }),
     setAnimationClip(actor, bosse.idle, 0, !0))
 }
-var ke = (battle, e) => battle.state.units.some((unit) => unit.ultimate?.target === e.id)
+var /** @type {(battle: Battle, unit: Boss) => boolean} */ ke = (battle, e) => battle.state.units.some((unit) => unit.ultimate?.target === e.id)
+/** @param {Battle} battle @param {Boss} actor */
 function we(battle, actor) {
   let { tick } = battle,
     n = v(battle, actor),
@@ -93,6 +109,7 @@ function we(battle, actor) {
     a.step(battle, actor, tick)
   }
 }
+/** @param {Battle} t @param {Boss} e @param {number} r */
 function te(t, e, r) {
   ;(me(t, e, r),
     (e.cast = null),
@@ -102,12 +119,15 @@ function te(t, e, r) {
     (e.trail = 0),
     (e.y = 0))
 }
+/** @param {Battle} t @param {Boss} position @param {Restraint} position2 */
 function ye(t, position, position2) {
   ;(position.anchored || ((position.x = position2.x), (position.z = position2.z)), (position.y = 0), (position.trail = 0), v(t, position).caught(position, position2))
 }
+/** @param {Battle} t @param {Boss} e */
 function xe(t, e) {
   j(t, e).harmed?.(t, e)
 }
+/** @param {Battle} t @param {Boss} e */
 function _e(t, e) {
   ;(te(t, e, 0), (e.finishedAt = e.clock))
 }
@@ -119,6 +139,7 @@ var We = Object.freeze({
   harmed: xe,
   finish: _e,
 })
+/** @param {number} t @param {number} e @param {string} r */
 function re(t, e, r) {
   let n = (t ^ Math.imul(e + 1, 2654435761)) >>> 0
   for (let index = 0; index < r.length; index++) n = Math.imul(n ^ r.charCodeAt(index), 16777619) >>> 0
@@ -128,9 +149,10 @@ function re(t, e, r) {
     (n ^ (n >>> 16)) >>> 0
   )
 }
-var ze = (t, e, r, n) => re(t, e, r) % n,
-  Fe = (t, e, r, n) => n[ze(t, e, r, n.length)],
-  ne = (t, e, r) => re(t, e, r) / 4294967296
+var /** @type {(seed:number, index:number, key:string, count:number) => number} */ ze = (t, e, r, n) => re(t, e, r) % n,
+  /** @type {<T>(seed:number, index:number, key:string, choices:readonly T[]) => T} */ Fe = (t, e, r, n) => n[ze(t, e, r, n.length)],
+  /** @type {typeof re} */ ne = (t, e, r) => re(t, e, r) / 4294967296
+/** @param {string[][]} t */
 function ae(t) {
   if (!t.length || t.some((e) => !e.length))
     throw new RangeError('A rotation needs a move list for every phase')
@@ -139,25 +161,30 @@ function ae(t) {
       phase: 1,
       pattern: 0,
     }),
+    /** @param {Rotation} e @param {number} r */
     enter(e, r) {
       return r <= e.phase ? !1 : ((e.phase = Math.min(r, t.length)), (e.pattern = 0), !0)
     },
+    /** @param {Rotation} e */
     next(e) {
       let r = t[e.phase - 1]
       return r[e.pattern++ % r.length]
     },
   })
 }
-var Ue =
+var /** @type {(seed:number, channel?:string) => (index:number) => number} */ Ue =
   (t, e = 'brain') =>
   (r) =>
     ne(t, r, e)
+/** @template M,C
+ * @param {(move:M,context:C)=>number} t */
 function Ve(t) {
   if (typeof t != 'function') throw new TypeError('A weighted choice needs a function that weighs a move')
   return Object.freeze({
     create: () => ({
       draws: 0,
     }),
+    /** @param {{draws:number}} e @param {M[]} r @param {(index:number)=>number} n @param {C} a */
     next(e, r, n, a) {
       let c = [],
         total = 0
@@ -182,13 +209,14 @@ var ie = ['leap', 'swing', 'chain', 'crush', 'leap', 'sweep', 'chain', 'fury'],
     solid: 11.1,
   }),
   solid = L.solid,
-  h = (power, radius, ...r) =>
+  /** @type {(power:number, radius:number, ...timing:[number,number][]) => HammerHit[]} */ h = (power, radius, ...r) =>
     r.map(([n, a]) => ({
       at: n,
       key: a,
       power,
       radius,
     }))
+/** @param {HammerHit[]} t @param {number} e */
 function Me(t, e) {
   let r = 0,
     from = 0
@@ -198,7 +226,8 @@ function Me(t, e) {
   }
   return from + (e - r) * 0.94
 }
-var Oe = (t, e) => Math.min(...e.map((r) => Math.abs(t - r.at)))
+var /** @type {(time:number, hits:HammerHit[]) => number} */ Oe = (t, e) => Math.min(...e.map((r) => Math.abs(t - r.at)))
+/** @param {Battle} battle @param {BasicEnemy} e @param {HammerMove} r @param {DirectCast} position */
 function ce(battle, e, r, position) {
   let hit = r.hits[position.next]
   battle.emit('warn', e, position.x, 0.02, position.z, {
@@ -206,9 +235,11 @@ function ce(battle, e, r, position) {
     duration: (hit.at - position.t) / position.rate,
   })
 }
+/** @param {HammerMove} t */
 function je(t) {
   let e = validateMove({
     ...t,
+    /** @param {Battle} battle @param {BasicEnemy} origin @param {{prey:Fighter}} context */
     begin(battle, origin, { prey }) {
       let yaw = yawTo(origin, prey),
         l = e.leaps ? Math.min(prey.ranged ? 22 : 13, Math.max(0, distanceXZ(prey, origin) - 1.9)) : 0,
@@ -234,6 +265,7 @@ function je(t) {
         ce(battle, origin, e, origin.cast),
         battle.emit(e.leaps ? 'leap' : 'windup', origin, origin.x, 1, origin.z))
     },
+    /** @param {Battle} battle @param {BasicEnemy} source @param {DirectCast} position @param {HammerHit} c */
     land(battle, source, position, c) {
       e.slam && battle.emit('slam', source, position.x, 0, position.z)
       let l = frontalArea(position, c.radius)
@@ -245,9 +277,10 @@ function je(t) {
           parry: !0,
           clearance: 1.2,
         }
-        if (resolveIncomingHit(battle, i, o) === 'parried') return
+        if (resolveIncomingHit(battle, /** @type {Fighter} */ (i), o) === 'parried') return
       }
     },
+    /** @param {Battle} r @param {BasicEnemy} actor @param {DirectCast} a @param {number} c */
     step(r, actor, a, c) {
       a.t += c * a.rate
       let l = a.t
@@ -314,16 +347,19 @@ var qe = [
       pattern: 0,
       rage: !1,
     }),
+    /** @param {Battle} battle @param {BasicEnemy} position */
     cancel(battle, position) {
       position.cast && battle.emit('cancel', position, position.x, 0, position.z)
     },
+    /** @param {Battle} battle @param {BasicEnemy} enemy */
     harmed(battle, enemy) {
       enemy.mind.rage ||
         battle.vitality(enemy) >= easy.healthMarks[0] ||
         ((enemy.mind.rage = !0), battle.emit('rage', enemy, enemy.x, 1.4, enemy.z))
     },
+    /** @param {Battle} battle @param {BasicEnemy} unit @param {number} delta */
     step(battle, unit, delta) {
-      let target = acquireTarget(battle, unit)
+      let target = /** @type {Fighter | null} */ (acquireTarget(battle, unit))
       if (!target) return advanceLoopingClip(unit, 'hammer_idle', delta)
       if (unit.cast) return I(battle, unit, delta)
       let { mind } = unit,
@@ -342,7 +378,7 @@ var qe = [
           : advanceLoopingClip(unit, 'hammer_idle', delta)
     },
   },
-  hazards = Object.freeze({
+  /** @type {Record<Field["type"], Threat>} */ hazards = Object.freeze({
     strike: {
       name: '锤落',
       parry: !0,
@@ -367,7 +403,7 @@ var qe = [
       parry: !0,
     },
   }),
-  Ee = {
+  /** @type {Record<string, string[]>} */ Ee = {
     descent: ['plunge', 'riposte'],
     cleave: ['cut', 'backhand', 'riposte'],
     fault: ['quake', 'echo'],
@@ -384,11 +420,17 @@ var qe = [
     ['extinction', 'tempest', 'inferno', 'crossing', 'descent', 'fault', 'cleave'],
   ]),
   Be = ['cut', 'backhand', 'reap']
+/** @param {Battle} battle
+ * @param {BasicEnemy} enemy
+ * @param {FieldMove} r
+ * @param {PlanarPoint} position
+ * @param {number} a
+ * @param {number} c */
 function he(battle, enemy, r, position, a, c) {
   let { phase } = enemy.mind,
     [{ radius, power }] = r.hits,
     impact = a + c,
-    x = {
+    /** @type {Field} */ x = {
       id: enemy.mind.fields++,
       owner: enemy.id,
       key: r.id,
@@ -409,6 +451,7 @@ function he(battle, enemy, r, position, a, c) {
     }
   return (battle.state.hazards.push(x), x)
 }
+/** @param {Field} position @param {number} e */
 function Ae(position, e) {
   if (position.type === 'lane') {
     let r = {
@@ -423,13 +466,15 @@ function Ae(position, e) {
       ? frontalArea(position, (position.radius * (e - position.impact)) / (position.end - position.impact))
       : circleArea(position, position.radius)
 }
-var le = (battle, e) => battle.state.hazards.filter((hazard) => hazard.owner === e.id)
+var /** @type {(battle: Battle, enemy: BasicEnemy) => Field[]} */ le = (battle, e) => /** @type {Field[]} */ (battle.state.hazards.filter((hazard) => hazard.owner === e.id))
+/** @param {Battle} battle @param {BasicEnemy} e */
 function D(battle, e) {
   let cast = e.cast,
     n = cast && battle.state.hazards.find((hazard) => hazard.owner === e.id && hazard.id === cast.field),
     a = !!n && n.type === 'counter' && !n.spent
   ;((e.armor = a ? 0.15 : 1), (e.shelter = !!cast && !!J.get(cast.key).shelters))
 }
+/** @param {Battle} battle @param {BasicEnemy} source @param {Field} position */
 function Te(battle, source, position) {
   let clock = source.clock
   if (position.spent || clock < position.impact) return
@@ -457,16 +502,19 @@ function Te(battle, source, position) {
       unavoidable: !!hazard.clearance || !!hazard.safeInside,
       clearance: hazard.clearance ?? null,
     }
-    if (resolveIncomingHit(battle, i, p) === 'parried') return
+    if (resolveIncomingHit(battle, /** @type {Fighter} */ (i), p) === 'parried') return
   }
   position.spent = !l
 }
+/** @param {PlanarPoint} position @param {FieldCast} cast @param {number} fraction */
 function C(position, { from, target }, fraction) {
   ;((position.x = lerp(from.x, target.x, fraction)), (position.z = lerp(from.z, target.z, fraction)))
 }
+/** @param {FieldMove} t */
 function $e(t) {
   let e = validateMove({
     ...t,
+    /** @param {Battle} battle @param {BasicEnemy} target @param {{prey:Fighter}} context */
     begin(battle, target, { prey }) {
       let { mind } = target,
         clock = target.clock,
@@ -515,6 +563,7 @@ function $e(t) {
         e.herald && battle.emit(e.herald, target, target.x, 1, target.z),
         battle.emit(e.leaps ? 'leap' : 'windup', target, target.x, 1, target.z))
     },
+    /** @param {Battle} r @param {BasicEnemy} actor @param {FieldCast} a */
     step(r, actor, a) {
       let { start, impact } = a,
         fraction = clamp((actor.clock - start) / (impact - start)),
@@ -528,9 +577,9 @@ function $e(t) {
   })
   return e
 }
-var J = indexMoves(
+var J = /** @type {Registry<string, FieldMove & BossMove>} */ (indexMoves(
     'The Hard Warden',
-    [
+    /** @type {FieldMove[]} */ ([
       {
         id: 'plunge',
         type: 'strike',
@@ -626,9 +675,10 @@ var J = indexMoves(
         hits: h(53, 2.54, [1.02, 1.27]),
         recover: 1.1,
       },
-    ].map($e),
-  ),
+    ]).map($e),
+  )),
   Re = J.get('pyre')
+/** @param {Battle} battle @param {BasicEnemy} target @param {Fighter} origin @returns {string} */
 function He(battle, target, origin) {
   let { mind } = target,
     a = battle.vitality(target),
@@ -639,8 +689,9 @@ function He(battle, target, origin) {
     let i = W.next(mind)
     ;(distance > 5 && (i === 'cleave' || i === 'fault') && mind.remaining.push('plunge'), mind.remaining.push(...Ee[i]))
   }
-  return origin.ranged && mind.remaining[0] === 'eclipse' && distance > 10 ? 'plunge' : mind.remaining.shift()
+  return origin.ranged && mind.remaining[0] === 'eclipse' && distance > 10 ? 'plunge' : /** @type {string} */ (mind.remaining.shift())
 }
+/** @param {Battle} battle @param {Boss} e */
 function Xe(battle, e) {
   let { hazards: hazards2 } = battle.state
   for (let index = hazards2.length - 1; index >= 0; index--) hazards2[index].owner === e.id && hazards2.splice(index, 1)
@@ -654,11 +705,13 @@ var hard = {
       marks: [],
       fields: 0,
     }),
+    /** @param {Battle} t @param {BasicEnemy} enemy */
     cancel(t, enemy) {
       ;((enemy.mind.remaining.length = enemy.mind.marks.length = 0), Xe(t, enemy), (enemy.cast = null), D(t, enemy))
     },
+    /** @param {Battle} battle @param {BasicEnemy} unit @param {number} delta */
     step(battle, unit, delta) {
-      let target = acquireTarget(battle, unit)
+      let target = /** @type {Fighter | null} */ (acquireTarget(battle, unit))
       if (!target) return advanceLoopingClip(unit, 'hammer_idle', delta)
       let { mind } = unit,
         clock = unit.clock
@@ -676,7 +729,7 @@ var hard = {
             ? (moveWithinArena(battle, unit, unit.yaw, delta * (4.5 + mind.phase * 0.42)),
               advanceLoopingClip(unit, 'hammer_run', delta, 1.35))
             : advanceLoopingClip(unit, 'hammer_idle', delta)),
-        mind.marks.length && clock >= mind.marks[0] && he(battle, unit, Re, target, mind.marks.shift(), 0.85))
+        mind.marks.length && clock >= mind.marks[0] && he(battle, unit, Re, target, /** @type {number} */ (mind.marks.shift()), 0.85))
       let l = le(battle, unit)
       for (let index = l.length - 1; index >= 0; index--) {
         let o = l[index]
@@ -697,13 +750,16 @@ var hard = {
     },
     hazards,
     moves: [...qe, ...J.values()],
+    /** @param {Boss} actor */
     stunned(actor) {
       setAnimationClip(actor, 'hammer_dmg_l_big', actor.stunLength ? 1.03 * (1 - actor.stun / actor.stunLength) : 0)
     },
+    /** @param {Boss} actor @param {Restraint} pose */
     caught(actor, { time, reel, lead, cycle }) {
       let c = time < reel
       setAnimationClip(actor, c ? 'hammer_dmg_l_big' : 'hammer_dmg_f', c ? time + lead : (time - reel) % cycle)
     },
+    /** @param {Battle} t @param {Boss} actor @param {number} r @param {number} delta */
     rest(t, actor, r, delta) {
       if (t.result !== '胜利') return advanceLoopingClip(actor, 'hammer_idle', delta)
       let loop = r >= 1.57

@@ -1,4 +1,8 @@
 // 对决阶段的逐帧调度与战斗初始化。
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as RuntimeTypes from '../../combat/runtime.ts' */
+/** @import * as CombatTypes from '../../../types/combat.ts' */
 import { CombatSimulation, fighterDriver } from '../../combat/damage.js'
 import { d as Ft } from '../../animation/locomotion.js'
 import { T as Ve } from '../../skills/techniques.js'
@@ -61,7 +65,7 @@ import {
 import { _g, Sk, Pk, Tk, bg, Ak, Qc, Ck } from './finisher.js'
 
 var morrowDriver = {
-    step(battle2, actor) {
+    step(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ actor) {
       let mind = actor.mind,
         a = battle2.unit('p1'),
         i = actor.clock - mind.since
@@ -144,7 +148,7 @@ var morrowDriver = {
       if (mind.stage === 'record') {
         ;(turnTowards(actor, a, 0.18), ii(battle2, actor))
         let o = [mind.recording, mind.flying].some((s) => s && s.frames[0].tick <= Gi)
-        return battle2.state.frame >= Gi && mind.book.best.length && !o ? (tu(mind), bg(battle2, actor, a)) : void 0
+        return battle2.state.frame >= Gi && /** @type {NonNullable<DuelTypes.Mind['book']>} */ (mind.book).best.length && !o ? (tu(mind), bg(battle2, actor, a)) : void 0
       }
       if (mind.blades) {
         let theft = mind.blades.theft
@@ -158,7 +162,7 @@ var morrowDriver = {
           s &&
             (Ce(actor, 'hunt'),
             sn(actor),
-            s.landed ? ((mind.wait = actor.clock + s.wait), setDuelIntent(actor, 'press')) : ti(battle2, actor, s.opening))
+            s.landed ? ((mind.wait = actor.clock + /** @type {{wait:number}} */ (s).wait), setDuelIntent(actor, 'press')) : ti(battle2, actor, s.opening))
           return
         }
       }
@@ -224,7 +228,7 @@ var morrowDriver = {
             ;((mind.wait = actor.clock + 0.05), setDuelIntent(actor, 'press'))
             return
           }
-          let c = rg(battle2, actor, a, transit)
+          let /** @type {DuelTypes.Response|null|undefined} */ c = rg(battle2, actor, a, transit)
           if (c?.move) return (setDuelIntent(actor, 'press'), bt(battle2, actor, a, c.move, c.kind, c.options))
           if (c?.pursue) {
             ;((mind.wait = actor.clock), setDuelIntent(actor, 'pursue', !0))
@@ -273,7 +277,7 @@ var morrowDriver = {
         return
       }
       if (mind.stage === 'arena') {
-        let o = f2(battle2, actor, a, qa)
+        let /** @type {DuelTypes.Response|null|undefined} */ o = f2(battle2, actor, a, qa)
         o?.stage ? Ce(actor, o.stage) : o?.move && bt(battle2, actor, a, o.move, o.kind)
         return
       }
@@ -297,7 +301,7 @@ var morrowDriver = {
         return
       }
       if (mind.stage === 'airPursuit') {
-        let o = U2(battle2, actor, a)
+        let /** @type {DuelTypes.Response|null|undefined} */ o = U2(battle2, actor, a)
         o?.stage ? Ce(actor, o.stage) : o?.move && bt(battle2, actor, a, o.move, o.kind, o.options)
         return
       }
@@ -331,15 +335,15 @@ var morrowDriver = {
       Tk(battle2, actor, a, r)
     },
     interrupt: ti,
-    restrain(t, actor, position) {
+    restrain(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ actor, /** @type {IdleTypes.PlanarPoint & {time:number; cycle:number}} */ position) {
       ;((actor.x = position.x), (actor.z = position.z), setAnimationClip(actor, 'hit_combat_f', position.time % position.cycle))
     },
-    absorb(t, fighter, fighter2, a) {
+    absorb(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ fighter, /** @type {DuelTypes.Challenger} */ fighter2, /** @type {number} */ a) {
       let mind = fighter.mind
       if (mind.decision) return mind.decision.stage !== 'opening' || a <= 0 ? null : ((mind.decision.passed = !0), a)
-      let r = fighter2.action ?? fighter2,
+      let r = fighter2.action ?? /** @type {DuelTypes.Challenger & {start:number;id:string}} */ (fighter2),
         o = fighter2.action ? mind.marker : mind.shotMarker
-      function s(p) {
+      function s(/** @type {number} */ p) {
         let h = Math.min(p * fighter.armor, Math.max(0, fighter.health - fighter.floor))
         return (
           o && ((o.landed = !0), (o.damage = (o.damage ?? 0) + h)),
@@ -356,7 +360,7 @@ var morrowDriver = {
       )
         return s(a * 1.25)
       if (mind.stage === 'feint') return ((mind.tactics.bait = !1), ti(t, fighter, 0.62), s(a * 1.25))
-      if (lv(t, fighter, fighter2, o)) return ((o.defended = !0), INTERCEPTED)
+      if (lv(t, fighter, fighter2, o)) return ((/** @type {DuelTypes.Marker} */ (o).defended = !0), INTERCEPTED)
       if (mind.mindgame?.active) {
         mind.mindgame.active.struck = !0
         let p = mind.mindgame.active
@@ -384,9 +388,9 @@ var morrowDriver = {
       )
         return s(a)
       let d = c?.start === r.start
-      return _a(mind.cast.move, d ? c : r, fighter2.weapon) && Wf(mind.warning, fighter2)
-        ? (d && (c.outcome = 'blocked'),
-          tn(t, fighter, 'caught', mind.expected),
+      return _a(/** @type {DuelTypes.Cast} */ (mind.cast).move, d ? c : r, fighter2.weapon) && Wf(/** @type {DuelTypes.ActiveWarning} */ (mind.warning), fighter2)
+        ? (d && (/** @type {DuelTypes.Recording} */ (c).outcome = 'blocked'),
+          tn(t, fighter, 'caught', /** @type {string} */ (mind.expected)),
           bt(t, fighter, fighter2, riposte, 'counter', {
             source: 'counter',
             reason: 'caughtPredict',
@@ -395,7 +399,7 @@ var morrowDriver = {
           null)
         : (Cg(t, fighter), s(a * 1.25))
     },
-    finish(battle2, unit) {
+    finish(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ unit) {
       sn(unit)
       let n = battle2.unit('p1')
       ;((n.held = !1),
@@ -420,10 +424,10 @@ var morrowDriver = {
   },
   Lk = {
     ...fighterDriver,
-    finish(t, e) {
+    finish(/** @type {DuelTypes.Duel} */ t, /** @type {RuntimeTypes.Fighter} */ e) {
       ;(fighterDriver.finish(t, e), t.result === 'Timeout' && ((e.ultimate = null), (e.staged = !1)))
     },
-    attackMarker(battle2, fighter, reach, a, i) {
+    attackMarker(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Challenger} */ fighter, /** @type {number} */ reach, /** @type {string} */ a, /** @type {DuelTypes.Challenger | RuntimeTypes.Projectile} */ i) {
       let mind = battle2.unit('morrow').mind
       if (mind.aerial) return Dp(mind.aerial, fighter, i)
       if (mind.split || mind.future || mind.perfect || mind.stage === 'turn') return
@@ -447,7 +451,7 @@ var morrowDriver = {
         (o.heavy ||= a === 'heavy'),
         Object.assign(o, qu(fighter, i, reach, a)))
     },
-    permits(t, e, n) {
+    permits(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Challenger} */ e, /** @type {string} */ n) {
       let {
         execution,
         future,
@@ -463,29 +467,29 @@ var morrowDriver = {
         : (blades || perfect || decision || stage === 'record') && n === 'ult'
           ? !1
           : e.held
-            ? Ku(e, execution, n)
+            ? Ku(e, /** @type {DuelTypes.Finish} */ (execution), n)
             : future
               ? n === 'roll' || n === 'jump' || n === 'dash'
               : !split || (n !== 'ult' && n !== 'sky')
     },
-    command(t, e, position) {
+    command(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Challenger} */ e, /** @type {CombatTypes.FrameInput} */ position) {
       if (e.held) {
         let execution = t.unit('morrow').mind.execution
         if (
           (execution?.stage === 'recover' && !execution.reversed ? ev(t, e, execution, position) : (e.pressed.dodge = !!position?.dodge),
           execution && !execution.reversed && (execution.stage === 'launch' || execution.stage === 'through'))
         ) {
-          let o = (position?.x || 0) * cosAngle(execution.exit.yaw) - (position?.z || 0) * sinAngle(execution.exit.yaw)
-          Math.abs(o) > 0.15 && (execution.steer = clamp(o, -1, 1))
+          let o = (position?.x || 0) * cosAngle(/** @type {DuelTypes.Finish} */ (execution).exit.yaw) - (position?.z || 0) * sinAngle(/** @type {DuelTypes.Finish} */ (execution).exit.yaw)
+          Math.abs(o) > 0.15 && (/** @type {DuelTypes.Finish} */ (execution).steer = clamp(o, -1, 1))
         }
         return
       }
       let queue = e.queue
       fighterDriver.command(t, e, position)
       let split = t.unit('morrow').mind.split
-      split && e.queue !== queue && e.queue?.id === 'guard' && (e.queue.lane = Gu(split.yaw, position))
+      split && e.queue !== queue && e.queue?.id === 'guard' && (e.queue.lane = Gu(split.yaw, /** @type {IdleTypes.PlanarPoint} */ (position)))
     },
-    step(t, fighter, n) {
+    step(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Challenger} */ fighter, /** @type {CombatTypes.FrameInput} */ n) {
       let lane = fighter.queue?.lane,
         enemy = t.unit('morrow'),
         mind = enemy.mind
@@ -497,11 +501,11 @@ var morrowDriver = {
         if (fighter.held) return Go(t, enemy, fighter)
         if ((k0(mind, enemy, fighter), mind.side && mind.repeats >= 2 && (mind.habit = mind.side), !mind.split)) return Go(t, enemy, fighter)
         fighter.action?.id === 'guard' &&
-          ((fighter.action.lane ??= lane ?? 1), turnTowards(fighter, mind.split.points[fighter.action.lane]))
+          ((fighter.action.lane ??= lane ?? 1), turnTowards(fighter, mind.split.points[/** @type {number} */ (fighter.action.lane)]))
       }
     },
   }
-/** @param {import('./contracts.ts').DuelOptions} [options] */
+/** @param {import('./contracts.ts').DuelOptions} [options] @returns {DuelTypes.Duel} */
 function createDuelSimulation({
   seed = 1,
   stage = 'arena',
@@ -527,7 +531,7 @@ function createDuelSimulation({
       parryWindow: pn[tier].guard / 60 + 1e-9,
       jumpCancel: !0,
     }),
-    combatSimulation = new CombatSimulation({
+    combatSimulation = /** @type {DuelTypes.Duel & CombatSimulation} */ (new CombatSimulation({
       seed,
       rules,
       content: Ft,
@@ -536,7 +540,7 @@ function createDuelSimulation({
       }),
       judge: kk,
       engaged: !0,
-    })
+    }))
   ;(l && weakSet2.add(combatSimulation), combatSimulation.drive('fighter', Lk).drive('morrow', morrowDriver))
   let d = (stage === 'pursuit' && tier === 'hard') || (stage === 'return' && tier === 'nightmare'),
     p = stage === 'reflection',
@@ -549,7 +553,7 @@ function createDuelSimulation({
     spar = stage === 'spar',
     M = stage === 'focus',
     k = stage === 'duel' || M || spar || rehearsal || p || practiceExecution || v || verdict || practice || x || h,
-    unit = combatSimulation.add('p1', {
+    unit = /** @type {DuelTypes.Challenger} */ (combatSimulation.add('p1', {
       driver: 'fighter',
       seat: 0,
       x: start?.x ?? 0,
@@ -557,9 +561,9 @@ function createDuelSimulation({
       yaw: start?.yaw ?? PI,
       health: 246,
       loadout: [primary, secondary],
-    })
+    }))
   clampToRing(unit, outerRadius)
-  let unit2 = combatSimulation.add('morrow', {
+  let unit2 = /** @type {DuelTypes.Morrow} */ (combatSimulation.add('morrow', {
     driver: 'morrow',
     team: 'foe',
     kind: 'enemy',
@@ -567,7 +571,7 @@ function createDuelSimulation({
     z: d ? 0 : (image?.z ?? -unit.z),
     health: pn[tier].hp,
     glare: 0.52,
-  })
+  }))
   if (
     (sn(unit2, k || d ? null : unit),
     (unit2.floor = spar || M ? floor2 : unit2.maxHealth * is[0]),
@@ -658,7 +662,7 @@ function createDuelSimulation({
     }),
     clampToRing(unit2, outerRadius),
     (unit2.yaw = PI - unit.yaw),
-    setAnimationClip(unit2, Ft.weapons.get(unit2.weapon).idle, 0, !0),
+    setAnimationClip(unit2, /** @type {{idle:string}} */ (Ft.weapons.get(unit2.weapon)).idle, 0, !0),
     (k || d) && Tg(combatSimulation, unit2, unit, d ? approach : null),
     practice && (unit2.mind.wait = 2.4),
     practiceExecution && (unit2.mind.wait = 0.8),
@@ -695,9 +699,9 @@ function createDuelSimulation({
     combatSimulation
   )
 }
-function createDueTickCounter(t) {
+function createDueTickCounter(/** @type {number} */ t) {
   let e = 0
-  function n(a) {
+  function n(/** @type {number} */ a) {
     if (a <= 0) return 0
     e += a
     let i = Math.max(0, Math.floor((e + 0.002 + 1e-9) / t))
@@ -711,17 +715,17 @@ function createDueTickCounter(t) {
   )
 }
 function Fg() {
-  let t,
-    time,
+  let /** @type {keyof typeof za|null} */ t,
+    /** @type {number} */ time,
     n = 0,
     a = 0,
     i = -2,
     r = 0,
     o = 0
-  function s(c, l = 0) {
+  function s(/** @type {keyof typeof za} */ c, l = 0) {
     ;((t = c), (time = l))
   }
-  return (actor, enemy, position, f, d) => {
+  return (/** @type {DuelTypes.Actor} */ actor, /** @type {DuelTypes.Morrow} */ enemy, /** @type {RuntimeTypes.Heading} */ position, /** @type {number} */ f, /** @type {number} */ d) => {
     actor.fullBodyAccent = !1
     let { stage, tactics, cast, mindgame } = enemy.mind,
       footwork = actor.footwork
@@ -763,7 +767,7 @@ function Fg() {
         (actor.fullBodyAccent = t !== 'brace_walk')))
   }
 }
-function Rk(t, e) {
+function Rk(/** @type {DuelTypes.Sample[]} */ t, /** @type {number} */ e) {
   let n = 0,
     a = t.length
   for (; a - n > 1;) {
@@ -772,7 +776,7 @@ function Rk(t, e) {
   }
   return t[n]
 }
-function Fk(actor, e, n) {
+function Fk(/** @type {DuelTypes.Actor} */ actor, /** @type {DuelTypes.Beat} */ e, /** @type {number} */ n) {
   let { move, lane } = e,
     frame2 = move.frames[move.hits[0].frame],
     o = La(move) + n - e.at,
@@ -789,7 +793,7 @@ function Fk(actor, e, n) {
     (actor.yaw = actor.displayYaw = actor2.yaw + angle),
     (actor.weapon = actor2.weapon),
     (actor.secondary = actor2.secondary),
-    (actor.clip = actor2.clip),
+    (actor.clip = /** @type {string} */ (actor2.clip)),
     (actor.pitch = actor2.pitch),
     (actor.time = actor2.time),
     (actor.loop = actor2.loop),
@@ -798,7 +802,7 @@ function Fk(actor, e, n) {
     (actor.opacity =
       0.94 * K.smoothstep(n, e.show, e.show + 12) * (1 - K.smoothstep(n, e.until + 2, e.until + 18))))
 }
-function Dg(t, e) {
+function Dg(/** @type {DuelTypes.BattleView} */ t, /** @type {NonNullable<DuelTypes.Mind['perfect']>} */ e) {
   for (let beat of e.beats) {
     if (beat.trap || beat.broken || e.frame < beat.show || e.frame >= beat.until + 18) continue
     if (e.easy) {

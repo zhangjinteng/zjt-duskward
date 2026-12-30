@@ -1,4 +1,7 @@
+/** @import * as Mo from './stage-types.ts' */
+/** @import * as THREE from 'three' */
 // 预判与处决标记的批量几何。
+/** @import * as ContractsTypes from './contracts.ts' */
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
 import {
@@ -175,7 +178,7 @@ var Hr = 48,
     if (!(${Hv}) || r > 1.) discard;
     ${ie}
   }`
-function Sy(t) {
+function Sy(/** @type {Mo.FloorMaps} */ t) {
   let bufferGeometry = new BufferGeometry(),
     bufferAttribute = new BufferAttribute(new Float32Array(Hr * 9), 3),
     a = seededRandom(711),
@@ -240,18 +243,18 @@ function Sy(t) {
       }),
     )
   ;((mesh.name = 'Morrow warning'), (mesh.renderOrder = 2))
-  let s,
+  let /** @type {number} */ s,
     c = !1,
     l = 0
   function u() {
     ;((mesh.visible = !1), (c = !1), (l = 0), (uniforms.uLockSnap.value = 0))
   }
-  function f(d, action, h) {
-    if (((mesh.visible = !!action && action.reach > 0 && action.halfAngle > 0), !mesh.visible)) {
+  function f(/** @type {number} */ d, /** @type {ContractsTypes.WarningArc|null|undefined} */ action, /** @type {boolean} */ h) {
+    if (((mesh.visible = !!action && /** @type {number} */ (action.reach) > 0 && /** @type {number} */ (action.halfAngle) > 0), !mesh.visible)) {
       ;((c = !1), (l = 0), (uniforms.uLockSnap.value = 0))
       return
     }
-    let { x: m, z: v, reach, halfAngle, yaw, progress, locked, kind } = action
+    let { x: m, z: v, reach, halfAngle, yaw, progress, locked, kind } = /** @type {Required<ContractsTypes.WarningArc>} */ (action)
     if (
       (locked && !c && kind !== 'predict' ? (l = 1) : locked ? d > 0 && l > 0 && (l = Math.max(0, l - d / 0.18)) : (l = 0),
       (c = !!locked),
@@ -270,15 +273,15 @@ function Sy(t) {
       }
       bufferAttribute.needsUpdate = !0
     }
-    ;(uniforms.uOrigin.value.set(action.pane >= 0 ? reach : 0, action.travel ?? 0),
-      (uniforms.uRemaining.value = action.final ? Math.max(1, (action.total ?? 1) - (action.beat ?? 0)) : 0),
-      (uniforms.uLate.value = action.final && action.late ? 1 : 0),
+    ;(uniforms.uOrigin.value.set(/** @type {ContractsTypes.WarningArc & {pane:number}} */ (action).pane >= 0 ? reach : 0, /** @type {ContractsTypes.WarningArc & {pane:number}} */ (action).travel ?? 0),
+      (uniforms.uRemaining.value = /** @type {ContractsTypes.WarningArc & {pane:number}} */ (action).final ? Math.max(1, (/** @type {ContractsTypes.WarningArc & {pane:number}} */ (action).total ?? 1) - (/** @type {ContractsTypes.WarningArc & {pane:number}} */ (action).beat ?? 0)) : 0),
+      (uniforms.uLate.value = /** @type {ContractsTypes.WarningArc & {pane:number}} */ (action).final && /** @type {ContractsTypes.WarningArc & {pane:number}} */ (action).late ? 1 : 0),
       (uniforms.uReach.value = reach),
       (uniforms.uProgress.value = K.clamp(progress, 0, 1)),
       (uniforms.uLock.value = locked ? 1 : 0),
       (uniforms.uLockSnap.value = h ? 0 : l),
       (uniforms.uGrip.value = kind === 'execution' ? 1 : 0),
-      (uniforms.uPerfect.value = action.perfect ? 1 : 0),
+      (uniforms.uPerfect.value = /** @type {ContractsTypes.WarningArc & {pane:number}} */ (action).perfect ? 1 : 0),
       (uniforms.uGuard.value = kind === 'predict' ? 1 : 0),
       (uniforms.uEcho.value = kind === 'copy' ? 1 : 0),
       (uniforms.uReduced.value = h ? 1 : 0))
@@ -442,7 +445,7 @@ var Py = `
     awaken: 4,
   },
   Cy = [0.3, 0.34, 0.42, 0.75, 0.87]
-function _y(t, e) {
+function _y(/** @type {Mo.FloorMaps} */ t, /** @type {()=>Mo.WarningState} */ e) {
   let instancedBufferGeometry = new InstancedBufferGeometry(),
     a = [-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, -1],
     i = Array(a.length).fill(0),
@@ -494,10 +497,10 @@ function _y(t, e) {
     if (typeof angle == 'number' && Number.isFinite(angle)) ((y = Math.sin(angle)), (w = Math.cos(angle)), (k = !0))
     else if (angle && typeof angle == 'object') {
       if (Number.isFinite(angle.dx) && Number.isFinite(angle.dz)) {
-        let magnitude = Math.hypot(angle.dx, angle.dz)
-        magnitude > 0.001 && ((y = angle.dx / magnitude), (w = angle.dz / magnitude), (k = !0))
-      } else Number.isFinite(angle.yaw) && ((y = Math.sin(angle.yaw)), (w = Math.cos(angle.yaw)), (k = !0))
-      Number.isFinite(angle.style) && (M = angle.style)
+        let magnitude = Math.hypot(/** @type {number} */ (angle.dx), /** @type {number} */ (angle.dz))
+        magnitude > 0.001 && ((y = /** @type {number} */ (angle.dx) / magnitude), (w = /** @type {number} */ (angle.dz) / magnitude), (k = !0))
+      } else Number.isFinite(/** @type {number} */ (angle.yaw)) && ((y = Math.sin(/** @type {number} */ (angle.yaw))), (w = Math.cos(/** @type {number} */ (angle.yaw))), (k = !0))
+      Number.isFinite(/** @type {number} */ (angle.style)) && (M = /** @type {number} */ (angle.style))
     } else
       (x === 1 || x === 2) &&
         position &&
@@ -513,7 +516,7 @@ function _y(t, e) {
       (s.needsUpdate = !0),
       (mesh.visible = !0))
   }
-  function d(p, h) {
+  function d(/** @type {number} */ p, /** @type {boolean} */ h) {
     if (!instancedBufferGeometry.instanceCount || ((uReduced.value = h ? 1 : 0), instancedBufferGeometry.setDrawRange(0, h ? 6 : a.length / 3), !p)) return
     let instanceCount = 0
     for (let index3 = 0; index3 < instancedBufferGeometry.instanceCount; index3++) {
@@ -577,7 +580,7 @@ function ff(
         (position.style = position2.final ? 2 : position2.kind === 'copy' ? 1 : 0),
         (position.x = Number.isFinite(position2.x) ? position2.x : NaN),
         (position.z = Number.isFinite(position2.z) ? position2.z : NaN),
-        (position.reach = Number.isFinite(position2.reach) && position2.reach > 0 ? position2.reach : NaN),
+        (position.reach = Number.isFinite(/** @type {number} */ (position2.reach)) && /** @type {number} */ (position2.reach) > 0 ? /** @type {number} */ (position2.reach) : NaN),
         (position.valid = !0))
       : u > 0 && (position.age += u),
       i.update(u, position2, d),

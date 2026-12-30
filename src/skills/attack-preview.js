@@ -1,3 +1,5 @@
+/** @import * as Sk from "./combat.ts" */
+/** @import * as Wm from "./weapon-motions/contracts.ts" */
 // 按动作时间依次检查命中点和后续衔接窗口。命中状态还会影响后续追击与动作推进。
 import { d as E, f as vector3, h as q } from '../effects/brush-strokes.js'
 import {
@@ -21,7 +23,7 @@ import {
 } from '../combat/unit.js'
 import { q as TAURef } from '../animation/idle.ts'
 import { chargeRating } from '../config/rules.js'
-var Mt = (t) => 'review_' + t,
+var Mt = /** @param {string} t */ (t) => 'review_' + t,
   set = new Set([
     'attack',
     'arc',
@@ -34,7 +36,9 @@ var Mt = (t) => 'review_' + t,
     'lastLight',
     'undertow',
   ]),
+  /** @type {(action: {count?: number}) => number} */
   $ = (t) => Math.min(6, (t.count ?? 1) + 1)
+/** @param {Sk.Attack} t @param {number | undefined} o @param {string} n @param {number} r */
 function kt(t, o, n, r) {
   if (!set.has(n) || (t.id === 'attack' && n === 'attack')) return 1
   if (t.dive != null) return t.connected && r < t.length ? $(t) : 1
@@ -42,6 +46,7 @@ function kt(t, o, n, r) {
   let s = t.next < t.hits?.length || (t.pulse != null && t.pulse !== 3)
   return t.id === 'attack' && s ? 1 : $(t)
 }
+/** @param {Sk.Fighter} t @param {Sk.Attack} o @param {string} n @param {number} r */
 function vt(t, o, n, r) {
   return r >= o.length || n === 'guard' || n === 'roll' || n === 'dash'
     ? 1
@@ -55,15 +60,18 @@ function vt(t, o, n, r) {
           ? 1
           : 0
 }
+/** @param {Sk.Fighter} fighter @param {Sk.Window} o */
 function qt(fighter, o) {
   let action = fighter.action
   if (action?.id !== o.id || o.opens == null) return !1
   let r = fighter.clock - action.start
   return (r >= o.opens - 1e-8 && r <= o.closes + 1e-8 && (action.follow = !0), !0)
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} position */
 function Ct(battle, position) {
   battle.emit('swing', position, position.x, position.y + 1, position.z)
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} position @param {Sk.Attack} n */
 function At(battle, position, n) {
   ;((n.count = Math.min(6, n.count + 1)),
     battle.emit('link', position, position.x, position.y + 1, position.z, {
@@ -71,6 +79,7 @@ function At(battle, position, n) {
       skill: n.id,
     }))
 }
+/** @param {Sk.Battle} t @param {Sk.Fighter} origin @param {string} n @param {number} r @param {boolean} cross */
 function Tt(t, origin, n, r, cross) {
   return (
     (origin.stride = null),
@@ -91,12 +100,13 @@ function Tt(t, origin, n, r, cross) {
     origin.action
   )
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} origin @param {Sk.Attack} n @param {number} r */
 function It(battle, origin, n, r) {
   let target = aimPoint(battle, origin),
     e = Math.max(0, distanceXZ(origin, target) - 1.5)
   ;((n.dir = yawTo(origin, target)), moveWithinArena(battle, origin, n.dir, Math.min(e, (r - n.last) * n.reach)), (n.last = r))
 }
-var St = (t) => (o, n) => {
+var /** @type {(window: Sk.Window) => (action: Sk.Attack, time: number) => { progress: number, stage: string } | null} */ St = (t) => (o, n) => {
     let r = n - o.start
     return o.follow || r < t.opens || r > t.closes
       ? null
@@ -105,9 +115,10 @@ var St = (t) => (o, n) => {
           stage: 'II',
         }
   },
-  lt = (t) => t.release == null && t.hold?.releasedAt == null,
+  lt = /** @param {Sk.Attack | Sk.HammerAction} t */ (t) => t.release == null && t.hold?.releasedAt == null,
+  /** @type {(charge: Sk.Charge, rate?: (elapsed: number) => string) => (action: Sk.Attack | Sk.HammerAction, time: number) => {progress: number, stage: string} | null} */
   jt =
-    (t, o = (n) => chargeRating(n, t)) =>
+    (t, o = (/** @type {number} */ n) => chargeRating(n, t)) =>
     (n, r) => {
       if (!lt(n)) return null
       let s = r - n.start
@@ -116,6 +127,7 @@ var St = (t) => (o, n) => {
         stage: o(s),
       }
     }
+/** @param {Sk.Fighter} t @param {Partial<Pick<Sk.Attack,"hold"|"length">>} o @param {{limit: number}} n */
 function Lt(t, o, n) {
   ;((o.hold = t.queue?.hold ?? {
     key: null,
@@ -123,6 +135,7 @@ function Lt(t, o, n) {
   }),
     (o.length = n.limit + 0.7))
 }
+/** @param {Sk.Battle} t @param {Sk.Fighter} origin @param {Sk.Charging} n @param {number} r @param {Sk.Charge} s */
 function Bt(t, origin, n, r, s) {
   let e = Math.min(n.hold.releasedAt ?? s.limit, s.limit)
   return r + 1e-8 < Math.max(e, 0.14)
@@ -135,10 +148,12 @@ function Bt(t, origin, n, r, s) {
       (n.dir = yawTo(origin, aimPoint(t, origin))),
       !0)
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} unit @param {Sk.Attack} n */
 function Dt(battle, unit, n) {
   let target = currentTarget(battle, unit)
   target && n.connected && n.grade === '完美' && addPoiseDamage(battle, target, 0.18, 0.87)
 }
+/** @param {Sk.Fighter} position @param {Sk.Weapon} [weapon] @returns {Sk.Echo} */
 function F(position, weapon = position.weapon) {
   return {
     x: position.x,
@@ -157,6 +172,7 @@ function F(position, weapon = position.weapon) {
     opacity: 1,
   }
 }
+/** @param {Sk.Battle} battle @param {Sk.PlanarPoint} position @param {number} n */
 function g(battle, position, n) {
   let ring = battle.rules.ring
   if (ring === null) return position
@@ -164,12 +180,14 @@ function g(battle, position, n) {
     root = Math.sqrt(position.x * position.x + position.z * position.z)
   return (root > s && ((position.x *= s / root), (position.z *= s / root)), position)
 }
+/** @param {Sk.Window} t */
 function Gt(t) {
   return [
     [0, t.id],
     [(t.opens + t.closes) / 2, t.id],
   ]
 }
+/** @param {Sk.Charge} t */
 function Pt(t) {
   return [
     [
@@ -206,9 +224,11 @@ var radius = 3.3,
     }),
   ),
   at = nt.map((t, index) => L.filter((n) => n.owner === index))
+/** @param {Sk.Position & {yaw: number}} origin @param {Sk.PlanarPoint} target @param {number} angle @param {number} r @param {number} s */
 function J(origin, target, angle, r, s) {
   ;((origin.x = target.x + r * cosAngle(angle)), (origin.z = target.z + r * sinAngle(angle)), (origin.y = s), (origin.yaw = yawTo(origin, target)))
 }
+/** @param {Sk.AnimatedEcho} actor @param {Sk.PlanarPoint} target @param {number} angle @param {number} r @param {number} s */
 function it(actor, target, angle, r, s) {
   let e = at[r].findLast((T) => s >= T.t - 0.13),
     c = ot * easeOutCubic((s - 0.15) / 0.165)
@@ -230,6 +250,7 @@ function it(actor, target, angle, r, s) {
     (actor.trail = 1),
     (actor.dashing = Math.abs(l) < u))
 }
+/** @param {Sk.AnimatedEcho[]} t @param {Pick<ReturnType<typeof dt>,"center"|"angle"|"from">} state @param {number} s */
 function pt(t, { center, angle, from }, s) {
   for (let [e, actor] of t.entries()) {
     let l = angle + nt[e]
@@ -261,6 +282,7 @@ function pt(t, { center, angle, from }, s) {
     }
   }
 }
+/** @param {Sk.Battle} t @param {Sk.Fighter} position @param {Sk.LiveUnit} position2 */
 function dt(t, position, position2) {
   return {
     center: g(
@@ -286,6 +308,7 @@ function dt(t, position, position2) {
     echoes: [F(position), F(position)],
   }
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} o @param {ReturnType<typeof dt>} n @param {number} r @param {Sk.LiveUnit} position */
 function ft(battle, o, n, r, position) {
   let e = n.t,
     time = (n.t += r),
@@ -327,8 +350,10 @@ var Rt = Object.freeze({
   begin: dt,
   advance: ft,
 })
-var ht = [1, 0.61, 0.15],
+var /** @type {Wm.RGB} */ ht = [1, 0.61, 0.15],
+  /** @type {Wm.RGB} */
   xt = [0.47, 0.88, 1]
+/** @param {Wm.Fx} t @param {Pick<Wm.SourceMotion,"chargeAt"|"tint"|"accent"> & {charge:number}} o @param {number} n @param {number} r */
 function Yt(t, o, n, r) {
   let charge = o.charge,
     e = E(t.t, 0, charge),

@@ -1,22 +1,39 @@
 // 特效按角色和武器选择发射方式，更新时同步灯光与可见粒子。重置时清理旧角色留下的效果。
+/** @import * as THREE from 'three' */
+/** @import * as Fx from './contracts.ts' */
+/** @typedef {InstanceType<typeof qt>} HazardBrush */
+// 构造时 clear() 初始化计数及起止时钟。其他字段只在对应的发射或切换窗口内读取。
+/** @typedef {InstanceType<typeof Ot> & {head:number; size:number; sweep:number}} TrailCursor */
+/** @typedef {TrailCursor & {last:number; stopped:number; launch:number}} Trail */
+/** @typedef {InstanceType<typeof Mt> & {count:number; serial:number}} ParticlePool */
+/** @typedef {InstanceType<typeof At> & {start:number; tint:Fx.RGB}} Wings */
+/** @typedef {InstanceType<typeof Rt> & {duration:number; strength:number; chain:number; seed:number; tint:Fx.RGB}} LiveBolt */
+/** @typedef {{charge:number; guard:number; parry:number; split:number; dive:number; finish:number; roll:number; next:number; angle:number; radius:number; accent:Fx.RGB}} ShotClock */
+/** @typedef {InstanceType<typeof Tt> & ShotClock} TwinState */
+/** @typedef {InstanceType<typeof Tt> & Pick<ShotClock,"next"|"split">} TriggerState */
+/** @typedef {InstanceType<typeof Bt> & {yaw:number}} Jump */
+/** @typedef {InstanceType<typeof It> & {start:number; angle:number; first:Fx.RGB}} Swap */
+/** @typedef {InstanceType<typeof Gt> & {start:number; end:number}} Split */
+/** @import * as IdleTypes from '../animation/idle.ts' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
 import { a as u, b as Jt } from './brush-strokes.js'
 import { Ic as Vector3, ue as PointLight } from '../vendor/three-webgl.js'
 import { isHero, isBoss, isRival, isAlly, isEcho } from '../animation/idle.ts'
 import { k as parry, weaponRegistry, weaponLook } from '../config/rules.js'
-var P = [1, 0.45, 0.082],
-  E = [1, 0.775, 0.345],
-  G = [1, 0.081, 0.009],
-  L = [0.2, 0.72, 1],
-  qs = [0.49, 0.12, 1],
-  As = [0.08, 0.94, 0.95],
+var /** @type {import("../skills/weapon-motions/contracts.ts").RGB} */ P = [1, 0.45, 0.082],
+  /** @type {import("../skills/weapon-motions/contracts.ts").RGB} */ E = [1, 0.775, 0.345],
+  /** @type {import("../skills/weapon-motions/contracts.ts").RGB} */ G = [1, 0.081, 0.009],
+  /** @type {import("../skills/weapon-motions/contracts.ts").RGB} */ L = [0.2, 0.72, 1],
+  /** @type {import("../skills/weapon-motions/contracts.ts").RGB} */ qs = [0.49, 0.12, 1],
+  /** @type {import("../skills/weapon-motions/contracts.ts").RGB} */ As = [0.08, 0.94, 0.95],
   H = 2 * Math.PI,
   S = () => new Vector3(),
-  Wt = (b) => Math.max(0, Math.min(1, b)),
-  x = (b, t, s) => {
+  Wt = (/** @type {number} */ b) => Math.max(0, Math.min(1, b)),
+  x = (/** @type {number} */ b, /** @type {number} */ t, /** @type {number} */ s) => {
     let r = Wt((s - b) / (t - b))
     return r * r * (3 - 2 * r)
   }
-function V(b) {
+function V(/** @type {number} */ b) {
   let t = Math.imul(b ^ 2654435769, 2146121005),
     s = Math.imul(t ^ (t >>> 16), 2221713035)
   return ((s ^ (s >>> 16)) >>> 0) / 4294967296
@@ -28,7 +45,7 @@ var Nt = [
     [-0.48, 0.28, 0.072, 4.7],
   ],
   bt = 32
-function Qt(b, t, s, r, o, e) {
+function Qt(/** @type {THREE.Vector3} */ b, /** @type {THREE.Vector3Like} */ t, /** @type {THREE.Vector3Like} */ s, /** @type {THREE.Vector3Like} */ r, /** @type {THREE.Vector3Like} */ o, /** @type {number} */ e) {
   let n = e * e,
     i = n * e
   return b
@@ -63,26 +80,27 @@ var Ot = class {
         (this.sweep = 0),
         (this.dashing = !1))
     }
-    get(t) {
+    /** @this {TrailCursor} @returns {{base:THREE.Vector3;tip:THREE.Vector3;mid:THREE.Vector3;time:number}} */
+    get(/** @type {number} */ t) {
       return this.frames[(this.head + bt - Math.min(this.size - 1, Math.max(t, 0))) % bt]
     }
-    capture(owner, s, r, base = owner.base, tip = owner.tip) {
+    /** @this {TrailCursor} */ capture(/** @type {Fx.Frame} */ owner, /** @type {number} */ s, /** @type {number} */ r, base = owner.base, tip = owner.tip) {
       ;((owner !== this.owner ||
         this.weapon !== (owner.visualWeapon ?? owner.weapon) ||
-        s - this.last > 0.125 ||
+        s - /** @type {number} */ (this.last) > 0.125 ||
         (this.size && this.get(0).mid.distanceToSquared(owner.hips) > 49)) &&
         this.clear(),
         (this.owner = owner),
         (this.weapon = owner.visualWeapon ?? owner.weapon))
       let dashing = !!owner.dashing
-      ;(dashing && !this.dashing && (this.launch = this.size ? this.last : s),
+      ;(dashing && !this.dashing && (this.launch = this.size ? /** @type {number} */ (this.last) : s),
         !dashing && this.dashing && (this.stopped = s),
         (this.dashing = dashing),
         (this.last = s),
-        (this.sweep = Math.max(owner.trail || 0, this.sweep - r * 7)),
+        (/** @type {number} */ (this.sweep) = Math.max(owner.trail || 0, /** @type {number} */ (this.sweep) - r * 7)),
         (this.size < 2 || s - this.get(1).time > 1 / 90) &&
-          ((this.head = (this.head + 1) % bt), (this.size = Math.min(this.size + 1, bt))))
-      let i = this.get(0)
+          ((/** @type {number} */ (this.head) = (/** @type {number} */ (this.head) + 1) % bt), (/** @type {number} */ (this.size) = Math.min(/** @type {number} */ (this.size) + 1, bt))))
+      let /** @type {{base:THREE.Vector3;tip:THREE.Vector3;mid:THREE.Vector3;time:number}} */ i = this.get(0)
       ;((i.time = s),
         i.base.copy(base),
         i.tip.copy(tip),
@@ -99,7 +117,7 @@ var Ot = class {
           {
             length: 104,
           },
-          () => new Ot(),
+          () => /** @type {Trail} */ (new Ot()),
         )),
         (this.points = Array.from(
           {
@@ -125,7 +143,7 @@ var Ot = class {
       for (let motionItem of this.motion) motionItem.clear()
       this.until = -1
     }
-    track(t, actor, r, o, e, n, i) {
+    track(/** @type {Fx.Brush} */ t, /** @type {Fx.Frame} */ actor, /** @type {number} */ r, /** @type {number} */ o, /** @type {boolean} */ e, /** @type {TwinState} */ n, /** @type {boolean} */ i) {
       if (actor.motionPreview) return
       let a = this.motion[actor.id]
       if (!a || !actor.hips || !actor.chest) return
@@ -164,7 +182,7 @@ var Ot = class {
           a
         )
     }
-    blade(t, s, r, o, e) {
+    blade(/** @type {Fx.Brush} */ t, /** @type {Trail} */ s, /** @type {boolean} */ r, /** @type {boolean} */ o, /** @type {number} */ e) {
       let n = s.get(0),
         i = r ? 0.17 : 0.132,
         a = 1
@@ -205,7 +223,7 @@ var Ot = class {
         }
       }
     }
-    wake(t, s, r, o, e, n) {
+    wake(/** @type {Fx.Brush} */ t, /** @type {Trail} */ s, /** @type {number} */ r, /** @type {boolean} */ o, /** @type {boolean} */ e, /** @type {number} */ n) {
       let i = s.dashing ? r : s.stopped,
         a = Wt((r - i) / 0.28),
         d = Math.max(s.launch, s.get(s.size - 1).time, i - 0.305),
@@ -265,7 +283,7 @@ var Ot = class {
         }
       }
     }
-    wind(t, s, r, o) {
+    wind(/** @type {Fx.Brush} */ t, /** @type {number} */ s, /** @type {number} */ r, /** @type {boolean} */ o) {
       if (s >= this.until) return
       let [e, n, i, a] = this.tmp,
         d = x(0, 0.22, this.until - s)
@@ -286,9 +304,9 @@ var Ot = class {
       }
     }
   }
-var hs = [0.39, 0.171, 0.08],
-  ls = [0.4, 0.31, 0.2],
-  Et = {
+var /** @type {Fx.RGB} */ hs = [0.39, 0.171, 0.08],
+  /** @type {Fx.RGB} */ ls = [0.4, 0.31, 0.2],
+  /** @type {Record<string,{radius:number;lifetime:number}>} */ Et = {
     finish: {
       radius: 6,
       lifetime: 1.12,
@@ -323,7 +341,7 @@ var hs = [0.39, 0.171, 0.08],
     },
   },
   Mt = class {
-    constructor(t) {
+    constructor(/** @type {number} */ t) {
       ;((this.pool = Array.from(
         {
           length: t,
@@ -339,14 +357,15 @@ var hs = [0.39, 0.171, 0.08],
     clear() {
       ;((this.count = 0), (this.serial = 0))
     }
-    spawn(t, s, r, o, e, n) {
+    /** @this {ParticlePool} */
+    spawn(/** @type {THREE.Vector3Like} */ t, /** @type {string} */ s, /** @type {Fx.RGB} */ r, /** @type {number} */ o, /** @type {number} */ e, /** @type {Fx.Frame|undefined} */ n) {
       let i = s === 'dash',
         a = Object.hasOwn(Et, s),
         angle = n?.yaw || 0,
         sine = Math.sin(angle),
         cosine = Math.cos(angle)
       for (let index = 0; index < e && this.count < this.pool.length; index++) {
-        let p = this.pool[this.count++],
+        let p = /** @type {Fx.Spark} */ (this.pool[this.count++]),
           f = ++this.serial * 31,
           angle2 = H * V(f)
         p.dust = a && index % 8 === 0
@@ -377,10 +396,11 @@ var hs = [0.39, 0.171, 0.08],
             (p.tint = r === G ? hs : ls)))
       }
     }
-    draw(t, s) {
+    /** @this {ParticlePool} */
+    draw(/** @type {Fx.Brush} */ t, /** @type {number} */ s) {
       let r = Math.exp(-s * 2.22)
       for (let index = 0; index < this.count; index++) {
-        let e = this.pool[index],
+        let e = /** @type {Fx.Spark} */ (this.pool[index]),
           { p: n, v: position, tint, radius, dust, heat } = e
         e.age += s
         let l = 1 - e.age / e.life
@@ -406,7 +426,7 @@ var hs = [0.39, 0.171, 0.08],
     constructor() {
       ;((this.p = S()), (this.ground = S()), (this.duration = 0), (this.age = 0))
     }
-    start(position, kind, tint, power, e) {
+    start(/** @type {Fx.Impact} */ position, /** @type {string} */ kind, /** @type {Fx.RGB} */ tint, /** @type {number} */ power, /** @type {boolean} */ e) {
       ;(this.p.set(position.x, position.y, position.z), this.ground.set(position.x, 0.035, position.z))
       let n = Et[kind]
       return (
@@ -419,8 +439,8 @@ var hs = [0.39, 0.171, 0.08],
         this
       )
     }
-    draw(t, s) {
-      let { p: r, tint, ground, power, kind, age, radius } = this
+    draw(/** @type {Fx.Brush} */ t, /** @type {number} */ s) {
+      let { p: r, tint, ground, power, kind, age, radius } = /** @type {this & {tint:Fx.RGB;power:number;kind:string;radius:number}} */ (this)
       if (age >= this.duration) return
       let h = age / this.duration
       if (((this.age += s), kind === 'warn')) {
@@ -446,16 +466,16 @@ var hs = [0.39, 0.171, 0.08],
       }
     }
   }
-var mt = [1, 0.038, 0.006],
-  jt = [1, 0.32, 0.035],
-  wt = [0.052, 1.25, 0.39],
-  Ft = [0.55, 1, 0.86]
-function Ut(b, position) {
+var /** @type {Fx.RGB} */ mt = [1, 0.038, 0.006],
+  /** @type {Fx.RGB} */ jt = [1, 0.32, 0.035],
+  /** @type {Fx.RGB} */ wt = [0.052, 1.25, 0.39],
+  /** @type {Fx.RGB} */ Ft = [0.55, 1, 0.86]
+function Ut(/** @type {Fx.Field} */ b, /** @type {IdleTypes.PlanarPoint} */ position) {
   let { x: s, z: r, radius } = b,
     e = s * position.x + r * position.z
   return Math.sqrt(e * e + radius * radius - s * s - r * r) - e
 }
-function ds({ a: position, b: t, center: center2, fx: r }, { heroX, heroZ, inner }, i, a, d) {
+function ds(/** @type {HazardBrush} */ { a: position, b: t, center: center2, fx: r }, /** @type {Fx.Field} */ { heroX, heroZ, inner }, /** @type {number} */ i, /** @type {number} */ a, /** @type {boolean} */ d) {
   let h = (center2.x - heroX) / i,
     c = (center2.z - heroZ) / i
   for (let l = 0.98; l < i - inner; l += 1.06) {
@@ -467,12 +487,12 @@ function ds({ a: position, b: t, center: center2, fx: r }, { heroX, heroZ, inner
         r.line(position, t, 0.035, Ft, p * 1.5, u.beam))
   }
 }
-function Zt(b, t, s, r, o) {
+function Zt(/** @type {HazardBrush} */ b, /** @type {Fx.Field} */ t, /** @type {number} */ s, /** @type {number} */ r, /** @type {boolean} */ o) {
   let { fx: e, a: n, b: i, c: from, d: from2, center: center2, rim } = b,
     { inner, heroX, heroZ } = t,
     magnitude = Math.hypot(heroX - center2.x, heroZ - center2.z),
     m = magnitude <= inner,
-    M = rim.at(-1)
+    M = /** @type {THREE.Vector3} */ (rim.at(-1))
   ;(n.copy(center2).addScaledVector(M, inner), from2.copy(center2).addScaledVector(M, Ut(t, M)))
   for (let rimItem of rim)
     (i.copy(center2).addScaledVector(rimItem, inner),
@@ -502,10 +522,10 @@ function Zt(b, t, s, r, o) {
       ds(b, t, magnitude, s, o))
   }
 }
-function Ht({ fx: b, a: t, b: s }, r, o, e) {
+function Ht(/** @type {HazardBrush} */ { fx: b, a: t, b: s }, /** @type {number} */ r, /** @type {number} */ o, /** @type {Fx.RGB} */ e) {
   ;(s.copy(t), (s.y = 1.08 + 0.4 * r), b.line(t, s, 0.065, e, o * 1.5, u.shaft, 0, 1))
 }
-function ps(b, t, s, r, o, e) {
+function ps(/** @type {HazardBrush} */ b, /** @type {Fx.Field} */ t, /** @type {number} */ s, /** @type {number} */ r, /** @type {number} */ o, /** @type {boolean} */ e) {
   let { fx: n, a: position, b: a, c: d, center: center2 } = b,
     { radius, yaw, length, id: f } = t,
     sine = Math.sin(yaw),
@@ -537,7 +557,7 @@ function ps(b, t, s, r, o, e) {
       position.copy(a))
   }
 }
-function fs(b, t, s, r, o, e) {
+function fs(/** @type {HazardBrush} */ b, /** @type {Fx.Field} */ t, /** @type {number} */ s, /** @type {number} */ r, /** @type {number} */ o, /** @type {boolean} */ e) {
   let { fx: n, a: i, b: a, center: center2, rim } = b,
     c = t.lock === void 0 || t.clock >= t.lock,
     l = t.baited ? E : mt,
@@ -561,7 +581,7 @@ function fs(b, t, s, r, o, e) {
         ((a.y += (1 + 2.7 * V(index + t.id)) * (0.85 + r)), n.line(i, a, 0.32, jt, o * 0.86, u.shaft, 0, 1)))
   }
 }
-function us(b, t, s, r, o) {
+function us(/** @type {HazardBrush} */ b, /** @type {Fx.Field} */ t, /** @type {number} */ s, /** @type {number} */ r, /** @type {boolean} */ o) {
   let { fx: e, a: n, b: i, center: center2, rim } = b
   for (let index = 0; index < 32; index++) {
     let c = rim[index * 2],
@@ -572,7 +592,7 @@ function us(b, t, s, r, o) {
       e.line(n, i, o ? 0.24 : 0.46, G, r * 0.6, u.shaft, 0, 1))
   }
 }
-function $t(b, t, s, r, o, e) {
+function $t(/** @type {HazardBrush} */ b, /** @type {Fx.Field} */ t, /** @type {number} */ s, /** @type {number} */ r, /** @type {number} */ o, /** @type {boolean} */ e) {
   if (s < 1 && t.type !== 'wave' && t.type !== 'lane') {
     let n = t.type === 'nova' ? t.inner + 0.16 : t.radius,
       i = t.type === 'counter' ? P : mt
@@ -589,16 +609,16 @@ function $t(b, t, s, r, o, e) {
     b.band(Math.max(0, n - 0.045), n + 0.045, P, 1.5 * o * x(0, 0.2, s))
   }
 }
-var yt = [0.035, 0.69, 1],
-  dt = [0.53, 0.084, 1],
-  ms = [0.052, 1.25, 0.39],
-  et = [1, 0.022, 0.016],
-  Lt = [1, 0.045, 0.16],
-  ys = [1, 0.18, 0.018],
-  ht = [1, 0.72, 0.058],
+var /** @type {Fx.RGB} */ yt = [0.035, 0.69, 1],
+  /** @type {Fx.RGB} */ dt = [0.53, 0.084, 1],
+  /** @type {Fx.RGB} */ ms = [0.052, 1.25, 0.39],
+  /** @type {Fx.RGB} */ et = [1, 0.022, 0.016],
+  /** @type {Fx.RGB} */ Lt = [1, 0.045, 0.16],
+  /** @type {Fx.RGB} */ ys = [1, 0.18, 0.018],
+  /** @type {Fx.RGB} */ ht = [1, 0.72, 0.058],
   lt = 0.047,
   qt = class {
-    constructor(t) {
+    constructor(/** @type {Fx.Brush} */ t) {
       ;((this.fx = t),
         (this.center = S()),
         (this.a = S()),
@@ -615,7 +635,7 @@ var yt = [0.035, 0.69, 1],
           },
         )))
     }
-    draw(t, s, r) {
+    draw(/** @type {Fx.Field} */ t, /** @type {number} */ s, /** @type {boolean} */ r) {
       let { start: start2, impact, end, type, x: a, z: d } = t
       if (((s = t.clock ?? s), s < start2 || s >= end)) return
       this.center.set(a, lt, d)
@@ -633,9 +653,9 @@ var yt = [0.035, 0.69, 1],
       }
       t.volcanic && $t(this, t, h, c, l, r)
     }
-    band(t, s, r, o) {
+    band(/** @type {number} */ t, /** @type {number} */ s, /** @type {Fx.RGB} */ r, /** @type {number} */ o) {
       let { fx: e, center: center2, rim, a, b: d, c: h, d: c } = this
-      ;(a.copy(center2).addScaledVector(rim.at(-1), t), c.copy(center2).addScaledVector(rim.at(-1), s))
+      ;(a.copy(center2).addScaledVector(/** @type {THREE.Vector3} */ (rim.at(-1)), t), c.copy(center2).addScaledVector(/** @type {THREE.Vector3} */ (rim.at(-1)), s))
       for (let rimItem of rim)
         (d.copy(center2).addScaledVector(rimItem, t),
           h.copy(center2).addScaledVector(rimItem, s),
@@ -643,7 +663,7 @@ var yt = [0.035, 0.69, 1],
           a.copy(d),
           c.copy(h))
     }
-    wave({ radius }, s, r, o) {
+    wave(/** @type {Fx.Field} */ { radius }, /** @type {number} */ s, /** @type {number} */ r, /** @type {boolean} */ o) {
       let { fx: e, center: center2, a: i, b: a } = this,
         d = s < 1,
         h = d ? 1.8 : radius * r
@@ -670,7 +690,7 @@ var yt = [0.035, 0.69, 1],
         }
       }
     }
-    nova({ inner, radius, volcanic }, o, e, n, i) {
+    nova(/** @type {Fx.Field} */ { inner, radius, volcanic }, /** @type {number} */ o, /** @type {number} */ e, /** @type {number} */ n, /** @type {boolean} */ i) {
       let { fx: a, center: center2, a: h, b: position } = this,
         l = inner + (radius - inner) * (1 - o),
         p = volcanic && o < 1,
@@ -697,7 +717,7 @@ var yt = [0.035, 0.69, 1],
               a.line(h, position, 0.26, dt, n, u.shaft, 0, 1)))
       }
     }
-    lane({ radius, length, yaw }, to, e) {
+    lane(/** @type {Fx.Field} */ { radius, length, yaw }, /** @type {number} */ to, /** @type {number} */ e) {
       let { fx: n, center: center2, a: position, b: from, c: from2, d: position2 } = this,
         sine = Math.sin(yaw),
         cosine = Math.cos(yaw)
@@ -725,7 +745,7 @@ var yt = [0.035, 0.69, 1],
           (from.z -= sine * radius * 1.2),
           n.line(position, from, 0.065, et, e * 1.48, u.beam))
     }
-    parryFlare(t, s) {
+    parryFlare(/** @type {number} */ t, /** @type {boolean} */ s) {
       let { fx: r, center: center2, a: e, b: n, c: i, d: a } = this,
         d = s ? 0 : t ** 4
       ;(e.subVectors(r.eye, center2),
@@ -743,7 +763,7 @@ var yt = [0.035, 0.69, 1],
           r.line(i, a, 0.036, ht, 3.6, u.beam),
           i.addScaledVector(r.right, -0.36))
     }
-    circle({ type, radius, volcanic }, o, e, n, i) {
+    circle(/** @type {Fx.Field} */ { type, radius, volcanic }, /** @type {number} */ o, /** @type {number} */ e, /** @type {number} */ n, /** @type {boolean} */ i) {
       let { fx: a, center: center2, a: h, b: c } = this,
         l = type === 'brand' || type === 'vent',
         p = type === 'counter',
@@ -770,11 +790,11 @@ var yt = [0.035, 0.69, 1],
       o === 1 && (a.flare(center2, radius * 0.75, 0.42, f, 1.26 * n), a.disc(center2, radius / 0.94, f, n))
     }
   }
-var gs = [0.62, 0.19, 1],
-  bs = [1, 0.08, 0.54],
-  Ms = [1, 0.52, 0.07],
-  ws = [1, 0.87, 0.79]
-function zt(b) {
+var /** @type {Fx.RGB} */ gs = [0.62, 0.19, 1],
+  /** @type {Fx.RGB} */ bs = [1, 0.08, 0.54],
+  /** @type {Fx.RGB} */ Ms = [1, 0.52, 0.07],
+  /** @type {Fx.RGB} */ ws = [1, 0.87, 0.79]
+function zt(/** @type {number} */ b) {
   return b >= 4 ? Ms : b === 3 ? bs : gs
 }
 var At = class {
@@ -792,10 +812,11 @@ var At = class {
   clear() {
     ;((this.start = -10), (this.count = 0))
   }
-  open(t, s) {
+  open(/** @type {number} */ t, /** @type {number} */ s) {
     ;((this.start = s), (this.count = t), (this.tint = zt(t)))
   }
-  draw(t, s, r, o) {
+  /** @this {Wings} */
+  draw(/** @type {Fx.Brush} */ t, /** @type {Fx.Frame} */ s, /** @type {number} */ r, /** @type {boolean} */ o) {
     let e = r - this.start
     if (e >= 0.54 || !this.count) return
     let n = o ? 1 : x(-0.035, 0.118, e),
@@ -834,7 +855,7 @@ var At = class {
     }
   }
 }
-function ts(b, t, s, r, o, e) {
+function ts(/** @type {Fx.Brush} */ b, /** @type {THREE.Vector3} */ t, /** @type {number} */ s, /** @type {number} */ r, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ e) {
   let n = zt(s),
     i = 6 + s * 3,
     a = (1 - r ** 3) * (1.55 + s * 0.19),
@@ -853,11 +874,11 @@ function ts(b, t, s, r, o, e) {
       b.flare(o, 0.145, 0.135, n, d * 0.77, u.star))
   }
 }
-var C = [0.025, 0.86, 1],
-  nt = [0.023, 0.22, 1],
-  st = [0.43, 0.082, 1],
-  Pt = [0.69, 0.95, 1],
-  zs = {
+var /** @type {Fx.RGB} */ C = [0.025, 0.86, 1],
+  /** @type {Fx.RGB} */ nt = [0.023, 0.22, 1],
+  /** @type {Fx.RGB} */ st = [0.43, 0.082, 1],
+  /** @type {Fx.RGB} */ Pt = [0.69, 0.95, 1],
+  /** @type {Partial<Record<string,Fx.Burst>>} */ zs = {
     dash: [C, 0.72, 48],
     roll: [st, 0.42, 27],
     parry: [st, 1.1, 90],
@@ -868,7 +889,7 @@ var C = [0.025, 0.86, 1],
     split: [C, 0.73, 53],
     finish: [L, 1.64, 250],
   },
-  ss = {
+  /** @type {Record<string,Fx.Burst>} */ ss = {
     attack: [C, 0.37, 15],
     arc: [nt, 0.46, 21],
     sky: [C, 0.5, 25],
@@ -876,15 +897,15 @@ var C = [0.025, 0.86, 1],
     ult: [L, 0.5, 21],
     finisher: [L, 0.72, 39],
   },
-  Vs = [2, 3, 4].map((b) => [zt(b), 0.8, 54]),
+  /** @type {Fx.Burst[]} */ Vs = [2, 3, 4].map((b) => [zt(b), 0.8, 54]),
   is = 5.55,
-  ns = (b) => 1.55 * (1 + x(0.76, 1.39, b)) * x(-0.03, 0.19, b),
+  ns = (/** @type {number} */ b) => 1.55 * (1 + x(0.76, 1.39, b)) * x(-0.03, 0.19, b),
   Rt = class {
     constructor() {
       ;((this.start = S()), (this.end = S()), (this.bend = S()), (this.until = -1))
     }
-    launch(position, s, r) {
-      let { actor, skill, hand, finisher, index } = position,
+    launch(/** @type {Fx.Impact} */ position, /** @type {number} */ s, /** @type {THREE.Vector3|undefined} */ r) {
+      let { actor, skill, hand, finisher, index } = /** @type {Fx.Impact & {actor: Fx.Frame}} */ (position),
         d = r ?? (hand === 'left' ? actor.leftTip : actor.rightTip)
       ;(d ? this.start.copy(d) : this.start.set(actor.x, actor.y + 1.35, actor.z),
         this.end.set(position.x, position.y, position.z),
@@ -896,7 +917,7 @@ var C = [0.025, 0.86, 1],
         (this.linkedFinish = this.chain > 1 && finisher && (skill !== 'ult' || index === 17)),
         (this.sky = skill === 'sky'),
         (this.seed = index ?? 0))
-      let h = hand === 'left' || position.crown >= 6 ? -1 : 1,
+      let h = hand === 'left' || /** @type {number} */ (position.crown) >= 6 ? -1 : 1,
         c = skill === 'arc' || skill === 'ult'
       this.tint = this.chain > 1 ? zt(this.chain) : skill === 'counter' ? st : h < 0 ? C : nt
       let l = c ? 0.48 + V(this.seed) * 0.82 : this.sky ? 0.54 : 0,
@@ -904,10 +925,11 @@ var C = [0.025, 0.86, 1],
       ;(this.bend.set(this.end.z - this.start.z, 0, this.start.x - this.end.x).setLength(h * p * l),
         (this.bend.y = p * (this.sky ? 1.55 : c ? V(this.seed + 32) - 0.16 : 0)))
     }
-    point(t, s) {
+    point(/** @type {THREE.Vector3} */ t, /** @type {number} */ s) {
       return t.lerpVectors(this.start, this.end, s).addScaledVector(this.bend, 4 * s * (1 - s))
     }
-    draw(t, s, r, o, e) {
+    /** @this {LiveBolt} */
+    draw(/** @type {Fx.Brush} */ t, /** @type {number} */ s, /** @type {THREE.Vector3} */ r, /** @type {THREE.Vector3} */ o, /** @type {boolean} */ e) {
       if (s >= this.until) return
       let n = (this.until - s) / this.duration,
         { tint, start: start2, end, strength } = this,
@@ -961,9 +983,9 @@ var C = [0.025, 0.86, 1],
         {
           length: 8,
         },
-        () => new Rt(),
+        () => /** @type {LiveBolt} */ (new Rt()),
       )),
-        (this.wings = new At()),
+        (this.wings = /** @type {Wings} */ (new At())),
         (this.center = S()),
         (this.mirror = S()),
         (this.a = S()),
@@ -973,29 +995,31 @@ var C = [0.025, 0.86, 1],
     clear() {
       ;((this.next = 0), this.wings.clear())
       for (let shot of this.shots) shot.until = -1
-      ;((this.guard = this.parry = this.roll = this.charge = this.split = this.dive = this.finish = -10),
-        (this.accent = C))
+      ;((/** @type {number} */ this.guard = this.parry = this.roll = this.charge = this.split = this.dive = this.finish = -10),
+        (this.accent = /** @type {Fx.RGB} */ (C)))
     }
-    storming(t) {
+    /** @this {TwinState} */
+    storming(/** @type {number} */ t) {
       return t - this.charge < 1.9
     }
-    trigger(position, s) {
+    /** @this {TriggerState} */
+    trigger(/** @type {Fx.Impact} */ position, /** @type {number} */ s) {
       if (position.kind === 'bolt') {
         let r
         if (position.crown != null) {
-          let angle = this.angle + ((position.crown + 0.5) * H) / 12,
+          let angle = /** @type {number} */ (this.angle) + ((position.crown + 0.5) * H) / 12,
             e = ns(s - this.split)
           r = this.a.set(this.center.x + Math.cos(angle) * e, is, this.center.z + Math.sin(angle) * e)
         }
         return (
           this.shots[this.next++ % this.shots.length].launch(position, s, r),
-          position.count > 1 && position.finisher
-            ? Vs[Math.min(4, position.count) - 2]
-            : (ss[position.finisher ? 'finisher' : position.skill] ?? ss.attack)
+          /** @type {number} */ (position.count) > 1 && position.finisher
+            ? Vs[Math.min(4, /** @type {number} */ (position.count)) - 2]
+            : (ss[position.finisher ? 'finisher' : /** @type {string} */ (position.skill)] ?? ss.attack)
         )
       }
       return (
-        position.kind === 'link' && this.wings.open(position.count, s),
+        position.kind === 'link' && this.wings.open(/** @type {number} */ (position.count), s),
         position.kind === 'charge' &&
           ((this.charge = s), (this.accent = this.wings.start === s ? this.wings.tint : C)),
         position.kind === 'guard' && ((this.guard = s), this.mirror.set(position.x, 1.08, position.z)),
@@ -1007,20 +1031,22 @@ var C = [0.025, 0.86, 1],
         position.kind === 'split' &&
           ((this.split = s),
           this.center.set(position.x, 0.038, position.z),
-          (this.angle = position.angle ?? 0),
-          (this.radius = position.radius ?? 4.4)),
+          (this.angle = /** @type {number} */ (position.angle ?? 0)),
+          (this.radius = /** @type {number} */ (position.radius ?? 4.4))),
         position.kind === 'dive' && (this.dive = s),
         position.kind === 'finish' && (this.finish = s),
         zs[position.kind]
       )
     }
-    draw(t, s, r, o = (s - this.guard) / parry.easy) {
+    /** @this {TwinState} */
+    draw(/** @type {Fx.Brush} */ t, /** @type {number} */ s, /** @type {boolean} */ r, o = (s - /** @type {number} */ (this.guard)) / parry.easy) {
       for (let shot of this.shots) shot.draw(t, s, this.a, this.b, r)
       ;(s - this.split < 2.36 && this.storm(t, s, r),
         (o < 1 || s - this.parry < 0.55) && this.decoy(t, s, r, o))
     }
-    track(t, s, r, o) {
-      let owner = s.owner
+    /** @this {TwinState} */
+    track(/** @type {Fx.Brush} */ t, /** @type {Trail} */ s, /** @type {number} */ r, /** @type {boolean} */ o) {
+      let owner = /** @type {Fx.Frame} */ (s.owner)
       if (owner.hp <= 0) return
       isHero(owner) && this.wings.draw(t, owner, r, o)
       let n = isHero(owner) ? 1 : 0.67 * (owner.opacity ?? 1),
@@ -1048,7 +1074,7 @@ var C = [0.025, 0.86, 1],
           d && this.skid(t, p.mid, f.mid, y))
       }
     }
-    glint(t, position, r, o, e, n) {
+    glint(/** @type {Fx.Brush} */ t, /** @type {BoundariesTypes.Position} */ position, /** @type {Fx.RGB} */ r, /** @type {number} */ o, /** @type {number} */ e, /** @type {boolean} */ n) {
       let i = e * (n ? 0.45 : 0.58 + 0.14 * Math.sin(o * 4.5))
       if ((t.flare(position, 0.16, 0.16, r, i), t.flare(position, 0.108, 0.113, L, i * 1.28, u.star), !n))
         for (let index = 0; index < 5; index++) {
@@ -1059,7 +1085,7 @@ var C = [0.025, 0.86, 1],
             t.flare(this.a, 0.019, 0.029, r, Math.sin(d * Math.PI) * i * 1.74))
         }
     }
-    skid(t, position, position2, o) {
+    skid(/** @type {Fx.Brush} */ t, /** @type {IdleTypes.PlanarPoint} */ position, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ o) {
       let e = position2.x - position.x,
         n = position2.z - position.z,
         magnitude = Math.hypot(e, n)
@@ -1077,7 +1103,8 @@ var C = [0.025, 0.86, 1],
           t.line(a, position3, 0.016, C, o * 2.5))
       }
     }
-    decoy(t, s, r, o) {
+    /** @this {TwinState} */
+    decoy(/** @type {Fx.Brush} */ t, /** @type {number} */ s, /** @type {boolean} */ r, /** @type {number} */ o) {
       let { mirror, a: n, b: i } = this,
         a = s - this.guard,
         d = this.parry >= this.guard,
@@ -1096,7 +1123,8 @@ var C = [0.025, 0.86, 1],
             t.flare(i, 0.1, 0.18, L, c, u.star))
         }
     }
-    storm(t, s, r) {
+    /** @this {TwinState} */
+    storm(/** @type {Fx.Brush} */ t, /** @type {number} */ s, /** @type {boolean} */ r) {
       let { center: center2, a: e, b: n, accent } = this,
         a = s - this.split,
         d = this.finish >= this.split ? s - this.finish : -1,
@@ -1146,24 +1174,25 @@ var C = [0.025, 0.86, 1],
         }
     }
   }
-var Ss = [0.08, 0.33, 1],
-  os = [0.76, 0.92, 1],
+var /** @type {Fx.RGB} */ Ss = [0.08, 0.33, 1],
+  /** @type {Fx.RGB} */ os = [0.76, 0.92, 1],
   Bt = class {
     center = S()
     a = S()
     b = S()
     start = -10
-    begin(position, s) {
-      ;((this.start = s), this.center.set(position.x, position.y + 0.065, position.z), (this.yaw = position.yaw), (this.style = position.style))
+    begin(/** @type {Fx.Impact} */ position, /** @type {number} */ s) {
+      ;((this.start = s), this.center.set(position.x, position.y + 0.065, position.z), (this.yaw = /** @type {number} */ (position.yaw)), (this.style = position.style))
     }
-    draw(t, s, r, o) {
+    /** @this {Jump} */
+    draw(/** @type {Fx.Brush} */ t, /** @type {number} */ s, /** @type {Fx.Frame} */ r, /** @type {boolean} */ o) {
       let e = (s - this.start) / 0.56
       if (e >= 1) return
       let { a: n, b: position, center: center2, yaw, style } = this,
         c = x(0.98, 0.1, e) * (o ? 0.32 : 1),
         l = 0.2 + 1.18 * x(0, 0.57, e),
         p = style === 'paired',
-        cold = weaponLook(style).cold,
+        cold = weaponLook(/** @type {import("../../types/index.ts").Weapon} */ (style)).cold,
         y = cold ? L : P
       if (
         (t.disc(center2, l, y, 1.32 * c),
@@ -1203,13 +1232,14 @@ var It = class {
   clear() {
     this.start = -10
   }
-  trigger(position, s) {
+  trigger(/** @type {Fx.Impact} */ position, /** @type {number} */ s) {
     ;((this.start = s),
       this.origin.set(position.x, position.y, position.z),
-      (this.angle = position.actor.yaw),
+      (this.angle = /** @type {Fx.Frame} */ (position.actor).yaw),
       (this.first = weaponLook(position.weapon).warm ? P : L))
   }
-  draw(t, s, r) {
+  /** @this {Swap} */
+  draw(/** @type {Fx.Brush} */ t, /** @type {number} */ s, /** @type {Fx.Frame} */ r) {
     let o = (s - this.start) / 0.32
     if (o >= 1 || !r?.chest) return
     let { a: e, b: position, origin, angle, first } = this,
@@ -1233,7 +1263,7 @@ var It = class {
     }
   }
 }
-var es = {
+var /** @type {Record<string,Fx.Burst>} */ es = {
     airjump: [E, 0.53, 38],
     swap: [L, 0.44, 23],
     mark: [E, 0.53, 21],
@@ -1270,7 +1300,7 @@ var es = {
     clear() {
       ;((this.start = -10), (this.end = -10))
     }
-    split(position, s) {
+    split(/** @type {Fx.Impact} */ position, /** @type {number} */ s) {
       ;((this.start = s), (this.end = s + 1.83), this.center.set(position.x, 5.95, position.z))
       for (let index = 0; index < 3; index++) {
         let angle = (position.angle ?? 0) + (index * H) / 3,
@@ -1278,7 +1308,8 @@ var es = {
         this.nodes[index].set(position.x + e * Math.cos(angle), 0.043, position.z + e * Math.sin(angle))
       }
     }
-    draw(t, s) {
+    /** @this {Split} */
+    draw(/** @type {Fx.Brush} */ t, /** @type {number} */ s) {
       let r = s - this.start,
         o = s - this.end
       if (o > 0.9) return
@@ -1330,20 +1361,20 @@ var es = {
     }
   }
 function yi(
-  b,
-  t,
-  { impactScale = {}, weaponFX, bossFX, targetChest, transparentStage = !1 } = {},
+  /** @type {THREE.Scene} */ b,
+  /** @type {BoundariesTypes.WardenRenderOptions['accents']|undefined} */ t,
+  /** @type {Fx.Options} */ { impactScale = {}, weaponFX, bossFX, targetChest, transparentStage = !1 } = {},
 ) {
   let i = new Jt(b),
     a = bossFX?.(b),
     d = new vt(a?.trailBrush),
     h = new qt(i),
-    c = new Gt(),
-    l = new Tt(),
-    p = new Bt(),
-    f = new It(),
-    y = new Mt(1632),
-    m = new Mt(210),
+    c = /** @type {Split} */ (new Gt()),
+    l = /** @type {TwinState} */ (new Tt()),
+    p = /** @type {Jump} */ (new Bt()),
+    f = /** @type {Swap} */ (new It()),
+    y = /** @type {ParticlePool} */ (new Mt(1632)),
+    m = /** @type {ParticlePool} */ (new Mt(210)),
     M = Array.from(
       {
         length: 30,
@@ -1367,7 +1398,7 @@ function yi(
     q = 0,
     X = 0,
     O = 0
-  function _(position2, Y, W) {
+  function _(/** @type {Fx.Impact} */ position2, /** @type {number} */ Y, /** @type {THREE.Vector3|boolean|undefined} */ W) {
     let { kind, actor } = position2,
       N = weaponLook(actor?.visualWeapon ?? actor?.weapon)
     if (
@@ -1435,7 +1466,7 @@ function yi(
         pointLight.color.setRGB(J[0], J[1], J[2]),
         (pointLight.intensity = Math.min(58, it ** 2 * 24))))
   }
-  function at(actor) {
+  function at(/** @type {Fx.Frame} */ actor) {
     if (!actor.tip || !actor.chest || actor.hp <= 0) return
     let Y = 0.55 + 0.5 * (actor.trail || 0)
     i.flare(actor.tip, 0.89, 0.79, G, 0.157 * Y)
@@ -1451,14 +1482,14 @@ function yi(
         i.line(position, B, 0.006 + V(index * 42) * 0.01, G, (1 - A) * Y * 3.7))
     }
   }
-  function pt(k, Y, W) {
+  function pt(/** @type {Fx.Frame} */ k, /** @type {number} */ Y, /** @type {number} */ W) {
     if (W >= 1 || !k.chest) return
     let A = x(-0.03, 0.074, Y) * x(1, 0.74, W),
       R = 0.55 + 0.19 * A,
       chest = k.chest,
       sine = Math.sin(k.yaw),
       cosine = Math.cos(k.yaw)
-    function Q($, angle, ct) {
+    function Q(/** @type {THREE.Vector3} */ $, /** @type {number} */ angle, /** @type {number} */ ct) {
       let it = Math.cos(angle) * ct
       $.set(chest.x + sine * 0.68 + cosine * it, chest.y - 0.22 + Math.sin(angle) * ct, chest.z + cosine * 0.68 - sine * it)
     }
@@ -1471,24 +1502,25 @@ function yi(
         index % 3 === 0 && (Q(B, U, R - (index % 12 === 0 ? 0.18 : 0.065)), i.line(position, B, 0.019, P, 2.23 * A, u.beam)))
     }
   }
-  let rt, Vt
-  function Xt(k) {
-    let Y = weaponFX ?? weaponRegistry.get(k)?.effects
+  let /** @type {ReturnType<NonNullable<Fx.Options['weaponFX']>> | undefined} */ rt,
+    /** @type {Fx.Options['weaponFX']} */ Vt
+  function Xt(/** @type {import("../../types/index.ts").Weapon|undefined} */ k) {
+    let Y = weaponFX ?? /** @type {{effects?:Fx.Options['weaponFX']}|undefined} */ (weaponRegistry.get(k))?.effects
     return (Y !== Vt && (rt?.dispose(), (Vt = Y), (rt = Y?.(b))), rt)
   }
-  function as(k, Y, W, A, R = q + W, N = []) {
+  function as(/** @type {readonly Fx.Frame[]} */ k, /** @type {readonly Fx.Impact[]} */ Y, /** @type {number} */ W, /** @type {THREE.PerspectiveCamera} */ A, R = q + W, /** @type {readonly Fx.Field[]} */ N = []) {
     let D = k[0]
     ;((q += W), i.begin(A, q))
     for (let T of N) a?.replaces(T) || h.draw(T, R, v?.matches)
     ;((pointLight.intensity *= Math.exp(-W * 14)), y.draw(i, W), m.draw(i, W))
-    let J = Y
+    let /** @type {readonly Fx.Impact[]|Fx.Impact[]} */ J = Y
     for (let index = 0; index < Y.length; index++) {
       let K = Y[index],
         position2 = a?.contact?.(K, q, pointLight, v?.matches)
       ;(position2 &&
         (K.technique || (K.weapon === 'gunner' && K.kind === 'bolt')) &&
         (J === Y && (J = Y.slice()),
-        (J[index] = {
+        (/** @type {Fx.Impact[]} */ (J)[index] = {
           ...K,
           x: position2.x,
           y: position2.y,

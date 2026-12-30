@@ -1,4 +1,6 @@
 // 将特效参数转换为 GPU 绘制所需的图元与属性。时间和位置要取自同一帧，避免轨迹与冲击错位。
+/** @import * as GPU from 'three/webgpu' */
+/** @import * as App from '../../types/index.ts' */
 import {
   B as oe,
   Ca as ye,
@@ -83,12 +85,12 @@ async function Lt(
   }),
 ) {
   try {
-    if ((await renderer.init(), !renderer.backend.isWebGPUBackend)) throw new Error('No WebGPU adapter')
+    if ((await renderer.init(), !/** @type {App.RenderBackend} */ (renderer.backend).isWebGPUBackend)) throw new Error('No WebGPU adapter')
   } catch (e) {
     throw (await renderer.dispose().catch(() => {}), e)
   }
-  let device = renderer.backend.device,
-    i = (e) => onDeviceLost(e.error)
+  let device = /** @type {App.RenderBackend} */ (renderer.backend).device,
+    i = /** @param {GPUUncapturedErrorEvent} e */ (e) => onDeviceLost(e.error)
   ;((renderer.onDeviceLost = onDeviceLost),
     device.addEventListener('uncapturederror', i, {
       once: !0,
@@ -106,14 +108,25 @@ async function Lt(
     detach: r,
   }
 }
+/**
+ * @param {GPU.Vector4} l
+ * @param {App.Position} position
+ * @param {number} t
+ * @param {number} s
+ */
 function ct(l, position, t, s) {
   let i = Math.max(0, position.y - t),
     r = Math.max(0, 1 - i / s)
   l.set(position.x, i, position.z, r * r)
 }
+/**
+ * @param {GPU.Object3D} l
+ * @returns {(points: GPU.Vector4[], floor: number) => void}
+ */
 function Yt(l) {
   let matrix4 = new Matrix4(),
     vector3 = new Vector3(),
+    /** @type {GPU.Object3D | undefined} */
     s
   return (i, r) => {
     s?.parent !== l && (s = l.getObjectByName('preview-hammer'))
@@ -127,7 +140,13 @@ function Yt(l) {
       ct(i[5], vector3.set(0.24, 0.86, 0).applyMatrix4(matrix4), r + 0.22, 0.52))
   }
 }
-var ft = ([l, a, t, s]) => N(a, t, s, l)
+var ft = /** @param {number[]} values @returns {GPU.Node<"vec4">} */ ([l, a, t, s]) => N(a, t, s, l)
+/**
+ * @param {GPU.Node<'vec4'>[]} l
+ * @param {App.PaletteRow} a
+ * @param {GPU.Node<'float'>} t
+ * @param {boolean} s
+ */
 function dt(l, a, t, s) {
   let position = M('bootPlant', 'vec2'),
     position2 = F,
@@ -148,6 +167,14 @@ function dt(l, a, t, s) {
     l.forEach((q, index) => q.assign(w(q, y[index], b)))
   })
 }
+/**
+ * @param {GPU.MeshStandardNodeMaterial} l
+ * @param {GPU.Node<'float'>} a
+ * @param {GPU.Node<'float'>} t
+ * @param {GPU.Node<'float'>} s
+ * @param {GPU.Texture | undefined} i
+ * @param {boolean} r
+ */
 function mt(l, a, t, s, i, r) {
   let e = r ? E(T().x, T().y.add(ae(3.5, a)).mul(0.5)) : T(),
     o = i && ve(i, e).rg,
@@ -158,47 +185,67 @@ function mt(l, a, t, s, i, r) {
     (l.metalnessNode = w(0.38, 0.095, n)),
     (l.roughnessNode = w(0.475, 0.35, n)))
   let u = t.pow(2.3),
-    m = (g, v) => v.mul(u).mul(D.dot(g.normalize()).max(0))
+    m = /** @param {GPU.Node<'vec3'>} g @param {GPU.Node<'vec3'>} v */ (g, v) => v.mul(u).mul(D.dot(g.normalize()).max(0))
   l.emissiveNode = c(0.006, 0.009, 0.014)
     .mul(n.oneMinus())
     .add(m(c(-0.84, 0.67, 0.34), c(0.28, 0.5, 0.86)))
     .add(m(c(0.94, 0.37, 0.1), c(0.84, 0.26, 0.058)))
     .add(c(1.93, 0.76, 0.23).mul(s).mul(t.mul(0.85).add(0.34)))
 }
+/**
+ * @param {GPU.DataTexture} l
+ * @param {App.SkinProjector} a
+ * @param {GPU.Texture | false | null} [t]
+ * @returns {GPU.Node<'vec3'>}
+ */
 function je(l, a, t) {
-  let { data, width } = l.image,
+  let { data, width } = /** @type {{data: Float32Array, width: number}} */ (l.image),
     r = data.byteLength <= 65536 ? he(data, 'vec4', data.length / 4) : null
-  return me(() => {
+  return /** @type {typeof import('three/tsl').Fn} */ (me)(() => {
     let e = M('paletteIndex', 'vec4'),
       o = M('paletteWeight', 'vec4'),
       n = W.mul(width),
-      f = (x, y) => {
+      f = /** @type {App.PaletteRow} */ (x, y) => {
         let b = x.toUint().mul(3).add(y)
-        return r ? r.element(n.add(b)) : Ae(l, Se(b, W), 0)
+        return r ? /** @type {typeof r & App.ShaderRowBuffer} */ (r).element(n.add(b)) : Ae(l, /** @type {typeof Se & App.IndexPair} */ (Se)(b, W), 0)
       },
       d = [0, 1, 2].map(() => N(0).toVar())
+    /**
+     * @param {App.PaletteRow} x
+     * @param {GPU.Node<'vec4'>} y
+     * @param {GPU.Node<'vec4'>} b
+     * @param {'xyzw'|'yzw'} q
+     */
     function u(x, y, b, q) {
-      for (let k of q)
+      for (let k of /** @type {Iterable<'x' | 'y' | 'z' | 'w'>} */ (q))
         X(b[k].greaterThan(0), () => {
           d.forEach((z, index) => z.addAssign(x(y[k], index).mul(b[k])))
         })
     }
+    /** @param {App.PaletteRow} x */
     function m(x) {
       ;(d.forEach((y, index) => y.assign(x(e.x, index).mul(o.x))), u(x, e, o, 'yzw'))
     }
     if (t) {
       let x = M('section', 'float'),
-        y = (b, q) => Ae(t, Se(b.toUint().mul(3).add(q), W), 0)
+        y = /** @type {App.PaletteRow} */ (b, q) => Ae(t, /** @type {typeof Se & App.IndexPair} */ (Se)(b.toUint().mul(3).add(q), W), 0)
       X(x.equal(0).or(x.equal(4)), () => {
         ;(m(y), u(y, M('extraIndex', 'vec4'), M('extraWeight', 'vec4'), 'xyzw'))
       }).Else(() => m(f))
     } else m(f)
-    let g = rt('instanceMatrix', 'mat4'),
+    let g = /** @type {ReturnType<typeof rt> & GPU.Node<'mat4'>} */ (rt('instanceMatrix', 'mat4')),
       v = a(d, f),
-      h = c(...d.map((x) => x.xyz.dot(st)))
+      h = c(.../** @type {App.ThreeScalars} */ (d.map((x) => x.xyz.dot(st))))
     return (lt.assign(g.mul(N(h, 0)).xyz.normalize()), g.mul(N(v, 1)).xyz)
   })()
 }
+/**
+ * @param {GPU.DataTexture} l
+ * @param {GPU.Node<'float'>} a
+ * @param {GPU.Node<'vec4'>} t
+ * @param {boolean} s
+ * @param {GPU.Texture | false | null} [i]
+ */
 function Ge(l, a, t, s, i) {
   return je(
     l,
@@ -221,11 +268,16 @@ function Ge(l, a, t, s, i) {
           .or(t.w.greaterThan(1.5).and(f).and(m.not()))
           .or(t.w.equal(le.bare).and(f.or(d))),
         v = N(F, 1)
-      return g.select(c(0), c(...r.map((h) => h.dot(v))))
+      return g.select(c(0), c(.../** @type {App.ThreeScalars} */ (r.map((h) => h.dot(v)))))
     },
     i,
   )
 }
+/**
+ * @param {GPU.MeshBasicNodeMaterial} l
+ * @param {GPU.Node<'float'>} a
+ * @param {GPU.Node<'vec4'>} position
+ */
 function kt(l, a, position) {
   let s = a.pow(1.65),
     i = p(-0.47, 0.94, D.dot(c(-0.54, 0.73, 0.41).normalize())),
@@ -241,6 +293,12 @@ function kt(l, a, position) {
   ;((l.colorNode = position.z.lessThanEqual(Be).select(o, n)),
     (l.opacityNode = position.y.mul(s.mul(0.82).add(0.58)).saturate()))
 }
+/**
+ * @param {string} l
+ * @param {GPU.DataTexture} a
+ * @param {GPU.Texture} [t]
+ * @param {GPU.Texture | false | null} [s]
+ */
 function is(l, a, t, s) {
   let i = l === 'previewEcho' || l === 'echo',
     r = i
@@ -256,16 +314,21 @@ function is(l, a, t, s) {
   return (
     s && (s.needsUpdate = !0),
     (r.positionNode = Ge(a, e, o, !0, s)),
-    i ? kt(r, n, o) : mt(r, e, n, o.x, t, !!s),
+    i ? kt(/** @type {GPU.MeshBasicNodeMaterial} */ (r), n, o) : mt(/** @type {GPU.MeshStandardNodeMaterial} */ (r), e, n, o.x, t, !!s),
     r
   )
 }
-var be = (l) => c(...new Color(l).toArray()),
+var be = /** @param {number} l */ (l) => c(...new Color(l).toArray()),
   rgb = J.rgb,
   O = rgb.dot(c(0.22, 0.68, 0.1)).sqrt(),
-  ke = (l) => rgb.r.sub(rgb.b).div(rgb.r.max(l)),
+  ke = /** @param {number} l */ (l) => rgb.r.sub(rgb.b).div(rgb.r.max(l)),
   S = F,
-  ut = (position) => oe(position.x).add(oe(position.y))
+  ut = /** @param {GPU.Node<'vec2'>} position */ (position) => oe(position.x).add(oe(position.y))
+/**
+ * @param {App.OutfitNodes} colors
+ * @param {boolean} s
+ * @returns {[GPU.Node<'vec3'>, GPU.Node<'float'>, GPU.Node<'float'>, GPU.Node<'vec3'>]}
+ */
 function zt({ cloth, trim, metal }, s) {
   let i = p(0.15, 0.72, O)
   if (s) return [c(0.007, 0.009, 0.019).add(cloth.mul(i).mul(0.07)), C(0.22), C(0.65), c(0)]
@@ -279,6 +342,11 @@ function zt({ cloth, trim, metal }, s) {
     fraction = C(0.65).sub(e.mul(0.27)).sub(f.mul(0.11)).clamp(0.25, 0.7)
   return [d, u, fraction, trim.mul(f).mul(0.085).add(n.mul(0.05))]
 }
+/**
+ * @param {App.OutfitNodes} colors
+ * @param {boolean} i
+ * @returns {[GPU.Node<'vec3'>, GPU.Node<'float'>, GPU.Node<'float'>, GPU.Node<'vec3'>]}
+ */
 function Mt({ cloth, metal, trim, glow }, i) {
   let r = p(0.04, 0.76, O),
     e = S.y.add(S.x.abs().mul(0.5)).add(S.z.mul(0.22)),
@@ -312,6 +380,11 @@ function Mt({ cloth, metal, trim, glow }, i) {
     z = trim.mul(h).mul(0.15).add(glow.mul(g).mul(0.105)).add(metal.mul(u).mul(0.055))
   return [b, q, fraction2, z]
 }
+/**
+ * @param {App.OutfitNodes} colors
+ * @param {boolean} s
+ * @returns {[GPU.Node<'vec3'>, GPU.Node<'float'>, GPU.Node<'float'>, GPU.Node<'vec3'>]}
+ */
 function qt({ cloth, trim, metal }, s) {
   let i = p(0.13, 0.72, O),
     r = p(0.3, 0.67, ke(0.05)).mul(p(0.46, 0.81, O)),
@@ -331,6 +404,12 @@ function qt({ cloth, trim, metal }, s) {
     trim.mul(r).mul(0.075),
   ]
 }
+/**
+ * @param {App.OutfitNodes} colors
+ * @param {boolean} i
+ * @param {GPU.Node<'float'>} r
+ * @returns {[GPU.Node<'vec3'>, GPU.Node<'float'>, GPU.Node<'float'>, GPU.Node<'vec3'>]}
+ */
 function Nt({ cloth, trim, metal, glow }, i, r) {
   let e = p(0.12, 0.68, O),
     o = p(0.8, 1.08, S.y).oneMinus(),
@@ -364,29 +443,38 @@ var Tt = {
   midnight: zt,
   astral: Nt,
 }
+/**
+ * @param {GPU.MeshStandardNodeMaterial} l
+ * @param {App.Weapon} a
+ * @param {boolean} t
+ * @param {GPU.Node<'float'>} s
+ */
 function pt(l, a, t, s) {
-  let { cloth, trim, metal, glow, finish } = de[a],
+  let { cloth, trim, metal, glow, finish } = /** @type {typeof de[App.Weapon] & {finish?: keyof typeof Tt}} */ (de[a]),
     f = {
       cloth: be(cloth),
       trim: be(trim),
       metal: be(metal),
       glow: be(glow),
     },
-    [d, metalnessNode, roughnessNode, g] = (Tt[finish] ?? Mt)(f, t, s)
-  return ((l.colorNode = N(d, J.a)), (l.metalnessNode = metalnessNode), (l.roughnessNode = roughnessNode), g)
+    [d, metalnessNode, roughnessNode, g] = (Tt[/** @type {keyof typeof Tt} */ (finish)] ?? Mt)(f, t, s)
+  return ((l.colorNode = N(d, /** @type {typeof J & {a: GPU.Node<'float'>}} */ (J).a)), (l.metalnessNode = metalnessNode), (l.roughnessNode = roughnessNode), g)
 }
+/** @param {GPU.Node<'float'>} l */
 function ze(l) {
   let t = Ze.xy.floor().dot(E(0.06711056, 0.00583715)).fract().mul(52.982).fract()
   return l.greaterThanEqual(0.995).or(t.lessThanEqual(l))
 }
 var $ = D.dot(R).abs().saturate().oneMinus()
+/** @param {GPU.Node<'float'>} l */
 function Me(l) {
   let a = $.pow(2.3),
-    t = (s, i) => i.mul(a).mul(D.dot(s.normalize()).max(0))
+    t = /** @param {GPU.Node<'vec3'>} s @param {GPU.Node<'vec3'>} i */ (s, i) => i.mul(a).mul(D.dot(s.normalize()).max(0))
   return t(c(-0.84, 0.67, 0.34), c(0.28, 0.5, 0.86))
     .add(t(c(0.94, 0.37, 0.1), c(0.84, 0.26, 0.058)))
     .add(c(1.93, 0.76, 0.23).mul(l).mul($.mul(0.85).add(0.34)))
 }
+/** @param {App.ForgeSkin} material */
 function ys(material) {
   let { drape } = material,
     { columns, rows, belt, length } = Je,
@@ -398,9 +486,10 @@ function ys(material) {
     u = P(1),
     m = M('section', 'float'),
     g = M('pulse', 'vec4')
+  /** @param {GPU.Node<'vec4'>[]} h */
   function v(h) {
     let position = N(F, 1),
-      y = c(...h.map((b) => b.dot(position))).toVar()
+      y = c(.../** @type {App.ThreeScalars} */ (h.map((b) => b.dot(position)))).toVar()
     return (
       X(m.lessThan(-1.5), () => {
         let b = ue(position.x.mul(0.84), position.z.sub(0.04))
@@ -415,14 +504,18 @@ function ys(material) {
           k = q.floor().min(rows - 2),
           z = b.floor().mod(columns),
           B = z.add(1).mod(columns),
-          V = (L, A) => o.element(L.mul(columns).add(A).toUint()).xyz,
-          Q = (L) => w(V(L, z), V(L, B), b.fract())
+          V = /** @param {GPU.Node<'float'>} L @param {GPU.Node<'float'>} A */ (L, A) => /** @type {typeof o & App.ShaderRowBuffer} */ (o).element(L.mul(columns).add(A).toUint()).xyz,
+          Q = /** @param {GPU.Node<'float'>} L */ (L) => w(V(L, z), V(L, B), b.fract())
         ;(y.addAssign(w(Q(k), Q(k.add(1)), q.sub(k))), y.y.assign(y.y.max(n)))
       }),
       y
     )
   }
   return {
+    /**
+     * @param {number} h
+     * @param {number} x
+     */
     update(h, x) {
       ;((d.value = h),
         (u.value = x),
@@ -431,6 +524,10 @@ function ys(material) {
       for (let y = 0, b = 0; y < drape.offsets.length; y += 3, b += 4)
         ((float32Array[b] = drape.offsets[y]), (float32Array[b + 1] = drape.offsets[y + 1]), (float32Array[b + 2] = drape.offsets[y + 2]))
     },
+    /**
+     * @param {GPU.DataTexture} h
+     * @param {App.SkinAtlas} x
+     */
     material(h, x) {
       let y = new H({
         map: x.albedo,
@@ -454,8 +551,9 @@ function ys(material) {
     },
   }
 }
+/** @param {GPU.MeshStandardNodeMaterial} l */
 function Bt(l) {
-  let a = ve(l.map).rg,
+  let a = ve(/** @type {GPU.Texture} */ (l.map)).rg,
     t = a.g.mul(C(1.66).sub(a.g.mul(0.66))),
     s = D.dot(R),
     { lining, trim } = l.userData.brocade,
@@ -466,21 +564,26 @@ function Bt(l) {
   let n = colorNode.sqrt().mul(D.y.abs().mul(0.18).add(0.19))
   return colorNode.mul(t.mul(0.25).add(0.12)).add(n.mul($.pow(2)).mul(t.oneMinus()))
 }
+/**
+ * @param {GPU.Object3D} l
+ * @param {App.Weapon} a
+ */
 function ws(l, a) {
   let t = P(0),
     s = P(1),
-    map = new Map(),
-    r = []
+    /** @type {Map<GPU.MeshStandardMaterial, GPU.MeshStandardNodeMaterial>} */ map = new Map(),
+    /** @type {[GPU.Mesh, GPU.Material][]} */ r = []
   return (
     l.traverse((e) => {
-      let material = e.material
-      if (!e.isMesh || material.transparent || !material.isMeshStandardMaterial) return
+      let material = /** @type {App.SurfaceMesh} */ (e).material
+      if (!/** @type {Partial<GPU.Mesh>} */ (e).isMesh || material.transparent || !material.isMeshStandardMaterial) return
       let material2 = map.get(material)
       if (!material2) {
         material2 = material.isMeshPhysicalMaterial ? new nt() : new H()
         for (let m of Object.keys(material))
-          Object.hasOwn(material2, m) && m !== 'uuid' && m !== '_listeners' && (material2[m] = material[m])
-        let f = at,
+          Object.hasOwn(material2, m) && m !== 'uuid' && m !== '_listeners' && (/** @type {Partial<Record<keyof GPU.MeshStandardMaterial, App.SurfaceProperty>>} */ (material2)[/** @type {keyof GPU.MeshStandardMaterial} */ (m)] =
+            material[/** @type {keyof GPU.MeshStandardMaterial} */ (m)])
+        let /** @type {GPU.Node<'vec3'>} */ f = at,
           { kind } = material.userData,
           u = kind === 'mail' || material.name.endsWith('-body')
         ;(kind === 'outfit' || u
@@ -494,9 +597,10 @@ function ws(l, a) {
           (material2.maskNode = ze(s)),
           map.set(material, material2))
       }
-      ;(r.push([e, material]), (e.material = material2))
+      ;(r.push([/** @type {GPU.Mesh} */ (e), material]), (/** @type {GPU.Mesh} */ (e).material = material2))
     }),
     {
+      /** @param {{flash?: number, opacity?: number}} e */
       update(e) {
         ;((t.value = e.flash ?? 0), (s.value = e.opacity ?? 1))
       },
@@ -555,6 +659,10 @@ fn hammerMetal(p: vec3f, n: vec3f, view: vec3f, paint: vec3f, lit: vec3f) -> vec
   return mix(steel, mix(base, foil, inlay * detail), plane);
 }
 `)
+/**
+ * @param {string} l
+ * @param {GPU.MeshStandardNodeMaterialParameters} a
+ */
 function ht(l, a) {
   if (l === 'ice') return
   let t = new H({
@@ -563,6 +671,14 @@ function ht(l, a) {
   })
   return ((t.outputNode = N(St(F, D, R, J.rgb, Z.rgb), Z.a)), t)
 }
+/**
+ * @param {GPU.Node<'float'>} l
+ * @param {GPU.Node<'vec2'>} a
+ * @param {GPU.Node<'vec2'>} position
+ * @param {GPU.Node<'float'>} s
+ * @param {GPU.Node<'float'>} i
+ * @param {GPU.Node<'bool'>} r
+ */
 function At(l, a, position, s, i, r) {
   let e = l.greaterThan(7.5),
     o = p(0.78, 1, a.x.mul(17).sub(i.mul(3.15)).cos()),
@@ -587,6 +703,14 @@ function At(l, a, position, s, i, r) {
     roughness: C(0.28).sub(o.mul(0.07)),
   }
 }
+/**
+ * @param {GPU.Node<'float'>} l
+ * @param {GPU.Node<'vec2'>} position
+ * @param {GPU.Node<'vec2'>} t
+ * @param {GPU.Node<'float'>} s
+ * @param {GPU.Node<'float'>} i
+ * @param {GPU.Node<'bool'>} r
+ */
 function Pt(l, position, t, s, i, r) {
   let e = l.lessThan(1.5),
     o = l.lessThan(2.5),
@@ -617,6 +741,11 @@ function Pt(l, position, t, s, i, r) {
     roughness: e.select(C(0.31).sub(h.mul(0.095)), o.select(0.28, 0.64)),
   }
 }
+/**
+ * @param {GPU.DataTexture} l
+ * @param {GPU.Node<'float'>} a
+ * @param {App.HeroWeapons} t
+ */
 function Cs(l, a, t) {
   let s = [t.primary, t.alternate]
   if (!s.some((h) => h && weaponLook(h).docks))
@@ -628,12 +757,13 @@ function Cs(l, a, t) {
     e = M('section', 'float')
   i.positionNode = Ge(l, e, position, !1)
   let o = D.dot(R).abs().saturate().oneMinus(),
-    n = [e, T(), oe(T()).max(1e-4), o, a, position.z.greaterThan(1.5)],
+    /** @type {Parameters<typeof At>} */ n = [e, T(), oe(T()).max(1e-4), o, a, position.z.greaterThan(1.5)],
     f = s.includes('nodachi') && Pt(...n),
     d = s.includes('gunner') && At(...n),
     u = e.greaterThan(8.5),
     m = e.lessThan(9.5),
-    g = (h) => (f && d ? e.greaterThan(4.5).select(d[h], f[h]) : (d || f)[h]),
+    g = /** @template {keyof ReturnType<typeof At>} K @param {K} h @returns {ReturnType<typeof At>[K]} */ (h) =>
+      /** @type {ReturnType<typeof At>[K]} */ (f && d ? e.greaterThan(4.5).select(d[h], f[h]) : /** @type {ReturnType<typeof At>} */ (d || f)[h]),
     v = e.lessThan(11.5).select(c(3.9, 1.5, 0.2), c(0.05, 1.9, 3.6))
   return (
     (i.colorNode = u.select(m.select(c(0.018, 0.026, 0.042), c(0.98, 0.5, 0.09)), g('color'))),
@@ -691,19 +821,23 @@ fn relicRadiance(p: vec3f, enamel: f32, tint: vec3f, glow: vec3f, light: vec3f, 
   return alloy + glow*hot + vec3f(.4)*enamel*(wave+flare);
 }
 `)
+/**
+ * @param {App.PropFactory} l
+ * @param {GPU.Node<'float'>} a
+ */
 function js(l, a) {
-  let t = (s, i, r) => {
+  let t = /** @param {App.Weapon} s @param {"left" | "right"} i @param {{ value: number }} r */ (s, i, r) => {
     let e = l(s, i, r)
     if (!e) return
     let o = c(...new Color(de[s].glow).toArray())
     return (
       e.traverse((mesh) => {
-        if (!mesh.geometry?.attributes.enamel) return
+        if (!/** @type {Partial<GPU.Mesh>} */ (mesh).geometry?.attributes.enamel) return
         let {
             metalness,
             roughness,
             userData: { shield, engraved },
-          } = mesh.material,
+          } = /** @type {App.SurfaceMesh} */ (mesh).material,
           material = new H({
             vertexColors: !0,
             metalness,
@@ -713,8 +847,8 @@ function js(l, a) {
           Ct(F, M('enamel', 'float'), M('color', 'vec3'), o, Z.rgb, R, D, a, C(+engraved), C(+shield)),
           Z.a,
         )),
-          mesh.material.dispose(),
-          (mesh.material = material))
+          /** @type {App.SurfaceMesh} */ (mesh).material.dispose(),
+          (/** @type {GPU.Mesh} */ (mesh).material = material))
       }),
       e
     )
@@ -729,7 +863,7 @@ function js(l, a) {
 /**
  * @param {import('../../types/index.ts').GpuDevice} l
  * @param {number} [a]
- * @returns {ReturnType<typeof import("./gpu-timer.js").createGpuTimer>}
+ * @returns {App.HighQualityTimer | null}
  */
 function Es(l, a = 1) {
   if (!l.features.has('timestamp-query')) return null
@@ -742,7 +876,7 @@ function Es(l, a = 1) {
       format: 'rgba8unorm',
       usage: GPUTextureUsage.RENDER_ATTACHMENT,
     }),
-    colorAttachments = [
+    /** @type {GPURenderPassColorAttachment[]} */ colorAttachments = [
       {
         view: texture.createView(),
         loadOp: 'clear',
@@ -760,8 +894,10 @@ function Es(l, a = 1) {
     o = 0,
     n = !1,
     f = !1,
+    /** @type {[number, number, (App.GpuSample | null)?] | null | undefined} */
     d,
     u = !1
+  /** @param {0 | 1} v */
   function m(v) {
     let commandEncoder = l.createCommandEncoder(),
       timestampWrites =
@@ -813,19 +949,27 @@ function Es(l, a = 1) {
     dispose: g,
   }
 }
+/**
+ * @param {App.FindTarget} l
+ * @param {GPU.PointLight} a
+ * @returns {(active: boolean) => void}
+ */
 function jt(l, a) {
   let t = P(new Vector3()),
     s = P(a.position).sub(tt),
     i = s.dot(s),
     r = ot.dot(s).div(i.add(0.06).sqrt()).add(0.27).saturate(),
     e = t.mul(r).div(i.mul(0.65).add(1)),
+    /** @type {App.LitTarget | null | undefined} */
     o,
+    /** @type {GPU.Node<'vec3'> | null} */
     n,
+    /** @type {GPU.Node<'vec3'> | null} */
     f
   return (d) => {
     if (!o?.parent) {
       if (!d || ((o = l()), !o)) return
-      ;((n = o.material.colorNode), (f = n.add(e)))
+      ;((n = /** @type {GPU.Node<'vec3'>} */ (o.material.colorNode)), (f = n.add(e)))
     }
     let colorNode = d ? f : n
     if ((o.material.colorNode !== colorNode && ((o.material.colorNode = colorNode), (o.material.needsUpdate = !0)), !d))
@@ -834,17 +978,35 @@ function jt(l, a) {
     t.value.set(m, g, v).multiplyScalar(0.38 * a.intensity)
   }
 }
+/**
+ * @param {GPU.PointLight} l
+ * @param {{ y: number }} a
+ * @param {number} t
+ */
 function Gt(l, a, t) {
   let s = Math.max(0, l.position.y - a.y - 1.65)
   ;((l.position.y += 0.48 / (1 + s)), (l.intensity = Math.min(16, t * (1.65 + 1.42 * s))))
 }
+/**
+ * @param {GPU.Object3D} l
+ * @param {GPU.Camera} a
+ * @param {App.PreviewLights & Partial<App.LightVector['illumination']>} [options]
+ */
 function Is(l, a, { findTargets, findLamp } = {}) {
   let directionalLight = new DirectionalLight(9620735, 4.6),
     pointLight = new PointLight(16777215, 0, 8, 1.55)
   ;((directionalLight.visible = pointLight.visible = !1), l.add(directionalLight, pointLight))
   let e = findTargets && jt(findTargets, pointLight),
+    /** @type {GPU.PointLight | undefined} */
     o
   return {
+    /**
+     * @param {{ hero: App.Position }} n
+     * @param {boolean} visible
+     * @param {App.LightVector} d
+     * @param {boolean} [u]
+     * @returns {void}
+     */
     update(n, visible, d, u = !0) {
       if (!(!visible && !directionalLight.visible)) {
         if (((directionalLight.visible = pointLight.visible = visible), (pointLight.intensity = 0), !visible)) return e?.(!1)
@@ -856,13 +1018,13 @@ function Is(l, a, { findTargets, findLamp } = {}) {
           findLamp && !o?.parent && (o = findLamp())
           let { focus, light } = d.illumination,
             v = light.length(),
-            h = o?.parent.visible ? o.intensity * 0.72 : 0,
+            h = /** @type {(GPU.PointLight & {parent: GPU.Object3D})|undefined} */ (o)?.parent.visible ? o.intensity * 0.72 : 0,
             x = v + h
           x > 0.001 &&
             (v > 0
               ? (pointLight.position.copy(focus), pointLight.color.setRGB(light.x, light.y, light.z).multiplyScalar(1 / v))
-              : (pointLight.position.copy(o.position), pointLight.color.copy(o.color)),
-            h && v && (pointLight.position.lerp(o.position, h / x), pointLight.color.lerp(o.color, h / x)),
+              : (pointLight.position.copy(/** @type {GPU.PointLight} */ (o).position), pointLight.color.copy(/** @type {GPU.PointLight} */ (o).color)),
+            h && v && (pointLight.position.lerp(/** @type {GPU.PointLight} */ (o).position, h / x), pointLight.color.lerp(/** @type {GPU.PointLight} */ (o).color, h / x)),
             Gt(pointLight, n.hero, x))
         }
         e?.(!0)
@@ -903,6 +1065,13 @@ function gt() {
     ring = P(new Vector4(0, 0, 0, 0)),
     t = P(1),
     vector3 = new Vector3()
+  /**
+   * @param {GPU.PerspectiveCamera} camera
+   * @param {GPU.Vector4} e
+   * @param {number} o
+   * @param {number} n
+   * @param {GPU.Vector4} f
+   */
   function i(camera, e, o, n, f) {
     if ((vector3.copy(e).applyMatrix4(camera.matrixWorldInverse), vector3.z >= -0.25)) return
     let d = (-0.5 * camera.projectionMatrix.elements[5]) / vector3.z
@@ -920,11 +1089,11 @@ function gt() {
         ((well.value.w = ring.value.w = 0),
         !!r &&
           ((t.value = r.aspect),
-          n?.w > 0 && i(r, n, 0.365 * n.w, Y(n.w, 0.35, 2.8), well.value),
+          /** @type {number} */ (n?.w) > 0 && i(r, /** @type {GPU.Vector4} */ (n), 0.365 * /** @type {GPU.Vector4} */ (n).w, Y(/** @type {GPU.Vector4} */ (n).w, 0.35, 2.8), well.value),
           o >= 0 && o < 0.36 && e.w > 0.7))
       ) {
         let f = Y(e.w, 0.7, 2.2) * Y(o, 0.36, 0.065) * Y(o, 0, 0.036)
-        i(r, e, (0.23 + o * 11) * Math.sqrt(e.w), f, ring.value)
+        i(/** @type {GPU.PerspectiveCamera} */ (r), e, (0.23 + o * 11) * Math.sqrt(e.w), f, ring.value)
       }
     },
   }
@@ -1016,22 +1185,23 @@ fn streak(head: vec4f, tail: vec4f, st: vec2f, size: f32) -> vec4f {
 }
 `),
   qe = 16384
+/** @param {GPU.Object3D} l */
 function xt(l) {
   let a = Ce(qe, 'vec4'),
     t = Ce(qe, 'vec4'),
-    s = Array.from(
+    s = /** @type {App.SixVectors} */ (Array.from(
       {
         length: 6,
       },
       () => P(new Vector4(0, 0, 0, 0)),
-    ),
+    )),
     [i, , r] = s,
-    e = me(() => {
+    e = /** @type {typeof import('three/tsl').Fn} */ (me)(() => {
       let G = vt(W, 0, ...s),
         K = vt(W, 1, ...s)
       ;(a.element(W).assign(G), t.element(W).assign(G.xyz.distance(K.xyz).greaterThan(0.78).select(G, K)))
     })().compute(qe),
-    geometry = new InstancedBufferGeometry().copy(new _e())
+    geometry = /** @type {GPU.InstancedBufferGeometry} */ (/** @type {GPU.BufferGeometry} */ (new InstancedBufferGeometry()).copy(new _e()))
   ;(geometry.setAttribute('head', a.value), geometry.setAttribute('tail', t.value))
   let n = new ye()
   Object.assign(n, {
@@ -1044,7 +1214,7 @@ function xt(l) {
   })
   let f = M('head', 'vec4'),
     d = M('tail', 'vec4'),
-    u = (G) => $e.mul(N(G.xyz, 1)),
+    u = /** @param {GPU.Node<'vec4'>} G */ (G) => $e.mul(N(G.xyz, 1)),
     m = u(f),
     g = u(d),
     v = W.toFloat().mul(0.618034).fract(),
@@ -1069,7 +1239,11 @@ function xt(l) {
     l.add(mesh),
     {
       values: s.map((G) => G.value),
-      prepare: (G) => G.compileComputeAsync(e),
+      prepare: /** @param {GPU.WebGPURenderer} G @returns {Promise<void>} */ (G) => G.compileComputeAsync(e),
+      /**
+       * @param {GPU.WebGPURenderer} G
+       * @param {number} K
+       */
       draw(G, K) {
         ;((mesh.visible = K > 0), mesh.visible && ((e.count = geometry.instanceCount = Math.min(qe, K)), G.compute(e)))
       },
@@ -1079,13 +1253,17 @@ function xt(l) {
     }
   )
 }
-var set = new Set(['launch', 'guard', 'parry', 'throw', 'wave', 'air', 'plunge', 'comet']),
-  set2 = new Set(['surge', 'skybreak']),
+var /** @type {Set<string|undefined>} */ set = new Set(['launch', 'guard', 'parry', 'throw', 'wave', 'air', 'plunge', 'comet']),
+  /** @type {Set<string|undefined>} */ set2 = new Set(['surge', 'skybreak']),
   yt = [
     [1.24, 0.33, 0.066],
     [0.11, 0.59, 1.29],
     [0.65, 0.103, 1.41],
   ]
+/**
+ * @param {GPU.Object3D} l
+ * @param {App.LightReceiver} a
+ */
 function $s(l, a) {
   let t = gt(),
     s = xt(l),
@@ -1093,24 +1271,46 @@ function $s(l, a) {
     vector3 = new Vector3(),
     vector32 = new Vector3(),
     vector33 = new Vector3(),
+    /** @type {readonly App.StrikeCuePoint[] | null} */
     u,
+    /** @type {number} */
     m,
+    /** @type {number} */
     g,
+    /** @type {App.ImpactClip | undefined} */
     v,
+    /** @type {GPU.Object3D | undefined} */
     h
+  /**
+   * @param {App.StrikePattern | undefined} k
+   * @param {readonly App.StrikeCuePoint[] | null} z
+   */
   function x(k, z) {
     ;((u = z),
       (m = k?.key === 'world' ? 1 : k?.key === 'comet' ? 2 : 0),
       (g = set.has(k?.key) ? 1 : set2.has(k?.key) ? 2 : 0))
   }
+  /**
+   * @param {App.ImpactClip} [k]
+   * @param {GPU.Object3D} [z]
+   */
   function y(k, z) {
     for (let B of o) B.w = 0
     ;((v = k), (h = z), k && x(k.clip.effect.skill, k.cues))
   }
+  /**
+   * @param {number} k
+   * @param {GPU.Vector3} z
+   * @param {number} B
+   */
   function b(k, z, B) {
     let position = h ? vector33.copy(z).applyQuaternion(h.quaternion).add(h.position) : z
     o[k].set(position.x, position.y, position.z, B)
   }
+  /**
+   * @param {App.StrikePattern} [k]
+   * @param {App.StrokeSampler} [z]
+   */
   function q(k, z) {
     ;(y(), x(k, k?.beats && z ? Ke(k, z) : null))
   }
@@ -1125,34 +1325,48 @@ function $s(l, a) {
     fields: {
       begin: y,
       clear: q,
+      /**
+       * @param {GPU.Vector3} k
+       * @param {number} z
+       */
       sun(k, z) {
         b(0, k, z)
       },
       crystal: b,
     },
     reset: q,
+    /**
+     * @param {GPU.WebGPURenderer} k
+     * @param {App.ImpactFrame | import('../characters/wardrobe-gpu.ts').Frame | import('../scenes/training-types.ts').Actor | null} z
+     * @param {App.ResolutionController['tier']} B
+     * @param {boolean} V
+     * @param {GPU.PerspectiveCamera} Q
+     * @param {boolean} [L]
+     */
     update(k, z, B, V, Q, L = !0) {
       vector3.setScalar(0)
       let A = 0
       if (V && u) {
-        let G = v?.time ?? z.clock,
-          K = 0.6 + 0.4 * (v?.power ?? z.charge ?? 1),
+        let G = v?.time ?? /** @type {App.ImpactFrame} */ (z).clock,
+          K = 0.6 + 0.4 * (v?.power ?? /** @type {App.ImpactFrame} */ (z).charge ?? 1),
           U = u.findLast((I) => I.time <= G && (!v || I.worldHit)),
           ee = U ? G - U.time : 2,
           Ne = U && ee < 1.4 ? U.size * K : 0,
-          seconds = (v ?? z).clip.seconds,
+          seconds = /** @type {App.ImpactClip | App.ImpactFrame} */ (v ?? z).clip.seconds,
           Te = v?.tail ? Y(ee, 1.35, 0.88) : Y(G, seconds, seconds - 0.2)
-        if ((i.set(G + (v?.held ?? z.holdTime ?? 0), ee, m, U?.seed ?? 0), (r.w = 0), Ne > 0)) {
-          let position = v ? (U.major ? U.worldHead : U.worldHit) : U.p,
-            position2 = v ? U.worldAxis : U.axis
+        if ((i.set(G + (v?.held ?? /** @type {App.ImpactFrame} */ (z).holdTime ?? 0), ee, m, U?.seed ?? 0), (r.w = 0), Ne > 0)) {
+          // Ne > 0 requires a cue. World projections are populated on held clips.
+          /** @typedef {App.StrikeCuePoint & Required<Pick<App.StrikeCuePoint,'worldAxis'|'worldHead'|'worldHit'>>} Projected */
+          let position = v ? (/** @type {App.StrikeCuePoint} */ (U).major ? /** @type {Projected} */ (U).worldHead : /** @type {Projected} */ (U).worldHit) : /** @type {App.StrikeCuePoint} */ (U).p,
+            position2 = v ? /** @type {Projected} */ (U).worldAxis : /** @type {App.StrikeCuePoint} */ (U).axis
           ;(r.set(position.x, position.y, position.z, Ne * Te),
             e.set(position2.x, position2.y, position2.z, g),
             vector32.copy(position),
             vector3.fromArray(yt[g]).multiplyScalar(Ne * 3.4 * Ye(ee, -0.01, 0.016, 0.061, 0.47) * Te),
-            (A = U.major ? 16384 : U.block ? 512 : U.last ? 2048 : 1024))
+            (A = /** @type {App.StrikeCuePoint} */ (U).major ? 16384 : /** @type {App.StrikeCuePoint} */ (U).block ? 512 : /** @type {App.StrikeCuePoint} */ (U).last ? 2048 : 1024))
         }
         if (m && o.some((I) => I.w > 0) && ((A = 16384), vector3.lengthSq() < 0.06 && ee > 0.36)) {
-          let I = o.findLast((te) => te.w > 0)
+          let I = /** @type {GPU.Vector4} */ (o.findLast((te) => te.w > 0))
           ;(vector32.copy(I), vector3.fromArray(yt[g]).multiplyScalar(I.w * 0.52 * Te))
         }
         ;(B.shadow <= 1024 && (A /= 2), B.bloom || (A /= 2))
@@ -1449,13 +1663,18 @@ fn cloud(p: vec2f) -> f32 {
   return .55 * noise(p) + .29 * noise(m * p) + .16 * noise(m * m * p);
 }
 `)
+/**
+ * @param {GPU.Object3D} l
+ * @param {App.BrushShader | null} [a]
+ * @param {App.BrushShader|null} [t]
+ */
 function bt(l, a, t) {
-  let material = l.material
+  let material = /** @type {App.BrushMesh} */ (l).material
   if (!material?.isShaderMaterial) return
   let i = l.name === 'Hammer fragments',
     r = l.name === 'Skill surfaces'
   if (!i && !r && l.name !== 'Duskward \u2022 Combat light') return
-  let material2 = new ye(),
+  let material2 = /** @type {App.BrushMaterial} */ (new ye()),
     clock = P(material.uniforms.clock.value)
   ;((material2.uniforms = {
     clock,
@@ -1482,14 +1701,20 @@ function bt(l, a, t) {
       : r
         ? (material2.fragmentNode = (t ?? Ee)(T(), g, f, clock))
         : (material2.fragmentNode = a ? a(T(), g, f, clock) : It(T(), g, f)),
-    (l.material = material2),
+    (/** @type {GPU.Mesh} */ (l).material = material2),
     material.dispose())
 }
+/**
+ * @param {GPU.Object3D} l
+ * @param {App.BrushShader | null} [a]
+ * @param {App.BrushShader|null} [t]
+ */
 function rl(l, a, t) {
   for (let childrenItem of l.children)
     if (childrenItem.name === 'Skill preview' || childrenItem.name === 'Combat skills') for (let childrenItem2 of childrenItem.children) bt(childrenItem2, t && a, t)
     else childrenItem.name === 'Duskward \u2022 Combat light' && bt(childrenItem, a)
 }
+/** @type {App.BrushShader} */
 var cl = j(`
 fn combatBrush(p: vec2f, light: vec3f, brush: vec2f, clock: f32) -> vec4f {
   let a = brush.x;
@@ -1588,6 +1813,7 @@ fn brushBand(d: f32, r: f32, thickness: f32, footprint: f32) -> f32 {
   return (1.-smoothstep(thickness,thickness+footprint,abs(d-r))) * min(1.,thickness*3./footprint);
 }
 `)
+/** @type {App.BrushShader} */
 var ul = j(
   `
 fn skillSurfaces(p: vec2f, light: vec3f, brush: vec2f, clock: f32) -> vec4f {

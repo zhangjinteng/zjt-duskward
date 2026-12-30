@@ -1,3 +1,5 @@
+/** @import { StrikeSource } from '../../types/index.ts' */
+/** @import { ArmedUnit, StrikeScene, LiveUnit, HitOptions } from '../../types/unit.ts' */
 // 场地移动按水平面坐标和朝向计算。来袭攻击先分类，再结合无敌与格挡窗口结算。
 import { reduceMobilityCooldown } from './mobility.ts'
 var PI = 3.141592653589793,
@@ -40,9 +42,9 @@ function evaluatePolynomial(coefficients, input) {
   for (let coefficient of coefficients) sum = (sum + coefficient) * input
   return sum
 }
-var sinSeries = (angle) => angle + angle * evaluatePolynomial(sinCoefficients, angle * angle),
-  cosSeries = (angle) => 1 + evaluatePolynomial(cosCoefficients, angle * angle),
-  atanSeries = (slope) => slope + slope * evaluatePolynomial(atanCoefficients, slope * slope)
+var sinSeries = /** @param {number} angle */ (angle) => angle + angle * evaluatePolynomial(sinCoefficients, angle * angle),
+  cosSeries = /** @param {number} angle */ (angle) => 1 + evaluatePolynomial(cosCoefficients, angle * angle),
+  atanSeries = /** @param {number} slope */ (slope) => slope + slope * evaluatePolynomial(atanCoefficients, slope * slope)
 // 先将输入约化到半圆周的象限，再计算多项式。低位补偿和运算顺序都影响回放结果。
 /**
  * @param {number} angle
@@ -89,6 +91,7 @@ var asinAngle = /** @param {number} value */
 (value) => atan2Angle(value, Math.sqrt((1 - value) * (1 + value))),
   acosAngle = /** @param {number} value */
   (value) => atan2Angle(Math.sqrt((1 - value) * (1 + value)), value)
+/** @param {number} value @param {number} exponent */
 function scalePowerOfTwo(value, exponent) {
   let scaled = value
   for (let count = exponent; count > 0; count--) scaled *= 2
@@ -107,6 +110,7 @@ function expScalar(value) {
     residual = value - exponent * LN2_HI - exponent * LN2_LO
   return scalePowerOfTwo(1 + residual + residual * evaluatePolynomial(expCoefficients, residual), exponent)
 }
+/** @param {number} value */
 function naturalLog(value) {
   if (!(value > 0)) return value === 0 ? -1 / 0 : NaN
   if (value === 1 / 0) return value
@@ -117,6 +121,7 @@ function naturalLog(value) {
   let reduced = (mantissa - 1) / (mantissa + 1)
   return exponent * LN2_HI + (exponent * LN2_LO + 2 * (reduced + reduced * evaluatePolynomial(logCoefficients, reduced * reduced)))
 }
+/** @param {number} base @param {number} exponent */
 function integerPower(base, exponent) {
   let result = 1,
     factor = base
@@ -355,8 +360,8 @@ function setStun(unit, duration) {
   unit.stun = unit.stunLength = duration
 }
 /**
- * @param {import('../../types/index.ts').LiveUnit} unit
- * @param {string} clip
+ * @param {Pick<LiveUnit, 'time' | 'loop'> & Partial<Pick<LiveUnit, 'shown' | 'pitch'>> & {clip: string | null}} unit
+ * @param {string | null} clip
  * @param {number} time
  * @param {boolean} [loop]
  * @param {number} [pitch]
@@ -381,8 +386,8 @@ var zeroDirection = Object.freeze({
   (direction) => direction.x * direction.x + direction.z * direction.z > 0.001,
   directionYaw = /** @param {import('../../types/index.ts').PlanarPoint} direction */
   (direction) => atan2Angle(direction.x, direction.z),
-  /** @type {(battle: import('../../types/index.ts').BattleContent, unit: Pick<import('../../types/index.ts').ArmedUnit, "weapon">) => import('../../types/index.ts').WeaponPlan | undefined} */
-  equippedWeapon = (battle, unit) => battle.content.weapons.get(unit.weapon)
+  /** @type {(battle: import('../../types/index.ts').BattleContent, unit: Pick<import('../../types/index.ts').ArmedUnit, "weapon">) => import('./runtime.ts').EquippedWeapon} */
+  equippedWeapon = (battle, unit) => /** @type {import('./runtime.ts').EquippedWeapon} */ (battle.content.weapons.get(unit.weapon))
 /**
  * @param {import('../../types/index.ts').StrikeScene} battle
  * @param {import('../../types/index.ts').ArmedUnit} unit
@@ -400,15 +405,16 @@ function emitAfterimage(battle, unit) {
 var AIM_DISTANCE = 2
 /**
  * @param {import('../../types/index.ts').Targeting} battle
- * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {import('../../types/index.ts').StrikeSource} unit
  * @param {import('../../types/index.ts').LiveUnit | null | undefined} candidate
+ * @returns {candidate is LiveUnit}
  */
 function validTarget(battle, unit, candidate) {
   return !!candidate && candidate.alive && candidate.present && battle.hostile(unit, candidate) && battle.sees(unit, candidate)
 }
 /**
  * @param {import('../../types/index.ts').Targeting} battle
- * @param {import('../../types/index.ts').LiveUnit} unit
+ * @param {import('../../types/index.ts').StrikeSource} unit
  * @returns {import('../../types/index.ts').LiveUnit | null}
  */
 function currentTarget(battle, unit) {
@@ -490,9 +496,10 @@ function releaseTarget(unit) {
 function cycleTarget(battle, unit, step) {
   let foes = sortedFoes(battle, unit)
   if (!foes.length) return lockTarget(unit, null)
-  let index = foes.indexOf(currentTarget(battle, unit))
+  let index = /** @type {(LiveUnit | null)[]} */ (foes).indexOf(currentTarget(battle, unit))
   return index < 0 ? lockTarget(unit, battle.nearest(unit, foes)) : lockTarget(unit, foes[(index + step + foes.length) % foes.length])
 }
+/** @type {Record<import('../../types/combat.ts').Target, (battle: import('../../types/unit.ts').Targeting, unit: LiveUnit) => void>} */
 var targetCommands = {
   lock: (e, n) => (n.locked ? releaseTarget(n) : lockNearest(e, n)),
   next: (e, n) => cycleTarget(e, n, 1),
@@ -508,7 +515,7 @@ function applyTargetCommand(battle, unit, command) {
   targetCommands[command]?.(battle, unit)
 }
 /**
- * @param {{ rules: { solo?: boolean } }} battle
+ * @param {{ rules: { solo?: boolean | null | { rangedBasicEnergy:number; rangedBasicPoise:number } } }} battle
  * @param {{ secondary?: import('../../types/index.ts').Weapon | null }} unit
  * @param {{ count?: number }} hit
  */
@@ -517,11 +524,12 @@ function hitMultiplier(battle, unit, hit) {
   return !battle.rules.solo || !unit.secondary || extraHits < 2 ? 1 + 0.12 * extraHits : 1.12 + 0.03 * (extraHits - 1)
 }
 // 分段攻击先暂存部分能量，最后一段再结清。
+/** @param {ArmedUnit} unit @param {number} gain */
 function deferSkillEnergy(unit, gain) {
   let action = unit.action
   if (!action?.hits || action.hits.length < 2 || (action.id !== 'arc' && action.id !== 'sky')) return gain
   let held = action.heldEnergy ?? 0
-  if (action.next + 1 === action.hits.length) return ((action.heldEnergy = 0), gain + held)
+  if (/** @type {number} */ (action.next) + 1 === action.hits.length) return ((action.heldEnergy = 0), gain + held)
   let withheld = gain * 0.4
   return ((action.heldEnergy = held + withheld), gain - withheld)
 }
@@ -536,12 +544,13 @@ function applyHitstop(battle, attacker, duration, victim = currentTarget(battle,
 }
 /**
  * @param {{ result: string | null }} battle
- * @param {import('../../types/index.ts').LiveUnit} victim
+ * @param {LiveUnit | import('../../types/index.ts').AimPoint} victim
  */
-var canStagger = (battle, victim) => !battle.result && victim.stun <= 0 && victim.armor >= 1
+// aimPoint 的无目标坐标不带 stun/armor，比较结果为 false，因此不会写入 recoil。
+var canStagger = (battle, victim) => !battle.result && /** @type {number} */ (victim.stun) <= 0 && /** @type {number} */ (victim.armor) >= 1
 /**
  * @param {{ result: string | null }} battle
- * @param {import('../../types/index.ts').LiveUnit} victim
+ * @param {LiveUnit | import('../../types/index.ts').AimPoint} victim
  * @param {number} duration
  * @param {number} strength
  */
@@ -582,6 +591,12 @@ function damageAndFlash(battle, victim, damage, spareLastHealth = !1) {
 function damageFinisher(battle, victim, action, damage, finishing) {
   return ((action.finishing = finishing), damageAndFlash(battle, victim, damage, !finishing))
 }
+/** @param {StrikeScene} battle
+ * @param {Pick<ArmedUnit, "shown" | "weapon">} attacker
+ * @param {number} damage
+ * @param {number} armor
+ * @param {number} [index]
+ * @param {HitOptions} [options] */
 function impactPayload(battle, attacker, damage, armor, index = 0, options) {
   return !options?.weapon && !equippedWeapon(battle, attacker)?.impact
     ? options
@@ -595,9 +610,9 @@ function impactPayload(battle, attacker, damage, armor, index = 0, options) {
 }
 /**
  * @param {import('../../types/index.ts').StrikeScene} battle
- * @param {import('../../types/index.ts').ArmedUnit} attacker
+ * @param {Pick<ArmedUnit, "shown" | "weapon">} attacker
  * @param {import('../../types/index.ts').LiveUnit} victim
- * @param {{ finishing?: boolean }} action
+ * @param {{ finishing?: boolean; t?: number }} action
  * @param {number} damage
  * @param {boolean} finishing
  * @param {number} [index]
@@ -614,6 +629,7 @@ function finisherPayload(battle, attacker, victim, action, damage, finishing, in
       }
     : payload
 }
+/** @param {StrikeScene} battle @param {ArmedUnit} attacker @param {LiveUnit} victim */
 function markCrossAttack(battle, attacker, victim) {
   let action = attacker.action,
     marks = battle.content.pairing?.marks
@@ -640,22 +656,27 @@ function strikePower(battle, attacker, power, victim = currentTarget(battle, att
   return applyStrikeDamage(battle, attacker, power, victim, source) ?? 0
 }
 // 拦截用 null 传递，零伤害仍可进入命中特效逻辑。攻击归属和实际出手的残影可能不同。
+/** @param {StrikeScene} battle
+ * @param {ArmedUnit} attacker
+ * @param {number} power
+ * @param {LiveUnit|null} victim
+ * @param {StrikeSource} source */
 function applyStrikeDamage(battle, attacker, power, victim, source) {
   if (!victim) return 0
   let absorbed = battle.absorb(victim, source, power)
   if (absorbed === INTERCEPTED) return null
   if (absorbed === null) return 0
-  let damage = absorbed * victim.armor
+  let damage = /** @type {number} */ (absorbed) * victim.armor
   ;((attacker.struck = victim.id), attacker.strikes++, source === attacker && markCrossAttack(battle, attacker, victim))
   let spareLastHealth = source !== attacker && attacker.ultimate?.target === victim.id,
     applied = damageAndFlash(battle, victim, damage, spareLastHealth),
     solo = battle.rules.solo,
     rangedBasic = solo && source === attacker && attacker.ranged && attacker.action?.id === 'attack',
-    energyBase = rangedBasic ? damage * solo.rangedBasicEnergy : damage,
+    energyBase = rangedBasic ? damage * /** @type {NonNullable<StrikeScene['rules']['solo']>} */ (solo).rangedBasicEnergy : damage,
     gain = source === attacker && solo && attacker.secondary ? deferSkillEnergy(attacker, energyBase) : energyBase
   if (((attacker.energy = clamp(attacker.energy + gain / battle.rules.energyPerFill)), victim.poiseLimit <= 0 || spareLastHealth)) return applied
   if (battle.rules.strainWhileStunned || victim.stun <= 0) {
-    let poiseDamage = rangedBasic ? damage * solo.rangedBasicPoise : damage
+    let poiseDamage = rangedBasic ? damage * /** @type {NonNullable<StrikeScene['rules']['solo']>} */ (solo).rangedBasicPoise : damage
     victim.poise += poiseDamage / victim.poiseLimit
   }
   return (victim.poise < 1 || battle.result || (battle.stagger(victim), (victim.poise = 0)), applied)
@@ -687,7 +708,7 @@ function resolveBolt(battle, attacker, power, marker = null) {
  * @param {string} [kind]
  * @param {number} [height]
  * @param {import('../../types/index.ts').HitOptions} [options]
- * @param {import('../../types/index.ts').LiveUnit} [source]
+ * @param {import('../../types/index.ts').StrikeSource} [source]
  */
 function landedStrike(battle, attacker, power, reach, kind, height, options, source) {
   return resolveStrike(battle, attacker, power, reach, kind, height, options, source) === !0
@@ -701,7 +722,7 @@ function landedStrike(battle, attacker, power, reach, kind, height, options, sou
  * @param {string} [kind]
  * @param {number} [height]
  * @param {import('../../types/index.ts').HitOptions} [options]
- * @param {import('../../types/index.ts').LiveUnit} [source]
+ * @param {import('../../types/index.ts').StrikeSource} [source]
  * @returns {boolean | typeof INTERCEPTED}
  */
 function resolveStrike(battle, attacker, power, reach, kind = 'hit', height = 1.46, options, source = attacker) {
@@ -742,7 +763,7 @@ function resolveStrike(battle, attacker, power, reach, kind = 'hit', height = 1.
  */
 function executeParry(battle, unit, source = null, forcePerfect = !1) {
   let weapon = equippedWeapon(battle, unit),
-    elapsed = unit.clock - unit.action.start,
+    elapsed = unit.clock - /** @type {NonNullable<ArmedUnit['action']>} */ (unit.action).start,
     windowSeconds = battle.rules.perfectWindows?.[unit.weapon] ?? weapon.moves.get('guard').perfect,
     perfect = forcePerfect || (!!windowSeconds && elapsed <= windowSeconds)
   ;(source && battle.interrupt(source, perfect ? 1.65 : 1.23),
@@ -758,6 +779,10 @@ function executeParry(battle, unit, source = null, forcePerfect = !1) {
     applyHitstop(battle, unit, 0.064, source))
 }
 var HURT_SECONDS = 0.36
+/** @param {StrikeScene} battle
+ * @param {ArmedUnit} unit
+ * @param {LiveUnit|null} source
+ * @param {number} knockback */
 function beginHurt(battle, unit, source, knockback) {
   let target = source ?? currentTarget(battle, unit)
   ;(target && (unit.yaw = yawTo(unit, target)),
@@ -794,6 +819,7 @@ function hurtFighter(battle, unit, power, source = null, knockback = 5.1, launch
         })))
 }
 // 边界保留原有时间容差，防止相邻两步重复结算翻滚奖励。
+/** @param {StrikeScene} battle @param {ArmedUnit} unit @param {number} power */
 function perfectEvade(battle, unit, power) {
   let evade = battle.rules.evade,
     action = unit.action
@@ -806,10 +832,10 @@ function perfectEvade(battle, unit, power) {
  * @param {import('../../types/index.ts').ArmedUnit} unit
  */
 function rewardEvade(battle, unit) {
-  let { heal, refund, energy } = battle.rules.evade,
-    { id } = unit.action
-  if (((unit.action.evaded = !0), energy && (unit.energy = clamp(unit.energy + energy)), heal && battle.heal(unit, heal), unit.mobility))
-    return reduceMobilityCooldown(unit, refund)
+  let { heal, refund, energy } = /** @type {NonNullable<StrikeScene['rules']['evade']>} */ (battle.rules.evade),
+    { id } = /** @type {NonNullable<ArmedUnit['action']>} */ (unit.action)
+  if (((/** @type {NonNullable<ArmedUnit['action']>} */ (unit.action).evaded = !0), energy && (unit.energy = clamp(unit.energy + energy)), heal && battle.heal(unit, heal), unit.mobility))
+    return reduceMobilityCooldown(/** @type {ArmedUnit & {mobility: import('./mobility.ts').Mobility}} */ (unit), refund)
   for (let { cooldown } of Object.values(unit.decks)) cooldown[id] > unit.clock && (cooldown[id] = Math.max(unit.clock, cooldown[id] - refund))
 }
 /**

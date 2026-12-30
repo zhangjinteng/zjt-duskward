@@ -7,7 +7,9 @@ import { f as displaySkills } from '../skills/fusion.js'
 // Vite indexes filenames, not SVG contents. Never issue a speculative 404 for a
 // retired clip, and keep the original artwork whenever its URL is available.
 const icons = new Set(typeof __MOTION_ICONS__ === 'undefined' ? [] : __MOTION_ICONS__)
+/** @param {string | null | undefined} name */
 const motion = (name) => (name && icons.has(name) ? '/app/motions/' + name + '.svg' : null)
+/** @type {Partial<Record<string, string>>} */
 const shieldIcons = {
   sword_shield_skill_k: 'rush',
   sword_shield_skill_l_all: 'extra-dive',
@@ -30,8 +32,8 @@ const shieldIcons = {
 export function skillArt(skill) {
   const { weapon, fusion, classic, icon, iconUrl, technique, labClip, emblem } = skill
   const slot = skill.artSlot ?? skill.binding ?? skill.id
-  const clip = !classic && !fusion && (labClip ?? clips[weapon]?.[slot])
-  const shield = shieldIcons[clip || technique]
+  const clip = !classic && !fusion && (labClip ?? /** @type {Partial<Record<import('../../types/index.ts').Weapon, Record<string, string>>>} */ (clips)[weapon]?.[slot])
+  const shield = shieldIcons[/** @type {keyof typeof shieldIcons} */ (clip || technique)]
   const single =
     !fusion &&
     (iconUrl ||
@@ -41,21 +43,27 @@ export function skillArt(skill) {
       (shield && motion('sword-shield/' + shield)))
   const overlay = fusion && motion(emblem)
   const index = skill.artIndex ?? skill.index ?? 0
-  const url = single || skill.sheet || weaponRegistry.get(weapon).sheet
-  const pistols = weaponRegistry.get('gunner').sheet
+  const url = single || skill.sheet || /** @type {NonNullable<ReturnType<typeof weaponRegistry.get>>} */ (weaponRegistry.get(weapon)).sheet
+  const pistols = /** @type {NonNullable<ReturnType<typeof weaponRegistry.get>>} */ (weaponRegistry.get('gunner')).sheet
   return {
     url,
     size: single ? 'cover' : '',
     position: single ? 'center' : ((index % 4) * 100) / 3 + '% ' + (index > 3 ? 100 : 0) + '%',
-    overlay: fusion ? overlay || (url === pistols ? weaponRegistry.get('nodachi').sheet : pistols) : null,
+    overlay: fusion ? overlay || (url === pistols ? /** @type {NonNullable<ReturnType<typeof weaponRegistry.get>>} */ (weaponRegistry.get('nodachi')).sheet : pistols) : null,
     accent: overlay ? skill.accent : null,
   }
 }
 
 // Hold only the active images through first paint. The browser shares these
 // requests with CSS. A failed decode can be retried and never gates the fight.
+/** @type {Map<string, HTMLImageElement>} */
 const images = new Map()
+/** @type {Map<string, HTMLLinkElement>} */
 const promotions = new Map()
+/**
+ * @param {string | undefined | null} url
+ * @param {HTMLImageElement["fetchPriority"]} priority
+ */
 function warm(url, priority) {
   if (!url || url.startsWith('data:') || !globalThis.Image) return
   const existing = images.get(url)
@@ -94,7 +102,7 @@ function warm(url, priority) {
  */
 export function warmSkillSheets(loadout, priority = 'low') {
   for (const weapon of loadout?.sets ?? []) {
-    warm(weaponRegistry.get(weapon === 'gunner' ? 'gunner' : 'nodachi').sheet, priority)
+    warm(/** @type {NonNullable<ReturnType<typeof weaponRegistry.get>>} */ (weaponRegistry.get(weapon === 'gunner' ? 'gunner' : 'nodachi')).sheet, priority)
   }
 }
 
@@ -126,7 +134,7 @@ export function warmSkillArt(loadout, plan, priority = 'auto') {
 export function canPredictImages(host = globalThis) {
   const connection = host.navigator?.connection
   return (
-    !host.document.hidden && !connection?.saveData && !['slow-2g', '2g'].includes(connection?.effectiveType)
+    !host.document.hidden && !connection?.saveData && !/** @type {(string | undefined)[]} */ (['slow-2g', '2g']).includes(connection?.effectiveType)
   )
 }
 

@@ -17,6 +17,7 @@ defineGetters(Ec, {
   skills: () => W5,
   voice: () => O5,
 })
+/** @param {Wm.Slash} t @param {number} o @param {number} s */
 function an(t, o, s) {
   let { fx: e, charge, size, side, forward, windup } = t
   if (!charge) return
@@ -32,6 +33,7 @@ function an(t, o, s) {
     ;(ss(t, _, g, u, 0.31 * size, 0.075, charge), e.light.line(_, f, 0.028, t.tint, charge * t.power))
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {Wm.DrawSlash} */
 function k1(t, o, s) {
   return (e) => {
     let { age, size, fx: c, point, forward, side, swing, last, power, tint } = e
@@ -64,6 +66,7 @@ function k1(t, o, s) {
     }
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {Wm.DrawSlash} */
 function V1(t, o, s) {
   return (e) => {
     let { fx: n, swing, age, size, point, side, last, forward } = e
@@ -85,6 +88,7 @@ function V1(t, o, s) {
     }
   }
 }
+/** @param {Wm.Slash} t */
 function a0(t) {
   let { fx: o, age, frame, side, forward, tint, accent, power } = t
   an(t, 1.58, 2.26)
@@ -115,6 +119,7 @@ function a0(t) {
     ;(o.light.line(_, b, 0.065, accent, power * h), o.glint(b, 0.15, accent, power * h))
   }
 }
+/** @param {Wm.Slash} t */
 function i0(t) {
   let { fx: o, age, frame, side, forward, accent, tint, power } = t,
     { tip, base } = o.current,
@@ -137,6 +142,7 @@ function i0(t) {
       o.wave(y, age - 0.14, 0.95, 0.42, accent, power * 0.81))
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {Wm.DrawSlash} */
 function lr(t, o, s) {
   return (e) => {
     let { fx: n, age, point, frame, last, side, forward, size, accent, power } = e
@@ -165,6 +171,7 @@ function lr(t, o, s) {
     }
   }
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawSlash} */
 function Bc(t, o) {
   return (s) => {
     let { fx: e, age, side, frame, point, last, size, power, accent } = s,
@@ -188,6 +195,7 @@ function Bc(t, o) {
     }
   }
 }
+/** @param {Wm.Slash} t */
 function l0(t) {
   let { fx: o, point, forward, size, side, tint, accent, age, power } = t,
     d = M(age, -0.27, -0.007, 0.184, 0.79)
@@ -227,6 +235,7 @@ function l0(t) {
       }))
   }
 }
+/** @param {Wm.Slash} t */
 function d0(t) {
   let { fx: o, frame, age, point, tint, power, side } = t
   an(t, 1.62, 0.41)
@@ -241,26 +250,31 @@ function d0(t) {
       }))
   }
 }
-var ln = [
+var /** @type {[Wm.RGB, Wm.RGB]} */ ln = [
     [1, 0.123, 0.012],
     [1, 0.71, 0.21],
   ],
+  /** @type {[Wm.RGB, Wm.RGB]} */
   dr = [
     [0.98, 0.055, 0.013],
     [1, 0.47, 0.061],
   ],
+  /** @type {[Wm.RGB, Wm.RGB]} */
   pr = [
     [1, 0.36, 0.042],
     [1, 0.81, 0.4],
   ],
+  /** @type {[Wm.RGB, Wm.RGB]} */
   hr = [
     [0.96, 0.18, 0.046],
     [1, 0.62, 0.29],
   ],
+  /** @type {[Wm.RGB, Wm.RGB]} */
   Gc = [
     [1, 0.209, 0.044],
     [0.57, 0.78, 1],
   ]
+/** @param {Pick<Wm.Slash,"fx"|"side"|"forward"|"tint"|"accent"|"power">} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function Uc(t, o, s, e, n, r) {
   let { fx: c, side, forward, tint, accent, power } = t,
     h = M(e, 0, 0.068, 0.19, 0.82)
@@ -293,6 +307,7 @@ function Uc(t, o, s, e, n, r) {
   }
   ;(c.light.line(o, m, r * 0.96, tint, h * power * 0.81), c.glint(m, r * 0.51, accent, h * power))
 }
+/** @param {number} t @param {number} o @param {number} s @param {number} e @returns {Wm.DrawSlash} */
 function Cs(t, o, s, e) {
   return (n) => {
     let { age, fx: c, point, size, forward, side, tint, power } = n,
@@ -312,6 +327,7 @@ function Cs(t, o, s, e) {
     }
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {(contact:Wm.Eruption)=>void} */
 function S1(t, o, s, e = TAU) {
   return (n) => {
     let { fx: r, point, size, age, tint, power, side, forward } = n
@@ -330,6 +346,7 @@ function S1(t, o, s, e = TAU) {
     }
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {(contact:Wm.Eruption)=>void} */
 function Rs(t, o, s, e = 1.8) {
   return (n) => {
     let { fx: r, forward, side, age, point, tint, accent, size, power } = n
@@ -373,6 +390,7 @@ function Rs(t, o, s, e = 1.8) {
       }
   }
 }
+/** @param {Wm.Slash} t */
 function R5(t) {
   let { age, point, fx: e, forward, side, size, tint, accent, power } = t,
     d = M(age, -0.48, -0.063, 0.22, 0.76)
@@ -402,6 +420,7 @@ var ur = Cs(1, 0.42, 0, 1.38),
   go = Rs(17, 1.91, 0.29, 2.73),
   fr = ao(1.37, 1.94, 0.4),
   mr = ao(0.3, 1.8, 1.08)
+/** @param {Wm.Kit} t */
 function p0(t) {
   let [o] = Us(t, [
       {
@@ -412,7 +431,7 @@ function p0(t) {
         effect: tt(ln, V1(1.59, 2.39, 1.68), As, ms, go),
       },
     ]),
-    s = o.hits.at(-1),
+    s = /** @type {number} */ (o.hits.at(-1)),
     e = 2.22,
     n = [...o.hits, e],
     r = at(S1(6, 1.08, 1.76), kt(0.091, Rs(25, 1.93, 2.27))),
@@ -422,21 +441,23 @@ function p0(t) {
     label: o.label,
     style: o.style,
     view: {
-      ...o.view,
+      .../** @type {Wm.Camera} */ (o.view),
       lead: 0.83,
     },
     tint,
     accent,
     hits: n,
     contacts: n,
+    /** @param {Wm.Track} l @param {number} i */
     impactPoint(l, i) {
-      return i < o.hits.length ? o.impactPoint(l, i) : l.sample(s).tip.setY(0.075)
+      return i < o.hits.length ? /** @type {Wm.AimedMotion} */ (o).impactPoint(l, i) : l.sample(s).tip.setY(0.075)
     },
     spawnTargets: Tt({
       beats: [0, 1, 2, 3],
       lift: 1.19,
       push: 0.74,
     }),
+    /** @param {Wm.Fx} l */
     draw(l) {
       o.draw(l)
       let age = l.t - e
@@ -576,8 +597,11 @@ var Kt = {
   ),
 }
 var F5 = [0.215, 0.15, 0.158, 0.17]
+/** @param {Wm.AimedMotion} options */
 function h0({ contacts }) {
+  /** @type {Wm.Timing[]} */
   let cues = []
+  /** @param {number} e @param {string} n */
   function s(e, n, impact = !1) {
     let href = new URL('./fourfold-rupture/' + n + '.mp3', import.meta.url).href
     cues.push({
@@ -593,15 +617,18 @@ function h0({ contacts }) {
   }
   for (let [e, n] of contacts.entries()) (s(n - F5[e], 'sweep-' + (e + 1)), s(n, 'strike-' + (e + 1), !0))
   return (
-    s(contacts.at(-1) + 0.092, 'aftershock'),
+    s(/** @type {number} */ (contacts.at(-1)) + 0.092, 'aftershock'),
     {
       cues,
     }
   )
 }
-var Wc = [0.33, 0.036, 0.01],
+var /** @type {Wm.RGB} */ Wc = [0.33, 0.036, 0.01],
+  /** @type {Wm.RGB} */
   Xo = [1, 0.123, 0.008],
+  /** @type {Wm.RGB} */
   _s = [1, 0.69, 0.14]
+/** @param {Pick<Wm.Brush,"fx"|"power">} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function Oc(t, o, s, e, n, r) {
   let { fx: c, power } = t
   if (r * power < 0.003) return
@@ -643,6 +670,7 @@ function Oc(t, o, s, e, n, r) {
   }
   c.light.line(o, s, e * 1.17, Xo, 0.66 * power * r)
 }
+/** @param {Pick<Wm.Finale,"point"|"fx"|"age"|"power">} t @param {Wm.Vector} o @param {number} angle @param {number} e @param {number} n */
 function D5(t, o, angle, e, n) {
   let { fx: r, power, age } = t,
     l = M(e, 0, 0.068, 1.38, 2.32) * k(age, 1.14, 0.21)
@@ -666,6 +694,7 @@ function D5(t, o, angle, e, n) {
     p.copy(h)
   }
 }
+/** @param {Pick<Wm.Finale,"point"|"fx"|"age"|"power">} t */
 function H5(t) {
   let { fx: o, point, age, power } = t,
     r = M(age, -0.27, 0.094, 0.34, 1.31)
@@ -735,15 +764,17 @@ var f0 = {
       distance: 1.83,
       lead: 0.78,
     },
+    /** @param {number} t */
     focus(t) {
       return {
         distance: 1.37 + 0.84 * M(t, 0.81, 1.81, 2.19, 3.1),
         lead: 0.78,
       }
     },
+    /** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
     cast(t, o, s) {
-      let age = t.t - s.hits.at(-1),
-        point = t.floor(t.at(s.hits.at(-1)).root, 0.052)
+      let age = t.t - /** @type {number} */ (s.hits.at(-1)),
+        point = t.floor(t.at(/** @type {number} */ (s.hits.at(-1))).root, 0.052)
       point.z += 1.27
       let r = {
         fx: t,
@@ -762,23 +793,24 @@ var f0 = {
     },
   },
   hits4 = [0.397, 0.751],
-  _r = (t) => 0.29 + 0.043 * (t % 4),
-  m0 = (t, o) => (1.84 + (t % 2) * 0.64) * (0.76 + 0.31 * o),
-  _0 = (t, o, s) => (TAU * t) / 8 + (s ? 0.32 : 4.66 * Math.min(0.13, o)),
+  _r = /** @param {number} t */ (t) => 0.29 + 0.043 * (t % 4),
+  m0 = /** @param {number} t @param {number} o */ (t, o) => (1.84 + (t % 2) * 0.64) * (0.76 + 0.31 * o),
+  _0 = /** @param {number} t @param {number} o @param {boolean} s */ (t, o, s) => (TAU * t) / 8 + (s ? 0.32 : 4.66 * Math.min(0.13, o)),
   B5 = Tt({
     beats: [0, 1],
     lift: 0.53,
     push: 0.96,
   })
+/** @param {Wm.Track} t @param {Wm.AimedMotion} o */
 function G5(t, o) {
   let s = B5(t, o),
-    e = o.hits.at(-1),
+    e = /** @type {number} */ (o.hits.at(-1)),
     tip = t.sample(e).tip,
     r = [0, 2, 5].map((c) => ({
       i: c,
       target: createActor(115 + c, 'hero', 0, 0, 0),
     }))
-  return (c, a) => {
+  return /** @param {Wm.Preview} c @param {boolean} a */ (c, a) => {
     s(c, a)
     let l = c.charge ?? 1
     for (let { target, i: d } of r) {
@@ -798,6 +830,7 @@ function G5(t, o) {
     }
   }
 }
+/** @param {Pick<Wm.Finale,"point"|"fx"|"age"|"power">} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function U5(t, o, s, e) {
   let { fx: n, age, point, power } = t,
     l = _r(s),
@@ -842,7 +875,7 @@ function U5(t, o, s, e) {
 }
 var g0 = {
   hits: hits4,
-  landingTimes: [0, 1, 2, 3].map((t) => hits4.at(-1) + _r(t)),
+  landingTimes: [0, 1, 2, 3].map((t) => /** @type {number} */ (hits4.at(-1)) + _r(t)),
   spawnTargets: G5,
   finisher: !1,
   view: {
@@ -851,8 +884,9 @@ var g0 = {
     distance: 1.96,
     lead: 0.86,
   },
+  /** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
   cast(t, o, s) {
-    let e = s.hits.at(-1),
+    let e = /** @type {number} */ (s.hits.at(-1)),
       age = t.t - e,
       r = t.offset(t.current.root, vector33, 1.06),
       point = t.floor(t.at(e).tip, 0.043),
@@ -871,6 +905,7 @@ var g0 = {
 }
 
 // ── 大剑说明、图标、音色及动作表。
+/** @type {Wm.Catalog['details']} */
 var greatswordSkillInfo = greatswordSkillInfoData
 /** @type {Wm.IconTable} */
 var w0 = {
@@ -1042,6 +1077,7 @@ var O5 = {
     distance: 1.36,
     lead: 0.38,
   },
+  /** @type {Wm.Motion[]} */
   W5 = Us(v0, [
     {
       clip: 'greatsword_dynamicgreatsword_skill_a',

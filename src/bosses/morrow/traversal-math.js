@@ -1,4 +1,5 @@
 // 穿越路线的缓动、边界和落点检测。
+/** @import * as ContractsTypes from './contracts.ts' */
 
 /** @param {number} t @param {number} e @param {number} n */
 var boundTraversalValue = (t, e, n) => Math.min(n, Math.max(e, t))
@@ -7,7 +8,7 @@ function easeTraversalRange(t, e, n) {
   let a = boundTraversalValue((t - e) / (n - e), 0, 1)
   return a * a * (3 - 2 * a)
 }
-/** @param {import('../../animation/idle.ts').ClipState} t
+/** @param {{clip: string | null, loop: boolean, time: number}} t
  * @param {{jump: string, hold?: number}} e
  * @param {string} clip
  * @param {number} a
@@ -54,12 +55,12 @@ function onCrossingPath(t, e, n) {
  * @param {() => void} n */
 function createEchoRecorder(action, e, n) {
   let player = action.player,
-    i = [],
-    r = [],
+    /** @type {ContractsTypes.EchoSample[]} */ i = [],
+    /** @type {ContractsTypes.EchoStamp[]} */ r = [],
     o = 0,
     s = 0,
     c = -1
-  function l(p, h, radius) {
+  function l(/** @type {number} */ p, /** @type {number} */ h, /** @type {number} */ radius) {
     r.push({
       x: p,
       d: h + mr,
@@ -80,7 +81,7 @@ function createEchoRecorder(action, e, n) {
   function f(p, h) {
     ;((action.recordTime += p),
       h && l(player.x, action.d, 1.65),
-      (!i.length || action.recordTime - i.at(-1).at >= 1 / 60 - 1e-6 || h) &&
+      (!i.length || action.recordTime - /** @type {ContractsTypes.EchoSample} */ (i.at(-1)).at >= 1 / 60 - 1e-6 || h) &&
         i.push({
           x: player.x,
           d: action.d + mr,

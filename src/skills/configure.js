@@ -1,4 +1,10 @@
 // 先按武器和槽位解析可用技能，再生成输入绑定与终结技方案。交换技能时同步更新关联槽位。
+/** @import * as Game from "../../types/index.ts" */
+/** @import * as Wm from "./weapon-motions/contracts.ts" */
+/** @import * as Runtime from "../combat/runtime.ts" */
+/** @typedef {Game.BookSkill & { link?: Runtime.Move["link"] }} SlotSkill */
+/** @typedef {NonNullable<ReturnType<typeof weaponRegistry.get>>} WeaponDisplay */
+/** @typedef {{base:Game.WeaponPlan, display:WeaponDisplay, order: Game.Order, library:Map<string,SlotSkill>}} Inventory */
 import { a as j } from '../combat/combos.js'
 import { a as S, d as h } from '../animation/locomotion.js'
 import { a as x } from './projectiles.js'
@@ -8,16 +14,17 @@ import { keyName } from '../input/keyboard.js'
 import { c as M } from '../effects/skills.js'
 import { skillLabel } from './labels.js'
 import { weaponRegistry } from '../config/rules.js'
-var slots = Object.freeze(['arc', 'sky', 'lastLight', 'undertow']),
-  map = new Map(),
-  v = {
+var /** @type {readonly Game.Binding[]} */ slots = Object.freeze(['arc', 'sky', 'lastLight', 'undertow']),
+  /** @type {Map<Game.Weapon, Inventory>} */ map = new Map(),
+  /** @type {Partial<Record<Game.Weapon,string>>} */ v = {
     'gun-sword': 'Eclipse Dive',
     gunner: 'Phantom Orbit',
   },
-  map2 = new Map([
+  /** @type {Map<Game.Weapon,typeof O|typeof S>} */ map2 = new Map(/** @type {[Game.Weapon, typeof S | typeof O][]} */ ([
     ['gunner', O],
     ['gun-sword', S],
-  ])
+  ]))
+/** @param {Game.Weapon} weapon @param {Wm.Technique & {description:string}} e */
 function E(weapon, e) {
   let { id: n, name, cooldown, skill, hits } = e,
     a = skill.ranged || skill.shots?.length === hits.length,
@@ -43,13 +50,14 @@ function E(weapon, e) {
     description: e.description,
   })
 }
+/** @param {Game.Weapon} t @returns {Inventory} */
 function u(t) {
-  if (map.has(t)) return map.get(t)
-  let weapon = h.weapons.get(t),
-    n = weaponRegistry.get(t),
-    map3 = new Map()
+  if (map.has(t)) return /** @type {Inventory} */ (map.get(t))
+  let weapon = /** @type {Game.WeaponPlan} */ (h.weapons.get(t)),
+    n = /** @type {WeaponDisplay} */ (weaponRegistry.get(t)),
+    /** @type {Map<string,SlotSkill>} */ map3 = new Map()
   weapon.skills.forEach((skill, index) => {
-    let artSlot = keyName(skill.id)
+    let artSlot = /** @type {Game.Binding} */ (keyName(skill.id))
     slots.includes(artSlot) &&
       map3.set(
         skill.id,
@@ -60,8 +68,8 @@ function u(t) {
         }),
       )
   })
-  let s = Object.freeze([...map3.keys()])
-  for (let o of M[t] ?? []) map3.set(o.id, E(t, o))
+  let s = /** @type {Game.Order} */ (Object.freeze([...map3.keys()]))
+  for (let o of M[/** @type {keyof typeof M} */ (t)] ?? []) map3.set(o.id, E(t, /** @type {Parameters<typeof E>[1]} */ (o)))
   let r = {
     base: weapon,
     display: n,
@@ -86,7 +94,7 @@ var defaultOrder = /**
    * @param {import('../../types/index.ts').Weapon} t
    * @returns {[string, string | undefined]}
    */
-  (t) => [u(t).base.moves.get('ult').name, v[t]]
+  (t) => [/** @type {Game.BookSkill} */ (u(t).base.moves.get('ult')).name, v[t]]
 /**
  * @param {import('../../types/index.ts').Weapon} t
  * @param {unknown} [e]
@@ -94,15 +102,15 @@ var defaultOrder = /**
  */
 function resolveBuild(t, e) {
   let { library, order } = u(t),
-    s = e?.order,
+    s = /** @type {{order?:Game.Order} | null | undefined} */ (e)?.order,
     r =
       Array.isArray(s) &&
       s.length === slots.length &&
       new Set(s).size === slots.length &&
       Array.from(s).every((o) => library.has(o))
   return {
-    order: r ? [...s] : [...order],
-    classic: r && hasClassic(t) && e.classic === !0,
+    order: /** @type {Game.Order} */ (r ? [.../** @type {Game.Order} */ (s)] : [...order]),
+    classic: r && hasClassic(t) && /** @type {{classic?:boolean}} */ (e).classic === !0,
   }
 }
 /**
@@ -112,14 +120,16 @@ function resolveBuild(t, e) {
  * @returns {[string, string, string, string]}
  */
 function swapSkill(t, e, n) {
-  let i = [...t],
+  let /** @type {[string,string,string,string]} */ i = [...t],
     s = t.indexOf(n)
   return (s !== -1 && (i[s] = t[e]), (i[e] = n), i)
 }
+/** @param {SlotSkill} t @param {string} e @param {Game.Binding} inputSlot */
 function P(t, e, inputSlot) {
   return validateMove({
     ...t,
     inputSlot,
+    /** @param {Runtime.Battle} i @param {Runtime.Fighter} s @param {Runtime.Action & {connected?:boolean}} r @param {string} o @param {Game.Weapon} a @param {number} l */
     link(i, s, r, o, a, l) {
       return a === s.weapon && o === e && r.connected && l >= r.length - 0.22 && l < r.length
         ? (r.count ?? 1) + 1
@@ -130,7 +140,7 @@ function P(t, e, inputSlot) {
 /**
  * @param {import('../../types/index.ts').Weapon} t
  * @param {unknown} [e]
- * @returns {import('../../types/index.ts').BookPlan}
+ * @returns {Game.WeaponPlan}
  */
 function skillPlan(t, e) {
   let { base, library, order } = u(t),
@@ -140,18 +150,18 @@ function skillPlan(t, e) {
   if (!a && !build.classic) return base
   let l = build.classic && map2.get(t),
     y = base.skills.map((skill) => {
-      let f = slots.indexOf(keyName(skill.id))
+      let f = slots.indexOf(/** @type {Game.Binding} */ (keyName(skill.id)))
       return a && f !== -1
-        ? P(library.get(order2[f]), order2[f + 1] ?? 'ult', slots[f])
+        ? P(/** @type {SlotSkill} */ (library.get(order2[f])), order2[f + 1] ?? 'ult', slots[f])
         : l && skill.id === 'ult'
           ? validateMove({
-              ...l.moves.get('ult'),
+              .../** @type {SlotSkill} */ (l.moves.get('ult')),
               classic: !0,
-              name: v[t],
+              name: /** @type {string} */ (v[t]),
             })
           : skill
     }),
-    map3 = new Map(base.moves)
+    map3 = new Map(/** @type {ReadonlyMap<string,SlotSkill>} */ (base.moves))
   for (let c of order) map3.delete(c)
   for (let c of y) map3.set(c.id, c)
   return Object.freeze({
@@ -165,7 +175,7 @@ function skillPlan(t, e) {
  * @param {import('../../types/index.ts').Weapon} t
  * @param {import('../../types/index.ts').Order} e
  * @param {boolean} [classic]
- * @returns {import('../../types/index.ts').BookPlan}
+ * @returns {Game.WeaponPlan}
  */
 function configureSkills(t, e, classic = !1) {
   let { base, display } = u(t),

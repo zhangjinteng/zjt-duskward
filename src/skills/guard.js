@@ -1,16 +1,20 @@
+/** @import * as Wm from "./weapon-motions/contracts.ts" */
 // 从格挡时间或接触记录生成动作标记。裁剪片段时需同步换算冲击与停顿的时间位置。
 import { Q as P, d as g, e as T } from '../effects/brush-strokes.js'
+/** @param {Wm.GuardSkill} t */
 function w(t) {
   return t?.blockTimes ?? (t?.style === 'ward' ? (t.contacts ?? t.hits) : null)
 }
+/** @param {Wm.GuardSkill} t */
 function L(t, { trim = 0, contact = 0, reduced = !1 } = {}) {
   let o = w(t),
     i =
       t && !reduced && (o || (t.details?.range !== 0 && t.style !== 'rally'))
         ? (t.markers ?? o ?? t.impactTimes ?? t.contacts ?? t.hits)
         : [],
+    /** @type {{at: number, start:number, hold:number}[]} */
     p = [],
-    s = i.find((f) => f >= trim),
+    s = /** @type {number} */ (i.find((f) => f >= trim)),
     a = 0,
     u = 0
   for (let index = 0; index < i.length; index++) {
@@ -30,6 +34,7 @@ function L(t, { trim = 0, contact = 0, reduced = !1 } = {}) {
     }),
       (u += hold))
   }
+  /** @param {number} f */
   function d(f) {
     let h = f - a
     for (let l of p) {
@@ -38,6 +43,7 @@ function L(t, { trim = 0, contact = 0, reduced = !1 } = {}) {
     }
     return h
   }
+  /** @param {number} f */
   function _(f) {
     let h = f + a,
       l = h
@@ -65,14 +71,21 @@ var y = 0.1,
     air: 'nodachi_hit_combat_air_large_to_air',
     combo: 'fists_grz_damage_rapid_combo_all',
   }
+/**
+ * @template {Wm.ReactionClip} T
+ * @param {{load(clip:string): T | Promise<T>}} t
+ * @returns {Promise<Record<keyof Wm.ReactionClips, T>>}
+ */
 async function B(t) {
   let e = await Promise.all(Object.entries(j).map(async ([c, n]) => [c, await t.load(n)]))
   return Object.fromEntries(e)
 }
+/** @param {Wm.Actor} t @param {Wm.ReactionClip} clip @param {number} time @param {number} weight @returns {Wm.Reaction} */
 function x(t, clip, time, weight) {
-  let o = (t.impactPose ??= {})
+  let o = (t.impactPose ??= /** @type {Wm.Reaction} */ ({}))
   return ((o.clip = clip), (o.time = time), (o.weight = weight), o)
 }
+/** @param {Wm.GuardSkill} t @param {Wm.Track} e @returns {Wm.GuardBeat[]} */
 function z(t, e) {
   return (t.targetTimes ?? t.contacts ?? t.hits).map((time, index) => {
     let r = t.targetTimes ? time : t.hits[index],
@@ -87,9 +100,11 @@ function z(t, e) {
     }
   })
 }
+/** @param {Wm.Actor} t */
 function M(t) {
   return t.clip === 'hit_combat_f' || t.clip === 'gun_hit'
 }
+/** @param {Wm.Actor} actor @param {number} e @param {number} c @param {Wm.GuardBeat[]} n @param {Wm.ReactionClips} o @param {Wm.HitResponse} [r] */
 function R(actor, e, c, n, o, r) {
   let time = actor.time,
     p = actor.impactTime ?? e - time,
@@ -105,6 +120,7 @@ function R(actor, e, c, n, o, r) {
     m = S(actor, o, f, c, l, h)
   return (r?.(actor, m, o, s, h, c, d), m)
 }
+/** @param {Wm.Actor} t @param {Wm.ReactionClips} e @param {Wm.ReactionClip} c @param {number} n @param {Wm.Reaction | null | undefined} o @param {number} r */
 function S(t, e, c, n, o, r) {
   let time = t.time
   ;(n !== 1 || r < 0 || r >= y) && (o = null)
@@ -117,6 +133,7 @@ function S(t, e, c, n, o, r) {
     s
   )
 }
+/** @param {ConstructorParameters<typeof P>[0]} t @param {Wm.Perform} e @param {Wm.GuardBeat[]} c @param {Wm.ReactionClips} n @param {Wm.HitResponse} [o] */
 function C(t, e, c, n, o) {
   let r = new P(t)
   for (let index = o ? 0 : 1; index < c.length; index++) {
@@ -144,16 +161,19 @@ function C(t, e, c, n, o) {
     }
   }
 }
+/** @param {Wm.Actor} t @param {Wm.ReactionClips} e @param {number} c @param {number} n */
 function I(t, e, c, n) {
   t.impactPose && (t.impactPose.weight = 0)
   let o = T(c, 0, 0.084, 0.157, 0.366)
   o && ((t.pitch = 0), (x(t, e.block, c, n * o * 0.79).planted = !0))
 }
+/** @param {Wm.GuardSkill} t @param {Wm.Track} e @param {Wm.ReactionClips} c @param {ConstructorParameters<typeof P>[0]} n @param {Wm.Perform} [o] */
 function E(t, e, c, n, o) {
   let r = z(t, e),
     i = w(t)
   return (
     o && (r.length > 1 || t.hitResponse) && C(n, o, r, c, t.hitResponse),
+    /** @param {Wm.Preview} p @param {boolean} s */
     (p, s) => {
       let { actors, hero, clock } = p,
         _ = s ? 0.4 : 1

@@ -1,11 +1,17 @@
 // 把渲染统计、设备信息和资源时序整理为性能记录。资源自身大小与网络实际传输字节分别统计。
+/** @import * as App from '../../types/index.ts' */
 import './gpu-timer.js'
 import '../core/exports.ts'
 var k = [33.4, 50, 100]
-var v = (e) => Math.round(e * 100) / 100
+var v = /** @param {number} e */ (e) => Math.round(e * 100) / 100
+/**
+ * @param {number[]} e
+ * @param {number} t
+ */
 function b(e, t) {
   return e[Math.min(e.length - 1, Math.max(0, Math.ceil(t * e.length) - 1))]
 }
+/** @param {number[]} e */
 function y(e) {
   if (!e.length) return null
   let t = e.toSorted((r, o) => r - o),
@@ -16,26 +22,35 @@ function y(e) {
     median: v(b(t, 0.5)),
     p95: v(b(t, 0.95)),
     p99: v(b(t, 0.99)),
-    worst: v(t.at(-1)),
+    worst: v(/** @type {number} */ (t.at(-1))),
   }
 }
+/**
+ * @param {App.FrameProfile[]} e
+ * @param {"geometries" | "textures" | "programs" | "heap"} t
+ */
 function T(e, t) {
-  let n = e.map((r) => r[t]).filter(Number.isFinite)
+  let n = e.map((r) => r[t]).filter(/** @type {(n: number | null | undefined) => n is number} */ (Number.isFinite))
   return n.length
     ? {
         start: n[0],
         end: n.at(-1),
         peak: Math.max(...n),
-        change: n.at(-1) - n[0],
+        change: /** @type {number} */ (n.at(-1)) - n[0],
       }
     : null
 }
+/**
+ * @template {string | number | null} V
+ * @param {App.FrameProfile[]} e
+ * @param {(s:App.FrameProfile) => V} t
+ */
 function q(e, t) {
-  let n = []
+  let /** @type {{value:V, frames:number}[]} */ n = []
   for (let r of e) {
     let o = t(r)
     n.at(-1)?.value === o
-      ? n.at(-1).frames++
+      ? /** @type {{frames:number}} */ (n.at(-1)).frames++
       : n.push({
           value: o,
           frames: 1,
@@ -43,9 +58,10 @@ function q(e, t) {
   }
   return n
 }
+/** @param {App.FrameProfile[]} e */
 function M(e) {
-  let t = e.map((r) => r.interval).filter(Number.isFinite),
-    n = (r) => e.map((o) => o[r]).filter(Number.isFinite)
+  let t = e.map((r) => r.interval).filter(/** @type {(n: number | null | undefined) => n is number} */ (Number.isFinite)),
+    n = /** @param {"cpu" | "gpu" | "calls" | "triangles"} r */ (r) => e.map((o) => o[r]).filter(/** @type {(n: number | null | undefined) => n is number} */ (Number.isFinite))
   return {
     frames: e.length,
     duration: v(t.reduce((r, o) => r + o, 0)),
@@ -70,7 +86,12 @@ function M(e) {
 }
 var B = 5e3,
   N = 2048,
-  R = (e) => Math.round(e * 100) / 100
+  R = /** @param {number} e */ (e) => Math.round(e * 100) / 100
+/**
+ * @param {Partial<App.FrameState>} e
+ * @param {App.ProfileGraphics | undefined} t
+ * @param {string} n
+ */
 function P(e, t, n) {
   return (
     (e.preset = t?.preset ?? n),
@@ -81,6 +102,12 @@ function P(e, t, n) {
     e
   )
 }
+/**
+ * @param {App.TargetSample[]} e
+ * @param {App.ProfileGraphics | undefined} t
+ * @param {App.RenderSample} n
+ * @param {boolean} r
+ */
 function U(e, t, n, r) {
   if (!t?.readTargets) return
   let o = e.at(-1),
@@ -107,11 +134,11 @@ function U(e, t, n, r) {
  * @param {boolean} [t]
  */
 function renderStats(graphics, t = !0) {
-  let n = null,
-    r
+  let /** @type {App.RendererStats | null} */ n = null,
+    /** @type {App.RendererStats | undefined} */ r
   function o() {
     if (!t) return
-    let info = graphics?.renderer?.info
+    let /** @type {App.RendererStats | undefined} */ info = graphics?.renderer?.info
     ;(info?.autoReset && ((n = info), (info.autoReset = !1)), n?.reset())
   }
   /**
@@ -129,12 +156,12 @@ function renderStats(graphics, t = !0) {
       !l)
     )
       return
-    let info = graphics?.renderer?.info
+    let /** @type {App.RendererStats | undefined} */ info = graphics?.renderer?.info
     ;((l.geometries = info?.memory?.geometries ?? null),
       (l.textures = info?.memory?.textures ?? null),
       (l.programs = info?.programs?.length ?? info?.memory?.programs ?? null),
       info?.memory?.total != null && (l.rendererBytes = info.memory.total),
-      U(i, graphics, l, info !== r),
+      U(/** @type {App.TargetSample[]} */ (i), graphics, l, info !== r),
       (r = info))
   }
   return {
@@ -148,14 +175,15 @@ function renderStats(graphics, t = !0) {
  */
 function localRenderer(canvas) {
   if (!canvas || !['localhost', '127.0.0.1', '[::1]'].includes(globalThis.location?.hostname)) return null
-  if (canvas.isWebGPURenderer) return 'WebGPU \xB7 ' + (canvas.backend.device.adapterInfo?.architecture || 'unknown')
+  if (canvas.isWebGPURenderer) return 'WebGPU \xB7 ' + (/** @type {typeof canvas.backend & {device:GPUDevice}} */ (canvas.backend).device.adapterInfo?.architecture || 'unknown')
   let context = canvas.getContext?.()
   if (!context) return null
   let extension = context.getExtension('WEBGL_debug_renderer_info')
   return context.getParameter(extension?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER)
 }
+/** @param {App.FrameProfile[]} e */
 function L(e) {
-  let t = []
+  let /** @type {(App.FrameState & {frames:number})[]} */ t = []
   for (let { preset, level, pixels, visible, focused } of e) {
     let i = t.at(-1)
     i && i.preset === preset && i.level === level && i.pixels === pixels && i.visible === visible && i.focused === focused
@@ -171,6 +199,12 @@ function L(e) {
   }
   return t
 }
+/**
+ * @param {App.FrameProfile[]} e
+ * @param {App.ProfileHeader} t
+ * @param {number} window
+ * @param {App.TargetSample[]} renderTargets
+ */
 function W(e, t, window, renderTargets) {
   let {
     frames,
@@ -185,16 +219,16 @@ function W(e, t, window, renderTargets) {
     growth,
   } = M(e)
   if (!interval || !duration) return
-  let g = e.map((u) => u.interval).filter(Number.isFinite),
+  let g = e.map((u) => u.interval).filter(/** @type {(n: number | null | undefined) => n is number} */ (Number.isFinite)),
     E = g.sort((u, x) => x - u).slice(0, Math.ceil(g.length / 100)),
     S = E.reduce((u, x) => u + x, 0),
     w = e
       .map((u) => u.gap)
-      .filter(Number.isFinite)
+      .filter(/** @type {(n: number | null | undefined) => n is number} */ (Number.isFinite))
       .sort((u, x) => u - x),
     c = {
       ...t,
-      qualityRequest: e.at(-1).preset,
+      qualityRequest: /** @type {App.FrameProfile} */ (e.at(-1)).preset,
       states: L(e),
       renderTargets,
       window,
@@ -207,7 +241,7 @@ function W(e, t, window, renderTargets) {
       betweenFramesMs: {
         median: R(b(w, 0.5)),
         p95: R(b(w, 0.95)),
-        worst: R(w.at(-1)),
+        worst: R(/** @type {number} */ (w.at(-1))),
       },
       gpuMs: gpu,
       calls,
@@ -240,7 +274,7 @@ function createProfile(e, t, screen = 'combat', graphics) {
       userAgent: globalThis.navigator?.userAgent ?? null,
       renderer: localRenderer(graphics?.renderer),
     },
-    entriesByType = performance.getEntriesByType('resource')
+    entriesByType = /** @type {PerformanceResourceTiming[]} */ (performance.getEntriesByType('resource'))
   console.info(
     'Solo load ' +
       JSON.stringify({
@@ -251,7 +285,7 @@ function createProfile(e, t, screen = 'combat', graphics) {
         transferBytes: entriesByType.reduce((c, u) => c + u.transferSize, 0),
       }),
   )
-  let l = Array.from(
+  let /** @type {App.FrameProfile[]} */ l = Array.from(
       {
         length: N,
       },
@@ -277,10 +311,10 @@ function createProfile(e, t, screen = 'combat', graphics) {
     i = 0,
     s = 0,
     m = null,
-    f = null,
-    p = null,
-    d = null,
-    h = [],
+    /** @type {number | null} */ f = null,
+    /** @type {number | null} */ p = null,
+    /** @type {number | null} */ d = null,
+    /** @type {App.TargetSample[]} */ h = [],
     g = renderStats(graphics)
   function E() {
     ;(g.end(), (i = s = 0), (h.length = 0), (m = f = p = d = null))
@@ -296,7 +330,7 @@ function createProfile(e, t, screen = 'combat', graphics) {
       (p = performance.now()),
       (c.cpu = p - d))
     let gpuMs = graphics?.gpuMs
-    ;((c.gpu = Number.isFinite(gpuMs) && gpuMs >= 0 ? gpuMs : null),
+    ;((c.gpu = /** @type {(n: number | null | undefined) => n is number} */ (Number.isFinite)(gpuMs) && gpuMs >= 0 ? gpuMs : null),
       (c.width = e.width),
       (c.height = e.height),
       g.end(c, h),

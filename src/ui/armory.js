@@ -1,4 +1,5 @@
 // 先由技能与槽位生成图标和说明，再按当前输入设备显示快捷键。控制器切换时重新生成按键标签。
+/** @import * as App from '../../types/index.ts' */
 import {
   emblemsData,
   bossEmblemsData,
@@ -27,20 +28,28 @@ function paintEmblem(element, skill) {
   element.style.backgroundPosition = art.position
 }
 var N = class {
+  /** @param {HTMLElement} gauge */
   constructor(gauge) {
     ;((this.gauge = gauge),
-      (this.caption = this.gauge.querySelector('span')),
-      (this.fill = this.gauge.querySelector('i')),
-      (this.zone = this.gauge.querySelector('b')))
+      (this.caption = /** @type {HTMLSpanElement} */ (this.gauge.querySelector('span'))),
+      (this.fill = /** @type {HTMLElement} */ (this.gauge.querySelector('i'))),
+      (this.zone = /** @type {HTMLElement} */ (this.gauge.querySelector('b'))))
   }
+  /** @param {App.HudFighter} fighter */
   timing({ weapon, attack, clock, result, loadout }) {
     if (attack && !result) {
-      let skill2 = loadout.slots.get(weapon).skills.get(attack.id),
+      let skill2 = /** @type {{skills: ReadonlyMap<string,App.GaugeSkill>}} */ (loadout.slots.get(weapon)).skills.get(attack.id),
         l = skill2?.timing?.(attack, clock)
-      if (l) return this.showTiming(skill2, l.progress, l.stage, attack.aerial)
+      if (l) return this.showTiming(/** @type {App.GaugeSkill} */ (skill2), l.progress, l.stage, attack.aerial)
     }
     return (this.gauge.hidden || (this.gauge.hidden = !0), null)
   }
+  /**
+   * @param {App.GaugeSkill} t
+   * @param {number} M
+   * @param {string} n
+   * @param {boolean} [r]
+   */
   showTiming(t, M, n, r) {
     let textContent = (r && t.airSkill ? t.airSkill.name : t.name) + ' \xB7 ' + n
     return (
@@ -48,8 +57,8 @@ var N = class {
         ((this.caption.textContent = textContent),
         (this.zone.hidden = t.perfectStart == null),
         this.zone.hidden ||
-          ((this.zone.style.left = (t.perfectStart * 100) / t.limit + '%'),
-          (this.zone.style.width = ((t.perfectEnd - t.perfectStart) * 100) / t.limit + '%')),
+          ((this.zone.style.left = (/** @type {number} */ (t.perfectStart) * 100) / /** @type {number} */ (t.limit) + '%'),
+          (this.zone.style.width = ((/** @type {number} */ (t.perfectEnd) - /** @type {number} */ (t.perfectStart)) * 100) / /** @type {number} */ (t.limit) + '%')),
         this.gauge.classList.toggle('perfect', n === '完美')),
       this.gauge.hidden && (this.gauge.hidden = !1),
       (this.fill.style.transform = 'scaleX(' + clamp(M) + ')'),
@@ -88,11 +97,13 @@ var easy = `
   <path fill="#c62b27" d="M24 10 39 20 36 27 40 33 33 36 30 45 24 48Z"/>
   <path fill="#ffd7a2" d="M8 18 19 21 24 28 13 24ZM40 18 29 21 24 28 35 24ZM24 10 27 16 24 22 21 16Z"/>
   <path fill="#2a0c0c" d="M11 24 22 29 20 33 14 31ZM37 24 26 29 28 33 34 31ZM24 31 27 37H21ZM18 37 21 40 20 46ZM30 37 27 40 28 46ZM23 40H25L24 48Z"/>`,
+  /** @type {Record<string,string>} */
   X = {
     easy,
     hard,
     nightmare,
   }
+/** @type {Record<string,string>} */
 var p2 = {
     tap: 'M7 10a5.5 5.5 0 1 1 9-1M10 14V6a1.5 1.5 0 0 1 3 0v5l5 1.4q2 .5 2 2.6l-1 6H9l-5-6q-1-2 1-2.5L10 16z',
     swap: 'M3 8h17l-5-5m6 13H4l5 5',
@@ -128,6 +139,7 @@ var p2 = {
     controller:
       'M7 6h10q3 0 4 5l1 6q0 4-3 2l-4-4H9l-4 4q-3 2-3-2l1-6q1-5 4-5ZM7.5 8.5v5M5 11h5m4.5 1h2m0-2h2',
   },
+  /** @type {Record<string,string>} */
   g2 = {
     ink: '#28150d',
     shade: '#683519',
@@ -137,6 +149,7 @@ var p2 = {
     light: '#ffe39c',
     ivory: '#fff9d9',
   }
+/** @param {Record<string,string>} e */
 function m2(e) {
   return Object.entries(e)
     .map(([t, M]) => '<path fill="' + g2[t] + '" d="' + M + '"/>')
@@ -162,6 +175,7 @@ function tierIcon(e) {
         p2[e] +
         '"/></svg>'
 }
+/** @type {Record<string,{name:string,path:string}>} */
 var j = {
   jump: {
     name: '跳跃 / 二段跳',
@@ -172,13 +186,29 @@ var j = {
     path: 'M2 15A14 14 0 0 1 26 6l2.8 4.2m-1-7.3 1 7.3-7-1.5M30 17A14 14 0 0 1 6 26l-2.8-4.2m1 7.3-1-7.3 7 1.5',
   },
 }
+/**
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} e
+ * @param {string} className
+ * @param {HTMLElement} M
+ */
 function c(e, className, M) {
   let element2 = document.createElement(e)
   return (className && (element2.className = className), M.append(element2), element2)
 }
+/**
+ * @param {HTMLElement} e
+ * @param {string} textContent
+ */
 function a2(e, textContent) {
   e.textContent !== textContent && (e.textContent = textContent)
 }
+/**
+ * @param {HTMLElement} e
+ * @param {string} t
+ * @param {string} textContent
+ * @returns {(fraction: number, maximum: number) => void}
+ */
 function o2(e, t, textContent) {
   let geometry = c('div', 'deck-meter ' + t, e)
   c('strong', 'deck-name', geometry).textContent = textContent
@@ -186,7 +216,7 @@ function o2(e, t, textContent) {
     Z = c('div', 'deck-channel', geometry),
     i = c('i', '', Z)
   ;(geometry.setAttribute('role', 'meter'), geometry.setAttribute('aria-label', textContent))
-  let l, g
+  let /** @type {number} */ l, /** @type {number} */ g
   return (h, o) => {
     let fraction = clamp(h)
     if (fraction === l && o === g) return
@@ -199,6 +229,7 @@ function o2(e, t, textContent) {
     ;(geometry.setAttribute('aria-valuenow', String(m)), a2(r, m + ' / ' + o))
   }
 }
+/** @param {HTMLElement} e */
 function k2(e) {
   let t = c('div', 'deck-timing', e)
   ;((t.hidden = !0), c('span', '', t))
@@ -219,6 +250,11 @@ function createSkillIcon(e) {
     elementNS
   )
 }
+/**
+ * @param {HTMLElement} e
+ * @param {boolean} reserve
+ * @returns {App.Deck}
+ */
 function Z2(e, reserve) {
   let group = c('div', 'deck-kit ' + (reserve ? 'reserve' : 'drawn'), e)
   group.setAttribute('role', 'group')
@@ -230,9 +266,20 @@ function Z2(e, reserve) {
     slots: [],
   }
 }
+/**
+ * @param {App.DeckButton} e
+ * @param {App.DisplaySkill} skill2
+ */
 function c2(e, skill2) {
   ;((e.skill = skill2), e.describe(D(skill2.weapon) + ' \xB7 ' + skill2.name), paintEmblem(e.art, skill2))
 }
+/**
+ * @param {App.Deck} e
+ * @param {App.Weapon} kit
+ * @param {App.Weapon | null} M
+ * @param {(target:HTMLElement, binding:string, slot:string) => App.DeckButton} n
+ * @param {HTMLElement} r
+ */
 function s2(e, kit, M, n, r) {
   let { group, slots, reserve } = e,
     g = D(kit)
@@ -240,12 +287,17 @@ function s2(e, kit, M, n, r) {
     (group.dataset.kit = kit))
   let h = $(kit, M).filter((o) => !reserve || o.reserve)
   for (let [o, ground] of h.entries()) {
-    let u = reserve ? _(ground.binding) : ground.binding,
+    let u = reserve ? _(/** @type {Parameters<typeof _>[0]} */ (ground.binding)) : ground.binding,
       m = u === 'dash' || u === 'roll',
-      b = (slots[o] ??= n(m ? r : e.keys, u, ground.binding))
+      b = (slots[o] ??= /** @type {App.EquippedButton} */ (n(m ? r : e.keys, u, ground.binding)))
     ;((b.ground = ground), (b.air = ground.airSkill?.iconUrl && airVariant(ground)), c2(b, ground))
   }
 }
+/**
+ * @param {App.EquippedButton} e
+ * @param {number} t
+ * @param {number} M
+ */
 function l2(e, t, M) {
   let n = Math.ceil(clamp(t) * 100)
   ;(e.tick !== n &&
@@ -254,6 +306,11 @@ function l2(e, t, M) {
     a2(e.dial, M <= 0.01 ? '' : M >= 3 ? String(Math.ceil(M)) : (Math.ceil(M * 10) / 10).toFixed(1)))
 }
 var v2 = () => !1
+/**
+ * @param {App.EquippedButton} e
+ * @param {App.Mobility} t
+ * @param {number} M
+ */
 function Q2(e, t, M) {
   if (!e.charges) {
     let meter = c('span', 'deck-charges', e.button)
@@ -263,14 +320,20 @@ function Q2(e, t, M) {
   n !== e.count && ((e.count = n), e.button.setAttribute('aria-description', n + ' / 2'))
   let r = 2 - (t.fullAt - M) / t.recharge
   for (let index = 0; index < 2; index++) {
-    let charge = e.charges[index],
+    let /** @type {HTMLElement & {fill?:number}} */ charge = e.charges[index],
       fill = index < n ? 100 : Math.floor(clamp(r - index) * 100)
     charge.fill !== fill && ((charge.fill = fill), charge.style.setProperty('--refill', fill + '%'))
   }
   return n
 }
+/**
+ * @param {HTMLButtonElement} element2
+ * @param {string} t
+ * @param {NonNullable<App.SkillButtonOptions["press"]>} M
+ * @param {NonNullable<App.SkillButtonOptions["release"]>} n
+ */
 function L2(element2, t, M, n) {
-  let set = new Set()
+  let set = /** @type {Set<number>} */ (new Set())
   element2.addEventListener('pointerdown', (event) => {
     event.button !== 0 ||
       element2.disabled ||
@@ -280,17 +343,24 @@ function L2(element2, t, M, n) {
       set.add(event.pointerId),
       M(event.pointerId, t))
   })
+  /** @param {PointerEvent} event */
   function Z(event) {
     set.delete(event.pointerId) && (set.size || element2.classList.remove('pressed'), n(event.pointerId))
   }
-  for (let i of ['pointerup', 'pointercancel', 'lostpointercapture']) element2.addEventListener(i, Z)
+  for (let i of /** @type {const} */ (['pointerup', 'pointercancel', 'lostpointercapture'])) element2.addEventListener(i, Z)
   element2.addEventListener('click', (event) => {
     event.detail || element2.disabled || (M(t, t), n(t))
   })
 }
+/**
+ * @param {App.Deck} e
+ * @param {App.HudFighter} fighter
+ * @param {string | null} M
+ * @param {(id:string,reserve:boolean) => boolean} n
+ */
 function r2(e, fighter, M, n) {
   let { slots, reserve } = e,
-    i = reserve ? fighter.secondary : fighter.weapon,
+    i = /** @type {App.Weapon} */ (reserve ? fighter.secondary : fighter.weapon),
     l = fighter.cooldownsFor(i),
     g = fighter.lastUseFor(i),
     h = !1
@@ -323,13 +393,13 @@ function r2(e, fighter, M, n) {
       slot.link !== link &&
         ((slot.link = link),
         link > 1
-          ? (button.dataset.link = slot.dial.dataset.link = link)
+          ? (/** @type {{link?:number|string}} */ (button.dataset).link = /** @type {{link?:number|string}} */ (slot.dial.dataset).link = link)
           : (delete button.dataset.link, delete slot.dial.dataset.link)),
       button.classList.toggle('active', O),
       button.classList.toggle('follow', x),
       isMobilityAction(s) && fighter.unit?.mobility)
     ) {
-      let mobility = fighter.unit.mobility,
+      let mobility = /** @type {App.Mobility} */ (fighter.unit.mobility),
         V = Q2(slot, mobility, fighter.clock)
       l2(slot, v / (V && mobility.duration ? mobility.duration : mobility.recharge), V ? 0 : v)
       continue
@@ -365,11 +435,11 @@ function renderSkillButtons(element2, t, { press, release, inspect } = {}) {
     s = Z2(element2, !1),
     u = c('div', 'deck-keys mobility', element2),
     m = Z2(element2, !0),
-    b,
-    x,
-    H,
-    A = [],
-    v
+    /** @type {App.Weapon} */ b,
+    /** @type {App.Weapon | null} */ x,
+    /** @type {number} */ H,
+    /** @type {(() => void)[]} */ A = [],
+    /** @type {{family:App.GamepadFamily, layout:App.PadBindings} | null} */ v
   function S() {
     for (let a of A) a()
   }
@@ -386,6 +456,11 @@ function renderSkillButtons(element2, t, { press, release, inspect } = {}) {
       : null),
       S())
   }
+  /**
+   * @param {HTMLElement} a
+   * @param {string} skill2
+   * @returns {App.DeckButton}
+   */
   function k(a, skill2, slot = skill2) {
     let button = c('button', 'deck-slot', a)
     ;((button.type = 'button'), (button.dataset.skill = skill2), (button.dataset.slot = slot))
@@ -394,7 +469,7 @@ function renderSkillButtons(element2, t, { press, release, inspect } = {}) {
     skillIcon && button.append(skillIcon)
     let dial = c('span', 'deck-dial', button),
       element3 = c('kbd', '', button),
-      L
+      /** @type {string} */ L
     function C() {
       let y = v ? [v.layout.labelFor(skill2, v.family)].filter(Boolean) : skillShortcut(t, skill2)
       ;((element3.textContent = (y[0] ?? '').replace('Mouse ', 'M').replace(' ', '')),
@@ -403,11 +478,12 @@ function renderSkillButtons(element2, t, { press, release, inspect } = {}) {
         button.setAttribute('aria-label', y.length ? L + ' (' + y.join(' / ') + ')' : L))
     }
     A.push(C)
+    /** @param {string} y */
     function I(y) {
       ;((L = y), C())
     }
-    ;(j[skill2] && I(j[skill2].name), press && L2(button, skill2, press, release))
-    let E = {
+    ;(j[skill2] && I(j[skill2].name), press && L2(button, skill2, press, /** @type {NonNullable<typeof release>} */ (release)))
+    let /** @type {App.DeckButton} */ E = {
       button,
       art: art2,
       dial,
@@ -435,7 +511,7 @@ function renderSkillButtons(element2, t, { press, release, inspect } = {}) {
       secondary &&
         (s2(m, secondary, weapon, k, u),
         P.describe(j.swap.name + ' \xB7 ' + D(secondary)),
-        paintEmblem(V, m.slots.find((slot) => slot.skill.binding === 'attack').skill))),
+        paintEmblem(V, /** @type {App.EquippedButton} */ (m.slots.find((slot) => slot.skill.binding === 'attack')).skill))),
       l(fighter.hero.hp, fighter.heroHealth),
       g(fighter.energy, fighter.energyLimit))
     let F = Z.timing(fighter)

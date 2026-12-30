@@ -9,8 +9,8 @@ import { x } from './shield.js'
 import { Ut } from './choreography.js'
 
 /** @import * as Wm from './contracts.ts' */
-/** @type {Wm.IllustratedCatalog} */
-var Oh = {}
+// 由下一行 defineGetters 一次性注册各延迟属性。
+var Oh = /** @type {Wm.IllustratedCatalog} */ ({})
 defineGetters(Oh, {
   details: () => qd,
   icons: () => jd,
@@ -73,6 +73,7 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
         offset: 0.92,
       },
     ),
+    /** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
     cast(t, o, s) {
       if (!t.reduced)
         for (let [e, n] of s.hits.entries()) {
@@ -84,6 +85,7 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
             fraction = easeOutCubic((r + 0.19) / 0.64),
             d = 0.64 + 1.37 * fraction
           for (let index = 0; index < 3; index++) {
+            /** @type {Wm.Curve} */
             let h = (f, m) => {
               let angle = -2.01 + c * (m * 2.89 + fraction * 0.94 - 1.91),
                 g = d - 0.101 * index + 0.33 * m
@@ -408,10 +410,14 @@ var x2 = Qt([[-2.54, 1.24, 2.96]], (t) => {
       push: 0.69,
     },
   }
-var i1 = [0.076, 0.29, 1],
+var /** @type {Wm.RGB} */ i1 = [0.076, 0.29, 1],
+  /** @type {Wm.RGB} */
   ls = [0.32, 0.94, 1],
+  /** @type {Wm.RGB} */
   wc = [1, 0.32, 0.047],
+  /** @type {Wm.RGB} */
   Xs = [1, 0.75, 0.24]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {Wm.RGB} r @param {Wm.RGB} c @param {number} a */
 function vc(t, o, s, e, n, r, c, a) {
   let l = t.offset(o, s, e * 0.48),
     i = t.v().subVectors(t.light.eye, l).cross(s).normalize()
@@ -426,6 +432,7 @@ function vc(t, o, s, e, n, r, c, a) {
   }
   t.glint(d, e * 0.098, c, a * 0.53)
 }
+/** @param {Wm.Fx} t @param {Wm.AimedMotion} o @param {number} s @param {Wm.Vector} e @param {number} n */
 function Ch(t, o, s, e, n) {
   let hit = o.hits[s],
     c = t.t - hit,
@@ -440,6 +447,7 @@ function Ch(t, o, s, e, n) {
     u = t.offset(d, i, 0.81)
   O(t, u, e, h, 0.094, s % 2 ? ls : wc, p * k(t.t, n, n - 0.27))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {Wm.RGB} n @param {Wm.RGB} r */
 function Ah(t, o, s, e, n, r) {
   let c = M(e, 0, 0.053, 0.23, 0.79)
   if (!c) return
@@ -478,13 +486,14 @@ var ud = {
     distance: 1.61,
     lead: 0.91,
   },
+  /** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
   cast(t, o, s) {
     if (t.reduced) return
-    let e = s.contacts.at(-1),
+    let e = /** @type {number} */ (s.contacts.at(-1)),
       n = t.t - e,
       r = Ro(t, s, 'offhand')
     for (let i of [0, 2, 3, 5, 6]) {
-      let d = s.shots.find((shot) => shot > i)
+      let d = /** @type {readonly number[]} */ (s.shots).find((shot) => shot > i)
       t.t < s.hits[i] - 0.042 || t.t > s.hits[i] + 0.58 || Ch(t, s, i, Ro(t, s, 'offhand', d), e)
     }
     let c = M(n, -1.02, -0.56, 0.111, 0.53),
@@ -506,7 +515,8 @@ var ud = {
           let y = b + index2 * 0.21,
             V = D(t, i, y),
             S = t.offset(h, V, u),
-            L = t.offset(S, V, (0.13 + 0.28 * (index2 % 3 === 0)) * (1 - a))
+            // 此处乘法会将比较结果隐式转换成 0 或 1，只为这一次算术运算标明数值范围。
+            L = t.offset(S, V, (0.13 + 0.28 * /** @type {0 | 1} */ (/** @type {boolean | 0 | 1} */ (index2 % 3 === 0))) * (1 - a))
           t.line(S, L, 0.022, g, f)
         }
       }
@@ -544,6 +554,7 @@ var ud = {
       t.mist(r, n * 1.43, 2.17, Xs, 12))
   },
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function Rh(t, o, s, e) {
   let n = M(s, -0.35, -0.06, 0.04, 0.24),
     r = M(s, 0, 0.057, 0.17, 0.47)
@@ -580,13 +591,14 @@ var hits3 = [0.683, 1.55, 1.85, 2.2],
   hd = 0.184,
   fd = {
     hits: hits3,
-    landingTimes: [hits3.at(-1) + hd],
+    landingTimes: [/** @type {number} */ (hits3.at(-1)) + hd],
     view: {
       turn: -2.02,
       pitch: 0.14,
       distance: 1.43,
       lead: 0,
     },
+    /** @param {number} t */
     focus(t) {
       let o = k(t, 0.36, 1.04),
         s = k(t, 1.94, 2.57)
@@ -599,9 +611,10 @@ var hits3 = [0.683, 1.55, 1.85, 2.2],
         distance: 1.33 + 0.16 * o + 0.23 * M(t, 1.33, 1.84, 2.25, 2.77),
       }
     },
+    /** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
     cast(t, o, s) {
       if (t.reduced) return
-      let e = s.hits.at(-1),
+      let e = /** @type {number} */ (s.hits.at(-1)),
         n = t.t - e,
         tip = t.at(e).tip,
         c = t.floor(tip),
@@ -635,11 +648,16 @@ var hits3 = [0.683, 1.55, 1.85, 2.2],
         }))
     },
   }
-var md = [0.042, 0.45, 0.97],
+var /** @type {Wm.RGB} */ md = [0.042, 0.45, 0.97],
+  /** @type {Wm.RGB} */
   Fh = [0.048, 0.71, 1],
+  /** @type {Wm.RGB} */
   Jn = [0.58, 0.92, 1],
+  /** @type {Wm.RGB} */
   Dh = [1, 0.24, 0.056],
+  /** @type {Wm.RGB} */
   yc = [1, 0.64, 0.16]
+/** @param {Wm.RGB} t @param {Wm.RGB} o @param {(hit: Wm.Impact, shot?: boolean) => void} s @param {Wm.Cast} [e] */
 function yo(t, o, s, e) {
   return Ot(
     t,
@@ -651,6 +669,7 @@ function yo(t, o, s, e) {
     e,
   )
 }
+/** @param {Wm.Impact} t @param {number} o @param {number} s */
 function $s(t, o, s, e = 0) {
   let { fx: n, point, frame, size, tint, accent, index, skill } = t,
     h = t.age - e,
@@ -670,6 +689,7 @@ function $s(t, o, s, e = 0) {
     S = n.offset(w, g, -b)
   ;(O(n, S, V, y, 0.14 * size, tint, u), O(n, S, V, y.multiplyScalar(0.63), 0.051 * size, accent, u * 0.72))
 }
+/** @param {Wm.Impact} t @param {number} o @param {number} s */
 function Ns(t, o, s, e = 0) {
   let { fx: n, point, axis, size, tint, accent } = t,
     d = t.age - e,
@@ -695,7 +715,7 @@ var _d = yo(
       }
     },
     (t, o, s) => {
-      let e = M(t.t, 0.16, 1.08, s.charge, s.hits[0]),
+      let e = M(t.t, 0.16, 1.08, /** @type {number} */ (s.charge), s.hits[0]),
         { shield, normal, tip } = t.current
       for (let a of [-1, 1]) {
         let l = D(t, normal, t.t * 3, a * 0.35 * o)
@@ -747,7 +767,7 @@ var _d = yo(
           ))
     },
     (t, o, s) => {
-      let e = M(t.t, 0.35, 0.76, s.charge, s.hits[1] + 0.1),
+      let e = M(t.t, 0.35, 0.76, /** @type {number} */ (s.charge), s.hits[1] + 0.1),
         n = t.offset(t.current.root, vector33, 0.73)
       for (let index = 0; index < 3; index++) {
         let c = D(t, vector33, t.t * 7 + (index * TAU) / 3),
@@ -1078,7 +1098,8 @@ var Bh = {
     swing: 'dash',
     shot: 'pulse',
   },
-  Gh = {
+  /** @type {Wm.Camera & Wm.Kit & Wm.Palette} */
+Gh = {
     tint: [0.04, 0.7, 1],
     accent: [1, 0.5, 0.1],
     cuts: ['slash', 'flare'],
@@ -1089,6 +1110,7 @@ var Bh = {
     distance: 1.31,
     lead: 0.57,
   },
+  /** @type {Wm.Motion[]} */
   Uh = Ut(Gh, [
     {
       ..._d,

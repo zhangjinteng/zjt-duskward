@@ -1,4 +1,8 @@
 // 打开职业预览时选择渲染后端并准备场景，把对应的计时器和角色资源交给舞台。
+/** @import * as App from '../../types/index.ts' */
+/** @import * as GPU from 'three/webgpu' */
+/** @import * as Preview from '../scenes/training-types.ts' */
+/** @import * as THREE from 'three' */
 import {
   a as R,
   d as T,
@@ -46,19 +50,19 @@ import { defineGetters } from '../core/exports.ts'
 /**
  * @param {import("three").Scene} t
  * @param {InstanceType<typeof import("./wardrobe.js").c>} s
- * @param {Promise<[{ hero: { clips: Record<string, object> } }, ArrayBuffer]>} a
+ * @param {import('../animation/library.ts').CastRequest} a
  */
 async function Z(t, s, a) {
   let c = y(0),
-    p,
-    primary,
-    alternate,
-    m,
+    /** @type {ReturnType<typeof V>} */ p,
+    /** @type {App.Weapon} */ primary,
+    /** @type {App.Weapon | undefined} */ alternate,
+    /** @type {ReturnType<typeof J>} */ m,
     i = await G(t, s, a, {
       propModel: K(s.model, c),
       nodeMaterial(e, n, { mannequin, atlas, skinMap }) {
         return mannequin
-          ? ((n.needsUpdate = !0), A(e, n, atlas, skinMap))
+          ? ((n.needsUpdate = !0), A(e, n, atlas, /** @type {GPU.DataTexture | undefined} */ (skinMap)))
           : ((m = J(n, c, {
               primary,
               alternate,
@@ -75,7 +79,7 @@ async function Z(t, s, a) {
       ;(([primary, alternate] = [n, ...availablePartners(n)].filter((g) => weaponLook(g).docks)),
         p?.dispose(),
         i.wear(e),
-        (p = V(t.getObjectByName('fighter-body'), n)))
+        (p = V(/** @type {THREE.Group} */ (t.getObjectByName('fighter-body')), n)))
     },
     /**
      * @param {import('../../types/index.ts').PoseActor & { weapon: import('../../types/index.ts').Weapon, secondary?: import('../../types/index.ts').Weapon | null }} e
@@ -93,7 +97,8 @@ async function Z(t, s, a) {
     },
   }
 }
-var C = {}
+/** @type {{shadow:typeof E; stageEffects:typeof ne; stageStone:typeof ae}} */
+var C = /** @type {{shadow:typeof E; stageEffects:typeof ne; stageStone:typeof ae}} */ ({})
 defineGetters(C, {
   shadow: () => E,
   stageEffects: () => ne,
@@ -136,6 +141,7 @@ fn rock(p: vec2f) -> f32 {
   return mix(mix(grain(i),grain(i+vec2f(1.,0.)),f.x),mix(grain(i+vec2f(0.,1.)),grain(i+1.),f.x),f.y);
 }
 `)
+/** @param {number} t @param {THREE.PointLight} s */
 function ae(t, s) {
   let material = new D()
   return (
@@ -158,14 +164,19 @@ fn coverage(light: vec4f) -> vec4f {
   return vec4f(light.rgb / max(alpha, .0001), alpha);
 }
 `),
-  _ = (...t) => $(X(...t))
+  /** @type {App.BrushShader} */ _ = (...t) => $(X(...t))
+/**
+ * @param {THREE.Object3D} t
+ * @param {THREE.PerspectiveCamera} s
+ * @param {{graphics: App.ResolutionController; renderer:GPU.WebGPURenderer; stageLamp:THREE.PointLight}} a
+ */
 function ne(t, s, a) {
   let { graphics, renderer, stageLamp } = a,
-    u = T(() => t.getObjectByName('echo-batch-hero'), stageLamp),
+    u = T(() => /** @type {App.LitTarget | undefined} */ (t.getObjectByName('echo-batch-hero')), stageLamp),
     vector3 = new Vector3(),
     vector32 = new Vector3(),
-    e
-  function n(from, o) {
+    /** @type {ReturnType<typeof Q>} */ e
+  function n(/** @type {THREE.Vector3Like} */ from, /** @type {THREE.Vector3} */ o) {
     let f = o.length()
     f && (vector3.lerp(from, f / (f + vector32.length())), vector32.add(o))
   }
@@ -174,14 +185,15 @@ function ne(t, s, a) {
     e = Q(t, {
       setLight: n,
     })
-    let objectByName = t.getObjectByName('Hammer particle trails')
+    let objectByName = /** @type {GPU.Mesh<GPU.BufferGeometry, GPU.NodeMaterial & {fragmentNode:GPU.Node<'vec4'>}>} */ (t.getObjectByName('Hammer particle trails'))
     objectByName.material.fragmentNode = $(objectByName.material.fragmentNode)
   }
+  /** @param {App.Weapon} r @param {ReturnType<typeof import('../effects/particles.js').k>} o @param {Preview.Compile} f */
   function x(r, o, f) {
     let weapon = o.resolveWeapon(r),
       d = r === 'hammer'
-    ;(d && (weapon.prepare(createWeaponTrail), g()), N(t, _, O), u(!0))
-    let objectByName = t.getObjectByName('Combat skills'),
+    ;(d && (/** @type {NonNullable<typeof weapon>} */ (weapon).prepare(createWeaponTrail), g()), N(t, _, O), u(!0))
+    let objectByName = /** @type {THREE.Group} */ (t.getObjectByName('Combat skills')),
       te = [
         ...objectByName.children,
         t.getObjectByName('Duskward \u2022 Combat light'),
@@ -191,12 +203,13 @@ function ne(t, s, a) {
       visible = objectByName.visible
     objectByName.visible = !0
     try {
-      let S = withWarmupVisibility(te, f)
+      let S = withWarmupVisibility(/** @type {(App.WarmNode & THREE.Object3D)[]} */ (te), f)
       return !d || graphics.tier.shadow <= 256 ? S : Promise.all([S, e.prepare(renderer)])
     } finally {
       objectByName.visible = visible
     }
   }
+  /** @type {Omit<ReturnType<typeof Q>["fields"], "clear"> & {clear():void}} */
   let fields = {
     begin(r, o) {
       ;(g(), e.fields.begin(r, o))
@@ -211,6 +224,7 @@ function ne(t, s, a) {
       e.fields.crystal(r, o, f)
     },
   }
+  /** @param {Preview.Arena | null} [r] */
   function ee(r) {
     ;((stageLamp.intensity = 0),
       u(!0),
@@ -220,6 +234,7 @@ function ne(t, s, a) {
   return {
     fields,
     prepare: x,
+    /** @param {Preview.Actor} r @param {THREE.PointLight} o @param {Preview.Arena | null | undefined} f @param {boolean} b */
     update(r, o, f, b) {
       if (
         (N(t, _, O),

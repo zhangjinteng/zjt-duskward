@@ -1,4 +1,5 @@
 // 指针捕获期间把相对位移交给视角控制，释放或中止拖动时同步清除平移状态。
+/** @type {(value: number, min: number, max: number) => number} */
 var a = (t, n, e) => Math.max(n, Math.min(e, t))
 var S = 1 / 120
 var k = -0.24,
@@ -53,6 +54,11 @@ function L(t, n, e) {
   let o = weakMap.get(t)
   t.pitch = a(t.pitch + e * 0.0024, o?.min ?? k, o?.max ?? v)
 }
+/**
+ * @param {number} t
+ * @param {number} n
+ * @param {number} e
+ */
 function l(t, n, e) {
   if (!Number.isFinite(t) || !Number.isFinite(n)) return 0
   let s = e < 0 ? t : n - 1 - t
@@ -74,6 +80,7 @@ function Y(t, n, e, s) {
   function u() {
     d = M = 0
   }
+  /** @param {'cursor' | 'pending' | 'free' | 'locked'} aim */
   function f(aim) {
     ;((aim === 'cursor' || aim === 'locked') && u(), (c = aim), (t.dataset.aim = aim))
   }
@@ -132,7 +139,7 @@ function Y(t, n, e, s) {
       engage: b,
       /**
        * @param {number} i
-       * @param {boolean} h
+       * @param {boolean} [h]
        */
       pan(i, h) {
         if (!d && !M) return

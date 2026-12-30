@@ -1,7 +1,10 @@
+/** @import * as C from 'cannon-es' */
+/** @import {LocalConstructor, PublicRay} from './physics-contracts.ts' */
 // 刚体睡眠、形状、惯性和空间查询。
 import { PhysicsMatrix3, p, ft, Xe, PhysicsQuaternion, PhysicsShape } from './physics-math.js'
 
 var /** @type {typeof import('cannon-es').Transform} */ U = class s {
+    /** @param {ConstructorParameters<typeof C.Transform>[0]} [t] */
     constructor(t) {
       ;(t === void 0 && (t = {}),
         (this.position = new p()),
@@ -9,30 +12,38 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         t.position && this.position.copy(t.position),
         t.quaternion && this.quaternion.copy(t.quaternion))
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     pointToLocal(t, n) {
       return s.pointToLocalFrame(this.position, this.quaternion, t, n)
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     pointToWorld(t, n) {
       return s.pointToWorldFrame(this.position, this.quaternion, t, n)
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     vectorToWorldFrame(t, n) {
       return (n === void 0 && (n = new p()), this.quaternion.vmult(t, n), n)
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Vec3} [i] */
     static pointToLocalFrame(t, n, e, i) {
       return (i === void 0 && (i = new p()), e.vsub(t, i), n.conjugate(Ni), Ni.vmult(i, i), i)
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Vec3} [i] */
     static pointToWorldFrame(t, n, e, i) {
       return (i === void 0 && (i = new p()), n.vmult(e, i), i.vadd(t, i), i)
     }
+    /** @param {C.Quaternion} t @param {C.Vec3} n @param {C.Vec3} [e] */
     static vectorToWorldFrame(t, n, e) {
       return (e === void 0 && (e = new p()), t.vmult(n, e), e)
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Vec3} [i] */
     static vectorToLocalFrame(t, n, e, i) {
       return (i === void 0 && (i = new p()), (n.w *= -1), n.vmult(e, i), (n.w *= -1), i)
     }
   },
   Ni = new PhysicsQuaternion(),
   Nn = class s extends PhysicsShape {
+    /** @param {ConstructorParameters<typeof C.ConvexPolyhedron>[0]} [t] */
     constructor(t) {
       t === void 0 && (t = {})
       let { vertices = [], faces = [], normals = [], axes, boundingSphereRadius } = t
@@ -44,12 +55,12 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         (this.faceNormals = normals),
         this.faceNormals.length === 0 && this.computeNormals(),
         boundingSphereRadius ? (this.boundingSphereRadius = boundingSphereRadius) : this.updateBoundingSphereRadius(),
-        (this.worldVertices = []),
+        (this.worldVertices = /** @type {C.Vec3[]} */ ([])),
         (this.worldVerticesNeedsUpdate = !0),
-        (this.worldFaceNormals = []),
+        (this.worldFaceNormals = /** @type {C.Vec3[]} */ ([])),
         (this.worldFaceNormalsNeedsUpdate = !0),
         (this.uniqueAxes = axes ? axes.slice() : null),
-        (this.uniqueEdges = []),
+        (this.uniqueEdges = /** @type {C.Vec3[]} */ ([])),
         this.computeEdges())
     }
     computeEdges() {
@@ -93,6 +104,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         }
       }
     }
+    /** @param {number} t @param {C.Vec3} n */
     getFaceNormal(t, n) {
       let face = this.faces[t],
         vertice = this.vertices[face[0]],
@@ -100,11 +112,21 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         vertice3 = this.vertices[face[2]]
       s.computeNormal(vertice, vertice2, vertice3, n)
     }
+    /** @param {C.Vec3} t @param {C.Vec3} n @param {C.Vec3} e @param {C.Vec3} i */
     static computeNormal(t, n, e, i) {
       let o = new p(),
         r = new p()
       ;(n.vsub(t, r), e.vsub(n, o), o.cross(r, i), i.isZero() || i.normalize())
     }
+    /** @param {C.Vec3} t
+     * @param {C.Quaternion} n
+     * @param {C.ConvexPolyhedron} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Vec3} r
+     * @param {number} a
+     * @param {number} c
+     * @param {C.ConvexPolyhedronContactPoint[]} l */
     clipAgainstHull(t, n, e, i, o, r, a, c, l) {
       let h = new p(),
         d = -1,
@@ -122,6 +144,14 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       }
       d >= 0 && this.clipFaceAgainstHull(r, t, n, f, a, c, l)
     }
+    /** @param {C.ConvexPolyhedron} t
+     * @param {C.Vec3} n
+     * @param {C.Quaternion} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Vec3} r
+     * @param {number[]|null} [a]
+     * @param {number[]|null} [c] */
     findSeparatingAxis(t, n, e, i, o, r, a, c) {
       let l = new p(),
         h = new p(),
@@ -177,6 +207,12 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       }
       return (i.vsub(n, d), d.dot(r) > 0 && r.negate(r), !0)
     }
+    /** @param {C.Vec3} t
+     * @param {C.ConvexPolyhedron} n
+     * @param {C.Vec3} e
+     * @param {C.Quaternion} i
+     * @param {C.Vec3} o
+     * @param {C.Quaternion} r */
     testSepAxis(t, n, e, i, o, r) {
       let a = this
       ;(s.project(a, t, e, i, In), s.project(n, t, o, r, Fn))
@@ -189,6 +225,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         f = h - l
       return u < f ? u : f
     }
+    /** @param {number} t @param {C.Vec3} position2 */
     calculateLocalInertia(t, position2) {
       let position3 = new p(),
         position4 = new p()
@@ -200,12 +237,20 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         (position2.y = (1 / 12) * t * (2 * o * 2 * o + 2 * a * 2 * a)),
         (position2.z = (1 / 12) * t * (2 * r * 2 * r + 2 * o * 2 * o)))
     }
+    /** @param {number} t */
     getPlaneConstantOfFace(t) {
       let face = this.faces[t],
         faceNormal = this.faceNormals[t],
         vertice = this.vertices[face[0]]
       return -faceNormal.dot(vertice)
     }
+    /** @param {C.Vec3} t
+     * @param {C.Vec3} n
+     * @param {C.Quaternion} e
+     * @param {C.Vec3[]} i
+     * @param {number} o
+     * @param {number} r
+     * @param {C.ConvexPolyhedronContactPoint[]} a */
     clipFaceAgainstHull(t, n, e, i, o, r, a) {
       let c = new p(),
         l = new p(),
@@ -216,6 +261,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         m = new p(),
         normal = new p(),
         y = this,
+        /** @type {C.Vec3[]} */
         w = [],
         v = i,
         b = w,
@@ -227,7 +273,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         k < MAX_VALUE && ((MAX_VALUE = k), (M = index))
       }
       if (M < 0) return
-      let face = y.faces[M]
+      let face = /** @type {number[] & {connectedFaces:number[]}} */ (y.faces[M])
       face.connectedFaces = []
       for (let index2 = 0; index2 < y.faces.length; index2++)
         for (let index3 = 0; index3 < y.faces[index2].length; index3++)
@@ -257,7 +303,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         ;(normal.copy(m), e.vmult(normal, normal))
         let T = planeConstantOfFace - normal.dot(n)
         for (this.clipFaceAgainstPlane(v, b, normal, T); v.length;) v.shift()
-        for (; b.length;) v.push(b.shift())
+        for (; b.length;) v.push(/** @type {C.Vec3} */ (b.shift()))
       }
       m.copy(this.faceNormals[M])
       let planeConstantOfFace2 = this.getPlaneConstantOfFace(M)
@@ -278,6 +324,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         }
       }
     }
+    /** @param {C.Vec3[]} t @param {C.Vec3[]} n @param {C.Vec3} e @param {number} i */
     clipFaceAgainstPlane(t, n, e, i) {
       let o,
         r,
@@ -303,6 +350,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       }
       return n
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n */
     computeWorldVertices(t, n) {
       for (; this.worldVertices.length < this.vertices.length;) this.worldVertices.push(new p())
       let vertices = this.vertices,
@@ -310,6 +358,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       for (let index = 0; index !== this.vertices.length; index++) (n.vmult(vertices[index], worldVertices[index]), t.vadd(worldVertices[index], worldVertices[index]))
       this.worldVerticesNeedsUpdate = !1
     }
+    /** @param {C.Vec3} position2 @param {C.Vec3} position3 */
     computeLocalAABB(position2, position3) {
       let vertices = this.vertices
       ;(position2.set(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE),
@@ -321,6 +370,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
           vertice.z < position2.z ? (position2.z = vertice.z) : vertice.z > position3.z && (position3.z = vertice.z))
       }
     }
+    /** @param {C.Quaternion} t */
     computeWorldFaceNormals(t) {
       let n = this.faceNormals.length
       for (; this.worldFaceNormals.length < n;) this.worldFaceNormals.push(new p())
@@ -338,6 +388,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       }
       this.boundingSphereRadius = Math.sqrt(t)
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Vec3} i */
     calculateWorldAABB(t, n, e, i) {
       let vertices = this.vertices,
         r,
@@ -357,17 +408,19 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
           (c === void 0 || position2.z < c) && (c = position2.z),
           (d === void 0 || position2.z > d) && (d = position2.z))
       }
-      ;(e.set(r, a, c), i.set(l, h, d))
+      ;(e.set(/** @type {number} */ (r), /** @type {number} */ (a), /** @type {number} */ (c)), i.set(/** @type {number} */ (l), /** @type {number} */ (h), /** @type {number} */ (d)))
     }
     volume() {
       return (4 * Math.PI * this.boundingSphereRadius) / 3
     }
+    /** @param {C.Vec3} [t] */
     getAveragePointLocal(t) {
       t === void 0 && (t = new p())
       let vertices = this.vertices
       for (let index = 0; index < vertices.length; index++) t.vadd(vertices[index], t)
       return (t.scale(1 / vertices.length, t), t)
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n */
     transformAllPoints(t, n) {
       let e = this.vertices.length,
         vertices = this.vertices
@@ -387,6 +440,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
           vertice2.vadd(t, vertice2)
         }
     }
+    /** @param {C.Vec3} t */
     pointIsInside(t) {
       let vertices = this.vertices,
         faces = this.faces,
@@ -407,6 +461,11 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       }
       return o ? 1 : -1
     }
+    /** @param {C.ConvexPolyhedron} t
+     * @param {C.Vec3} n
+     * @param {C.Vec3} e
+     * @param {C.Quaternion} i
+     * @param {number[]} o */
     static project(t, n, e, i, o) {
       let r = t.vertices.length,
         a = vr,
@@ -428,12 +487,15 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       ;((o[0] = c), (o[1] = l))
     }
   },
+  /** @type {number[]} */
   In = [],
+  /** @type {number[]} */
   Fn = [],
   yr = new p(),
   vr = new p(),
   gr = new p(),
-  /** @type {typeof import('cannon-es').Box} */ mt = class s extends PhysicsShape {
+  /** @type {LocalConstructor<typeof import('cannon-es').Box>} */ mt = class s extends PhysicsShape {
+    /** @param {C.Vec3} halfExtents */
     constructor(halfExtents) {
       ;(super({
         type: PhysicsShape.types.BOX,
@@ -474,15 +536,18 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         })
       ;((this.convexPolyhedronRepresentation = convexPolyhedronRepresentation), (convexPolyhedronRepresentation.material = this.material))
     }
+    /** @param {number} t @param {C.Vec3} [n] */
     calculateLocalInertia(t, n) {
       return (n === void 0 && (n = new p()), s.calculateInertia(this.halfExtents, t, n), n)
     }
+    /** @param {C.Vec3} t @param {number} n @param {C.Vec3} position2 */
     static calculateInertia(t, n, position2) {
       let position3 = t
       ;((position2.x = (1 / 12) * n * (2 * position3.y * 2 * position3.y + 2 * position3.z * 2 * position3.z)),
         (position2.y = (1 / 12) * n * (2 * position3.x * 2 * position3.x + 2 * position3.z * 2 * position3.z)),
         (position2.z = (1 / 12) * n * (2 * position3.y * 2 * position3.y + 2 * position3.x * 2 * position3.x)))
     }
+    /** @param {C.Vec3[]} t @param {C.Quaternion} n */
     getSideNormals(t, n) {
       let e = t,
         halfExtents = this.halfExtents
@@ -504,6 +569,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
     updateBoundingSphereRadius() {
       this.boundingSphereRadius = this.halfExtents.length()
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n @param {Parameters<C.Box["forEachWorldCorner"]>[2]} e */
     forEachWorldCorner(t, n, e) {
       let halfExtents = this.halfExtents,
         o = [
@@ -519,6 +585,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       for (let index = 0; index < o.length; index++)
         (Rt.set(o[index][0], o[index][1], o[index][2]), n.vmult(Rt, Rt), t.vadd(Rt, Rt), e(Rt.x, Rt.y, Rt.z))
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n @param {C.Vec3} position2 @param {C.Vec3} position3 */
     calculateWorldAABB(t, n, position2, position3) {
       let halfExtents = this.halfExtents
       ;(Mt[0].set(halfExtents.x, halfExtents.y, halfExtents.z),
@@ -548,23 +615,26 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
   },
   Rt = new p(),
   Mt = [new p(), new p(), new p(), new p(), new p(), new p(), new p(), new p()],
+  /** @type {Pick<typeof C.Body,"DYNAMIC"|"STATIC"|"KINEMATIC">} */
   Un = {
     DYNAMIC: 1,
     STATIC: 2,
     KINEMATIC: 4,
   },
+  /** @type {Pick<typeof C.Body,"AWAKE"|"SLEEPY"|"SLEEPING">} */
   Xn = {
     AWAKE: 0,
     SLEEPY: 1,
     SLEEPING: 2,
   },
-  /** @type {typeof import('cannon-es').Body} */ H = class s extends Xe {
+  /** @type {typeof import('cannon-es').Body} */ H = class s extends /** @type {typeof C.EventTarget} */ (Xe) {
+    /** @param {ConstructorParameters<typeof C.Body>[0]} [t] */
     constructor(t) {
       ;(t === void 0 && (t = {}),
         super(),
         (this.id = s.idCounter++),
         (this.index = -1),
-        (this.world = null),
+        (this.world = /** @type {C.World|null} */ (null)),
         (this.vlambda = new p()),
         (this.collisionFilterGroup = typeof t.collisionFilterGroup == 'number' ? t.collisionFilterGroup : 1),
         (this.collisionFilterMask = typeof t.collisionFilterMask == 'number' ? t.collisionFilterMask : -1),
@@ -588,11 +658,11 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         (this.material = t.material || null),
         (this.linearDamping = typeof t.linearDamping == 'number' ? t.linearDamping : 0.01),
         (this.type = mass <= 0 ? s.STATIC : s.DYNAMIC),
-        typeof t.type == typeof s.STATIC && (this.type = t.type),
-        (this.allowSleep = typeof t.allowSleep < 'u' ? t.allowSleep : !0),
-        (this.sleepState = s.AWAKE),
-        (this.sleepSpeedLimit = typeof t.sleepSpeedLimit < 'u' ? t.sleepSpeedLimit : 0.1),
-        (this.sleepTimeLimit = typeof t.sleepTimeLimit < 'u' ? t.sleepTimeLimit : 1),
+        typeof t.type == typeof s.STATIC && (this.type = /** @type {C.BodyType} */ (t.type)),
+        (this.allowSleep = typeof t.allowSleep < 'u' ? /** @type {boolean} */ (t.allowSleep) : !0),
+        (this.sleepState = /** @type {C.Body["sleepState"]} */ (s.AWAKE)),
+        (this.sleepSpeedLimit = typeof t.sleepSpeedLimit < 'u' ? /** @type {number} */ (t.sleepSpeedLimit) : 0.1),
+        (this.sleepTimeLimit = typeof t.sleepTimeLimit < 'u' ? /** @type {number} */ (t.sleepTimeLimit) : 1),
         (this.timeLastSleepy = 0),
         (this.wakeUpAfterNarrowphase = !1),
         (this.torque = new p()),
@@ -608,17 +678,17 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         (this.angularVelocity = new p()),
         t.angularVelocity && this.angularVelocity.copy(t.angularVelocity),
         (this.initAngularVelocity = new p()),
-        (this.shapes = []),
-        (this.shapeOffsets = []),
-        (this.shapeOrientations = []),
+        (this.shapes = /** @type {C.Shape[]} */ ([])),
+        (this.shapeOffsets = /** @type {C.Vec3[]} */ ([])),
+        (this.shapeOrientations = /** @type {C.Quaternion[]} */ ([])),
         (this.inertia = new p()),
         (this.invInertia = new p()),
         (this.invInertiaWorld = new PhysicsMatrix3()),
         (this.invMassSolve = 0),
         (this.invInertiaSolve = new p()),
         (this.invInertiaWorldSolve = new PhysicsMatrix3()),
-        (this.fixedRotation = typeof t.fixedRotation < 'u' ? t.fixedRotation : !1),
-        (this.angularDamping = typeof t.angularDamping < 'u' ? t.angularDamping : 0.01),
+        (this.fixedRotation = typeof t.fixedRotation < 'u' ? /** @type {boolean} */ (t.fixedRotation) : !1),
+        (this.angularDamping = typeof t.angularDamping < 'u' ? /** @type {number} */ (t.angularDamping) : 0.01),
         (this.linearFactor = new p(1, 1, 1)),
         t.linearFactor && this.linearFactor.copy(t.linearFactor),
         (this.angularFactor = new p(1, 1, 1)),
@@ -643,6 +713,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         this.angularVelocity.set(0, 0, 0),
         (this.wakeUpAfterNarrowphase = !1))
     }
+    /** @param {number} timeLastSleepy */
     sleepTick(timeLastSleepy) {
       if (this.allowSleep) {
         let sleepState = this.sleepState,
@@ -664,6 +735,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
           this.invInertiaSolve.copy(this.invInertia),
           this.invInertiaWorldSolve.copy(this.invInertiaWorld))
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     pointToLocalFrame(t, n) {
       return (
         n === void 0 && (n = new p()),
@@ -672,15 +744,19 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         n
       )
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     vectorToLocalFrame(t, n) {
       return (n === void 0 && (n = new p()), this.quaternion.conjugate().vmult(t, n), n)
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     pointToWorldFrame(t, n) {
       return (n === void 0 && (n = new p()), this.quaternion.vmult(t, n), n.vadd(this.position, n), n)
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     vectorToWorldFrame(t, n) {
       return (n === void 0 && (n = new p()), this.quaternion.vmult(t, n), n)
     }
+    /** @param {C.Shape} t @param {C.Vec3} [n] @param {C.Quaternion} [e] */
     addShape(t, n, e) {
       let i = new p(),
         o = new PhysicsQuaternion()
@@ -697,6 +773,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         this
       )
     }
+    /** @param {C.Shape} t */
     removeShape(t) {
       let n = this.shapes.indexOf(t)
       return n === -1
@@ -744,6 +821,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       }
       this.aabbNeedsUpdate = !1
     }
+    /** @param {boolean} [t] */
     updateInertiaWorld(t) {
       let invInertia = this.invInertia
       if (!(invInertia.x === invInertia.y && invInertia.y === invInertia.z && !t)) {
@@ -755,22 +833,26 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
           e.mmult(i, this.invInertiaWorld))
       }
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     applyForce(t, n) {
       if ((n === void 0 && (n = new p()), this.type !== s.DYNAMIC)) return
       this.sleepState === s.SLEEPING && this.wakeUp()
       let e = kr
       ;(n.cross(t, e), this.force.vadd(t, this.force), this.torque.vadd(e, this.torque))
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     applyLocalForce(t, n) {
       if ((n === void 0 && (n = new p()), this.type !== s.DYNAMIC)) return
       let e = Br,
         i = Er
       ;(this.vectorToWorldFrame(t, e), this.vectorToWorldFrame(n, i), this.applyForce(e, i))
     }
+    /** @param {C.Vec3} t */
     applyTorque(t) {
       this.type === s.DYNAMIC &&
         (this.sleepState === s.SLEEPING && this.wakeUp(), this.torque.vadd(t, this.torque))
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     applyImpulse(t, n) {
       if ((n === void 0 && (n = new p()), this.type !== s.DYNAMIC)) return
       this.sleepState === s.SLEEPING && this.wakeUp()
@@ -780,6 +862,7 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
       let o = Cr
       ;(e.cross(t, o), this.invInertiaWorld.vmult(o, o), this.angularVelocity.vadd(o, this.angularVelocity))
     }
+    /** @param {C.Vec3} t @param {C.Vec3} [n] */
     applyLocalImpulse(t, n) {
       if ((n === void 0 && (n = new p()), this.type !== s.DYNAMIC)) return
       let e = Ir,
@@ -805,10 +888,12 @@ var /** @type {typeof import('cannon-es').Transform} */ U = class s {
         ),
         this.updateInertiaWorld(!0))
     }
+    /** @param {C.Vec3} t @param {C.Vec3} n */
     getVelocityAtWorldPoint(t, n) {
       let e = new p()
       return (t.vsub(this.position, e), this.angularVelocity.cross(e, n), this.velocity.vadd(n, n), n)
     }
+    /** @param {number} t @param {boolean} n @param {boolean} e */
     integrate(t, n, e) {
       if (
         (this.previousPosition.copy(this.position),
@@ -877,11 +962,13 @@ var wr = new p(),
   Tr = new p(),
   qn = class {
     constructor() {
-      ;((this.world = null), (this.useBoundingBoxes = !1), (this.dirty = !0))
+      ;((this.world = /** @type {C.World|null} */ (null)), (this.useBoundingBoxes = !1), (this.dirty = !0))
     }
+    /** @param {C.World} t @param {C.Body[]} n @param {C.Body[]} e */
     collisionPairs(t, n, e) {
       throw new Error('collisionPairs not implemented for this BroadPhase class!')
     }
+    /** @param {C.Body} t @param {C.Body} n */
     needBroadphaseCollision(t, n) {
       return !(
         (t.collisionFilterGroup & n.collisionFilterMask) === 0 ||
@@ -890,22 +977,26 @@ var wr = new p(),
           ((n.type & H.STATIC) !== 0 || n.sleepState === H.SLEEPING))
       )
     }
+    /** @param {C.Body} t @param {C.Body} n @param {C.Body[]} e @param {C.Body[]} i */
     intersectionTest(t, n, e, i) {
       this.useBoundingBoxes
         ? this.doBoundingBoxBroadphase(t, n, e, i)
         : this.doBoundingSphereBroadphase(t, n, e, i)
     }
+    /** @param {C.Body} t @param {C.Body} n @param {C.Body[]} e @param {C.Body[]} i */
     doBoundingSphereBroadphase(t, n, e, i) {
       let o = Pr
       n.position.vsub(t.position, o)
       let r = (t.boundingRadius + n.boundingRadius) ** 2
       o.lengthSquared() < r && (e.push(t), i.push(n))
     }
+    /** @param {C.Body} t @param {C.Body} n @param {C.Body[]} e @param {C.Body[]} i */
     doBoundingBoxBroadphase(t, n, e, i) {
       ;(t.aabbNeedsUpdate && t.updateAABB(),
         n.aabbNeedsUpdate && n.updateAABB(),
         t.aabb.overlaps(n.aabb) && (e.push(t), i.push(n)))
     }
+    /** @param {C.Body[]} t @param {C.Body[]} n */
     makePairsUnique(t, n) {
       let e = _r,
         i = Rr,
@@ -916,16 +1007,19 @@ var wr = new p(),
       for (let index2 = 0; index2 !== r; index2++) {
         let c = i[index2].id,
           l = o[index2].id,
+          /** @type {`${number},${number}`} */
           h = c < l ? `${c},${l}` : `${l},${c}`
         ;((e[h] = index2), e.keys.push(h))
       }
       for (let index3 = 0; index3 !== e.keys.length; index3++) {
-        let c = e.keys.pop(),
+        let c = /** @type {`${number},${number}`} */ (e.keys.pop()),
           l = e[c]
         ;(t.push(i[l]), n.push(o[l]), delete e[c])
       }
     }
+    /** @param {C.World} t */
     setWorld(t) {}
+    /** @param {C.Body} t @param {C.Body} n */
     static boundingSphereCheck(t, n) {
       let e = new p()
       t.position.vsub(n.position, e)
@@ -933,6 +1027,7 @@ var wr = new p(),
         shape2 = n.shapes[0]
       return Math.pow(shape.boundingSphereRadius + shape2.boundingSphereRadius, 2) > e.lengthSquared()
     }
+    /** @param {C.World} t @param {C.AABB} n @param {C.Body[]} e @returns {C.Body[]} */
     aabbQuery(t, n, e) {
       return (console.warn('.aabbQuery is not implemented in this Broadphase subclass.'), [])
     }
@@ -941,10 +1036,13 @@ var wr = new p(),
 new p()
 new PhysicsQuaternion()
 new p()
+/** @type {{ keys: (`${number},${number}`)[]; [k:`${number},${number}`]: number }} */
 var _r = {
     keys: [],
   },
+  /** @type {C.Body[]} */
   Rr = [],
+  /** @type {C.Body[]} */
   Nr = []
 new p()
 var Hl = new p()
@@ -953,6 +1051,7 @@ var /** @type {typeof import('cannon-es').NaiveBroadphase} */ NaiveBroadphase = 
     constructor() {
       super()
     }
+    /** @param {C.World} t @param {C.Body[]} n @param {C.Body[]} e */
     collisionPairs(t, n, e) {
       let bodies = t.bodies,
         o = bodies.length,
@@ -962,6 +1061,7 @@ var /** @type {typeof import('cannon-es').NaiveBroadphase} */ NaiveBroadphase = 
         for (let index2 = 0; index2 !== index; index2++)
           ((r = bodies[index]), (a = bodies[index2]), this.needBroadphaseCollision(r, a) && this.intersectionTest(r, a, n, e))
     }
+    /** @param {C.World} t @param {C.AABB} n @param {C.Body[]} [e] */
     aabbQuery(t, n, e) {
       e === void 0 && (e = [])
       for (let index = 0; index < t.bodies.length; index++) {
@@ -999,6 +1099,13 @@ var /** @type {typeof import('cannon-es').NaiveBroadphase} */ NaiveBroadphase = 
     abort() {
       this.shouldStop = !0
     }
+    /** @param {C.Vec3} t
+     * @param {C.Vec3} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Shape} shape
+     * @param {C.Body} body
+     * @param {number} distance */
     set(t, n, e, i, shape, body, distance) {
       ;(this.rayFromWorld.copy(t),
         this.rayToWorld.copy(n),
@@ -1009,13 +1116,21 @@ var /** @type {typeof import('cannon-es').NaiveBroadphase} */ NaiveBroadphase = 
         (this.distance = distance))
     }
   },
+  /** @type {1} */
   Xi,
+  /** @type {2} */
   $i,
+  /** @type {4} */
   Zi,
+  /** @type {128} */
   Ki,
+  /** @type {16} */
   Qi,
+  /** @type {32} */
   Ji,
+  /** @type {256} */
   to,
+  /** @type {Pick<typeof C.Ray,"CLOSEST"|"ANY"|"ALL">} */
   $n = {
     CLOSEST: 1,
     ANY: 2,
@@ -1028,7 +1143,7 @@ Ki = PhysicsShape.types.CYLINDER
 Qi = PhysicsShape.types.CONVEXPOLYHEDRON
 Ji = PhysicsShape.types.HEIGHTFIELD
 to = PhysicsShape.types.TRIMESH
-var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
+var /** @type {LocalConstructor<typeof import('cannon-es').Ray>} */ yt = class s {
   get [Xi]() {
     return this._intersectSphere
   }
@@ -1050,6 +1165,7 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
   get [to]() {
     return this._intersectTrimesh
   }
+  /** @param {C.Vec3} [t] @param {C.Vec3} [n] */
   constructor(t, n) {
     ;(t === void 0 && (t = new p()),
       n === void 0 && (n = new p()),
@@ -1061,19 +1177,20 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
       (this.skipBackfaces = !1),
       (this.collisionFilterMask = -1),
       (this.collisionFilterGroup = -1),
-      (this.mode = s.ANY),
+      (this.mode = /** @type {C.RayMode} */ (s.ANY)),
       (this.result = new RaycastResult()),
       (this.hasHit = !1),
-      (this.callback = (e) => {}))
+      (this.callback = /** @param {C.RaycastResult} e */ (e) => {}))
   }
+  /** @param {C.World} t @param {C.RayOptions} n */
   intersectWorld(t, n) {
     return (
       (this.mode = n.mode || s.ANY),
       (this.result = n.result || new RaycastResult()),
       (this.skipBackfaces = !!n.skipBackfaces),
-      (this.collisionFilterMask = typeof n.collisionFilterMask < 'u' ? n.collisionFilterMask : -1),
-      (this.collisionFilterGroup = typeof n.collisionFilterGroup < 'u' ? n.collisionFilterGroup : -1),
-      (this.checkCollisionResponse = typeof n.checkCollisionResponse < 'u' ? n.checkCollisionResponse : !0),
+      (this.collisionFilterMask = typeof n.collisionFilterMask < 'u' ? /** @type {number} */ (n.collisionFilterMask) : -1),
+      (this.collisionFilterGroup = typeof n.collisionFilterGroup < 'u' ? /** @type {number} */ (n.collisionFilterGroup) : -1),
+      (this.checkCollisionResponse = typeof n.checkCollisionResponse < 'u' ? /** @type {boolean} */ (n.checkCollisionResponse) : !0),
       n.from && this.from.copy(n.from),
       n.to && this.to.copy(n.to),
       (this.callback = n.callback || (() => {})),
@@ -1087,6 +1204,7 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
       this.hasHit
     )
   }
+  /** @param {C.Body} t @param {C.RaycastResult} [n] */
   intersectBody(t, n) {
     n && ((this.result = n), this.updateDirection())
     let checkCollisionResponse = this.checkCollisionResponse
@@ -1111,6 +1229,7 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
         break
     }
   }
+  /** @param {C.Body[]} t @param {C.RaycastResult} [n] */
   intersectBodies(t, n) {
     n && ((this.result = n), this.updateDirection())
     for (let index = 0, i = t.length; !this.result.shouldStop && index < i; index++) this.intersectBody(t[index])
@@ -1118,15 +1237,18 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
   updateDirection() {
     ;(this.to.vsub(this.from, this.direction), this.direction.normalize())
   }
+  /** @param {C.Shape} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Body} i */
   intersectShape(t, n, e, i) {
     let o = this.from
     if (ta(o, this.direction, e) > t.boundingSphereRadius) return
-    let a = this[t.type]
+    let a = /** @type {this & Partial<Record<number,(shape:C.Shape,q:C.Quaternion,p:C.Vec3,body:C.Body,reported:C.Shape)=>void>>} */ (this)[/** @type {number} */ (t.type)]
     a && a.call(this, t, n, e, i, t)
   }
+  /** @param {C.Box} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Body} i @param {C.Shape} o */
   _intersectBox(t, n, e, i, o) {
     return this._intersectConvex(t.convexPolyhedronRepresentation, n, e, i, o)
   }
+  /** @param {C.Plane} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Body} i @param {C.Shape} o */
   _intersectPlane(t, n, e, i, o) {
     let r = this.from,
       a = this.to,
@@ -1148,6 +1270,7 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
     let w = -l.dot(m) / f
     ;(direction.scale(w, g), r.vadd(g, y), this.reportIntersection(l, y, o, i, -1))
   }
+  /** @param {C.AABB} t */
   getAABB(t) {
     let { lowerBound, upperBound } = t,
       position2 = this.to,
@@ -1159,6 +1282,7 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
       (upperBound.y = Math.max(position2.y, position3.y)),
       (upperBound.z = Math.max(position2.z, position3.z)))
   }
+  /** @param {C.Heightfield} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Body} i @param {C.Shape} o */
   _intersectHeightfield(t, n, e, i, o) {
     ;(t.data, t.elementSize)
     let r = Wr
@@ -1184,7 +1308,7 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
     for (let index = c; index < h; index++)
       for (let index2 = l; index2 < d; index2++) {
         if (this.result.shouldStop) return
-        if ((t.getAabbAtIndex(index, index2, u), !!u.overlapsRay(r))) {
+        if ((t.getAabbAtIndex(index, index2, u), !!u.overlapsRay(/** @type {C.Ray} */ (/** @type {PublicRay} */ (r))))) {
           if (
             (t.getConvexTrianglePillar(index, index2, !1),
             U.pointToWorldFrame(e, n, t.pillarOffset, Oe),
@@ -1198,6 +1322,11 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
         }
       }
   }
+  /** @param {C.Sphere} t
+   * @param {C.Quaternion} n
+   * @param {C.Vec3} position2
+   * @param {C.Body} i
+   * @param {C.Shape} o */
   _intersectSphere(t, n, position2, i, o) {
     let position3 = this.from,
       from = this.to,
@@ -1225,6 +1354,12 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
           (position3.lerp(from, to4, fraction), fraction.vsub(position2, m), m.normalize(), this.reportIntersection(m, fraction, o, i, -1))
       }
   }
+  /** @param {C.ConvexPolyhedron} t
+   * @param {C.Quaternion} n
+   * @param {C.Vec3} e
+   * @param {C.Body} i
+   * @param {C.Shape} o
+   * @param {Parameters<C.Ray["_intersectConvex"]>[5]} [r] */
   _intersectConvex(t, n, e, i, o, r) {
     let a = Hr,
       c = Wi,
@@ -1265,6 +1400,12 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
       }
     }
   }
+  /** @param {C.Trimesh} t
+   * @param {C.Quaternion} n
+   * @param {C.Vec3} e
+   * @param {C.Body} i
+   * @param {C.Shape} o
+   * @param {Parameters<C.Ray["_intersectTrimesh"]>[5]} [r] */
   _intersectTrimesh(t, n, e, i, o, r) {
     let a = Yr,
       c = Qr,
@@ -1294,7 +1435,7 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
       position3.vsub(position2, d),
       d.normalize())
     let M = position2.distanceSquared(position3)
-    t.tree.rayQuery(this, l, c)
+    t.tree.rayQuery(/** @type {C.Ray} */ (/** @type {PublicRay} */ (this)), l, c)
     for (let index = 0, A = c.length; !this.result.shouldStop && index !== A; index++) {
       let x = c[index]
       ;(t.getNormal(x, a), t.getVertex(indices[x * 3], gt), gt.vsub(position2, h))
@@ -1311,13 +1452,14 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
     }
     c.length = 0
   }
+  /** @param {C.Vec3} t @param {C.Vec3} n @param {C.Shape} e @param {C.Body} i @param {number} [o] */
   reportIntersection(t, n, e, i, o) {
     let r = this.from,
       a = this.to,
       c = r.distanceTo(n),
       l = this.result
     if (!(this.skipBackfaces && t.dot(this.direction) > 0))
-      switch (((l.hitFaceIndex = typeof o < 'u' ? o : -1), this.mode)) {
+      switch (((l.hitFaceIndex = typeof o < 'u' ? /** @type {number} */ (o) : -1), this.mode)) {
         case s.ALL:
           ;((this.hasHit = !0), l.set(r, a, t, n, e, i, c), (l.hasHit = !0), this.callback(l))
           break
@@ -1329,6 +1471,7 @@ var /** @type {typeof import('cannon-es').Ray} */ yt = class s {
           break
       }
   }
+  /** @param {C.Vec3} t @param {C.Vec3} n @param {C.Vec3} e @param {C.Vec3} i */
   static pointInTriangle(t, n, e, i) {
     ;(i.vsub(n, Yt), e.vsub(n, ge), t.vsub(n, Pn))
     let o = Yt.dot(Yt),
@@ -1345,6 +1488,7 @@ yt.CLOSEST = $n.CLOSEST
 yt.ANY = $n.ANY
 yt.ALL = $n.ALL
 var qi = new ft(),
+  /** @type {C.Body[]} */
   Tn = [],
   ge = new p(),
   Pn = new p(),
@@ -1361,6 +1505,7 @@ var Li = {
   },
   Oe = new p(),
   Wr = new yt(),
+  /** @type {number[]} */
   Vr = [],
   jr = new p(),
   Or = new p(),
@@ -1375,35 +1520,38 @@ var Li = {
   Zr = new p(),
   Kr = new p()
 new ft()
+/** @type {number[]} */
 var Qr = [],
   Jr = new U(),
   Yt = new p(),
   He = new p()
+/** @param {C.Vec3} s @param {C.Vec3} t @param {C.Vec3} n */
 function ta(s, t, n) {
   n.vsub(s, Yt)
   let e = Yt.dot(t)
   return (t.scale(e, He), He.vadd(s, He), n.distanceTo(He))
 }
 var $e = class {
-    /** @template {object} T,U @param {T} t @param {U} n @returns {T & U} */
+    /** @template {object} T,U @param {T|undefined} t @param {U} n @returns {T & U} */
     static defaults(t, n) {
-      t === void 0 && (t = {})
-      for (let e in n) e in t || (t[e] = n[e])
-      return t
+      t === void 0 && (t = /** @type {T} */ ({}))
+      for (let e in n) e in t || (/** @type {Partial<U>} */ (t)[e] = n[e])
+      return /** @type {T & U} */ (t)
     }
   },
   Ze = class s {
+    /** @param {C.Body} bodyA @param {C.Body} bodyB @param {ConstructorParameters<typeof C.Constraint>[2]} [e] */
     constructor(bodyA, bodyB, e) {
       ;(e === void 0 && (e = {}),
         (e = $e.defaults(e, {
           collideConnected: !0,
           wakeUpBodies: !0,
         })),
-        (this.equations = []),
+        (this.equations = /** @type {C.Equation[]} */ ([])),
         (this.bodyA = bodyA),
         (this.bodyB = bodyB),
         (this.id = s.idCounter++),
-        (this.collideConnected = e.collideConnected),
+        (this.collideConnected = /** @type {boolean} */ (e.collideConnected)),
         e.wakeUpBodies && (bodyA && bodyA.wakeUp(), bodyB && bodyB.wakeUp()))
     }
     update() {
@@ -1423,14 +1571,17 @@ var Ke = class {
     constructor() {
       ;((this.spatial = new p()), (this.rotational = new p()))
     }
+    /** @param {C.JacobianElement} t */
     multiplyElement(t) {
       return t.spatial.dot(this.spatial) + t.rotational.dot(this.rotational)
     }
+    /** @param {C.Vec3} t @param {C.Vec3} n */
     multiplyVectors(t, n) {
       return t.dot(this.spatial) + n.dot(this.rotational)
     }
   },
-  /** @type {typeof import('cannon-es').Equation} */ Equation = class s {
+  /** @type {LocalConstructor<typeof import('cannon-es').Equation>} */ Equation = class s {
+    /** @param {C.Body} t @param {C.Body} n @param {number} [minForce] @param {number} [maxForce] */
     constructor(t, n, minForce, maxForce) {
       ;(minForce === void 0 && (minForce = -1e6),
         maxForce === void 0 && (maxForce = 1e6),
@@ -1448,6 +1599,7 @@ var Ke = class {
         (this.multiplier = 0),
         this.setSpookParams(1e7, 4, 1 / 60))
     }
+    /** @param {number} t @param {number} n @param {number} e */
     setSpookParams(t, n, e) {
       let i = n,
         o = t,
@@ -1456,6 +1608,7 @@ var Ke = class {
         (this.b = (4 * i) / (1 + 4 * i)),
         (this.eps = 4 / (r * r * o * (1 + 4 * i))))
     }
+    /** @param {number} t @param {number} n @param {number} e */
     computeB(t, n, e) {
       let i = this.computeGW(),
         o = this.computeGq(),
@@ -1530,6 +1683,7 @@ var Ke = class {
         l
       )
     }
+    /** @param {number} t */
     addToWlambda(t) {
       let jacobianElementA = this.jacobianElementA,
         jacobianElementB = this.jacobianElementB,
@@ -1554,7 +1708,8 @@ var Vi = new p(),
   Hi = new p(),
   Ge = new p(),
   ea = new p(),
-  /** @type {typeof import('cannon-es').ContactEquation} */ ContactEquation = class extends Equation {
+  /** @type {typeof import('cannon-es').ContactEquation} */ ContactEquation = class extends /** @type {typeof C.Equation} */ (Equation) {
+    /** @param {C.Body} t @param {C.Body} n @param {number} [e] */
     constructor(t, n, e) {
       ;(e === void 0 && (e = 1e6),
         super(t, n, 0, e),
@@ -1563,6 +1718,7 @@ var Vi = new p(),
         (this.rj = new p()),
         (this.ni = new p()))
     }
+    /** @param {number} t */
     computeB(t) {
       let n = this.a,
         e = this.b,
@@ -1623,6 +1779,11 @@ var Vi = new p(),
   ca = new p(),
   la = new p(),
   /** @type {typeof import('cannon-es').PointToPointConstraint} */ Qe = class extends Ze {
+    /** @param {C.Body} t
+     * @param {C.Vec3|undefined} n
+     * @param {C.Body} e
+     * @param {C.Vec3} [i]
+     * @param {number} [maxForce] */
     constructor(t, n, e, i, maxForce) {
       ;(n === void 0 && (n = new p()),
         i === void 0 && (i = new p()),
@@ -1654,15 +1815,19 @@ var Vi = new p(),
         equationZ.rj.copy(equationX.rj))
     }
   },
-  Wn = class extends Equation {
+  Wn = class extends /** @type {typeof C.Equation} */ (Equation) {
+    /** @param {C.Body} t
+     * @param {C.Body} n
+     * @param {{axisA?:C.Vec3;axisB?:C.Vec3;angle?:number;maxForce?:number}} [e] */
     constructor(t, n, e) {
       e === void 0 && (e = {})
-      let i = typeof e.maxForce < 'u' ? e.maxForce : 1e6
+      let i = typeof e.maxForce < 'u' ? /** @type {number} */ (e.maxForce) : 1e6
       ;(super(t, n, -i, i),
         (this.axisA = e.axisA ? e.axisA.clone() : new p(1, 0, 0)),
         (this.axisB = e.axisB ? e.axisB.clone() : new p(0, 1, 0)),
-        (this.angle = typeof e.angle < 'u' ? e.angle : 0))
+        (this.angle = typeof e.angle < 'u' ? /** @type {number} */ (e.angle) : 0))
     }
+    /** @param {number} t */
     computeB(t) {
       let n = this.a,
         e = this.b,
@@ -1681,15 +1846,17 @@ var Vi = new p(),
   },
   ha = new p(),
   ua = new p(),
-  /** @type {typeof import('cannon-es').RotationalEquation} */ RotationalEquation = class extends Equation {
+  /** @type {typeof import('cannon-es').RotationalEquation} */ RotationalEquation = class extends /** @type {typeof C.Equation} */ (Equation) {
+    /** @param {C.Body} t @param {C.Body} n @param {ConstructorParameters<typeof C.RotationalEquation>[2]} [e] */
     constructor(t, n, e) {
       e === void 0 && (e = {})
-      let i = typeof e.maxForce < 'u' ? e.maxForce : 1e6
+      let i = typeof e.maxForce < 'u' ? /** @type {number} */ (e.maxForce) : 1e6
       ;(super(t, n, -i, i),
         (this.axisA = e.axisA ? e.axisA.clone() : new p(1, 0, 0)),
         (this.axisB = e.axisB ? e.axisB.clone() : new p(0, 1, 0)),
         (this.maxAngle = Math.PI / 2))
     }
+    /** @param {number} t */
     computeB(t) {
       let n = this.a,
         e = this.b,
@@ -1709,19 +1876,20 @@ var Vi = new p(),
   da = new p(),
   pa = new p(),
   /** @type {typeof import('cannon-es').ConeTwistConstraint} */ ConeTwistConstraint = class extends Qe {
+    /** @param {C.Body} t @param {C.Body} n @param {ConstructorParameters<typeof C.ConeTwistConstraint>[2]} [e] */
     constructor(t, n, e) {
       e === void 0 && (e = {})
-      let i = typeof e.maxForce < 'u' ? e.maxForce : 1e6,
+      let i = typeof e.maxForce < 'u' ? /** @type {number} */ (e.maxForce) : 1e6,
         o = e.pivotA ? e.pivotA.clone() : new p(),
         r = e.pivotB ? e.pivotB.clone() : new p()
       ;(super(t, o, n, r, i),
         (this.axisA = e.axisA ? e.axisA.clone() : new p()),
         (this.axisB = e.axisB ? e.axisB.clone() : new p()),
         (this.collideConnected = !!e.collideConnected),
-        (this.angle = typeof e.angle < 'u' ? e.angle : 0))
+        (this.angle = typeof e.angle < 'u' ? /** @type {number} */ (e.angle) : 0))
       let a = (this.coneEquation = new Wn(t, n, e)),
         c = (this.twistEquation = new RotationalEquation(t, n, e))
-      ;((this.twistAngle = typeof e.twistAngle < 'u' ? e.twistAngle : 0),
+      ;((this.twistAngle = typeof e.twistAngle < 'u' ? /** @type {number} */ (e.twistAngle) : 0),
         (a.maxForce = 0),
         (a.minForce = -i),
         (c.maxForce = 0),

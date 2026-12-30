@@ -1,4 +1,10 @@
 // 对决动作时序、音效触发点与镜像记录。
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as RuntimeTypes from '../../combat/runtime.ts' */
+/** @import * as CombatTypes from '../../skills/combat.ts' */
+/** @import * as LoadoutTypes from '../../core/loadout.ts' */
 import { h as ln } from '../../combat/moves.js'
 import { c as np } from '../../skills/hammer.js'
 import { c as op } from '../../effects/skills.js'
@@ -125,31 +131,31 @@ var g0 = {
     hush: 0.17,
   },
   x0 = 0.18
-function createDuelCues(t) {
-  let e = [],
+function createDuelCues(/** @type {PresentationTypes.Mixer} */ t) {
+  let /** @type {AudioParam[]} */ e = [],
     n = 0,
     a = 0
   function i() {
-    for (let s of e) s.setTargetAtTime(0, t.ctx.currentTime, 0.045)
+    for (let s of e) s.setTargetAtTime(0, /** @type {AudioContext} */ (t.ctx).currentTime, 0.045)
     e.length = n = a = 0
   }
-  function r(s) {
+  function r(/** @type {string} */ s) {
     Object.hasOwn(g0, s) &&
       ((s === 'land' || s === 'hush' || s === 'miss') && i(),
-      t.audible && t.levels.effects && t.hall.play(s, g0[s]))
+      t.audible && t.levels.effects && /** @type {NonNullable<PresentationTypes.Mixer["hall"]>} */ (t.hall).play(s, g0[/** @type {keyof typeof g0} */ (s)]))
   }
-  function o(s, c) {
+  function o(/** @type {number} */ s, /** @type {number} */ c) {
     if (!t.audible || !t.levels.effects) return i()
     if (s <= 0) return
     let l = c > 0.01 ? Math.min(1, c) : 0
     if (Math.abs(l - a) > 0.01 || (!l && a)) {
       a = l
-      for (let d of e) d.setTargetAtTime(x0 * l, t.ctx.currentTime, 0.064)
+      for (let d of e) d.setTargetAtTime(x0 * l, /** @type {AudioContext} */ (t.ctx).currentTime, 0.064)
     }
     if (((n -= s), n > 0 || !l)) return
     let u = 0.72 + 0.43 * l,
-      f = t.hall.play('wind', x0 * l, u)
-    ;(f && (e.length === 2 && e.shift().setTargetAtTime(0, t.ctx.currentTime, 0.064), e.push(f)),
+      f = /** @type {NonNullable<PresentationTypes.Mixer["hall"]>} */ (t.hall).play('wind', x0 * l, u)
+    ;(f && (e.length === 2 && /** @type {AudioParam} */ (e.shift()).setTargetAtTime(0, /** @type {AudioContext} */ (t.ctx).currentTime, 0.064), e.push(f)),
       (n = (Eo.wind[1] * 0.5) / u))
   }
   return {
@@ -213,17 +219,17 @@ var pn = {
   },
   Xi = 5.2,
   Wo = 0.83,
-  Ki = (battle2, position, cue, a) =>
+  Ki = /** @param {Partial<DuelTypes.DuelEvent>} [a] */ (/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ position, /** @type {string} */ cue, a) =>
     battle2.emit('morrow', position, position.x, 0, position.z, {
       cue,
       ...a,
     })
-function Gu(angle, position) {
+function Gu(/** @type {number} */ angle, /** @type {IdleTypes.PlanarPoint} */ position) {
   let n = (position?.z || 0) * sinAngle(angle) - (position?.x || 0) * cosAngle(angle)
   return n < -0.34 ? 0 : n > 0.34 ? 2 : 1
 }
-function y0(t, position) {
-  let { x: n, z: a, yaw } = t.roll
+function y0(/** @type {DuelTypes.Mind} */ t, /** @type {IdleTypes.PlanarPoint} */ position) {
+  let { x: n, z: a, yaw } = /** @type {NonNullable<DuelTypes.Mind["roll"]>} */ (t.roll)
   t.roll = null
   let r = position.x - n,
     o = position.z - a,
@@ -236,7 +242,7 @@ function y0(t, position) {
     }) - 1
   ;((t.repeats = side && side === t.side ? t.repeats + 1 : 1), (t.side = side))
 }
-function k0(t, target, origin) {
+function k0(/** @type {DuelTypes.Mind} */ t, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {DuelTypes.Challenger} */ origin) {
   let action = origin.action
   action?.id === 'roll' || action?.id === 'dash'
     ? (t.roll && t.roll.start !== action.start && y0(t, origin),
@@ -249,7 +255,7 @@ function k0(t, target, origin) {
         }))
     : t.roll && y0(t, origin)
 }
-function M0(t, origin, outerRadius2) {
+function M0(/** @type {DuelTypes.Split} */ t, /** @type {IdleTypes.PlanarPoint} */ origin, /** @type {number} */ outerRadius2) {
   let distance = lengthXZ(origin.x, origin.z),
     i = outerRadius2 - Xi - 3
   if (distance > i) {
@@ -276,7 +282,7 @@ function M0(t, origin, outerRadius2) {
       (point.length = point.targetDistance + 4.5))
   }
 }
-function _w(t, position) {
+function _w(/** @type {DuelTypes.SplitPoint} */ t, /** @type {IdleTypes.PlanarPoint} */ position) {
   let n = position.x - t.startX,
     a = position.z - t.startZ,
     i = sinAngle(t.yaw),
@@ -284,10 +290,10 @@ function _w(t, position) {
     o = i * n + r * a
   return o >= 0 && o <= t.length && Math.abs(n * r - a * i) <= t.halfWidth
 }
-function b0(battle2, target, origin) {
+function b0(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ target, /** @type {DuelTypes.Challenger} */ origin) {
   let mind = target.mind,
     i = pn[battle2.rules.tier],
-    r = (d, p) => ln(battle2.state.seed, mind.splits, 'morrow-' + d, p),
+    r = (/** @type {string} */ d, /** @type {number} */ p) => ln(battle2.state.seed, mind.splits, 'morrow-' + d, p),
     o = r('attack', 3),
     s = battle2.rules.tier === 'easy' ? null : mind.escapeLane,
     real = s ?? r('body', 3),
@@ -316,7 +322,7 @@ function b0(battle2, target, origin) {
         commit: i.commit + u,
         strike: i.strike,
       },
-      points: [0, 1, 2].map((d) => ({
+      points: [0, 1, 2].map((d) => /** @type {DuelTypes.SplitPoint} */ ({
         move: (d + o) % 3,
         halfWidth: d === 1 ? 1.65 : battle2.rules.tier === 'easy' ? 2.58 : 2.68,
       })),
@@ -331,7 +337,7 @@ function b0(battle2, target, origin) {
     (origin.locked = !1),
     Ki(battle2, target, 'vanish'))
 }
-function Lw(t, position) {
+function Lw(/** @type {DuelTypes.Split} */ t, /** @type {IdleTypes.PlanarPoint} */ position) {
   let n = position.x - t.lastX,
     a = position.z - t.lastZ
   if (lengthXZ(n, a) < 1.55) return null
@@ -344,15 +350,15 @@ function Lw(t, position) {
   }
   return r
 }
-function Rw(battle2, source, fighter, a) {
+function Rw(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ source, /** @type {DuelTypes.Challenger} */ fighter, /** @type {DuelTypes.Split} */ a) {
   let mind = source.mind,
     r = pn[battle2.rules.tier],
     point = a.points[a.real]
   ;((source.solid = source.present = !0), (source.y = 0), (fighter.target = source.id), (fighter.locked = a.locked), (mind.split = null))
   let s = fighter.action?.id === 'guard' && fighter.clock - fighter.action.start <= battle2.rules.parryWindow,
-    parry = s && fighter.action.lane === a.real,
+    parry = s && /** @type {DuelTypes.Skill} */ (fighter.action).lane === a.real,
     l = s && !parry,
-    perfect = parry && fighter.clock - fighter.action.start <= 7 * battle2.tick + 1e-9,
+    perfect = parry && fighter.clock - /** @type {RuntimeTypes.Action} */ (fighter.action).start <= 7 * battle2.tick + 1e-9,
     power = l ? Math.round(r.damage * 0.4) : r.damage,
     d = _w(point, fighter)
       ? resolveIncomingHit(battle2, fighter, {
@@ -385,14 +391,14 @@ function Rw(battle2, source, fighter, a) {
     (mind.resumed = fighter.clock),
     (mind.wait = source.clock + (d === 'hurt' ? 0.48 : 0.32)))
 }
-var Fw = {
+var Fw = /** @type {const} */ ({
   vanish: 'rise',
   rise: 'read',
   read: 'commit',
   commit: 'strike',
-}
-function z0(battle2, actor, n) {
-  let split = actor.mind.split
+})
+function z0(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ actor, /** @type {DuelTypes.Challenger} */ n) {
+  let split = /** @type {DuelTypes.Split} */ (actor.mind.split)
   ;(split.frame++,
     split.frame >= split.times[split.stage] &&
       split.stage !== 'strike' &&
@@ -448,9 +454,9 @@ function z0(battle2, actor, n) {
     l && progress >= 1 && Rw(battle2, actor, n, split))
 }
 var set4 = new Set(['guard', 'roll', 'counter', 'hurt']),
-  Br = (t) => !!t && t.id !== 'ult' && !set4.has(t.id) && (t.id !== 'dash' || !!t.hits?.length),
-  S0 = (t) => !!(t.air ?? t.aerial ?? t.airborne)
-function Iw(t) {
+  Br = /** @returns {t is RuntimeTypes.Action} */ (/** @type {RuntimeTypes.Action | null} */ t) => !!t && t.id !== 'ult' && !set4.has(t.id) && (t.id !== 'dash' || !!t.hits?.length),
+  S0 = (/** @type {{air?:boolean; aerial?:boolean; airborne?:boolean}} */ t) => !!(t.air ?? t.aerial ?? t.airborne)
+function Iw(/** @type {DuelTypes.Recording} */ t) {
   let frames = t.frames
   if (!frames?.length || !t.hits?.length) return
   if (t.hits[0].reach > 6 || !!t.hits[0].bolt) {
@@ -468,12 +474,13 @@ function Iw(t) {
   }
   t.forwardTravel = forwardTravel
 }
-function P0(t, e, n, a) {
+function P0(/** @type {DuelTypes.Mind} */ t, /** @type {DuelTypes.Recording} */ e, /** @type {IdleTypes.PlanarPoint} */ n, /** @type {IdleTypes.PlanarPoint} */ a) {
   e.hits.length &&
     (Iw(e), Ml(t, e, n, a), n1(t, e), t.memory.push(e), t.memory.length > 6 && t.memory.shift())
 }
-function T0(t, e, n, a) {
-  let i = {
+/** @param {DuelTypes.DuelEvent} [a] */
+function T0(/** @type {DuelTypes.Mind} */ t, /** @type {DuelTypes.Recording} */ e, /** @type {DuelTypes.Marker} */ n, /** @type {DuelTypes.DuelEvent | undefined} */ a) {
+  let /** @type {DuelTypes.Contact} */ i = {
     frame: e.frames.length - 1,
     reach: n.reach,
     heavy: n.heavy,
@@ -495,12 +502,12 @@ function T0(t, e, n, a) {
     n.landed && e.outcome !== 'blocked' && (e.outcome = 'hit'),
     e.serial || (e.serial = ++t.serial))
 }
-function Bw(t, e, n, battle2) {
+function Bw(/** @type {DuelTypes.Mind} */ t, /** @type {DuelTypes.Challenger} */ e, /** @type {IdleTypes.PlanarPoint} */ n, /** @type {DuelTypes.Duel} */ battle2) {
   let { projectile } = e,
     flying = t.flying
   if (flying) {
     if (projectile?.start === flying.start) {
-      let o = flying.frames.at(-1)
+      let o = /** @type {DuelTypes.Sample} */ (flying.frames.at(-1))
       if (
         (flying.frames.push({
           ...o,
@@ -515,7 +522,7 @@ function Bw(t, e, n, battle2) {
     ;(P0(t, flying, e, n), (t.flying = null))
   }
 }
-function Ew(t, origin, target) {
+function Ew(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let { mind } = origin,
     ultimate = target.ultimate,
     ultimateRecording = mind.ultimateRecording
@@ -523,7 +530,7 @@ function Ew(t, origin, target) {
     if (ultimate?.target !== origin.id || mind.targetPhase === 2) return
     let g = t.events.find((event) => event.unit === target.id && event.kind === 'charge')
     if (!g) return
-    ultimateRecording = mind.ultimateRecording = {
+    ultimateRecording = mind.ultimateRecording = /** @type {DuelTypes.UltimateRecording} */ ({
       id: 'ult',
       start: target.clock,
       weapon: target.weapon,
@@ -543,12 +550,12 @@ function Ew(t, origin, target) {
         z: ultimate.center?.z ?? origin.z,
         yaw: target.yaw,
       },
-    }
+    })
   }
   let { clip, time, pitch, loop, trail, x: f, y: d, z: p, yaw } = target,
     weapon = target.shown ?? target.weapon,
     frame2 = ultimateRecording.frames.length,
-    x = {
+    /** @type {Omit<DuelTypes.Sample,"tick">} */ x = {
       clip,
       time,
       pitch,
@@ -586,7 +593,7 @@ function Ew(t, origin, target) {
     }
     if (event.kind !== 'cut' && event.kind !== 'bolt' && event.kind !== 'finish') continue
     let final = event.kind === 'finish',
-      w = {
+      /** @type {DuelTypes.Contact} */ w = {
         frame: frame2,
         kind: event.kind,
         weapon: event.weapon ?? weapon,
@@ -608,9 +615,9 @@ function Ew(t, origin, target) {
   }
   ultimate || ((mind.ultimateRecording = null), ultimateRecording.hits.at(-1)?.final && ((ultimateRecording.serial = ++mind.serial), Ml(mind, ultimateRecording, target, origin)))
 }
-function Go(t, origin, target) {
+function Go(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let mind = origin.mind,
-    action = target.action,
+    /** @type {DuelTypes.Challenger["action"]} */ action = target.action,
     recording = mind.recording
   if (
     (recording &&
@@ -624,29 +631,29 @@ function Go(t, origin, target) {
   if (
     (recording ||
       ((recording = mind.recording =
-        {
-          id: action.id,
-          start: action.start,
+        /** @type {DuelTypes.Recording} */ ({
+          id: /** @type {RuntimeTypes.Action} */ (action).id,
+          start: /** @type {RuntimeTypes.Action} */ (action).start,
           range: distanceXZ(origin, target),
           weapon: target.weapon,
           secondary: target.secondary,
-          air: S0(action),
-          frames: [],
-          hits: [],
+          air: S0(/** @type {RuntimeTypes.Action} */ (action)),
+          frames: /** @type {DuelTypes.Sample[]} */ ([]),
+          hits: /** @type {DuelTypes.Contact[]} */ ([]),
           outcome: 'miss',
           serial: 0,
           damage: 0,
           lead: mind.book?.steps ?? [],
-        }),
+        })),
       mind.book && (mind.book.steps = [])),
     recording.frames.push(Ql(t, target)),
     !mind.marker)
   )
     return
-  let o = t.events.find((event) => event.unit === target.id && event.kind === 'bolt' && event.skill === action.id)
+  let o = t.events.find((event) => event.unit === target.id && event.kind === 'bolt' && event.skill === /** @type {RuntimeTypes.Action} */ (action).id)
   T0(mind, recording, mind.marker, o)
 }
-function A0(t, e) {
+function A0(/** @type {DuelTypes.Mind} */ t, /** @type {number} */ e) {
   let { memory } = t,
     a = t.recording?.serial ? t.recording : null,
     i = a ?? memory.at(-1)
@@ -665,8 +672,8 @@ var ca = {
     hard: 12,
     nightmare: 9,
   },
-  map4 = new Map()
-function Ou(move, e) {
+  map4 = /** @type {Map<string,DuelTypes.TimingWindow>} */ (new Map())
+function Ou(/** @type {DuelTypes.MoveTiming} */ move, /** @type {number} */ e) {
   ;(map4.set(move.clip, {
     move,
     range: move.range ?? e,
@@ -675,9 +682,9 @@ function Ou(move, e) {
 }
 for (let t of np) for (let [e, n] of Object.entries(t.moves)) e !== 'ult' && Ou(n, t.range)
 for (let t of Object.values(op)) for (let e of t) Ou(e, e.skill.ranged ? 23 : 3.9)
-var L0 = (t, e) => t.skill.style === 'cyclone' || (e >= 4.8 && t.skill.style !== 'lance')
-function qu(fighter, e, n, a) {
-  let { move } = map4.get(e.clip) ?? {},
+var L0 = (/** @type {DuelTypes.MoveTiming} */ t, /** @type {number} */ e) => t.skill.style === 'cyclone' || (e >= 4.8 && t.skill.style !== 'lance')
+function qu(/** @type {DuelTypes.Challenger} */ fighter, /** @type {{clip:string|null,ranged?:boolean}} */ e, /** @type {number} */ n, /** @type {string} */ a) {
+  let { move } = map4.get(/** @type {string} */ (e.clip)) ?? {},
     action = fighter.action,
     o = !!action?.slash && n > 6,
     ranged = a === 'bolt' || e.ranged || n >= 20 || o,
@@ -687,14 +694,14 @@ function qu(fighter, e, n, a) {
     area,
   }
 }
-function Ww(t, e, n, a) {
-  let { move, range } = map4.get(t.clip)
+function Ww(/** @type {DuelTypes.Challenger | RuntimeTypes.Projectile} */ t, /** @type {DuelTypes.AttackTiming} */ e, /** @type {number} */ n, /** @type {boolean} */ a) {
+  let { move, range } = /** @type {DuelTypes.TimingWindow} */ (map4.get(/** @type {string} */ (t.clip)))
   if (move.support) return null
-  let o = a ? n - t.start : t.time,
-    s = a ? t.index : e.next,
+  let o = a ? n - /** @type {RuntimeTypes.Projectile} */ (t).start : /** @type {DuelTypes.Challenger} */ (t).time,
+    s = a ? /** @type {RuntimeTypes.Projectile} */ (t).index : e.next,
     step = move.steps?.[e.section + 1]
   ;(step && move.hits[s]?.at >= step && s--,
-    move.controls?.taps && s > 0 && o < move.skill.pauses[s - 1] + 0.06 && s--,
+    move.controls?.taps && s > 0 && o < /** @type {readonly number[]} */ (move.skill.pauses)[s - 1] + 0.06 && s--,
     (s = Math.min(s, move.hits.length - 1)))
   let hit = move.hits[s]
   if (!hit?.power) return null
@@ -702,7 +709,7 @@ function Ww(t, e, n, a) {
     ranged = !!(u || t.ranged || move.skill.ranged),
     heavy = s === move.hits.length - 1 && (e.id !== 'attack' || hit.power > 40),
     area = !ranged && L0(move, range),
-    charged = move.skill?.charge > 0
+    charged = /** @type {number} */ (move.skill?.charge) > 0
   return {
     index: s,
     seconds: hit.at - o,
@@ -713,7 +720,7 @@ function Ww(t, e, n, a) {
     charged,
   }
 }
-function Gw(battle2, position, n, a) {
+function Gw(/** @type {DuelTypes.Duel} */ battle2, /** @type {IdleTypes.PlanarPoint} */ position, /** @type {DuelTypes.Challenger} */ n, /** @type {DuelTypes.AttackTiming} */ a) {
   let { id: i, hits, next, phase } = a,
     c = n.clock - a.start,
     weapon = battle2.content.weapons.get(n.weapon),
@@ -721,7 +728,7 @@ function Gw(battle2, position, n, a) {
   if (hits?.length) {
     let p = Math.min(next, hits.length - 1),
       hit = hits[p],
-      ranged = weapon.ranged || (hit.range > 6 && !hit.kind)
+      ranged = weapon.ranged || (/** @type {number} */ (hit.range) > 6 && !hit.kind)
     return {
       index: p,
       seconds: hit.at - c,
@@ -731,7 +738,7 @@ function Gw(battle2, position, n, a) {
       area: !ranged && i === 'sky' && p > 0,
     }
   }
-  let move = weapon.moves.get(i)
+  let move = /** @type {(RuntimeTypes.Move & {range:number; perfectStart?:number; rotation?:number})|undefined} */ (weapon.moves.get(i))
   if (!move) return null
   if (move.perfectStart) {
     let ranged2 = weapon.ranged || i === 'lastLight',
@@ -769,7 +776,7 @@ function Gw(battle2, position, n, a) {
   if (a.landAt != null) {
     let ranged4 = a.shotStart != null
     return {
-      seconds: (ranged4 ? a.shotStart + 0.22 : 0.25) - c,
+      seconds: (ranged4 ? /** @type {number} */ (a.shotStart) + 0.22 : 0.25) - c,
       ranged: ranged4,
       range: ranged4 ? 14 : 2.65,
     }
@@ -797,7 +804,7 @@ function Gw(battle2, position, n, a) {
       }
     : null
 }
-function C0(t, e, weapon, a) {
+function C0(/** @type {DuelTypes.Sight | null} */ t, /** @type {Omit<DuelTypes.Skill,"impact"> | null} */ e, /** @type {LoadoutTypes.Weapon | undefined} */ weapon, /** @type {number} */ a) {
   if (!e) return null
   let branch = e.phaseStart ?? e.shotStart ?? e.second ?? e.spin ?? null
   return t?.start === e.start && t.weapon === weapon && t.id === e.id && t.branch === branch
@@ -810,12 +817,12 @@ function C0(t, e, weapon, a) {
         branch,
       }
 }
-function _0(battle2, e, fighter, a, actor, r) {
+function _0(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Challenger} */ fighter, /** @type {DuelTypes.Sight | null} */ a, /** @type {DuelTypes.Challenger | RuntimeTypes.Projectile} */ actor, /** @type {boolean} */ r) {
   if (!a) return null
   let age = e.ticks - a.first
   if (age < ca[battle2.rules.tier]) return null
-  let s = r ? actor : fighter.action,
-    position = map4.has(actor.clip) ? Ww(actor, s, fighter.clock, r) : !r && Gw(battle2, e, fighter, s)
+  let s = /** @type {DuelTypes.AttackTiming | RuntimeTypes.Projectile} */ (r ? actor : fighter.action),
+    /** @type {DuelTypes.Forecast | null | false} */ position = map4.has(/** @type {string} */ (actor.clip)) ? Ww(actor, /** @type {DuelTypes.AttackTiming} */ (s), fighter.clock, r) : !r && Gw(battle2, e, fighter, /** @type {DuelTypes.AttackTiming} */ (s))
   if (!position) return null
   let l = Math.ceil(position.seconds / battle2.tick - 1e-7)
   return l < -12
@@ -826,7 +833,7 @@ function _0(battle2, e, fighter, a, actor, r) {
         id: a.id,
         age,
         eta: l,
-        index: position.index ?? s.next,
+        index: position.index ?? /** @type {DuelTypes.AttackTiming} */ (s).next,
         recent: l <= 0,
         ranged: !!position.ranged,
         heavy: !!position.heavy,
@@ -836,10 +843,10 @@ function _0(battle2, e, fighter, a, actor, r) {
         x: position.x ?? actor.x,
         z: position.z ?? actor.z,
         yaw: position.yaw ?? actor.yaw,
-        air: actor.y > 0.45 || !!s.aerial,
+        air: actor.y > 0.45 || !!/** @type {DuelTypes.AttackTiming} */ (s).aerial,
       }
 }
-function Ow(battle2, e, n, a) {
+function Ow(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Challenger} */ n, /** @type {NonNullable<DuelTypes.Mind['sight']>} */ a) {
   if (n.ranged && a.swing?.id === 'attack' && battle2.events.some((event) => event.kind === 'bolt' && event.unit === n.id)) {
     let { first, start, weapon, id: v } = a.swing,
       { x, z: g, yaw } = n
@@ -859,7 +866,7 @@ function Ow(battle2, e, n, a) {
   let age = e.ticks - a.flash.first,
     eta = a.flash.tick - e.ticks
   if ((eta < -12 && (a.flash = null), !a.flash || age < ca[battle2.rules.tier])) return null
-  let { start: start2, weapon: weapon2, id: c, x: l, z: u, yaw: yaw2, air } = a.flash
+  let { start: start2, weapon: weapon2, id: c, x: l, z: u, yaw: yaw2, air } = /** @type {NonNullable<typeof a.flash>} */ (a.flash)
   return {
     start: start2,
     weapon: weapon2,
@@ -878,7 +885,8 @@ function Ow(battle2, e, n, a) {
     range: battle2.rules.ring * 2,
   }
 }
-function R0(t, enemy, n) {
+/** @returns {DuelTypes.SensedThreat | null} */
+function R0(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ n) {
   if (enemy.present === !1) return ((enemy.mind.sight = null), null)
   let { action, projectile } = n,
     r = (enemy.mind.sight ??= {
@@ -925,8 +933,8 @@ var F0 = Object.freeze(['escapeLeft', 'escapeRight', 'escapeBack', 'parryGuard']
       cooldownSec: 2.8,
     }),
   }),
-  Ln = (t) => Math.round(t * 1e3) / 1e3 || 0
-function Oo(enemy) {
+  Ln = (/** @type {number} */ t) => Math.round(t * 1e3) / 1e3 || 0
+function Oo(/** @type {DuelTypes.Morrow} */ enemy) {
   let mind = enemy.mind
   return !!mind.spar || !!mind.final || !!mind.decision || !!mind.verdict || !!mind.rehearsal
 }
@@ -959,14 +967,14 @@ function D0() {
     lastRead: null,
   }
 }
-function vc(t, e, n) {
+function vc(/** @type {DuelTypes.Habits} */ t, /** @type {string} */ e, /** @type {number} */ n) {
   let a = t?.abandoned?.[e]
   return !!a && n < a.until
 }
-function qw(t, e) {
+function qw(/** @type {(typeof Mi)[keyof typeof Mi]} */ t, /** @type {string} */ e) {
   return e === 'parryGuard' ? t.parryThreshold : e === 'escapeBack' ? t.backThreshold : t.escapeThreshold
 }
-function qo(t, e, n) {
+function qo(/** @type {DuelTypes.Habits} */ t, /** @type {keyof typeof Mi} */ e, /** @type {number} */ n) {
   if (!t) return null
   let a = Mi[e] ?? Mi.easy,
     i = null,
@@ -987,7 +995,7 @@ function qo(t, e, n) {
   }
   return i
 }
-function Er(enemy, e, habit, weight, i, r = null) {
+function Er(/** @type {DuelTypes.Morrow} */ enemy, /** @type {keyof typeof Mi} */ e, /** @type {string|null} */ habit, /** @type {number} */ weight, /** @type {number} */ i, /** @type {{dampen?:boolean}|null} */ r = null) {
   let habits = enemy.mind.tactics?.habits
   if (!habits || Oo(enemy)) return
   let s = Mi[e] ?? Mi.easy,
@@ -999,7 +1007,7 @@ function Er(enemy, e, habit, weight, i, r = null) {
     ...(r ?? {}),
   })
 }
-function Uu(enemy, e, weight, a, i = -1) {
+function Uu(/** @type {DuelTypes.Morrow} */ enemy, /** @type {keyof typeof Mi} */ e, /** @type {number} */ weight, /** @type {number} */ a, i = -1) {
   let habits = enemy.mind.tactics?.habits
   if (!habits || Oo(enemy)) return
   let o =
@@ -1017,7 +1025,7 @@ function Uu(enemy, e, weight, a, i = -1) {
   }
   ;((o.start = i), (o.clock = enemy.clock), (o.weight = weight), Er(enemy, e, 'parryGuard', weight, a))
 }
-function $u(battle2, enemy, n, a = null) {
+function $u(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Cast} */ n, /** @type {DuelTypes.Challenger|null} */ a = null) {
   if (!enemy.mind.tactics?.habits || !n || n.habitQueued || n.flank || n.move?.habitRead || Oo(enemy)) return
   n.habitQueued = !0
   let tier = battle2.rules.tier,
@@ -1031,13 +1039,13 @@ function $u(battle2, enemy, n, a = null) {
       c = fighter?.action?.id === 'guard' ? fighter.action.start : -1
     Uu(enemy, tier, 1.05, o, c)
   } else
-    n.escape > 0
+    /** @type {number} */ (n.escape) > 0
       ? Er(enemy, tier, 'escapeLeft', 1.15, o)
-      : n.escape < 0
+      : /** @type {number} */ (n.escape) < 0
         ? Er(enemy, tier, 'escapeRight', 1.15, o)
         : n.retreatEscape && Er(enemy, tier, 'escapeBack', 1.15, o)
 }
-function I0(battle2, fighter, fighter2) {
+function I0(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ fighter, /** @type {DuelTypes.Challenger} */ fighter2) {
   let mind = fighter.mind,
     tactics = mind.tactics,
     habits = tactics?.habits
@@ -1112,7 +1120,7 @@ function I0(battle2, fighter, fighter2) {
   let d = qo(habits, tier, fighter.clock)
   ;((habits.dominant = d?.habit ?? null), (habits.escapeSide = d?.side ?? 0))
 }
-function Zi(battle2, enemy, habit, a, plan, r) {
+function Zi(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {string} */ habit, /** @type {number} */ a, /** @type {string} */ plan, /** @type {number} */ r) {
   let habits = enemy.mind.tactics?.habits
   if (!habits || Oo(enemy)) return null
   let weight = Ln(habits.evidence[habit] ?? 0)
@@ -1134,11 +1142,11 @@ function Zi(battle2, enemy, habit, a, plan, r) {
     habits.activeRead
   )
 }
-function B0(enemy) {
+function B0(/** @type {DuelTypes.Morrow} */ enemy) {
   let habits = enemy.mind.tactics?.habits
   habits && (habits.activeRead = null)
 }
-function Uo(battle2, enemy, n, a = null, i = null) {
+function Uo(/** @type {RuntimeTypes.Battle | null} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {boolean} */ n, /** @type {string|null} */ a = null, /** @type {string|null} */ i = null) {
   let mind = enemy.mind,
     tactics = mind.tactics,
     habits = tactics?.habits
@@ -1200,9 +1208,9 @@ var Wr = {
     },
   },
   xc = 8,
-  At = (t) => Math.round(t * 1e3) / 1e3 || 0
+  At = (/** @type {number} */ t) => Math.round(t * 1e3) / 1e3 || 0
 var Uw = 16
-function kt(t, e, angle, a) {
+function kt(/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ angle, /** @type {number} */ a) {
   let i = sinAngle(angle),
     r = cosAngle(angle),
     o = t * i + e * r,
@@ -1210,7 +1218,7 @@ function kt(t, e, angle, a) {
     c = Math.max(0, o * o + a * a - s)
   return Math.max(0, Math.sqrt(c) - o)
 }
-function gc(t) {
+function gc(/** @type {DuelTypes.Pattern | null | undefined} */ t) {
   return t
     ? t.frames
       ? `copy:${t.weapon}:${t.id}${t.air ? ':air' : ''}`
@@ -1229,7 +1237,7 @@ function gc(t) {
                   : (t.id ?? null)
     : null
 }
-function W0(t) {
+function W0(/** @type {number} */ t) {
   return {
     intent: 'watch',
     exchange: 0,

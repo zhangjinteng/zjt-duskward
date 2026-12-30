@@ -8,6 +8,10 @@ import { difficulties, formatTime } from '../config/roster.js'
 import { matchLabel } from './skill-tips.js'
 import { createPanorama } from './encounter-card.js'
 
+/**
+ * @param {import('../../types/index.ts').OverlayStats} summary
+ * @param {import('../../types/index.ts').RoundDetails} [details]
+ */
 function resultStats({ won, time, health, flawless, record }, { locks, phase } = {}) {
   let { best, improved } = record,
     stats = [[won ? '通关用时' : '用时', formatTime(time)]],
@@ -28,6 +32,10 @@ function resultStats({ won, time, health, flawless, record }, { locks, phase } =
   )
 }
 
+/**
+ * @param {string[]} e
+ * @param {string} t
+ */
 function loadingTitle(e, t, i = '') {
   return (
     '<div class="loading-emblems">' +
@@ -39,14 +47,18 @@ function loadingTitle(e, t, i = '') {
   )
 }
 
+/**
+ * @param {HTMLElement} e
+ * @param {{boss:import('../../types/index.ts').BossCard, tier:import('../../types/index.ts').Tier, loadout:import('../../types/index.ts').Equipment}} fight
+ */
 function showLoading(e, { boss, tier, loadout }) {
-  ;((e.querySelector('#loadingHero').innerHTML = loadingTitle(orderedWeapons(loadout), loadoutName(loadout))),
-    (e.querySelector('#loadingBoss').innerHTML = loadingTitle([boss.id], boss.title, boss.epithet)),
-    (e.querySelector('#loadingTier').innerHTML = tierIcon(tier) + difficulties[tier]),
-    (e.querySelector('#matchup').hidden = !1))
-  let geometry = e.querySelector('#loadingStatus'),
-    o = e.querySelector('#loadingSteps'),
-    l = e.querySelector('#loadingLabel')
+  ;((/** @type {HTMLDivElement} */ (e.querySelector('#loadingHero')).innerHTML = loadingTitle(orderedWeapons(loadout), loadoutName(loadout))),
+    (/** @type {HTMLDivElement} */ (e.querySelector('#loadingBoss')).innerHTML = loadingTitle([boss.id], boss.title, boss.epithet)),
+    (/** @type {HTMLDivElement} */ (e.querySelector('#loadingTier')).innerHTML = tierIcon(tier) + difficulties[tier]),
+    (/** @type {HTMLDivElement} */ (e.querySelector('#matchup')).hidden = !1))
+  let geometry = /** @type {import('../../types/index.ts').ProgressMeter} */ (e.querySelector('#loadingStatus')),
+    o = /** @type {import('../../types/index.ts').ProgressMeter} */ (e.querySelector('#loadingSteps')),
+    l = /** @type {HTMLSpanElement} */ (e.querySelector('#loadingLabel'))
   ;((o.hidden = !1), geometry.setAttribute('aria-valuemax', 100))
   let a = 0,
     s = -1,
@@ -66,15 +78,20 @@ function showLoading(e, { boss, tier, loadout }) {
     ;((a = Math.min(4, a + 1)), f())
   }
   return (
-    (h.transfer = (b, m) => {
+    (h.transfer = /** @param {number} b @param {number} m */ (b, m) => {
       a >= 2 || !m || ((c = Math.min(1, b / m)), f())
     }),
     h
   )
 }
 
-var O = (e) => document.getElementById(e)
+var O = /** @template {import('../../types/platform.ts').ShellId} K @param {K} e */
+  (e) => document.getElementById(e)
 
+/**
+ * @param {import('../../types/index.ts').OverlayStats} e
+ * @param {import('../../types/index.ts').RoundDetails} [t]
+ */
 function showResult(e, t) {
   let { stats, honors } = resultStats(e, t)
   ;(O('result').replaceChildren(
@@ -97,12 +114,13 @@ function createOverlay({ boss, tier, weapon, loadout }) {
   let geometry = O('overlay')
   O('rotate').dataset.boss = boss.id
   let o = O('opponent'),
-    firstElementChild = O('panorama').firstElementChild
+    firstElementChild = /** @type {HTMLElement | null} */ (O('panorama').firstElementChild)
   ;(firstElementChild?.dataset.boss === boss.id ? o.replaceChildren(firstElementChild) : createPanorama(o)(boss),
     O('changeClass').remove(),
     geometry.prepend(O('gameBar')),
-    (O('splash').firstElementChild.className = 'portrait ' + weapon),
+    (/** @type {HTMLElement} */ (O('splash').firstElementChild).className = 'portrait ' + weapon),
     (O('return').onclick = () => location.replace(clearFightParams(location.href))))
+  /** @param {import('../../types/index.ts').RoundSummary["trial"]} u */
   function a(u) {
     u ? (geometry.dataset.trial = 'passed') : delete geometry.dataset.trial
     let f = O('raidNotice')
@@ -117,6 +135,7 @@ function createOverlay({ boss, tier, weapon, loadout }) {
           (element.innerHTML = '<span>' + difficulties[tier2] + '</span>'))
         : (delete element.dataset.tier, (element.textContent = '')))
   }
+  /** @param {boolean} u */
   function s(u) {
     if (u) return O('resume')
     let f = O('advance')
@@ -124,6 +143,13 @@ function createOverlay({ boss, tier, weapon, loadout }) {
     let h = O('raidNotice')
     return h && !h.hidden ? (O('raidWaitlist') ?? O('retry')) : O('retry')
   }
+  /**
+   * @param {"pause" | "victory" | "defeat" | "error"} state
+   * @param {string} textContent
+   * @param {import('../../types/index.ts').OverlayStats} [h]
+   * @param {import('../../types/index.ts').RoundDetails} [b]
+   * @param {import('../../types/index.ts').RoundSummary["trial"]} [m]
+   */
   function c(state, textContent, h, b, m = null) {
     let p = state === 'pause',
       d = state === 'victory' || state === 'defeat',
@@ -144,7 +170,7 @@ function createOverlay({ boss, tier, weapon, loadout }) {
       h &&
         ((O('insignia').innerHTML = g
           ? weaponIcon('victory', '<g transform="translate(-24 -24)">' + skillButtonInfo('morrow') + '</g>')
-          : weaponIcon(state)),
+          : weaponIcon(/** @type {Exclude<typeof state, "error">} */ (state))),
         showResult(h, b)),
       (O('resume').hidden = !p),
       (O('resultClass').hidden = !d),
@@ -181,7 +207,7 @@ function createOverlay({ boss, tier, weapon, loadout }) {
       let d = O('advance')
       d &&
         (d.onclick = () => {
-          d.dataset.tier && advance?.(d.dataset.tier)
+          d.dataset.tier && advance?.(/** @type {import('../../types/index.ts').Tier} */ (d.dataset.tier))
         })
       let g = O('raidWaitlist')
       g && (g.onclick = () => waitlist?.(g))

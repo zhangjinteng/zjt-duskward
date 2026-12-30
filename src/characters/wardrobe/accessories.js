@@ -1,4 +1,6 @@
 // 饰带、宝石和配件配置。
+/** @import * as THREE from 'three' */
+/** @import * as ContractsTypes from './contracts.ts' */
 import { a as he } from '../../animation/skeleton.js'
 import { H as In } from '../../effects/brush-strokes.js'
 import {
@@ -18,33 +20,33 @@ import {
 } from '../../vendor/three-webgl.js'
 import { Ts, Ps, Je } from './outfit.js'
 
-function st(n, o = !1) {
-  function r(i, s) {
+function st(/** @type {ContractsTypes.AccessoryBuilder} */ n, o = !1) {
+  function r(/** @type {string} */ i, /** @type {THREE.BufferGeometry} */ s) {
     ;(o && s.rotateY(-Math.PI / 2), n(i, s))
   }
-  function a(i, s, l, f, u, p, h, d = 0) {
+  function a(/** @type {string} */ i, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ u, /** @type {number} */ p, /** @type {number} */ h, d = 0) {
     r(i, Ts.clone().scale(u, p, h).rotateZ(d).translate(s, l, f))
   }
-  function t(i, s, l, f, u, p = 1) {
+  function t(/** @type {number} */ i, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ u, p = 1) {
     r('gold', new kt(f, u, 4, 24).scale(1, p, 1).translate(i, s, l))
   }
-  function e(i, s) {
+  function e(/** @type {keyof typeof Ps | ContractsTypes.RibbonProfile} */ i, /** @type {ContractsTypes.RibbonPath} */ s) {
     let l = typeof i == 'string' ? Ps[i] : i,
-      map = new Map(),
-      u = s.map(([p, h, d, m, g = 0], index) => {
+      /** @type {Map<string, number[]>} */ map = new Map(),
+      u = s.map((/** @type {readonly [number, number, number, number, number?]} */ [p, h, d, m, g = 0], /** @type {number} */ index) => {
         let y = s[Math.max(0, index - 1)],
           x = s[Math.min(s.length - 1, index + 1)],
           angle = Math.atan2(y[0] - x[0], x[1] - y[1]),
           M = d * Math.cos(angle),
           v = d * Math.sin(angle)
-        return ([k, z], P, C) => [p + P * k * M, h + P * k * v, g + C * z * m]
+        return (/** @type {ContractsTypes.RibbonProfile[number]} */ [k, z], /** @type {number} */ P, /** @type {number} */ C) => [p + P * k * M, h + P * k * v, g + C * z * m]
       })
     for (let index = 1; index < l.length; index++) {
       let h = l[index - 1],
         d = l[index],
-        m = h[2]
+        m = /** @type {string} */ (h[2])
       map.has(m) || map.set(m, [])
-      let g = map.get(m)
+      let g = /** @type {number[]} */ (map.get(m))
       for (let w of [-1, 1])
         for (let y of [-1, 1]) {
           let x = u[0](h, w, y),
@@ -62,7 +64,7 @@ function st(n, o = !1) {
     }
     for (let [p, h] of map) r(p, Je(h))
   }
-  function c(i, s, l = 0, f = 0, u = 0.0105) {
+  function c(/** @type {number} */ i, /** @type {number} */ s, l = 0, f = 0, u = 0.0105) {
     let p = s - i
     n('ebony', new xt(u, u, p, 10).translate(l, i + p * 0.5, f))
     for (let h of [i, i + 0.014, s - 0.014, s])
@@ -76,40 +78,40 @@ function st(n, o = !1) {
   }
 }
 var lt = [-1, 1],
-  Dt = [
+  /** @type {ContractsTypes.RibbonProfile} */ Dt = [
     [0, 1, 'gold'],
     [1, 0],
   ],
-  vt = [
+  /** @type {ContractsTypes.RibbonProfile} */ vt = [
     [0, 1, 'ebony'],
     [0.47, 0.84, 'bronze'],
     [0.69, 0.92, 'gold'],
     [1, 0],
   ],
-  $e = [
+  /** @type {ContractsTypes.RibbonProfile} */ $e = [
     [0, 1, 'opal'],
     [1, 0],
   ],
-  Is = [
+  /** @type {ContractsTypes.RibbonProfile} */ Is = [
     [0, 1, 'scarlet'],
     [0.68, 0.52, 'bronze'],
     [1, 0],
   ]
-function Se(n, o) {
+function Se(/** @type {ContractsTypes.AccessoryBuilder} */ n, /** @type {ContractsTypes.RibbonProfile} */ o) {
   for (let index = 1; index < o.length; index++) {
     let [a, t, e] = o[index - 1],
       [c, i] = o[index]
-    n(e, new xt(i, t, c - a, 8, 1, !0).translate(0, (a + c) / 2, 0))
+    n(/** @type {string} */ (e), new xt(i, t, c - a, 8, 1, !0).translate(0, (a + c) / 2, 0))
   }
 }
-function Do(n, o, r, a, t, e) {
+function Do(/** @type {ContractsTypes.AccessoryBuilder} */ n, /** @type {number} */ o, /** @type {number} */ r, /** @type {number} */ a, /** @type {string} */ t, /** @type {number} */ e) {
   let c = [],
     i = e * 10,
     s = a * 0.52
-  function l(u) {
+  function l(/** @type {number} */ u) {
     let angle = (u * Math.PI) / 5,
       h = o + ((r - o) * u) / i,
-      d = (m, g) => [m * Math.cos(angle), h + g, -m * Math.sin(angle)]
+      d = (/** @type {number} */ m, /** @type {number} */ g) => [m * Math.cos(angle), h + g, -m * Math.sin(angle)]
     return [d(0.89 * a, -s), d(1.22 * a, 0), d(0.89 * a, s)]
   }
   let f = l(0)
@@ -120,7 +122,8 @@ function Do(n, o, r, a, t, e) {
   }
   n(t, Je(c))
 }
-function te(n, o, r, { base, wrap, accent, weight = 1, braided = !1 }) {
+/** @param {ContractsTypes.AccessoryBuilder} n @param {number} o @param {number} r @param {{base:string;wrap:string;accent:string;weight?:number;braided?:boolean}} colors */
+function te(/** @type {ContractsTypes.AccessoryBuilder} */ n, /** @type {number} */ o, /** @type {number} */ r, { base, wrap, accent, weight = 1, braided = !1 }) {
   let s = In * weight,
     { gem } = st(n),
     f = r - o,
@@ -166,7 +169,7 @@ function te(n, o, r, { base, wrap, accent, weight = 1, braided = !1 }) {
         [d + 0.038, s],
       ])
 }
-function Vs(n) {
+function Vs(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
   let { ribbon, gem } = st(n)
   ;(te(n, -0.46, 0.054, {
     base: 'midnight',
@@ -210,7 +213,7 @@ function Vs(n) {
         [t * 0.115, 0.061, 0.009, 0.016],
         [t * 0.158, 0.053, 0.001, 0.001],
       ]))
-    let e = (c, i) =>
+    let e = (/** @type {ContractsTypes.RibbonProfile} */ c, /** @type {[number,number,number,number,number][]} */ i) =>
       ribbon(
         c,
         i.map(([s, l, f, u, p]) => [s, l, f, u, t * p]),
@@ -249,7 +252,7 @@ function Vs(n) {
       gem('ice', 0, 0.125, t * 0.097, 0.013, 0.031, 0.017))
   }
 }
-function qs(n) {
+function qs(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
   let { ribbon, gem } = st(n, !0)
   ;(te(n, -1.02, 0.838, {
     base: 'ebony',
@@ -323,7 +326,7 @@ function qs(n) {
       gem('opal', 0, 1.033, t * 0.089, 0.023, 0.058, 0.022))
   }
 }
-function Rs(n) {
+function Rs(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
   let { ribbon, gem } = st(n),
     a = 1.018
   te(n, -0.78, 0.743, {
@@ -332,7 +335,7 @@ function Rs(n) {
     accent: 'nebula',
     braided: !0,
   })
-  let t = [
+  let /** @type {ContractsTypes.RibbonProfile} */ t = [
     [0, 1, 'gold'],
     [0.19, 0.78, 'amethyst'],
     [0.63, 0.67, 'gold'],
@@ -364,12 +367,12 @@ function Rs(n) {
       gem('opal', 0, a, e * 0.104, 0.026, 0.028, 0.014),
       gem('ice', e * 0.097, a, 0, 0.016, 0.078, 0.014),
       gem('opal', e * 0.097, a, 0, 0.017, 0.012, 0.065))
-  for (let [e, c, i, s, l] of [
+  for (let [e, c, i, s, l] of /** @type {[number,number,number,number,string][]} */ ([
     [0.161, 0.009, 0, 0, 'gold'],
     [0.178, 0.006, 1.32, 0.46, 'gold'],
     [0.211, 0.0045, 1.13, -0.63, 'gold'],
     [0.101, 0.004, -0.49, -0.56, 'ice'],
-  ])
+  ]))
     n(l, new kt(e, c, 4, 20).rotateX(i).rotateZ(s).translate(0, a, 0))
   for (let index = 0; index < 8; index++) {
     let angle = (Math.PI * index) / 4,
@@ -379,7 +382,7 @@ function Rs(n) {
       gem('opal', i, s, 0, 0.009, index ? 0.018 : 0.033, 0.022, -angle))
   }
 }
-function js(n) {
+function js(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
   let { ribbon, gem } = st(n)
   ;(te(n, -0.81, 0.962, {
     base: 'silk',
@@ -443,7 +446,7 @@ function js(n) {
       gem('gold', 0, 0.866, t * 0.017, 0.011, 0.052, 0.009),
       gem('silk', 0, 0.865, t * 0.025, 0.007, 0.036, 0.005))
 }
-function tn(n, o, r, depth) {
+function tn(/** @type {number} */ n, /** @type {number} */ o, /** @type {number} */ r, /** @type {number} */ depth) {
   let t = n * 0.5,
     e = o * 0.5,
     c = [
@@ -463,7 +466,7 @@ function tn(n, o, r, depth) {
     bevelSegments: 1,
   }).translate(0, 0, -0.5 * depth)
 }
-function Bs(n) {
+function Bs(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
   let { ribbon, gem } = st(n, !0),
     gem2 = st(n).gem,
     t = 0.898
@@ -481,7 +484,7 @@ function Bs(n) {
     ]),
     n('iron', tn(0.286, 0.318, 0.047, 0.518).translate(0, t, 0)))
   for (let e of lt) {
-    let c = (i, s, l, f, u) => {
+    let c = (/** @type {string} */ i, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ u) => {
       n(i, tn(s, l, 0.049, f).translate(0, t, e * u))
     }
     ;(c('gold', 0.325, 0.351, 0.063, 0.242),
@@ -493,10 +496,10 @@ function Bs(n) {
     for (let i of [-0.247, 0.247])
       (gem('gold', i, t, e * 0.171, 0.027, 0.095, 0.016), gem('ice', i, t, e * 0.185, 0.01, 0.057, 0.007))
   }
-  for (let [e, c, i, s] of [
+  for (let [e, c, i, s] of /** @type {[string,number,number,number][]} */ ([
     ['gold', 0.367, 0.309, 0.301],
     ['ebony', 0.35, 0.289, 0.314],
-  ])
+  ]))
     n(
       e,
       tn(c, i, 0.026, s)
@@ -505,10 +508,10 @@ function Bs(n) {
     )
   for (let e of lt) {
     let c = e * 0.168,
-      i = (s) =>
+      i = (/** @type {[number,number,number][]} */ s) =>
         ribbon(
           Dt,
-          s.map(([l, f, u]) => [e * l, t + f, u, 0.013, c]),
+          s.map((/** @type {readonly [number, number, number]} */ [l, f, u]) => [e * l, t + f, u, 0.013, c]),
         )
     ;(i([
       [-0.132, -0.004, 0.001],
@@ -609,7 +612,8 @@ var Ws = `{
   outgoingLight = alloy + relicLight * hot + vec3(.4) * vInlay.w * (wave + flare);
 }
 #include <opaque_fragment>`
-function Ns(relicClock, o, { shield, engraved }) {
+/** @param {THREE.IUniform} relicClock @param {number} o @param {ContractsTypes.AccessoryMaterial} flags */
+function Ns(/** @type {THREE.IUniform} */ relicClock, o, { shield, engraved }) {
   let meshStandardMaterial = new MeshStandardMaterial({
     vertexColors: !0,
     metalness: 0.71,
@@ -645,7 +649,8 @@ vInlay = vec4(position, enamel);`,
     meshStandardMaterial
   )
 }
-function Go(n, o, r, a) {
+/** @param {ContractsTypes.AccessoryMaterial} r @param {(build: ContractsTypes.AccessoryBuilder) => void} a */
+function Go(/** @type {ContractsTypes.Livery} */ n, /** @type {THREE.IUniform} */ o, r, a) {
   let t = {
       gold: new Color(n.trim),
       bronze: new Color(n.trim).multiplyScalar(0.42),
@@ -666,14 +671,14 @@ function Go(n, o, r, a) {
       opal: new Color(n.glow),
       ice: new Color(n.glow).multiplyScalar(0.48),
     },
-    e = [],
-    c = [],
-    i = [],
-    s = []
-  function l(p, geometry) {
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ c = [],
+    /** @type {number[]} */ i = [],
+    /** @type {number[]} */ s = []
+  function l(/** @type {string} */ p, /** @type {THREE.BufferGeometry} */ geometry) {
     let { position, normal } = geometry.attributes,
       g = geometry.index,
-      w = t[p],
+      w = t[/** @type {keyof typeof t} */ (p)],
       y = p === 'steel' || p === 'blade',
       x =
         {
@@ -703,8 +708,8 @@ function Go(n, o, r, a) {
 }
 var Es = new fe(),
   Ut = [-1, 1]
-function Ls(n) {
-  return (o, r, a, t, e, c, i, s) => {
+function Ls(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
+  return (/** @type {string} */ o, /** @type {number} */ r, /** @type {number} */ a, /** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ c, /** @type {number} */ i, /** @type {number} */ s) => {
     let l = Es.clone()
       .scale(c, Math.hypot(t - r, e - a) / 2, s)
       .rotateZ(Math.atan2(r - t, e - a))
@@ -712,7 +717,7 @@ function Ls(n) {
     n(o, l)
   }
 }
-function Os(n) {
+function Os(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
   let { ribbon, gem, binding } = st(n),
     t = Ls(n),
     e = [
@@ -731,7 +736,7 @@ function Os(n) {
         .reverse()
         .map(([s, l]) => [-s, l]),
     )
-  function i(s, l, depth, u) {
+  function i(/** @type {string} */ s, /** @type {number} */ l, /** @type {number} */ depth, /** @type {number} */ u) {
     let p = new ce(c.map(([h, d]) => new Vector2(l * h, l * d)))
     n(
       s,
@@ -790,11 +795,11 @@ function Os(n) {
   }
   ;(t('silk', 0, -0.061, 0, 0.089, 0.039, 0.158, 0.047), t('opal', 0, -0.023, 0, 0.051, 0.017, 0.194, 0.018))
 }
-function Ds(n) {
+function Ds(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
   let { ribbon, gem, hoop, binding } = st(n, !0)
   binding(-0.13, 0.13, 0, 0, 0.014)
   for (let e of Ut) {
-    let c = (i, s) =>
+    let c = (/** @type {keyof typeof Ps} */ i, /** @type {[number,number,number,number][]} */ s) =>
       ribbon(
         i,
         s.map(([l, f, u, p]) => [l, e * f, u, p]),
@@ -840,7 +845,7 @@ function Ds(n) {
       gem('ice', -0.213, e * 0.75, 0, 0.028, 0.04, 0.04))
   }
 }
-function Us(n, o, r) {
+function Us(/** @type {ContractsTypes.AccessoryBuilder} */ n, /** @type {string} */ o, /** @type {string} */ r) {
   let { ribbon, gem, hoop, binding } = st(n),
     i = o === 'dual-swords',
     s = i ? 0.79 : o === 'gun-sword' ? 1 : 0.72,
@@ -894,7 +899,7 @@ function Us(n, o, r) {
     (gem('gold', 0, 0.106, 0.044 * p, 0.034, 0.048, 0.015), gem('opal', 0, 0.106, 0.053 * p, 0.023, 0.035, 0.016))
   ;(gem('gold', 0, -0.209, 0, 0.034, 0.061, 0.034), gem('ice', 0, -0.223, 0, 0.019, 0.046, 0.039))
 }
-function Gs(n) {
+function Gs(/** @type {ContractsTypes.AccessoryBuilder} */ n) {
   let { ribbon, gem, hoop, binding } = st(n, !0)
   ;(binding(-0.125, 0.037),
     ribbon('aurora', [
@@ -925,12 +930,12 @@ function Gs(n) {
       gem('opal', 0.07, 0.115, e * 0.048, 0.022, 0.042, 0.016),
       gem('ice', 0.235, 0.106, e * 0.03, 0.008, 0.116, 0.009, 1.67))
 }
-/** @type {(weapon: string, hand: 'left' | 'right', clock: { value: number }) => import('three').Group | undefined} */
+/** @type {(weapon: ContractsTypes.Weapon, hand: 'left' | 'right', clock: { value: number }) => import('three').Group | undefined} */
 function Qo(n, o, r) {
   let a = he[n]
   if (!a || n === 'gunner' || n === 'nodachi' || n === 'fists') return
   let shield = n === 'sword-shield' && o === 'left',
-    e = Uo[n],
+    e = Uo[/** @type {keyof typeof Uo} */ (n)],
     c = Go(
       a,
       r,

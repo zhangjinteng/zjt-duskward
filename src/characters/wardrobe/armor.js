@@ -1,4 +1,6 @@
 // 防具与武器表面材质。
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as THREE from 'three' */
 import {
   Ic as Vector3,
   Qc as Matrix4,
@@ -10,6 +12,7 @@ import {
   nd as Mesh,
 } from '../../vendor/three-webgl.js'
 
+/** @type {Record<Wardrobe.Weapon, Wardrobe.ArmorSize>} */
 var kr = {
   nodachi: {
     wrist: 0.055,
@@ -99,7 +102,7 @@ var kr = {
     flare: 0.051,
   },
 }
-function zr(n) {
+function zr(/** @type {ContractsTypes.Livery} */ n) {
   return {
     trim: new Color(n.trim).multiplyScalar(1.35),
     enamel: new Color(n.metal),
@@ -107,18 +110,18 @@ function zr(n) {
     shaded: new Color(n.metal).multiplyScalar(0.22),
   }
 }
-function yo(n, o, r) {
+function yo(/** @type {THREE.Object3D} */ n, /** @type {THREE.Object3D} */ o, /** @type {number} */ r) {
   let worldPosition = n.getWorldPosition(new Vector3()),
     t = o.getWorldPosition(new Vector3()).sub(worldPosition),
     e = t.length()
   t.normalize()
   let c = new Vector3().crossVectors(t, new Vector3(r, 0, 0)).normalize(),
     i = new Vector3().crossVectors(c, t),
-    s = [],
-    l = [],
-    f = [],
+    /** @type {number[]} */ s = [],
+    /** @type {number[]} */ l = [],
+    /** @type {number[]} */ f = [],
     vector3 = new Vector3()
-  function p(d, m, g, w = 0) {
+  function p(/** @type {number} */ d, /** @type {number} */ m, /** @type {Wardrobe.ArmorRing[]} */ g, w = 0) {
     let y = s.length / 3
     for (let index = 0; index <= m; index++) {
       let b = (2 * index) / m - 1,
@@ -139,7 +142,7 @@ function yo(n, o, r) {
         }
     }
   }
-  function h(d) {
+  function h(/** @type {THREE.MeshStandardMaterial} */ d) {
     let bufferGeometry = new BufferGeometry()
     ;(bufferGeometry.setAttribute('position', new Z(s, 3)),
       bufferGeometry.setAttribute('color', new Z(l, 3)),
@@ -154,6 +157,11 @@ function yo(n, o, r) {
     mesh: h,
   }
 }
+/**
+ * @param {ReturnType<typeof yo>} n
+ * @param {Wardrobe.ArmorSize} size
+ * @param {ReturnType<typeof zr>} colors
+ */
 function Sr(n, { wrist, forearm }, { trim, enamel, accent, shaded }) {
   ;(n.panel(Math.PI, 18, [
     [0.17, forearm, -0.024, 0.01, trim],
@@ -172,6 +180,11 @@ function Sr(n, { wrist, forearm }, { trim, enamel, accent, shaded }) {
       [0.42, forearm + 0.005, 0.032, 0.015, trim],
     ]))
 }
+/**
+ * @param {ReturnType<typeof yo>} n
+ * @param {Wardrobe.ArmorSize} size
+ * @param {ReturnType<typeof zr>} colors
+ */
 function Ar(n, { shoulder, layers, flare }, { trim, enamel, shaded }) {
   for (let index = 0; index < layers; index++) {
     let s = shoulder * (1 - 0.072 * index),
@@ -188,7 +201,12 @@ function Ar(n, { shoulder, layers, flare }, { trim, enamel, shaded }) {
     ])
   }
 }
-function Fr(n, o, { trim, enamel, accent, shaded }) {
+/**
+ * @param {ReturnType<typeof yo>} n
+ * @param {boolean} o
+ * @param {ReturnType<typeof zr>} colors
+ */
+function Fr(n, /** @type {boolean} */ o, { trim, enamel, accent, shaded }) {
   let color = new Color(11756832),
     i = new Color(16771514).multiplyScalar(1.38),
     color2 = new Color(o ? 3547180 : 7636396),
@@ -253,6 +271,10 @@ function Fr(n, o, { trim, enamel, accent, shaded }) {
       )
   }
 }
+/**
+ * @param {ReturnType<typeof yo>} n
+ * @param {ReturnType<typeof zr>} colors
+ */
 function Cr(n, { trim, enamel, accent, shaded }) {
   let color = new Color(12043229)
   for (let index = 0; index < 3; index++) {
@@ -288,6 +310,10 @@ function Cr(n, { trim, enamel, accent, shaded }) {
     [0.22, 0.16, 0.01, 0.019, trim],
   ])
 }
+/**
+ * @param {ReturnType<typeof yo>} n
+ * @param {ReturnType<typeof zr>} colors
+ */
 function Tr(n, { trim, enamel, shaded }) {
   let color = new Color(10376218),
     color2 = new Color(16767626)
@@ -343,7 +369,7 @@ function xo(n, o, r) {
     c = []
   n.updateWorldMatrix(!0, !0)
   for (let i of ['l', 'r']) {
-    let s = (p) => n.getObjectByName(p + '_' + i),
+    let s = (/** @type {string} */ p) => /** @type {THREE.Object3D} */ (n.getObjectByName(p + '_' + i)),
       l = i === 'l' ? 1 : -1,
       f = yo(s('lowerarm'), s('hand'), l)
     if (
@@ -461,7 +487,7 @@ var Pr = `
     midnight,
     astral,
   }
-function Br(n, o, r) {
+function Br(/** @type {THREE.MeshStandardMaterial} */ n, /** @type {ContractsTypes.Livery} */ o, /** @type {boolean} */ r) {
   let onBeforeCompile = n.onBeforeCompile,
     t = n.customProgramCacheKey() + '.livery.' + (o.finish ?? 'brocade')
   ;((n.customProgramCacheKey = () => t),
@@ -490,7 +516,7 @@ function Br(n, o, r) {
             `#include <begin_vertex>
 vRest = position;`,
           )))
-      let i = jr[o.finish] ?? Ir
+      let i = jr[/** @type {keyof typeof jr} */ (o.finish)] ?? Ir
       material.fragmentShader =
         Pr +
         material.fragmentShader.replace(
@@ -506,7 +532,7 @@ vRest = position;`,
 /** @type {(root: Wardrobe.Root, colors: Wardrobe.Livery) => void} */
 function bo(n, o) {
   let set = new Set()
-  n.traverse(({ isMesh, material }) => {
+  n.traverse(/** @param {Wardrobe.ModelNode} node */ ({ isMesh, material }) => {
     if (!isMesh || set.has(material)) return
     set.add(material)
     let { kind } = material.userData,

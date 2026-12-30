@@ -3,11 +3,11 @@ import { c as t, d as a } from '../skills/fusion.js'
 import { pairKey } from '../core/loadout.ts'
 import { weapons } from './roster.js'
 var loadoutRules = {
-  pairs: new Set([
+  pairs: /** @type {Set<string>} */ (new Set([
     pairKey(['nodachi', 'gunner']),
     pairKey(['nodachi', 'gun-sword']),
     pairKey(['gunner', 'gun-sword']),
-  ]),
+  ])),
 }
 /**
  * @param {import('../../types/index.ts').Weapon} r
@@ -22,13 +22,13 @@ function pairName(r, o) {
  * @returns {string}
  */
 function loadoutName({ sets, opener }) {
-  return sets.length === 2 ? pairName(...sets) : weapons[opener]
+  return sets.length === 2 ? pairName(.../** @type {readonly [import('../../types/index.ts').Weapon, import('../../types/index.ts').Weapon]} */ (sets)) : weapons[opener]
 }
 /**
  * @param {import('../../types/index.ts').Weapon} r
  * @returns {import('../../types/index.ts').Weapon[]}
  */
 function availablePartners(r) {
-  return Object.keys(weapons).filter((o) => loadoutRules.pairs.has(pairKey([r, o])))
+  return /** @type {import('../../types/index.ts').Weapon[]} */ (Object.keys(weapons)).filter((o) => /** @type {ReadonlySet<string | null>} */ (loadoutRules.pairs).has(pairKey([r, o])))
 }
 export { loadoutRules, pairName, loadoutName, availablePartners }

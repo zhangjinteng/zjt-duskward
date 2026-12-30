@@ -1,4 +1,7 @@
+/** @import * as E from './contracts.ts' */
 // 加载模型、动作和附着点。
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { C as Xt, d as ia } from '../../animation/lion.js'
 import { b as Js, c as zo } from '../../animation/motion-rig.js'
 import {
@@ -21,9 +24,9 @@ import { Oa, an, Ha } from './animation-data.js'
 import { ir, lr, pr, fr, dr } from './bone-map.js'
 import { gr, xr, br, Mr, kr, qc, Uc, Lc, Rc, Bc, yt, zr, Sr, Tr, Gc } from './rig.js'
 
-function Pr(n, e, o = !1) {
+function Pr(/** @type {THREE.Object3D} */ n, /** @type {THREE.AnimationClip[]} */ e, o = !1) {
   let t = gr(n),
-    maul = o ? null : Ha(t.spine, n.getObjectByName('Jaw')),
+    maul = o ? null : Ha(t.spine, /** @type {THREE.Object3D} */ (n.getObjectByName('Jaw'))),
     a = xr(n),
     s = br(n, e),
     i = kr(n, o),
@@ -47,7 +50,7 @@ function Pr(n, e, o = !1) {
     ;(P(), i.reset(), p.reset(), s.reset(), a.reset(), (from = from2 = 0))
     for (let leg of t.legs) ((leg.grounded = !1), (leg.previousStep = null))
   }
-  function M(F, position2, C, j) {
+  function M(/** @type {E.Leg} */ F, /** @type {E.Boss} */ position2, /** @type {boolean|number|undefined} */ C, /** @type {number} */ j) {
     let cosine = Math.cos(position2.yaw),
       sine = Math.sin(position2.yaw)
     if (!C || j < 0.18) {
@@ -62,7 +65,7 @@ function Pr(n, e, o = !1) {
       to2 = smoothStep((j - 0.18) / 0.59) * (1 - smoothStep((R - 0.18) / 0.57))
     vector3.lerp(vector33, to2)
   }
-  function k(F, A, C) {
+  function k(/** @type {number} */ F, /** @type {E.Frame} */ A, /** @type {{motion:string;time:number|undefined}} */ C) {
     let { boss, attack, player, path } = A,
       { gait, recovery } = boss,
       G = Uc.has(boss.motion) || boss.motion === 'lock12',
@@ -73,7 +76,7 @@ function Pr(n, e, o = !1) {
       J = O ? A.hunt.last : null,
       Z = attack ? attack.elapsed - attack.wind : J ? J.active + A.hunt.sinceStrike : (recovery?.time ?? 0),
       B = attack?.key ?? J?.key ?? recovery?.move,
-      K = Lc.has(B) && !recovery?.interrupted,
+      K = Lc.has(/** @type {string} */ (B)) && !recovery?.interrupted,
       oe = B === 'gold-claw' || B === 'hunt-swipe',
       ne =
         O && attack?.kind === 'pounce'
@@ -121,7 +124,7 @@ function Pr(n, e, o = !1) {
     } else
       ((from = lerp(from, clamp(angle2, -0.88, 0.88) * (Oe ? 0.74 : 0.52), fraction)),
         (from2 *= 1 - fraction),
-        boss.impact?.age < 0.24 && A.phase === 'fight' && i.track(F, A, from, from, from2))
+        /** @type {number} */ (boss.impact?.age) < 0.24 && A.phase === 'fight' && i.track(F, A, from, from, from2))
     let yn = ye ? ye.breath : Math.sin(clock * 2.91) * 0.018
     if (((x = !0), !G)) {
       let Be = 0.077 * ie * cosine,
@@ -271,26 +274,26 @@ function Pr(n, e, o = !1) {
         let to3 = leg.previousStep ? 1 - smoothStep((attack?.elapsed ?? recovery?.time ?? A.endAge) / 0.16) : 0
         if (
           (to3 > 0
-            ? (vector3.lerp(leg.previousStep.goal, to3),
+            ? (vector3.lerp(/** @type {NonNullable<E.Leg['previousStep']>} */ (leg.previousStep).goal, to3),
               (from3 = lerp(from3, 1, to3)),
-              (Gt = lerp(Gt, leg.previousStep.angle, to3)),
-              (yaw = lerp(yaw, leg.previousStep.yaw, to3)))
+              (Gt = lerp(Gt, /** @type {NonNullable<E.Leg['previousStep']>} */ (leg.previousStep).angle, to3)),
+              (yaw = lerp(yaw, /** @type {NonNullable<E.Leg['previousStep']>} */ (leg.previousStep).yaw, to3)))
             : (leg.previousStep = null),
           action.weight)
         ) {
           ;((Bt.angle = Gt), (Bt.yaw = yaw))
           let Ze = p.step(leg, boss, vector3, Bt)
-          ;((from3 = lerp(from3, 1, Ze)), (Gt = Bt.angle), (yaw = Bt.yaw))
+          ;((from3 = lerp(from3, 1, /** @type {number} */ (Ze))), (Gt = Bt.angle), (yaw = Bt.yaw))
         }
         leg.solve(vector3, from3, Gt, yaw, ie > 0.2 && !to3, vector32)
       }
     }
     if (
       (((!O && C.motion === 'pounce') || (C.motion === 'leap' && !attack)) &&
-        (t.base.node.position.z += Gc(C.time * 24)),
+        (t.base.node.position.z += Gc(/** @type {number} */ (C.time) * 24)),
       C.motion === 'tumble')
     ) {
-      let Be = C.time * 24,
+      let Be = /** @type {number} */ (C.time) * 24,
         pt = Be < 64 ? zr(Rc, Be) : zr(Bc, Be - 64)
       t.base.node.position.y += pt + 0.095 * yt(Be, 6.6, 8.4, 12.8) + 0.035 * yt(Be, 64, 68, 72)
     }
@@ -309,7 +312,8 @@ function Pr(n, e, o = !1) {
   }
 }
 var En = new Set(['idle', 'walk', 'run'])
-function Dc(n, e) {
+function Dc(/** @type {THREE.AnimationMixer} */ n, /** @type {E.Actions} */ e) {
+  /** @type {E.Actions} */
   let map = new Map()
   for (let t of ['claw', 'pounce', 'lock02']) {
     let clip = e.get(t).getClip(),
@@ -322,11 +326,11 @@ function Dc(n, e) {
     map
   )
 }
-function Ar(n) {
+function Ar(/** @type {THREE.AnimationClip} */ n) {
   let e = n.clone()
   for (let track of e.tracks) {
     if (/^(Silk|Thread|Tail)_/.test(track.name)) continue
-    track.name = track.name.replace(/(_[FH]?)([LR])\./, (r, a, s) => a + (s === 'L' ? 'R.' : 'L.'))
+    track.name = track.name.replace(/(_[FH]?)([LR])\./, (r, /** @type {string} */ a, /** @type {string} */ s) => a + (s === 'L' ? 'R.' : 'L.'))
     let t = track.values
     if (track.name.endsWith('.position')) for (let r = 0; r < t.length; r += 3) t[r] *= -1
     else if (track.name.endsWith('.quaternion'))
@@ -360,22 +364,23 @@ function Ec() {
   )
   return (sprite.scale.setScalar(0.51), sprite)
 }
-async function loadLionModel(n = new Js(), e = !1) {
+async function loadLionModel(/** @type {InstanceType<typeof Js>} */ n = new Js(), e = !1) {
   let [{ scene, animations }, r] = await Promise.all([
       zo('app/bosses/lion/lion', n),
       e ? zo('app/bosses/lion/base', n) : null,
     ]),
-    objectByName = scene.getObjectByName('Eclipse'),
+    objectByName = /** @type {THREE.Object3D} */ (scene.getObjectByName('Eclipse')),
+    /** @type {E.Fur} */
     s
   scene.traverse((mesh) => {
     if (
-      mesh.isSkinnedMesh &&
+      /** @type {E.Fur} */ (mesh).isSkinnedMesh &&
       ((mesh.frustumCulled = !1),
       (mesh.castShadow = mesh.receiveShadow = !0),
-      mesh.material.name === 'Sable'
-        ? (mesh.material.color.setRGB(1.74, 1.81, 2.03),
-          (mesh.material.roughness = 0.52),
-          (mesh.material.onBeforeCompile = (material) => {
+      /** @type {E.Fur} */ (mesh).material.name === 'Sable'
+        ? (/** @type {E.Fur} */ (mesh).material.color.setRGB(1.74, 1.81, 2.03),
+          (/** @type {E.Fur} */ (mesh).material.roughness = 0.52),
+          (/** @type {E.Fur} */ (mesh).material.onBeforeCompile = (material) => {
             material.fragmentShader = material.fragmentShader.replace(
               '#include <opaque_fragment>',
               `
@@ -386,17 +391,17 @@ async function loadLionModel(n = new Js(), e = !1) {
         `,
             )
           }))
-        : (mesh.material.name === 'Gold' || mesh.material.name === 'Silk') &&
-          (mesh.material.name === 'Silk' && (s = mesh),
-          mesh.material.color.multiplyScalar(1.26),
-          mesh.material.emissive.setRGB(0.098, 0.041, 0.004)),
-      mesh.material.name === 'Eclipse' || mesh.material.name === 'Eye')
+        : (/** @type {E.Fur} */ (mesh).material.name === 'Gold' || /** @type {E.Fur} */ (mesh).material.name === 'Silk') &&
+          (/** @type {E.Fur} */ (mesh).material.name === 'Silk' && (s = /** @type {E.Fur} */ (mesh)),
+          /** @type {E.Fur} */ (mesh).material.color.multiplyScalar(1.26),
+          /** @type {E.Fur} */ (mesh).material.emissive.setRGB(0.098, 0.041, 0.004)),
+      /** @type {E.Fur} */ (mesh).material.name === 'Eclipse' || /** @type {E.Fur} */ (mesh).material.name === 'Eye')
     ) {
-      let vertexColors = mesh.material.name === 'Eye',
+      let vertexColors = /** @type {E.Fur} */ (mesh).material.name === 'Eye',
         color = vertexColors ? new Color(2.2, 1.9, 1.6) : new Color(591114)
-      ;(mesh.material.dispose(),
-        (mesh.material = new MeshBasicMaterial({
-          name: mesh.material.name,
+      ;(/** @type {E.Fur} */ (mesh).material.dispose(),
+        (/** @type {E.LoadedSkin["material"]} */ (/** @type {E.LoadedSkin} */ (mesh).material) = new MeshBasicMaterial({
+          name: /** @type {E.Fur} */ (mesh).material.name,
           color,
           vertexColors,
           side: be,
@@ -407,11 +412,12 @@ async function loadLionModel(n = new Js(), e = !1) {
   objectByName.add(i)
   let p = r && ir(scene, r),
     l = Pr(scene, animations, !!p),
-    grip = p?.grip ?? l.maul.grip,
-    d = animations.find((animation) => animation.name === 'lock10')
+    grip = p?.grip ?? /** @type {NonNullable<typeof l.maul>} */ (l.maul).grip,
+    d = /** @type {THREE.AnimationClip} */ (animations.find((animation) => animation.name === 'lock10'))
   d.tracks = d.tracks.filter((track) => track.name !== 'Root.quaternion')
   let g = new go(scene),
-    map = new Map(animations.map((animation) => [animation.name, g.clipAction(animation)])),
+    /** @type {E.Actions} */
+    map = /** @type {E.Actions} */ (new Map(animations.map((/** @type {THREE.AnimationClip} */ animation) => [animation.name, g.clipAction(animation)]))),
     c = Dc(g, map),
     f = Array.from(
       {
@@ -419,13 +425,16 @@ async function loadLionModel(n = new Js(), e = !1) {
       },
       (M, k) => scene.getObjectByName('Lock_' + String(k + 1).padStart(2, '0')),
     ),
+    /** @type {Map<THREE.Object3D,THREE.Vector3>} */
     map2 = new Map(),
+    /** @type {THREE.AnimationAction|undefined} */
     v,
+    /** @type {THREE.AnimationAction|undefined} */
     u,
-    w,
-    b,
-    x
-  function T(M) {
+    /** @type {number} */ w,
+    /** @type {number} */ b,
+    /** @type {number} */ x
+  function T(/** @type {number} */ M) {
     let k = f[M - 1]
     !k || map2.has(k) || (map2.set(k, k.scale.clone()), k.scale.setScalar(1e-4))
   }
@@ -442,9 +451,10 @@ async function loadLionModel(n = new Js(), e = !1) {
       (i.material.rotation = 0),
       P(0))
   }
-  function P(M, motion = 'idle', time, A) {
+  /** @param {number} [time] @param {E.Frame} [A] */
+  function P(/** @type {number} */ M, motion = 'idle', time, A) {
     if (((s.visible = !A?.profile || map2.size < f.length), p && (A?.phase === 'victory' || motion === 'defeat'))) {
-      ;((x = A?.phase === 'victory' ? Math.max(A.endAge, time ?? 0) : (time ?? x + M)), p.collapse(x, A))
+      ;((x = A?.phase === 'victory' ? Math.max(A.endAge, time ?? 0) : (time ?? x + M)), /** @type {NonNullable<typeof p>} */ (p).collapse(x, A))
       return
     }
     ;((x = 0), p?.restore(), l.restore(), S())
@@ -462,7 +472,7 @@ async function loadLionModel(n = new Js(), e = !1) {
             }
     ;((motion = C.motion), (time = C.time))
     let j = A?.hunt && (A.attack ?? A.hunt.last),
-      W = j?.side < 0 && (motion === 'claw' || motion === 'countered'),
+      W = /** @type {number} */ (j?.side) < 0 && (motion === 'claw' || motion === 'countered'),
       _ = (j && c.get(W ? motion + 'Right' : motion)) || map.get(motion) || map.get('idle')
     v !== _ &&
       (u?.stop(),
@@ -484,7 +494,7 @@ async function loadLionModel(n = new Js(), e = !1) {
     for (let [R, G] of map2) (G.copy(R.scale), R.scale.setScalar(1e-4))
     ;(A && l.update(M, A, C),
       p?.update(M, A, motion, b),
-      p || (A || scene.updateMatrixWorld(!0), l.maul.track()),
+      p || (A || scene.updateMatrixWorld(!0), /** @type {NonNullable<typeof l.maul>} */ (l.maul).track()),
       (i.material.rotation += M * 0.38))
   }
   function V() {
@@ -493,9 +503,9 @@ async function loadLionModel(n = new Js(), e = !1) {
       g.stopAllAction(),
       g.uncacheRoot(scene),
       scene.traverse((mesh) => {
-        mesh.isSkinnedMesh && (mesh.geometry.dispose(), mesh.material.dispose(), mesh.skeleton.dispose())
+        /** @type {E.LoadedSkin} */ (mesh).isSkinnedMesh && (/** @type {E.LoadedSkin} */ (mesh).geometry.dispose(), /** @type {E.LoadedSkin} */ (mesh).material.dispose(), /** @type {E.LoadedSkin} */ (mesh).skeleton.dispose())
       }),
-      i.material.map.dispose(),
+      /** @type {THREE.Texture} */ (i.material.map).dispose(),
       i.material.dispose())
   }
   return (
@@ -512,17 +522,17 @@ async function loadLionModel(n = new Js(), e = !1) {
     }
   )
 }
-function Cr(n) {
+function Cr(/** @type {E.Attack|null} */ n) {
   let shade = n?.shade
   return shade
     ? {
-        heat: ze.smoothstep(n.elapsed - n.wind, -0.45, 0.06),
-        reaches: (o) => !Xt(shade, o) && !Xt(n.cover, o),
+        heat: ze.smoothstep(/** @type {E.Attack} */ (n).elapsed - /** @type {E.Attack} */ (n).wind, -0.45, 0.06),
+        reaches: (/** @type {IdleTypes.PlanarPoint} */ o) => !Xt(shade, o) && !Xt(/** @type {E.Attack} */ (n).cover, o),
       }
     : null
 }
-var On = (n) => !!((n?.key === 'totality' || n?.flood) && n.resolved)
-function Fr(n, e) {
+var On = (/** @type {E.Attack|null} */ n) => !!((n?.key === 'totality' || n?.flood) && n.resolved)
+function Fr(/** @type {E.Frame} */ n, /** @type {number} */ e) {
   if (n.profile && n.phase === 'exposed') return 0.62
   let { attack } = n
   if (attack?.key === 'black-noon' || attack?.key === 'duskfall') return 0.93

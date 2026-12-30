@@ -1,4 +1,10 @@
 // 镜面、招式记录、碎片碰撞和空中牵引。
+/** @import * as LoadoutTypes from '../../core/loadout.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as RuntimeTypes from '../../combat/runtime.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
 import { fighterDriver } from '../../combat/damage.js'
 import { d as ip, e as rp } from '../../animation/moves.js'
 import { d as Ft } from '../../animation/locomotion.js'
@@ -22,8 +28,9 @@ import {
   yawTo,
 } from '../../combat/unit.js'
 
-function resolveTraversalClips(t) {
-  let weapon = Ft.weapons.get(t)
+/** @returns {import('./crossing.ts').TravelClips} */
+function resolveTraversalClips(/** @type {LoadoutTypes.Weapon} */ t) {
+  let weapon = /** @type {DuelTypes.TravelWeapon | undefined} */ (Ft.weapons.get(t))
   if (!weapon) throw new RangeError('Unknown traversal weapon ' + t)
   let { stock, moves, motion, traversal = {} } = weapon,
     { clip, hold } = motion.fall,
@@ -63,18 +70,18 @@ var Ye = 8,
       }
     },
   ),
-  mirrorPaneCenter = (t) => kl[t],
-  Pp = () =>
+  mirrorPaneCenter = (/** @type {number} */ t) => kl[t],
+  Pp = /** @returns {DuelTypes.Pane[]} */ () =>
     kl.map(() => ({
       move: null,
       broken: !1,
       age: 0,
     })),
-  tx = (t) => !!(t.air ?? t.aerial ?? t.airborne)
-function _a(t, e, weapon = e?.weapon) {
-  return t.id === e?.id && t.weapon === weapon && t.air === tx(e)
+  tx = (/** @type {Partial<DuelTypes.Skill>} */ t) => !!(t.air ?? t.aerial ?? t.airborne)
+function _a(/** @type {DuelTypes.Pattern} */ t, /** @type {DuelTypes.Skill | null} */ e, weapon = e?.weapon) {
+  return t.id === e?.id && t.weapon === weapon && t.air === tx(/** @type {DuelTypes.Skill} */ (e))
 }
-function Un(t, origin, target, a) {
+function Un(/** @type {DuelTypes.Pane[]} */ t, /** @type {IdleTypes.PlanarPoint} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {(pane:DuelTypes.Pane,index:number)=>boolean|null} */ a) {
   let yaw = yawTo(origin, target),
     r = -1,
     o = -2
@@ -85,7 +92,7 @@ function Un(t, origin, target, a) {
   }
   return r
 }
-function Ml(t, move, n, a) {
+function Ml(/** @type {DuelTypes.Mind} */ t, /** @type {DuelTypes.Recording|DuelTypes.UltimateRecording} */ move, /** @type {IdleTypes.PlanarPoint} */ n, /** @type {IdleTypes.PlanarPoint} */ a) {
   if (t.spar) {
     move.pane = -1
     return
@@ -99,29 +106,29 @@ function Ml(t, move, n, a) {
       t.targetPhase < 2 &&
       move.id !== 'ult' &&
       !di(t) &&
-      !t.panes.some((pane2, index) => index !== pane && !pane2.move && !pane2.broken) &&
+      !t.panes.some((pane2, /** @type {number} */ index) => index !== pane && !pane2.move && !pane2.broken) &&
       (pane = -1)),
     (move.pane = pane),
-    !(pane < 0 || t.panes[pane].broken || o) && ((t.panes[pane].move = move), (t.panes[pane].age = 0)))
+    !(pane < 0 || t.panes[pane].broken || o) && ((t.panes[pane].move = /** @type {DuelTypes.Recording} */ (move)), (t.panes[pane].age = 0)))
 }
-function vt(t, e) {
+function vt(/** @type {DuelTypes.Mind} */ t, /** @type {DuelTypes.Pattern | null | undefined} */ e) {
   if (e?.id === 'ult') return !1
   if (!e?.frames) return !0
-  let pane = t.panes[e.pane]
+  let pane = t.panes[/** @type {number} */ (e.pane)]
   return !!pane?.move && !pane.broken
 }
-function di(t) {
+function di(/** @type {DuelTypes.Mind} */ t) {
   let e
   for (let { move, broken } of t.panes) !broken && move?.id === 'ult' && (!e || move.serial > e.serial) && (e = move)
   return e
 }
-function ho(t, abortReason) {
+function ho(/** @type {DuelTypes.Mind['arena']} */ t, /** @type {string} */ abortReason) {
   let decoy = t?.decoy
   !decoy ||
     decoy.aborted ||
     ((decoy.aborted = !0), (decoy.abortReason = abortReason), (decoy.stage = 'abort'), (decoy.tell = 'fracture'), (decoy.abortTicks = 10))
 }
-function pi(t, lostPane) {
+function pi(/** @type {DuelTypes.Mind} */ t, /** @type {number} */ lostPane) {
   let pane = t.panes[lostPane]
   if (!pane || pane.broken) return -1
   ;((pane.broken = !0),
@@ -139,18 +146,19 @@ function pi(t, lostPane) {
     lostPane
   )
 }
-function Cs(target, origin, pane) {
+/** @returns {DuelTypes.MirrorSite} */
+function Cs(/** @type {IdleTypes.PlanarPoint} */ target, /** @type {IdleTypes.PlanarPoint} */ origin, /** @type {number} */ pane) {
   let yaw = yawTo(origin, target),
     i = sinAngle(yaw),
     r = cosAngle(yaw),
-    unit = {
+    /** @type {IdleTypes.PlanarPoint & {pane:number;yaw?:number}} */ unit = {
       pane,
       x: target.x + 4.2 * i + 2.55 * r,
       z: target.z + 4.2 * r - 2.55 * i,
     }
-  return (clampToRing(unit, 13.6), (unit.yaw = yawTo(unit, origin)), unit)
+  return (clampToRing(unit, 13.6), (unit.yaw = yawTo(unit, origin)), /** @type {DuelTypes.MirrorSite} */ (unit))
 }
-function Tp(t) {
+function Tp(/** @type {DuelTypes.Mind} */ t) {
   for (let index = 0; index < Ye; index++) {
     let n = (t.nextPane + index) % Ye,
       pane = t.panes[n]
@@ -161,7 +169,8 @@ function Tp(t) {
 var outerRadius = 12.06,
   width = 0.66,
   bl = 0.3
-function Ap(pane) {
+/** @returns {DuelTypes.Lane} */
+function Ap(/** @type {number} */ pane) {
   let { x: endX, z: endZ } = mirrorPaneCenter(pane)
   return {
     pane,
@@ -173,8 +182,8 @@ function Ap(pane) {
     width,
   }
 }
-function zl(t, position, n = -1, a = -1) {
-  let i = (c) => c !== n && c !== a && !t.panes[c].broken,
+function zl(/** @type {DuelTypes.Mind} */ t, /** @type {IdleTypes.PlanarPoint} */ position, n = -1, a = -1) {
+  let i = (/** @type {number} */ c) => c !== n && c !== a && !t.panes[c].broken,
     r,
     o,
     s = 0.42
@@ -194,9 +203,9 @@ function zl(t, position, n = -1, a = -1) {
       g <= s + 1e-9 || ((r = l), (o = h), (s = g))
     }
   }
-  return r === void 0 ? [] : Sl([Ap(r), Ap(o)], position)
+  return r === void 0 ? [] : Sl([Ap(r), Ap(/** @type {number} */ (o))], position)
 }
-function Sl(t, target) {
+function Sl(/** @type {DuelTypes.Lane[]} */ t, /** @type {IdleTypes.PlanarPoint} */ target) {
   let n = Math.max(0, square(outerRadius) - square(target.x) - square(target.z))
   for (let origin of t) {
     let i = target.x - origin.x,
@@ -210,7 +219,7 @@ function Sl(t, target) {
   }
   return t
 }
-function _s(position, position2) {
+function _s(/** @type {DuelTypes.Lane} */ position, /** @type {IdleTypes.PlanarPoint} */ position2) {
   let n = position.endX - position.x,
     a = position.endZ - position.z,
     i = position2.x - position.x,
@@ -228,7 +237,7 @@ var Cp = Array.from(
     z: cosAngle((e * TAU) / 32),
   }),
 )
-function _p(position, position2, n, position3, i, r) {
+function _p(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ n, /** @type {IdleTypes.PlanarPoint} */ position3, /** @type {number} */ i, /** @type {number} */ r) {
   let o = position.x - position3.x,
     s = position.z - position3.z,
     c = position2.x,
@@ -237,7 +246,7 @@ function _p(position, position2, n, position3, i, r) {
   let fraction = clamp(-(o * c + s * l), 0, n)
   return square(o + fraction * c) + square(s + fraction * l) + 1e-9 >= Math.min(o * o + s * s, square(i))
 }
-function pr(position, e, n, a = [], i = 2.8) {
+function pr(/** @type {RuntimeTypes.Heading & {radius?:number}} */ position, /** @type {RuntimeTypes.Heading & {radius?:number,present?:boolean}} */ e, /** @type {DuelTypes.Lane[]} */ n, /** @type {(IdleTypes.PlanarPoint & {radius:number})[]} */ a = [], i = 2.8) {
   let r = (position.radius ?? 0.635) + (e.radius ?? 0.635),
     position2 = {
       x: 0,
@@ -278,18 +287,19 @@ var launch = 32,
   },
   mo = 4.85,
   nx = 4.45
-function $n(battle2, e, cue, position, pan) {
+/** @param {number} [pan] */
+function $n(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ e, /** @type {string} */ cue, /** @type {IdleTypes.PlanarPoint & {y?:number}} */ position, pan) {
   battle2.emit('morrow', e, position.x, position.y ?? 0, position.z, {
     cue,
     pan,
   })
 }
-function Pl(actor) {
+function Pl(/** @type {RuntimeTypes.Fighter} */ actor) {
   ;((actor.air = actor.combo = actor.trail = 0),
     (actor.dashing = actor.airSpent = !1),
     (actor.queue = actor.airJump = actor.action = actor.projectile = null))
 }
-function Rp(battle2, target, origin) {
+function Rp(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ target, /** @type {DuelTypes.Challenger} */ origin) {
   let origin2 = {
     x: origin.x,
     z: origin.z,
@@ -355,7 +365,7 @@ function Rp(battle2, target, origin) {
       traversal: resolveTraversalClips(origin.weapon),
     }))
 }
-function Fp(t, e) {
+function Fp(/** @type {DuelTypes.AerialAttack} */ t, /** @type {string} */ e) {
   return t.frame >= t.land + 23
     ? !0
     : t.gravity
@@ -366,7 +376,7 @@ function Fp(t, e) {
           ? t.frame >= t.draw && t.frame < t.strike && !t.contact
           : e === 'dash' || e === 'roll'
 }
-function Dp(t, origin, n) {
+function Dp(/** @type {DuelTypes.AerialAttack} */ t, /** @type {DuelTypes.Challenger} */ origin, /** @type {RuntimeTypes.Fighter | RuntimeTypes.Projectile | null} */ n) {
   let contact = t.frame + 1
   t.gravity ||
     n !== origin ||
@@ -377,21 +387,21 @@ function Dp(t, origin, n) {
     distanceXZ(origin, t.mark) > t.mark.radius ||
     (t.contact = contact)
 }
-function Tl(t) {
+function Tl(/** @type {number} */ t) {
   return smoothStep01((t - burnAt - 10) / 27) * (1 - smoothStep01((t - burnAt - 37) / 76))
 }
-function Ip(t, e) {
+function Ip(/** @type {number} */ t, /** @type {number} */ e) {
   let fraction = easeOutCubic((t - launch) / 67),
     fraction2 = clamp((t - 120) / (e - 120))
   return mo * fraction * (1 - fraction2 * fraction2)
 }
-function Bp(actor, e, n) {
+function Bp(/** @type {DuelTypes.Challenger} */ actor, /** @type {CrossingTypes.TravelClips} */ e, /** @type {number} */ n) {
   setAnimationClip(actor, e.jump, Math.min(n, e.hold ?? 1 / 0), e.hold == null)
 }
-function Rs(t) {
+function Rs(/** @type {CrossingTypes.AerialWindow | null} */ t) {
   return !!t?.gravity && !t.escapedAt && t.frame >= t.lock && t.frame < t.strike
 }
-function ix(t, actor, n, a, i, escapedAt) {
+function ix(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Challenger} */ actor, /** @type {DuelTypes.Input} */ n, /** @type {DuelTypes.Morrow} */ a, /** @type {DuelTypes.AerialAttack} */ i, /** @type {number} */ escapedAt) {
   Rs(i) &&
     (n?.skills ? n.skills.some((skill) => skill.action === 'jump' && !skill.up) : n?.jump) &&
     ((i.escapedAt = escapedAt), $n(t, a, 'airReverse', actor))
@@ -405,8 +415,8 @@ function ix(t, actor, n, a, i, escapedAt) {
     Bp(actor, i.traversal, (escapedAt - (i.escapedAt || launch)) * t.tick),
     escapedAt === i.land && (Pl(actor), setAnimationClip(actor, i.traversal.land, i.traversal.landTime)))
 }
-function Ep(t, actor, position, enemy) {
-  let aerial = enemy.mind.aerial,
+function Ep(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Challenger} */ actor, /** @type {DuelTypes.Input} */ position, /** @type {DuelTypes.Morrow} */ enemy) {
+  let aerial = /** @type {DuelTypes.AerialAttack} */ (enemy.mind.aerial),
     r = aerial.frame + 1,
     o = actor.x,
     s = actor.z
@@ -457,12 +467,12 @@ function Ep(t, actor, position, enemy) {
     !m && action?.id !== 'hurt' && turnTowards(actor, enemy, 0.24),
     action
       ? action.id === 'attack' &&
-        actor.clip === t.content.weapons.get(actor.weapon).stock.attack &&
+        actor.clip === /** @type {RuntimeTypes.EquippedWeapon & {stock:{attack:string}}} */ (t.content.weapons.get(actor.weapon)).stock.attack &&
         setAnimationClip(actor, traversal.airAttack, actor.clock - action.start)
       : Bp(actor, traversal, (r - launch) * t.tick),
     r === aerial.land && (Pl(actor), setAnimationClip(actor, traversal.land, traversal.landTime)))
 }
-function rx(t, source, origin, a) {
+function rx(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ source, /** @type {DuelTypes.Challenger} */ origin, /** @type {DuelTypes.AerialAttack} */ a) {
   let i = distanceXZ(origin, a.mark) <= a.mark.radius
   if (((a.impactY = origin.y + 1), (a.reversed = !!a.contact && i), a.reversed)) {
     if (((a.dive = a.land - 43), !a.nightmare)) for (let pad of a.pads) pad.radius = 2.1
@@ -476,8 +486,8 @@ function rx(t, source, origin, a) {
   })
   ;((a.hit = incomingHit === 'hurt'), incomingHit === 'evaded' && $n(t, source, 'evade', origin))
 }
-function ox(battle2, source, target, a) {
-  ;((a.landed = a.pads.findIndex((pad, index) => index !== a.burned && distanceXZ(pad, target) <= pad.radius)),
+function ox(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ source, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.AerialAttack} */ a) {
+  ;((a.landed = a.pads.findIndex((pad, /** @type {number} */ index) => index !== a.burned && distanceXZ(pad, target) <= pad.radius)),
     (a.missed = a.landed < 0),
     $n(battle2, source, a.missed ? 'airCrash' : 'airLand', target),
     a.missed
@@ -488,7 +498,7 @@ function ox(battle2, source, target, a) {
         })
       : battle2.emit('land', target, target.x, 0, target.z))
 }
-function sx(actor, e, n) {
+function sx(/** @type {DuelTypes.Morrow} */ actor, /** @type {DuelTypes.AerialAttack} */ e, /** @type {number} */ n) {
   let { frame: frame2, mark, origin, right, yaw, dive, surface } = e,
     fraction = smoothStep01((frame2 - 24) / 75),
     fraction2 = smoothStep01((frame2 - lock - 17) / (strike - lock - 17)),
@@ -496,7 +506,7 @@ function sx(actor, e, n) {
     p = e.reversed ? 1 : -1,
     h = sinAngle(yaw),
     m = cosAngle(yaw),
-    v = (w, M) => {
+    v = (/** @type {'x'|'z'} */ w, /** @type {number} */ M) => {
       let to3 = origin[w] + M * 3.24 + right[w] * 2.55,
         to4 = mark[w] + M * 0.62 + right[w] * 0.76,
         P = e.gravity
@@ -539,9 +549,9 @@ function sx(actor, e, n) {
                     ? setAnimationClip(actor, 'attack_air_to_floor_02_end', (frame2 - dive) * n)
                     : setAnimationClip(actor, 'parry_l', Math.min(0.34, (frame2 - surface) * n)))
 }
-function Wp(battle2, source, origin) {
+function Wp(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ source, /** @type {DuelTypes.Challenger} */ origin) {
   let mind = source.mind,
-    aerial = mind.aerial,
+    aerial = /** @type {DuelTypes.AerialAttack} */ (mind.aerial),
     r = ++aerial.frame
   if (
     ((mind.phase = 1 + r / aerial.end),

@@ -1,16 +1,21 @@
+/** @import { BodyParts, FloorHit } from './contracts.ts' */
+/** @import { Position } from '../../../types/index.ts' */
+/** @typedef {Physics.Body & {center:Physics.Vec3;part:keyof BodyParts}} JointBody */
 // 战败布娃娃的骨骼和刚体连接。
+/** @import * as Physics from 'cannon-es' */
 import { sinAngle, cosAngle, clamp, lengthXZ } from '../../combat/unit.js'
 import { PhysicsQuaternion } from './physics-math.js'
 import { mt, H, ConeTwistConstraint } from './physics-body.js'
 import { sn, on } from './physics-constraints.js'
 import { PhysicsWorld, j, xt, Ft, cn, axisRotation, collisionFilterGroup, Lt, Xt, he, physicsSubstep, LimitedHinge } from './physics-world.js'
 
-function createRagdollParts(s, t, n) {
-  let e = {}
-  function i(part, l, h, center, mass, shape, collisionFilterGroup2, g, angle, twistAngle) {
-    let v = l ? l.pointToWorldFrame(h.vsub(l.center)) : t,
+function createRagdollParts(/** @type {Physics.World} */ s, /** @type {Physics.Vec3} */ t, /** @type {number} */ n) {
+  let e = /** @type {Record<keyof BodyParts,JointBody>} */ ({})
+  /** @param {number} [angle] @param {number} [twistAngle] */
+  function i(/** @type {keyof BodyParts} */ part, /** @type {JointBody|null} */ l, /** @type {Physics.Vec3|null} */ h, /** @type {Physics.Vec3} */ center, /** @type {number} */ mass, /** @type {Physics.Shape} */ shape, /** @type {number} */ collisionFilterGroup2, /** @type {Physics.Quaternion} */ g, angle, twistAngle) {
+    let v = l ? l.pointToWorldFrame(/** @type {Physics.Vec3} */ (h).vsub(l.center)) : t,
       quaternion = l ? l.quaternion.mult(g) : g,
-      M = new H({
+      M = /** @type {JointBody} */ (new H({
         mass,
         quaternion,
         shape,
@@ -19,16 +24,16 @@ function createRagdollParts(s, t, n) {
         linearDamping: 0.022,
         collisionFilterGroup: collisionFilterGroup2,
         collisionFilterMask: collisionFilterGroup | (collisionFilterGroup2 === Lt ? Xt | he : collisionFilterGroup2 === Xt ? Lt | he : Lt | Xt),
-      })
+      }))
     if (((M.center = center), (M.part = part), (e[part] = M), s.addBody(M), l)) {
       let z = {
-          pivotA: h.vsub(l.center),
+          pivotA: /** @type {Physics.Vec3} */ (h).vsub(l.center),
           pivotB: center.negate(),
           collideConnected: !1,
         },
         A =
           twistAngle === void 0
-            ? new LimitedHinge(l, M, z, angle)
+            ? new LimitedHinge(l, M, z, /** @type {number} */ (angle))
             : new ConeTwistConstraint(l, M, {
                 ...z,
                 axisA: Ft,
@@ -70,7 +75,7 @@ function createRagdollParts(s, t, n) {
   for (let c of [1, -1]) {
     let l = c === 1 ? 'left' : 'right',
       h = i(
-        l + 'Thigh',
+        /** @type {keyof BodyParts} */ (l + 'Thigh'),
         r,
         j(0.099 * c, -0.049, 0),
         j(0.016 * c, -0.214, -0.003),
@@ -82,7 +87,7 @@ function createRagdollParts(s, t, n) {
         0.68,
       ),
       d = i(
-        l + 'Shin',
+        /** @type {keyof BodyParts} */ (l + 'Shin'),
         h,
         j(0.032 * c, -0.434, -0.007),
         j(0.019 * c, -0.213, -0.018),
@@ -93,7 +98,7 @@ function createRagdollParts(s, t, n) {
         1.21,
       )
     i(
-      l + 'Foot',
+      /** @type {keyof BodyParts} */ (l + 'Foot'),
       d,
       j(0.038 * c, -0.427, -0.035),
       j(0.01 * c, -0.055, 0.078),
@@ -105,7 +110,7 @@ function createRagdollParts(s, t, n) {
       0.32,
     )
     let u = i(
-        l + 'Arm',
+        /** @type {keyof BodyParts} */ (l + 'Arm'),
         a,
         j(0.175 * c, 0.167, -0.031),
         j(0.077 * c, -0.105, -0.011),
@@ -117,7 +122,7 @@ function createRagdollParts(s, t, n) {
         1.2,
       ),
       f = i(
-        l + 'Forearm',
+        /** @type {keyof BodyParts} */ (l + 'Forearm'),
         u,
         j(0.154 * c, -0.21, -0.021),
         j(0.075 * c, -0.092, 0.031),
@@ -128,7 +133,7 @@ function createRagdollParts(s, t, n) {
         -1.23,
       )
     i(
-      l + 'Hand',
+      /** @type {keyof BodyParts} */ (l + 'Hand'),
       f,
       j(0.15 * c, -0.185, 0.061),
       j(0.064 * c, -0.084, 0.05),
@@ -140,9 +145,9 @@ function createRagdollParts(s, t, n) {
       0.43,
     )
   }
-  return e
+  return /** @type {BodyParts} */ (e)
 }
-function addBoundaryPlane(s, t, position2) {
+function addBoundaryPlane(/** @type {Physics.World} */ s, /** @type {Physics.Vec3} */ t, /** @type {Physics.Vec3} */ position2) {
   let e = new H({
     shape: new on(),
     collisionFilterGroup,
@@ -160,8 +165,8 @@ function createRagdoll(s, { radius }) {
   let n = new PhysicsWorld({
     gravity: j(0, -9.81, 0),
   })
-  ;((n.solver.iterations = 20),
-    (n.solver.tolerance = 1e-4),
+  ;((/** @type {Physics.GSSolver} */ (n.solver).iterations = 20),
+    (/** @type {Physics.GSSolver} */ (n.solver).tolerance = 1e-4),
     Object.assign(n.defaultContactMaterial, {
       friction: 0.43,
       restitution: 0.068,
@@ -198,16 +203,17 @@ function createRagdoll(s, { radius }) {
     rotation = new PhysicsQuaternion(),
     rotation2 = new PhysicsQuaternion(),
     mass = o.reduce((x, C) => x + C.mass, 0),
+    /** @type {FloorHit|null} */
     b,
     M = !1
-  e.addEventListener('collide', ({ body, contact }) => {
+  e.addEventListener('collide', /** @param {{body:JointBody; contact:Physics.ContactEquation}} collision */ ({ body, contact }) => {
     if (c) return
     let B = Math.abs(contact.getImpactVelocityAlongNormal()),
       force = B * Math.sqrt(body.mass),
       major = body.mass >= 5.1
     if (B < 0.85 || force < 1.95 || (b && (!M && b.major !== major ? !major : b.force >= force))) return
     let position2 = contact.bi === body ? contact.ri : contact.rj
-    b = {
+    b = /** @type {FloorHit} */ ({
       speed: B,
       force,
       major,
@@ -215,7 +221,7 @@ function createRagdoll(s, { radius }) {
       x: body.position.x + position2.x,
       y: 0,
       z: body.position.z + position2.z,
-    }
+    })
   })
   function z() {
     ;((c = !1), n.removeConstraint(a), n.removeBody(r), f.setZero(), m.setZero())
@@ -234,13 +240,14 @@ function createRagdoll(s, { radius }) {
         B.angularVelocity.scale(0.54, B.angularVelocity),
         B.angularVelocity.vadd(g, B.angularVelocity))
   }
-  function A(x, C) {
+  /** @param {Position|null} [C] @returns {FloorHit|null} */
+  function A(/** @type {number} */ x, C) {
     if (((b = null), !C && c && z(), c)) {
       let S = s.initialYaw + s.spin * clamp(s.age / s.release) + Math.PI + 0.32 * s.shake
       ;(rotation.setFromAxisAngle(Ft, S),
         rotation2.setFromAxisAngle(cn, 0.79 * s.shake),
         rotation.mult(rotation2, r.quaternion),
-        d.copy(C),
+        d.copy(/** @type {Physics.Vec3} */ (C)),
         d.vsub(r.position, r.velocity),
         r.velocity.scale(1 / x, r.velocity))
     }
@@ -261,11 +268,11 @@ function createRagdoll(s, { radius }) {
       }
       n.step(x / B)
     }
-    if (!c && !M && !b?.major && parts.waist.position.y < 0.44) {
+    if (!c && !M && !/** @type {FloorHit|null} */ (b)?.major && parts.waist.position.y < 0.44) {
       let S = n.contacts.find((contact) => (contact.bi === e && contact.bj.mass >= 5.1) || (contact.bj === e && contact.bi.mass >= 5.1))
       if (S) {
-        let k = S.bi === e ? S.bj : S.bi
-        b = {
+        let k = /** @type {JointBody} */ (S.bi === e ? S.bj : S.bi)
+        b = /** @type {FloorHit} */ ({
           speed: 0,
           force: 0,
           major: !0,
@@ -273,7 +280,7 @@ function createRagdoll(s, { radius }) {
           x: k.position.x,
           y: 0,
           z: k.position.z,
-        }
+        })
       }
     }
     return (b?.major && (M = !0), b && (b.weight = clamp(b.force / 18, 0.18, 1.25)), b)

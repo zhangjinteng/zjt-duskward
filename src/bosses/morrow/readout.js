@@ -1,4 +1,5 @@
 // 阶段、招式预警和破防提示，显示计时使用秒。
+/** @import * as DuelTypes from './duel.ts' */
 import { c as yl } from '../../skills/fusion.js'
 import { bosses } from '../../config/roster.js'
 import { Fc as K } from '../../vendor/three-webgl.js'
@@ -96,14 +97,15 @@ var jg = bosses.find((bosse) => bosse.id === 'morrow')?.name ?? 'Morrow, the Mir
   #hud .morrow-caption { bottom: 25dvh; font-size: 14px; }
 }
 `
-/** @param {{shadow: number, bloom: boolean} | null} [t] */
+/** @param {{shadow: number, bloom?: boolean} | null} [t] */
 function effectQuality(t) {
   return t ? (t.shadow <= 512 || !t.bloom ? 'low' : t.shadow <= 1024 ? 'medium' : 'high') : 'high'
 }
-function tl(t, e) {
+/** @param {DuelTypes.Pattern | null | undefined} e */
+function tl(/** @type {DuelTypes.BattleView} */ t, e) {
   if (!e) return
   let weapon = e.weapon ?? t.weapon,
-    skill = t.loadout?.slots?.get(weapon)?.skills?.get(e.id)
+    skill = /** @type {(import('../../combat/runtime.ts').Move & import('../../../types/boundaries.ts').BookSkill)|undefined} */ (t.loadout?.slots?.get(weapon)?.skills?.get(/** @type {string} */ (e.id)))
   return skill
     ? e.id === 'ult' && e.secondary
       ? yl(weapon, e.secondary).name
@@ -130,7 +132,7 @@ function createMorrowReadout(t, e = 0, n = null) {
     s = foe.clock - mind.since
   a.expires = Math.max(0, (a.expires ?? 0) - e)
   for (let A of t.events ?? []) {
-    let message = A.kind === 'parry' && A.perfect ? 'Perfect Parry' : f6[A.cue ?? A.kind]
+    let message = A.kind === 'parry' && A.perfect ? 'Perfect Parry' : f6[/** @type {keyof typeof f6} */ (A.cue ?? A.kind)]
     message && ((a.message = message), (a.expires = 0.55))
   }
   let kind = mind.warning?.kind,
@@ -168,16 +170,17 @@ function createMorrowReadout(t, e = 0, n = null) {
     m,
     v
   if ((mind.split?.stage === 'strike' && (v = mind.split.progress), mind.blades)) {
-    let { time, lanes, theft, echo } = mind.blades,
+    // 进入渲染阶段前，玻璃刃的每条攻击轨迹均已写入预计命中时刻。
+    let { time, lanes, theft, echo } = /** @type {Pick<DuelTypes.Blades,'time'|'theft'|'echo'> & {lanes: {at:number; broken:boolean}[]}} */ (mind.blades),
       I = lanes.find((lane) => !lane.broken && time < lane.at),
       G = theft && !theft.broken && time < theft.until
-    if (I && (!G || time >= theft.lock)) {
+    if (I && (!G || time >= /** @type {NonNullable<typeof theft>} */ (theft).lock)) {
       m = '交锋之刃'
       let H = I === lanes[0] ? 0 : lanes[0].at
       v = (time - H) / Math.max(1e-6, I.at - H)
     } else if (G) {
-      let H = tl(t, theft.move)
-      ;((m = 'Stolen Ultimate' + (H ? ' \xB7 ' + H : '')), (v = Math.min(1, time / Math.max(1e-6, theft.at))))
+      let H = tl(t, /** @type {NonNullable<typeof theft>} */ (theft).move)
+      ;((m = 'Stolen Ultimate' + (H ? ' \xB7 ' + H : '')), (v = Math.min(1, time / Math.max(1e-6, /** @type {NonNullable<typeof theft>} */ (theft).at))))
     } else echo && !echo.broken && time < echo.at && ((m = 'Echo \xB7 ' + tl(t, echo.move)), (v = time / Math.max(1e-6, echo.at)))
   }
   let x
@@ -209,13 +212,13 @@ function createMorrowReadout(t, e = 0, n = null) {
     } else if (frame3 < land) {
       let G =
         (!aerial.nightmare || frame3 >= aerial.burnAt) &&
-        aerial.pads.some((pad, index) => index !== aerial.burned && distanceXZ(t.unit, pad) <= pad.radius)
+        aerial.pads.some((pad, /** @type {number} */ index) => index !== aerial.burned && distanceXZ(t.unit, pad) <= pad.radius)
       ;((y = aerial.reversed && frame3 < aerial.burnAt ? '逆转' : G ? '长按' : 'Landing'),
         (v = (frame3 - strike2) / Math.max(1e-6, land - strike2)))
     } else frame3 < land + 30 ? (y = aerial.missed ? '击碎' : 'Landing') : (y = 'Inversion')
   }
   let execution = mind.execution,
-    M = combat?.permits ? (A) => combat.permits(t.unit, A) : () => !0,
+    M = combat?.permits ? (/** @type {string} */ A) => combat.permits(t.unit, A) : () => !0,
     k = execution?.stage === 'recover' && !execution.reversed && !execution.rise && (execution.dodge || M('roll') || M('dash')),
     z = mind.stage === 'turn' && s < 2.4,
     P = z ? (mind.targetPhase === 2 ? 'Inversion' : 'Memory') : '',

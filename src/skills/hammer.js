@@ -1,3 +1,6 @@
+/** @import {HammerBrush, Victim} from "../effects/contracts.ts" */
+/** @import * as Sk from "./combat.ts" */
+/** @import * as Wm from "./weapon-motions/contracts.ts" */
 // 招式数据把位移采样与连段、保护和命中条件配对。调整动作曲线时同时检查打击时刻与落地位置。
 import { a as m1, b as g1, c as _1, e as M1 } from '../effects/hammer.js'
 import {
@@ -26,19 +29,22 @@ var r1 = [
   4.7189, 4.619, 4.5188, 4.44, 4.3787, 4.3199, 4.2484, 4.1493, 4.0075, 3.8079, 3.4596, 2.9598, 2.4248, 1.9715,
   1.7162, 1.6771, 1.5463, 0.675, 0,
 ]
+/** @param {number} e */
 function $1(e) {
   let o = e * 30,
     r = Math.floor(o)
   return r < 0 || r + 1 >= r1.length ? 0 : lerp(r1[r], r1[r + 1], o - r)
 }
-var G = (e) => e / 60,
-  d = (e, o, r, blend = 0) => ({
+var G = /** @param {number} e */ (e) => e / 60,
+  d = /** @param {string} e @param {number} o @param {number} r */ (e, o, r, blend = 0) => ({
     source: 'hammer_ue5_' + e,
     from: o,
     to: r,
     blend,
   }),
+  /** @type {(prefix: string, variant: number, from: number, to: number, blend?: number) => Sk.CutFrames} */
   Q = (e, o, ...r) => d('combo_attack_' + e + '_0' + o, ...r)
+/** @param {string} e @param {Sk.CutFrames[]} cuts @param {Sk.HammerCues} [cues] @returns {Sk.HammerTimeline} */
 function S(
   e,
   cuts,
@@ -52,7 +58,7 @@ function S(
     victim,
     flight,
     seconds: G(n),
-    hits: (taps ?? [strikes.at(-1)]).map(G),
+    hits: (taps ?? [/** @type {number} */ (/** @type {number[]} */ (strikes).at(-1))]).map(G),
     ...(floorHit && {
       floorHit: G(floorHit),
     }),
@@ -73,6 +79,7 @@ function S(
     }),
   }
 }
+/** @param {Sk.CutFrames} e @param {number} contact @param {number} trim */
 function I(e, contact, trim, stride = 1) {
   return {
     ...e,
@@ -291,10 +298,11 @@ var T1 = [
     },
   ),
 ]
+/** @param {Sk.HeightCurve | undefined} e @param {number} o @param {number} r */
 function A1(e, o, r) {
   if (!e || o < e[0][0]) return r
   let a = e.findIndex(([k]) => k > o)
-  if (a < 0) return e.at(-1)[1]
+  if (a < 0) return /** @type {Sk.HeightCurve[number]} */ (e.at(-1))[1]
   let [i, from] = e[a - 1],
     [h, to] = e[a],
     [u, w] = e[a - 2] ?? e[a - 1],
@@ -305,6 +313,7 @@ function A1(e, o, r) {
     M = !to || (n - to) * (to - from) < 0 ? 0 : (n - from) / (s - i)
   return lerp(from, to, smoothStep(progress)) + c * progress * (1 - progress) * ((1 - progress) * _ - progress * M)
 }
+/** @param {Wm.Track} e @param {Sk.HammerView} o */
 function I1(e, o) {
   let { key, seconds, view, beats } = o,
     h = 1 / 30,
@@ -335,8 +344,8 @@ function I1(e, o) {
       },
       distance: 0,
     },
-    n = beats.at(-1)
-  return (c, f) => {
+    n = /** @type {number} */ (beats.at(-1))
+  return /** @param {number} c @param {Wm.Preview} f */ (c, f) => {
     let _ = c / h,
       M = Math.min(Math.floor(_), p - 1) * 2,
       k = lerp(float32Array[M], float32Array[M + 2], _ - M * 0.5),
@@ -400,16 +409,17 @@ function I1(e, o) {
     return ((s.center.y = f.focusHeight(k) + b), (s.center.z = y + lead), (s.distance = distance), s)
   }
 }
+/** @param {Sk.HammerView} e */
 function z1(e) {
   let { key, beats } = e,
-    a = beats.at(-1),
+    a = /** @type {number} */ (beats.at(-1)),
     l = !e.details.cooldown ? 0.65 : key === 'throw' ? -0.41 : key === 'wave' ? 0.45 : 0.25,
     h = {
       turn: 0,
       pitch: 0,
       zoom: 1,
     }
-  return (p) => {
+  return /** @param {number} p */ (p) => {
     let u = v(p, a - 0.76, a - 0.13, a + 0.03, a + 0.84),
       w = 0,
       s = 0
@@ -431,6 +441,7 @@ function z1(e) {
     )
   }
 }
+/** @param {number[] | Float32Array} e @param {number[] | Float32Array} o @param {number} r */
 function F1(e, o, r) {
   let a = e.length,
     i = Math.ceil(0.24 / r),
@@ -445,7 +456,7 @@ function F1(e, o, r) {
     e[index] = (p / u) * 1.042
   }
 }
-var X1 = {
+var /** @type {Record<string, [string, string, number, number, string]>} */ X1 = {
     chain: [
       'Cross strike',
       '连招',
@@ -573,7 +584,9 @@ var X1 = {
       'Chain three hits in the air. The fourth tap brings the suspended shards down with you.',
     ],
   },
+  /** @type {Record<string, string>} */
   a1 = {},
+  /** @type {Record<string, Wm.Description>} */
   J = {}
 for (let [e, [o, role, cooldown, range, description]] of Object.entries(X1))
   ((a1[e] = o),
@@ -591,6 +604,7 @@ var N = ['#110921', '#741b21', '#ff6511', '#ffe36a'],
   G1 = ['#080622', '#441380', '#9252ff', '#ffbef3'],
   H = '#070c24',
   g = '#fffde4'
+/** @param {readonly string[]} palette @param {number} i @param {number} l */
 function Y1([e, o, r, a], i, l) {
   return `
     <radialGradient id="bg" cx="${i / 256}" cy="${l / 256}" r=".7">
@@ -620,12 +634,14 @@ function Y1([e, o, r, a], i, l) {
       <stop offset=".61" stop-color="${e}"/><stop offset="1" stop-color="${o}"/>
     </linearGradient>`
 }
-var i1 = (e) => (e.startsWith('#') || e === 'none' ? e : `url(#${e})`),
+var i1 = /** @param {string} e */ (e) => (e.startsWith('#') || e === 'none' ? e : `url(#${e})`),
+  /** @type {(fill: string, path: string, stroke?: string, width?: number) => string} */
   t = (e, o, r, a = 3) =>
     `<path fill="${i1(e)}" d="${o}"${r ? ` stroke="${i1(r)}" stroke-width="${a}"` : ''}/>`,
-  c1 = (e, o, r, a, i) => `<g transform="translate(${e} ${o}) rotate(${a}) scale(${r})">${i}</g>`,
-  z = (e, o, r, a) => `<circle cx="${e}" cy="${o}" r="${r}" fill="${i1(a)}"/>`,
-  t2 = (e, o, r) => z(e, o, r, 'halo')
+  c1 = /** @param {number} e @param {number} o @param {number} r @param {number} a @param {string} i */ (e, o, r, a, i) => `<g transform="translate(${e} ${o}) rotate(${a}) scale(${r})">${i}</g>`,
+  z = /** @param {number} e @param {number} o @param {number} r @param {string} a */ (e, o, r, a) => `<circle cx="${e}" cy="${o}" r="${r}" fill="${i1(a)}"/>`,
+  t2 = /** @param {number} e @param {number} o @param {number} r */ (e, o, r) => z(e, o, r, 'halo')
+/** @param {number} e @param {number} o @param {number} r */
 function m(e, o, r, a = 0) {
   return (
     t2(e, o, r) +
@@ -638,6 +654,7 @@ function m(e, o, r, a = 0) {
     )
   )
 }
+/** @param {number} e @param {number} o @param {number} r @param {number} a */
 function L(e, o, r, a) {
   return c1(
     e,
@@ -649,6 +666,7 @@ function L(e, o, r, a) {
       t('fire', 'M-21-7-10-23 10-17-6-13Z'),
   )
 }
+/** @param {number} e @param {number} o @param {number} r @param {number} a */
 function $(e, o, r, a) {
   return c1(
     e,
@@ -680,6 +698,7 @@ function $(e, o, r, a) {
       t('#fbffff', 'M-12-1 1-17 12-1 0 13Z'),
   )
 }
+/** @param {readonly string[]} e @param {number} o @param {number} r @param {...string} a */
 function C(e, o, r, ...a) {
   let i = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" stroke-linejoin="round">
     <defs>${Y1(e, o, r)}</defs>
@@ -689,6 +708,7 @@ function C(e, o, r, ...a) {
   </svg>`
   return 'data:image/svg+xml,' + encodeURIComponent(i)
 }
+/** @type {Record<string, string>} */
 var P1 = {
   hammer_lab_chain: C(
     N,
@@ -1088,7 +1108,8 @@ var P1 = {
     m(204, 58, 30, -39),
   ),
 }
-var R1 = (e) => '/app/motions/hammer-unreal/' + e + '.mp3',
+var R1 = /** @param {string} e */ (e) => '/app/motions/hammer-unreal/' + e + '.mp3',
+  /** @type {Record<string, [number, string | null, number][]>} */
   V1 = {
     chain: [
       [1, null, 1.08],
@@ -1182,14 +1203,16 @@ var R1 = (e) => '/app/motions/hammer-unreal/' + e + '.mp3',
     ],
   },
   e2 = [0.064, 0.029, 0.035, 0.041, 0.052, 0.061, 0.081]
+/** @param {string} e */
 function j1(e) {
   return V1[e].map(([o]) => e2[o])
 }
-var B1 = {
+var /** @type {Record<string, number[]>} */ B1 = {
     wave: [0.49, 0.55, 0.67],
     world: [0.56, 0.46, 0.51, 0.6, 0.47, 0.74],
     comet: [0.54, 0.49, 0.55, 0.72],
   },
+  /** @type {Record<string, number>} */
   l1 = {
     guard: 0.74,
     spin: 1.17,
@@ -1198,11 +1221,14 @@ var B1 = {
     plunge: 0.98,
     world: 0.66,
   }
+/** @param {Sk.HammerTimeline} e */
 function D1(e) {
   let { key, hits, contacts, charge, pauses, blockTimes } = e,
     p = e.impactTimes ?? contacts ?? hits,
-    u = p.at(-1),
+    u = /** @type {number} */ (p.at(-1)),
+    /** @type {Wm.Timing[]} */
     w = []
+  /** @param {number} c @param {string} f @param {number} level @param {Partial<Wm.Timing>} [y] */
   function s(c, f, level, rate = 1, pan = 0, y) {
     w.push({
       at: c,
@@ -1214,6 +1240,7 @@ function D1(e) {
       ...y,
     })
   }
+  /** @param {number} c @param {string} f @param {number} _ @param {number} M */
   function n(c, f, _, M, k = 0, y = 0, b = 1) {
     let Z = Math.min(_ / b, c - y - 0.009)
     Z < 0.095 ||
@@ -1234,7 +1261,7 @@ function D1(e) {
         y = blockTimes?.includes(c),
         b = index === p.length - 1,
         Z = (index % 2 ? -1 : 1) * (key === 'parry' ? -1 : 1),
-        T = Math.max(pauses?.[index - 1] ?? 0, p[index - 1] ?? 0, charge < c ? charge : 0),
+        T = Math.max(pauses?.[index - 1] ?? 0, p[index - 1] ?? 0, /** @type {number} */ (charge) < c ? /** @type {number} */ (charge) : 0),
         q = contacts ? hits[index] : c,
         x = _ >= 4 ? 3 : _ === 2 ? 2 : 1,
         V = y ? 0.13 : b ? 0.235 : _ === 1 ? 0.15 : 0.19,
@@ -1253,7 +1280,7 @@ function D1(e) {
         }),
         M && b && e.floorHit)
       )
-        s(e.floorHit, M, 0.52, 0.94, Z * -0.09)
+        s(/** @type {number} */ (e.floorHit), /** @type {string} */ (M), 0.52, 0.94, Z * -0.09)
       else if (M) {
         let t1 = Math.min(b ? 0.028 : 0.018, ((pauses?.[index] ?? 1 / 0) - c) / 2)
         s(c + t1, M, b ? 0.44 : 0.26, k, Z * -0.09, {
@@ -1273,13 +1300,13 @@ function D1(e) {
         n(u, 'dive', 0.72, 0.24, 0.12, 101 / 60))
       break
     case 'launch':
-      ;(s(p[0] + 0.08, 'burst', 0.33, 0.84), n(u, 'dive', 0.72, 0.29, 0.06, pauses[0]))
+      ;(s(p[0] + 0.08, 'burst', 0.33, 0.84), n(u, 'dive', 0.72, 0.29, 0.06, /** @type {number[]} */ (pauses)[0]))
       break
     case 'pursuit':
       s(0.035, 'burst', 0.31, 1.21, -0.24)
       break
     case 'break':
-      ;(n(p[0], 'dive', 0.72, 0.33, -0.13), n(u, 'dive', 0.72, 0.3, 0.11, pauses[0]))
+      ;(n(p[0], 'dive', 0.72, 0.33, -0.13), n(u, 'dive', 0.72, 0.3, 0.11, /** @type {number[]} */ (pauses)[0]))
       break
     case 'skybreak':
       ;(s(0.07, 'whirl', 0.34, 1.09, 0, {
@@ -1289,7 +1316,7 @@ function D1(e) {
       break
     case 'spin':
     case 'surge':
-      s(charge + 0.071, 'whirl', 0.28, key === 'spin' ? 0.79 : 1.07, 0, {
+      s(/** @type {number} */ (charge) + 0.071, 'whirl', 0.28, key === 'spin' ? 0.79 : 1.07, 0, {
         sync: !0,
       })
       break
@@ -1303,7 +1330,7 @@ function D1(e) {
       s(u + 0.09, 'rain', 0.2, 1.26)
       break
     case 'world':
-      ;(s(charge + 0.012, 'eclipse', 0.31, 3.67 / (u - charge - 0.09), 0, {
+      ;(s(/** @type {number} */ (charge) + 0.012, 'eclipse', 0.31, 3.67 / (u - /** @type {number} */ (charge) - 0.09), 0, {
         sync: !0,
         atmosphere: !0,
       }),
@@ -1323,7 +1350,7 @@ function D1(e) {
         s(p[0] + 0.019, 'rain', 0.19, 1.33, 0.14),
         s(p[1] + 0.02, 'wake', 0.26, 1, -0.18),
         s(p[2] + 0.057, 'rain', 0.28, 1),
-        n(u, 'dive', 0.72, 0.32, -0.17, pauses.at(-1)),
+        n(u, 'dive', 0.72, 0.32, -0.17, /** @type {number[]} */ (pauses).at(-1)),
         s(u - 0.37, 'wake', 0.23, 1.5),
         s(u + 0.081, 'collapse', 0.33, 1.11),
         s(u + 0.12, 'bloom', 0.36, 1.12, 0, {
@@ -1340,6 +1367,7 @@ function D1(e) {
     drone: charge && R1('orbit'),
   }
 }
+/** @type {Record<string, [number, number]>} */
 var o2 = {
   chain: [0.32, 1.54],
   crush: [0.84, 1.7],
@@ -1360,6 +1388,7 @@ var o2 = {
   world: [1.52, 2.62],
   comet: [1.79, 1.98],
 }
+/** @param {Sk.HammerTimeline} e @param {number} o @returns {[string, Sk.HammerView]} */
 function r2(e, o) {
   let { key, hits } = e,
     clip = 'hammer_lab_' + key,
@@ -1367,6 +1396,7 @@ function r2(e, o) {
     p = e.impactTimes ?? e.contacts ?? hits,
     u = !J[clip].cooldown,
     w = key === 'wave',
+    /** @type {Sk.HammerView & {order:number, weapon:string, Layer:typeof m1, customCharge:boolean, targetTimes:number[], spawnTargets: typeof _1, targetPoint(track:Wm.Track,index:number):Wm.Vector, draw(fx:HammerBrush, charge:number, actors:Victim[]):void, framePath:typeof I1, smoothLens:typeof F1}} */
     s = {
       ...e,
       order: o,
@@ -1385,8 +1415,8 @@ function r2(e, o) {
       lift,
       push: h,
       spawnTargets: _1,
-      targetPoint: (n, c) => g1(s, n, c),
-      draw: (n, c, f) => M1(n, s, f),
+      targetPoint: /** @param {Wm.Track} n @param {number} c */ (n, c) => g1(s, n, c),
+      draw: /** @param {HammerBrush} n @param {number} c @param {Victim[]} f */ (n, c, f) => M1(n, s, f),
       view: {
         turn: w ? -1.72 : -2.01,
         pitch: key === 'quake' ? 0.28 : 0.12,
@@ -1406,9 +1436,12 @@ var E1 = {
   rate: 0.92,
   gate: 0.105,
 }
+/** @param {Sk.HammerView} e */
 function U1(e, o = [0]) {
   let score = e.score(e),
+    /** @type {Wm.Timing[][]} */
     a = o.map(() => []),
+    /** @type {Wm.Timing[][]} */
     i = e.markers.map(() => [])
   for (let cue of score.cues)
     if (cue.beat != null)
@@ -1424,6 +1457,7 @@ function U1(e, o = [0]) {
       let n = o.findLastIndex((c) => c <= cue.at)
       a[Math.max(0, n)].push(cue)
     }
+  /** @param {Sk.Battle} battle @param {Sk.Fighter} position @param {{section?: number, cursor?: number}} c @param {number} f */
   function l(battle, position, c, f) {
     let { section = 0, cursor = 0 } = c,
       k = a[section],
@@ -1438,9 +1472,11 @@ function U1(e, o = [0]) {
         to: cursor2,
       }))
   }
+  /** @param {Wm.CueSink} s @param {Wm.PlayRange} event */
   function h(s, { section, from, to: f }) {
     for (let index = from; index < f; index++) s.play(a[section][index], 0)
   }
+  /** @param {Wm.CueSink} s @param {Wm.WeaponEvent & {damage:number;index:number}} event */
   function p(s, { impact, damage, index }) {
     if (!(!impact || !(damage > 0))) for (let _ of i[index]) s.play(_, _.at - e.markers[index])
   }
@@ -1455,6 +1491,7 @@ function U1(e, o = [0]) {
         ...score,
         cues: [...score.cues, E1],
       },
+      /** @param {Wm.CueSink} s @param {Wm.WeaponEvent & {damage:number;index:number}} n */
       contact(s, n) {
         ;(p(s, n), n.impact?.armored && n.damage > 0 && s.play(E1, 0.009))
       },
@@ -1463,11 +1500,14 @@ function U1(e, o = [0]) {
     ...u,
     clip: e.clip,
     advance: l,
-    swings: (s, n) => (n === 'plate' ? w : u),
+    swings: /** @param {Wm.SwingVoice} s @param {string} [n] */ (s, n) => (n === 'plate' ? w : u),
   }
 }
+/** @param {Sk.HammerAttack[]} e */
 function K1(e) {
+  /** @type {WeakMap<{t:number}, {arc:number, duration:number}>} */
   let weakMap = new WeakMap()
+  /** @param {{hero: Sk.PlanarPoint, boss: Sk.PlanarPoint, trinity?: {t:number, technique?:string}}} frame @param {number} h @param {number} p */
   return function ({ hero, boss, trinity }, h, p) {
     if (!trinity) return h
     let u = weakMap.get(trinity)
@@ -1478,7 +1518,7 @@ function K1(e) {
         _ = angleDelta(h, angle),
         M = _ - Math.round(_ / Math.PI) * Math.PI,
         arc = M - clampRef(M, -0.38, 0.38),
-        y = (angle2) => {
+        y = /** @param {number} angle2 */ (angle2) => {
           let T = boss.x - 9.8 * Math.sin(angle2),
             q = boss.z + 9.8 * Math.cos(angle2)
           return p - Math.hypot(T, q)
@@ -1498,18 +1538,18 @@ function K1(e) {
 }
 var set = new Set(['chain', 'crush', 'launch', 'skybreak', 'world', 'comet'])
 /**
- * @param {import("./weapon-motions/contracts.ts").WeaponEvent} e
+ * @param {import("./weapon-motions/contracts.ts").WeaponEvent & {index:number}} e
  * @returns {import('../../types/index.ts').WeaponFeedback | null}
  */
 function W1(e) {
   let o = y1(e),
-    r = map.get(e.technique),
+    r = map.get(/** @type {string} */ (e.technique)),
     hitStop = r?.hitStops[e.index]
-  if (!o || !hitStop || !(e.damage > 0)) return o
+  if (!o || !hitStop || !(/** @type {number} */ (e.damage) > 0)) return o
   let effect = e.actor?.previewClip?.effect
-  effect?.skill?.clip === e.technique && effect.contactTravel && (o.travel = effect.contactTravel[e.index])
+  effect?.skill?.clip === e.technique && /** @type {NonNullable<typeof effect>} */ (effect).contactTravel && (o.travel = /** @type {{contactTravel:Wm.Vector[]}} */ (effect).contactTravel[e.index])
   let l = Math.min(1, 0.22 + (0.58 * hitStop) / 0.081 + 0.24 * o.weight),
-    overhead = r.key === 'quake' || r.key === 'plunge' || (set.has(r.key) && e.index === r.markers.length - 1)
+    overhead = /** @type {Sk.HammerView} */ (r).key === 'quake' || /** @type {Sk.HammerView} */ (r).key === 'plunge' || (set.has(/** @type {Sk.HammerView} */ (r).key) && e.index === /** @type {Sk.HammerView} */ (r).markers.length - 1)
   return {
     ...o,
     weight: l,
@@ -1523,44 +1563,51 @@ var P = {
   perfectEnd: 1.53,
   limit: 1.8,
 }
+/** @param {Sk.HammerView} e */
 function O1(e) {
   return {
     controls: {
       ...P,
       timing: h1(P),
     },
+    /** @param {Sk.Fighter} o @param {Sk.HammerAction} r */
     setup(o, r) {
-      ;(f1(o, r, P), (r.release = null), (r.length = P.limit + e.markers.at(-1) + 0.45))
+      ;(f1(o, r, P), (r.release = null), (r.length = P.limit + /** @type {number} */ (e.markers.at(-1)) + 0.45))
     },
+    /** @param {Sk.HammerAction} o @param {number} r */
     sourceTime(o, r) {
       let a = Math.min(o.hold.releasedAt ?? P.limit, P.limit),
         i = Math.min(a, r)
       o.power = clamp(i / P.perfectStart)
-      let l = Math.max(0, i - e.charge)
+      let l = Math.max(0, i - /** @type {number} */ (e.charge))
       return (
         o.release == null &&
           r >= a &&
           ((o.release = a),
           (o.grade = chargeRating(a, P)),
           (o.damageScale = 0.7 + 0.3 * o.power + (o.grade === '完美' ? 0.1 : 0)),
-          (o.length = l + e.markers.at(-1) + 0.45)),
+          (o.length = l + /** @type {number} */ (e.markers.at(-1)) + 0.45)),
         r - l
       )
     },
   }
 }
+/** @param {Sk.HammerView} e */
 function s2(e) {
-  let o = [...e.pauses, e.markers.at(-1) + 0.4]
+  let o = [.../** @type {number[]} */ (e.pauses), /** @type {number} */ (e.markers.at(-1)) + 0.4]
   return {
+    /** @param {Sk.Fighter} r @param {Sk.HammerAction} a */
     setup(r, a) {
       ;((a.taps = 1), (a.length = o[0] + 0.06))
     },
     controls: {
       taps: o.length,
+      /** @param {Sk.Battle} r @param {Sk.Fighter & {action:Sk.HammerAction}} fighter */
       again(r, fighter) {
         let action = fighter.action
         return (action.taps < o.length && (action.length = o[action.taps++] + 0.06), !0)
       },
+      /** @param {Sk.HammerAction} r @param {number} a */
       timing(r, a) {
         if (r.taps === o.length) return null
         let i = o[r.taps - 2] ?? 0,
@@ -1573,23 +1620,25 @@ function s2(e) {
     },
   }
 }
+/** @this {{skill: Sk.HammerView & {flight:Sk.HeightCurve}, steps?:number[]}} @param {number} e @param {Sk.Attack & {section:number}} o @param {Sk.Fighter} r */
 function n2(e, o, r) {
   let { skill, steps } = this,
     l = A1(skill.flight, e * 60, 0),
     h = e - (o.offset ?? 0),
     p = o.y + (l - o.y) * smoothStep01(h / 0.18)
-  return !skill.flight.at(-1)[1] || (steps?.[o.section + 1] && r.queue?.id === 'attack')
+  return !/** @type {Sk.HeightCurve[number]} */ (skill.flight.at(-1))[1] || (steps?.[o.section + 1] && r.queue?.id === 'attack')
     ? p
     : p * (1 - smoothStep01((h - o.length + 0.23) / 0.17))
 }
+/** @param {string} e @param {number[]} o @param {Sk.HammerOptions} options @returns {Sk.HammerAttack} */
 function A(e, o, { basic, controls, air, ...l }) {
   let skill = {
-    ...map.get('hammer_lab_' + e),
+    .../** @type {Sk.HammerView} */ (map.get('hammer_lab_' + e)),
     aimAtTarget: !0,
     skipReturn: !!basic,
   }
   if (skill.markers.length !== o.length) throw new Error('Missing Hammer impact for ' + e)
-  let steps = basic ? [0, ...skill.pauses] : void 0,
+  let steps = basic ? [0, .../** @type {number[]} */ (skill.pauses)] : void 0,
     u = controls?.(skill)
   return {
     id: skill.clip,
@@ -1607,7 +1656,7 @@ function A(e, o, { basic, controls, air, ...l }) {
       hitStop: skill.hitStops[index],
     })),
     audio: U1(skill, steps),
-    impactAudio: (w) => w,
+    impactAudio: /** @template T @param {T} w */ (w) => w,
     flight: skill.flight && n2,
     ...u,
     controls: {
@@ -1621,6 +1670,7 @@ function A(e, o, { basic, controls, air, ...l }) {
     ...l,
   }
 }
+/** @type {{ id:string, name:string, speed:number, range:number, impact:typeof W1, moves:Record<'attack'|'arc'|'sky'|'lastLight'|'undertow'|'ult', Sk.HammerAttack>, frameUltimate?:ReturnType<typeof K1> }} */
 var O = {
   id: 'hammer',
   name: '战锤',
@@ -1684,7 +1734,7 @@ var O = {
     }),
   },
 }
-O.frameUltimate = K1([O.moves.ult, O.moves.ult.air])
+O.frameUltimate = K1([O.moves.ult, /** @type {Sk.HammerAttack} */ (O.moves.ult.air)])
 var R = D(w1, 'sword_shield_'),
   F = D(b1, 'dual_swords_'),
   B = D(k1, 'bow_'),

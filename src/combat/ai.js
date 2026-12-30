@@ -1,3 +1,7 @@
+/** @import { Position, PlanarPoint } from '../../types/index.ts' */
+/** @import { Heading, Registry } from './runtime.ts' */
+/** @import { PlayerRead, LionContext, LionAttack, LionMove, LionArena, LionBoss, HuntKind, HuntDefinition,
+ * HuntPlan, HuntAttack, Hunting, Forecast, Intercept, Weight, ExtraMove, CoreMove, Shade, ShadeSpec } from './lion.ts' */
 // 先更新对玩家动作的观察，再筛掉条件不符的攻击并计算权重。选择与执行分开，保持随机数消费顺序。
 import {
   A as V,
@@ -49,7 +53,8 @@ import {
   yawTo,
   moveWithinRadius,
 } from './unit.js'
-var Q = (t, e) => t.roles.includes(e)
+var /** @type {(move:LionMove, role:string) => boolean} */ Q = (t, e) => t.roles.includes(e)
+/** @returns {PlayerRead} */
 function createPlayerRead() {
   return {
     retreat: 0,
@@ -61,6 +66,7 @@ function createPlayerRead() {
     last: null,
   }
 }
+/** @param {LionContext} t @param {number} e */
 function updatePlayerRead(t, e) {
   let { read, velocity, boss, player, battle } = t,
     yaw = yawTo(boss, player),
@@ -79,6 +85,7 @@ function updatePlayerRead(t, e) {
       ((read.last = battle.attack),
       (read.last?.id === 'roll' || read.last?.id === 'dash') && (read.evade = clamp(read.evade + 0.78))))
 }
+/** @param {LionContext} t @param {LionMove} e */
 function Ke(t, e) {
   let { radius } = t.arena
   if (!t.integrated || !t.read) return 1
@@ -100,20 +107,20 @@ function Ke(t, e) {
     hard ? v : 1 + (v - 1) * 0.67
   )
 }
-var weight = (t, e) => (e.reach ? 1.21 : 0.76),
-  weight2 = ({ rear, gap }) => (rear ? 0.85 : gap < 3.81 ? 2.91 : 1.45),
-  weight3 = ({ rear }) => (rear ? 4.4 : 0.47),
-  weight4 = ({ fleeing, gap }) => (fleeing ? 3.25 : gap > 6 ? 1.85 : 0.35),
-  Ve = ({ gap }) => (gap > 18 ? 2.09 : 0.52),
-  ee = ({ gap }) => (gap < 4.71 ? 2.16 : 0.76),
-  te = ({ rear }) => (rear ? 0.34 : 1.29),
-  ne = ({ gap }) => (gap > 8 ? 1.35 : 0.57),
-  Ze = ({ radial, arena: { radius } }) => (radial > radius * 0.4 && radial < radius * 0.8 ? 1.57 : 0.25),
-  be = ({ fleeing }) => (fleeing ? 1.82 : 0.84),
-  Qe = ({ radial, arena }) => (radial > arena.radius * 0.61 ? 2.16 : 0.66),
-  Ue = ({ gap, boss, player, arena }) =>
+var /** @type {Weight} */ weight = (t, e) => (e.reach ? 1.21 : 0.76),
+  /** @type {Weight} */ weight2 = ({ rear, gap }) => (rear ? 0.85 : gap < 3.81 ? 2.91 : 1.45),
+  /** @type {Weight} */ weight3 = ({ rear }) => (rear ? 4.4 : 0.47),
+  /** @type {Weight} */ weight4 = ({ fleeing, gap }) => (fleeing ? 3.25 : gap > 6 ? 1.85 : 0.35),
+  /** @type {Weight} */ Ve = ({ gap }) => (gap > 18 ? 2.09 : 0.52),
+  /** @type {Weight} */ ee = ({ gap }) => (gap < 4.71 ? 2.16 : 0.76),
+  /** @type {Weight} */ te = ({ rear }) => (rear ? 0.34 : 1.29),
+  /** @type {Weight} */ ne = ({ gap }) => (gap > 8 ? 1.35 : 0.57),
+  /** @type {Weight} */ Ze = ({ radial, arena: { radius } }) => (/** @type {number} */ (radial) > radius * 0.4 && /** @type {number} */ (radial) < radius * 0.8 ? 1.57 : 0.25),
+  /** @type {Weight} */ be = ({ fleeing }) => (fleeing ? 1.82 : 0.84),
+  /** @type {Weight} */ Qe = ({ radial, arena }) => (/** @type {number} */ (radial) > arena.radius * 0.61 ? 2.16 : 0.66),
+  /** @type {Weight} */ Ue = ({ gap, boss, player, arena }) =>
     arena.gates.some((gate) => $(m(boss, gate, arena.shelter), player)) ? 2.42 : gap < 4.85 ? 1.43 : 0
-var ft = {
+var ft = /** @type {ExtraMove} */ ({
     id: 2,
     seizes: 'any',
     forecast: 0.46,
@@ -134,8 +141,8 @@ var ft = {
       ;(W(boss, n.origin, F(arena, c(n.origin, n.direction, 2.81)), fraction),
         T(n, c(n.origin, n.direction, 0.76), n.direction, n.reach - 0.76, 2.64))
     },
-  },
-  ut = {
+  }),
+  ut = /** @type {ExtraMove} */ ({
     id: 3,
     launches: !0,
     forecast: 0.54,
@@ -160,8 +167,8 @@ var ft = {
       let n = c(e.origin, e.facing, 2.65, 0.93)
       x(e, 'shard', n, 0.4 + 3.16 * smoothStep01(e.progress), 0.53)
     },
-  },
-  wt = {
+  }),
+  wt = /** @type {ExtraMove} */ ({
     id: 4,
     forecast: 0.83,
     family: 'paws',
@@ -189,8 +196,8 @@ var ft = {
       ;(C(e, c(e.origin, e.direction, 0.2), c(e.end, e.direction, 1.1), 3.6, 'high', !1),
         e.live && T(e, c(r, e.direction, -1.12), e.direction, 2.55, 3.6))
     },
-  },
-  yt = {
+  }),
+  yt = /** @type {ExtraMove} */ ({
     id: 5,
     channel: !0,
     forecast: 0.38,
@@ -220,8 +227,8 @@ var ft = {
           x(e, 'rock', i, 0.04 + 0.49 * sinAngle(e.progress * Math.PI), 0.81))
       }
     },
-  },
-  vt = {
+  }),
+  vt = /** @type {ExtraMove} */ ({
     id: 6,
     family: 'paws',
     motion: 'lock06',
@@ -247,8 +254,8 @@ var ft = {
         ;(b(e, a, 0, e.reach - 1.05, r + n * 0.23, 0.54), T(e, a, r + n * 0.23, 2.85, 0.78))
       }
     },
-  },
-  kt = {
+  }),
+  kt = /** @type {ExtraMove} */ ({
     id: 7,
     guardWithin: 4.05,
     afoot: !0,
@@ -278,8 +285,8 @@ var ft = {
         e.live && j(e, r, 3.03, 'gold'),
         x(e, 'shard', r, 2.04, 0.48))
     },
-  },
-  xt = {
+  }),
+  xt = /** @type {ExtraMove} */ ({
     id: 10,
     afoot: !0,
     family: 'hunt',
@@ -315,8 +322,8 @@ var ft = {
         b(e, e.hook, 0.15, 5.65, e.angle + 0.96, 1.82, 'high', !1),
         e.live && j(e, r, 2.75))
     },
-  },
-  Mt = {
+  }),
+  Mt = /** @type {ExtraMove} */ ({
     id: 11,
     forecast: 1.03,
     family: 'hunt',
@@ -354,8 +361,8 @@ var ft = {
         j(e, e.end, 1.3, 'safe'),
         b(e, e.end, 1.3, 9.8, e.brake, 1.39))
     },
-  },
-  bt = {
+  }),
+  bt = /** @type {ExtraMove} */ ({
     id: 12,
     forecast: 1.27,
     family: 'hunt',
@@ -397,9 +404,9 @@ var ft = {
       }
       j(e, e.end, 7.75)
     },
-  },
+  }),
   Xe = [ft, ut, wt, yt, vt, kt, xt, Mt, bt]
-var zt = {
+var zt = /** @type {ExtraMove} */ ({
     id: 14,
     detached: !0,
     pursuitDelay: 0.42,
@@ -430,8 +437,8 @@ var zt = {
         x(e, 'shard', c(e.target, e.mouth + r, n), 0.5, 0.62),
         x(e, 'shard', c(e.target, e.mouth - r, n), 0.5, 0.62))
     },
-  },
-  Tt = {
+  }),
+  Tt = /** @type {ExtraMove} */ ({
     id: 16,
     detached: !0,
     forecast: 0.67,
@@ -452,8 +459,8 @@ var zt = {
       ;(j(e, e.target, 4.24, 'gold'),
         x(e, 'shard', e.target, 0.59 + 5.17 * (1 - smoothStep01((e.winding - 0.68) / 0.32)), 1.13))
     },
-  },
-  At = {
+  }),
+  At = /** @type {ExtraMove} */ ({
     id: 17,
     detached: !0,
     forecast: 0.87,
@@ -495,8 +502,8 @@ var zt = {
           x(e, 'rock', i, 1.07, 0.39)
         }
     },
-  },
-  St = {
+  }),
+  St = /** @type {ExtraMove} */ ({
     id: 18,
     detached: !0,
     forecast: 0.88,
@@ -529,8 +536,8 @@ var zt = {
         o.rise = o.active ? sinAngle(Math.PI * a) : 0
       }
     },
-  },
-  Ft = {
+  }),
+  Ft = /** @type {ExtraMove} */ ({
     id: 19,
     detached: !0,
     forecast: 0.77,
@@ -559,8 +566,8 @@ var zt = {
           x(e, 'shard', a, 1.24 + index * 0.15, 0.71, r))
       }
     },
-  },
-  Pt = {
+  }),
+  Pt = /** @type {ExtraMove} */ ({
     id: 20,
     family: 'mane',
     motion: 'lock20',
@@ -585,8 +592,8 @@ var zt = {
       }
       T(n, c(n.origin, n.direction, 0.64), n.direction, 7.61, 3.54)
     },
-  },
-  Rt = {
+  }),
+  Rt = /** @type {ExtraMove} */ ({
     id: 21,
     detached: !0,
     forecast: 0.56,
@@ -613,8 +620,8 @@ var zt = {
         ? b(e, e.origin, Math.max(1.63, n - 1.91), Math.max(1.63, n + 1.91), e.direction, 1.31)
         : b(e, e.origin, 1.63, e.reach, e.direction, 1.31)
     },
-  },
-  Ot = {
+  }),
+  Ot = /** @type {ExtraMove} */ ({
     id: 22,
     detached: !0,
     family: 'mane',
@@ -640,8 +647,8 @@ var zt = {
       let n = lerp(1, e.reach, e.progress)
       b(e, e.origin, Math.max(0, n - 1.04), e.live ? n + 1.04 : e.reach, e.facing + Math.PI, Math.PI - 0.49)
     },
-  },
-  jt = {
+  }),
+  jt = /** @type {ExtraMove} */ ({
     id: 23,
     alwaysPerfect: !0,
     detached: !0,
@@ -666,8 +673,8 @@ var zt = {
       ;(x(e, 'shard', a, 0.4 + (1 - fraction) * (6.63 - e.winding * 2.15), 1.38, e.direction + r * 0.83),
         b(e, e.target, 0, 6.1, 0, Math.PI, 'gold'))
     },
-  },
-  It = {
+  }),
+  It = /** @type {ExtraMove} */ ({
     id: 24,
     roll: 'tested',
     rollToward: 'axis',
@@ -704,9 +711,9 @@ var zt = {
         w = c(a, s, radius)
       ;(C(e, d, p, 3.55), C(e, u, w, 3.55), C(e, p, u, 3.55, 'safe'))
     },
-  },
+  }),
   _e = [zt, Tt, At, St, Ft, Pt, Rt, Ot, jt, It]
-var Dt = {
+var Dt = /** @type {ExtraMove} */ ({
     id: 26,
     detached: !0,
     forecast: 0.88,
@@ -746,8 +753,8 @@ var Dt = {
         x(e, 'rock', c(r, angle, n * 1.09), n * (1 + sinAngle(angle) * 0.76), 0.42 * n, angle)
       }
     },
-  },
-  Wt = {
+  }),
+  Wt = /** @type {ExtraMove} */ ({
     id: 27,
     detached: !0,
     pursuitDelay: 0.72,
@@ -774,8 +781,8 @@ var Dt = {
         j(e, e.target, a),
         e.detachedOrb && x(e, 'orb', e.target, 1.82 + fraction * 7.75, 2.15))
     },
-  },
-  Bt = {
+  }),
+  Bt = /** @type {ExtraMove} */ ({
     id: 28,
     detached: !0,
     family: 'orb',
@@ -807,8 +814,8 @@ var Dt = {
         b(e, e.origin, Math.max(0, r - 1.97), r + 1.97, n + e.side * 0.52, 0.52, 'high', !1),
         j(e, a, 1.97))
     },
-  },
-  Ct = {
+  }),
+  Ct = /** @type {ExtraMove} */ ({
     id: 29,
     rollLead: 0.084,
     detached: !0,
@@ -849,8 +856,8 @@ var Dt = {
         ;(i < 0 && x(e, 'orb', r, 0.29 + 6.53 * o, 0.72), j(e, r, 2.04, 'high', i >= 0))
       }
     },
-  },
-  Lt = {
+  }),
+  Lt = /** @type {ExtraMove} */ ({
     id: 30,
     family: 'orb',
     motion: 'lock30',
@@ -891,8 +898,8 @@ var Dt = {
         }
       }
     },
-  },
-  Et = {
+  }),
+  Et = /** @type {ExtraMove} */ ({
     id: 31,
     needs: ['gates', 'rings'],
     roll: 'always',
@@ -925,8 +932,8 @@ var Dt = {
       ;(V(e, t.arena, c(g, e.gate.yaw, -innerRing), e.gate.yaw, 0.15, 'guide'),
         V(e, t.arena, c(g, e.gate.yaw, a), e.gate.yaw, 1.5))
     },
-  },
-  qt = {
+  }),
+  qt = /** @type {ExtraMove} */ ({
     id: 32,
     needs: ['rings'],
     family: 'gate',
@@ -961,8 +968,8 @@ var Dt = {
         T(n, c(g, s, 1.28), s, radius - 1.28, 1.74)
       }
     },
-  },
-  Ht = {
+  }),
+  Ht = /** @type {ExtraMove} */ ({
     id: 33,
     detached: !0,
     pursuitDelay: 0.46,
@@ -985,8 +992,8 @@ var Dt = {
         r = radius * (1 - e.progress)
       b(e, g, Math.max(0, r - 1.27), r + 1.27, 0, Math.PI, 'low')
     },
-  },
-  Gt = {
+  }),
+  Gt = /** @type {ExtraMove} */ ({
     id: 34,
     needs: ['gates'],
     family: 'gate',
@@ -1011,8 +1018,8 @@ var Dt = {
       let n = C(battle, battle.gate, battle.target, 2.75)
       battle.live && inArea(n.area, battle.origin) && (battle.stagger = 1.65)
     },
-  },
-  Nt = {
+  }),
+  Nt = /** @type {ExtraMove} */ ({
     id: 35,
     needs: ['rings'],
     detached: !0,
@@ -1038,8 +1045,8 @@ var Dt = {
         i = Math.max(innerRing - distance, distance - outerRing)
       i > 0 && j(e, e.target, clamp(i - 0.38, 3.66, 5.28))
     },
-  },
-  Kt = {
+  }),
+  Kt = /** @type {ExtraMove} */ ({
     id: 36,
     needs: ['gates'],
     detached: !0,
@@ -1073,9 +1080,9 @@ var Dt = {
           j(e, spot, 0.74 + 5.86 * e.progress),
           x(e, 'orb', spot, 0.67, 0.74))
     },
-  },
+  }),
   $e = [Dt, Wt, Bt, Ct, Lt, Et, qt, Ht, Gt, Nt, Kt]
-var Jt = {
+var Jt = /** @type {ExtraMove} */ ({
     id: 38,
     needs: ['gates'],
     floodsArena: !0,
@@ -1099,7 +1106,7 @@ var Jt = {
     recovery: 1.69,
     setup({ plate, arena }, n) {
       let { gates, plateShade } = arena,
-        i = (origin) => Math.abs(shortestAngleDelta(n.direction, yawTo(origin, n.origin)))
+        i = /** @param {PlanarPoint} origin */ (origin) => Math.abs(shortestAngleDelta(n.direction, yawTo(origin, n.origin)))
       ;((n.gate = gates.reduce((p, u) => (i(p) < i(u) ? p : u))), plate && (n.cover = m(plate, n.gate, plateShade)))
       let distance = distanceXZ(n.origin, g),
         yaw = yawTo(g, n.origin),
@@ -1116,8 +1123,8 @@ var Jt = {
       ),
         (n.shade = m(boss, n.gate, shelter)))
     },
-  },
-  Yt = {
+  }),
+  Yt = /** @type {ExtraMove} */ ({
     id: 39,
     needs: ['gates'],
     detached: !0,
@@ -1176,8 +1183,8 @@ var Jt = {
           x(e, 'shard', c(gate, s, length), 1.37, 1.06))
       }
     },
-  },
-  Vt = {
+  }),
+  Vt = /** @type {ExtraMove} */ ({
     id: 40,
     needs: ['gates'],
     follows: 'landing',
@@ -1198,7 +1205,7 @@ var Jt = {
     recovery: 1.28,
     setup(t, e) {
       let { radius, gates } = t.arena,
-        a = (origin) => distanceXZ(origin, e.origin) + distanceXZ(origin, e.target)
+        a = /** @param {PlanarPoint} origin */ (origin) => distanceXZ(origin, e.origin) + distanceXZ(origin, e.target)
       ;((e.gate = gates.reduce((i, o) => (a(i) < a(o) ? i : o))),
         (e.facing = yawTo(e.origin, e.gate)),
         (e.end = F(
@@ -1234,8 +1241,8 @@ var Jt = {
         V(n, arena, d, n.line + O, 1.25, 'low', o >= 0.34)
       }
     },
-  },
-  Zt = {
+  }),
+  Zt = /** @type {ExtraMove} */ ({
     id: 41,
     detached: !0,
     family: 'eclipse',
@@ -1264,8 +1271,8 @@ var Jt = {
         (e.focus = c(e.target, e.crack, e.cageRadius)),
         b(e, e.target, Math.max(0, e.cageRadius - 0.5), e.cageRadius + 0.5))
     },
-  },
-  Qt = {
+  }),
+  Qt = /** @type {ExtraMove} */ ({
     id: 42,
     afoot: !0,
     family: 'eclipse',
@@ -1304,8 +1311,8 @@ var Jt = {
           x(e, 'shard', c(e.origin, a, 1.37 + e.reach * e.progress), 1.43, 0.63, a)
         }
     },
-  },
-  Ut = {
+  }),
+  Ut = /** @type {ExtraMove} */ ({
     id: 43,
     seizes: 'gold',
     guardable: !0,
@@ -1328,7 +1335,7 @@ var Jt = {
     setup(t, e) {
       let distance = distanceXZ(e.origin, e.target)
       ;((e.length = Math.max(0, distance - 2.04)), (e.wind += e.length / 24))
-      let r = (a) => c(e.target, e.direction, 0, 3.3 * a)
+      let r = /** @param {number} a */ (a) => c(e.target, e.direction, 0, 3.3 * a)
       ;(distanceXZ(r(e.side), g) > distanceXZ(r(-e.side), g) && (e.side *= -1),
         (e.end = F(t.arena, c(e.origin, e.direction, e.length))))
     },
@@ -1340,8 +1347,8 @@ var Jt = {
       let a = c(e.end, e.direction, 0, e.side * 3.31)
       b(e, a, 0, 10.68, e.direction, 1.39, 'low')
     },
-  },
-  Xt = {
+  }),
+  Xt = /** @type {ExtraMove} */ ({
     id: 44,
     needs: ['rings'],
     family: 'eclipse',
@@ -1397,8 +1404,8 @@ var Jt = {
         j(n, g, innerRing),
         b(n, g, d - 1.19, d + 1.19, 0, Math.PI, 'low'))
     },
-  },
-  _t = {
+  }),
+  _t = /** @type {ExtraMove} */ ({
     id: 45,
     roll: 'tested',
     rollToward: 'orbit',
@@ -1441,8 +1448,8 @@ var Jt = {
       }
       x(e, 'shard', g, 1.29, 0.85, r)
     },
-  },
-  $t = {
+  }),
+  $t = /** @type {ExtraMove} */ ({
     id: 46,
     family: 'eclipse',
     motion: 'lock46',
@@ -1472,8 +1479,8 @@ var Jt = {
         j(e, e.focus, 0.81, 'safe'),
         j(e, player, 1.73))
     },
-  },
-  mt = {
+  }),
+  mt = /** @type {ExtraMove} */ ({
     id: 47,
     lateEscape: !1,
     family: 'eclipse',
@@ -1506,8 +1513,8 @@ var Jt = {
       ;(b(n, n.origin, 0, 4.16, n.direction + Math.PI, Math.PI - 1.1, 'safe'),
         b(n, g, radius - 2.76, radius, n.axis, 0.24))
     },
-  },
-  en = {
+  }),
+  en = /** @type {ExtraMove} */ ({
     id: 48,
     detached: !0,
     family: 'eclipse',
@@ -1546,10 +1553,10 @@ var Jt = {
         (e.detachedOrb && x(e, 'orb', a[index], r, 0.79), C(e, a[index], e.ends[index], 0.18, 'high', !1))
       C(e, a[0], a[1], 1.15, i)
     },
-  },
+  }),
   me = [Jt, Yt, Vt, Zt, Qt, Ut, Xt, _t, $t, mt, en]
 var et = [...Xe, ..._e, ...$e, ...me],
-  map = new Map(et.map((t) => [t.id, t])),
+  map = /** @type {Registry<number,ExtraMove>} */ (new Map(et.map((t) => [t.id, t]))),
   tt = et.map(({ setup, step, covers, early, shielded, frame, endFrame, ...s }) => ({
     hard: !1,
     roles: [],
@@ -1557,6 +1564,7 @@ var et = [...Xe, ..._e, ...$e, ...me],
     ...s,
     extra: !0,
   }))
+/** @param {LionContext} context @param {LionMove} a */
 function nt({ player, boss, velocity, arena }, a) {
   let distance = distanceXZ(player, boss)
   if (a.reach && distance > a.reach) return 0
@@ -1574,6 +1582,7 @@ function nt({ player, boss, velocity, arena }, a) {
     a,
   )
 }
+/** @param {LionContext} t @param {LionAttack} e */
 function rt(t, e) {
   let n = map.get(e.id)
   ;((e.initial = t.boss.yaw),
@@ -1582,6 +1591,7 @@ function rt(t, e) {
     n.setup?.(t, e),
     ze(t, e, 0))
 }
+/** @param {import('./lion.ts').LionPreview} t @param {LionAttack} e @param {number} n */
 function ze(t, e, n) {
   let r = map.get(e.id),
     boss = t.boss
@@ -1596,7 +1606,8 @@ function ze(t, e, n) {
   let yaw = boss.yaw
   ;((boss.yaw = se(e)), r.step(t, e, n), e.faceAfter && e.winding > e.faceAfter && ce(boss, t.player, yaw, n))
 }
-var tn = (t, e) => !!map.get(t.id).covers?.(t, e)
+var /** @type {(attack:LionAttack, player:Position) => boolean} */ tn = (t, e) => !!map.get(t.id).covers?.(t, e)
+/** @param {LionAttack} battle @param {Position} e @param {number} [n] */
 function at(battle, e, n = 0) {
   if (battle.disarmed || battle.stagger || tn(battle, e)) return null
   if (!battle.live) return map.get(battle.id).early?.(battle, e) ?? null
@@ -1609,12 +1620,13 @@ function at(battle, e, n = 0) {
     if (!(!zone.active || (zone.kind === 'low' && e.y >= Z.height)) && inArea(zone.area, e, n)) return zone
   return null
 }
+/** @param {LionContext} t @param {LionAttack|null} e @param {number} n */
 function tryDisarmFocus(t, e, n) {
   return !e?.focus || e.disarmed || distanceXZ(t.player, e.focus) > n + 0.36 || map.get(e.id).shielded?.(t, e)
     ? !1
     : ((e.disarmed = !0), !0)
 }
-var ot = [
+var /** @type {CoreMove[]} */ ot = [
     {
       id: 1,
       landing: 'swipe',
@@ -1843,7 +1855,7 @@ var ot = [
         ;((e.gate = Ae(t, gates)),
           Fe(t.arena, e, X(t.boss), e.target),
           (e.facing = e.track.yaw),
-          (e.other = gates.find((gate) => gate !== e.gate && gate.z === 0)))
+          (e.other = /** @type {Heading} */ (gates.find((gate) => gate !== e.gate && gate.z === 0))))
       },
       step({ boss }, e, n) {
         ;((e.flight = n > 0.79 && n < e.wind),
@@ -1852,37 +1864,39 @@ var ot = [
       },
     },
   ],
-  map2 = new Map(ot.map((t) => [t.id, t])),
+  map2 = /** @type {Registry<number,CoreMove>} */ (new Map(ot.map((t) => [t.id, t]))),
   rn = ot.map(({ setup, step, contains, touch, sweep, ...i }) => ({
     active: 0.16,
     ...i,
   })),
-  lionAttacks = [...rn, ...tt]
+  /** @type {LionMove[]} */ lionAttacks = [...rn, ...tt]
     .map((t) => ({
       ...t,
       // Localized names must retain their original combat and animation keys.
       key: t.key ?? moveSlug(t.name),
     }))
     .sort((t, e) => t.id - e.id),
-  an = {
+  /** @type {Record<"rings"|"gates", (arena:LionArena) => boolean>} */ an = {
     gates: (t) => t.gates?.length > 0,
     rings: (t) => t.innerRing > 0 && t.outerRing > 0,
   },
-  meetsAttackNeeds = (t, e) => (e.needs ?? []).every((n) => an[n](t)),
-  fe = (position, angle, n) => ({
+  /** @type {(arena:LionArena, move:LionMove)=>boolean} */ meetsAttackNeeds = (t, e) => (e.needs ?? []).every((n) => an[n](t)),
+  /** @type {(origin:PlanarPoint, angle:number, distance:number)=>PlanarPoint} */ fe = (position, angle, n) => ({
     x: position.x + sinAngle(angle) * n,
     z: position.z + cosAngle(angle) * n,
   }),
-  X = (position) => ({
+  /** @type {(origin:PlanarPoint)=>PlanarPoint} */ X = (position) => ({
     x: position.x,
     z: position.z,
   }),
-  Se = (position, position2) => (position2.x - position.x) * sinAngle(position.yaw) + (position2.z - position.z) * cosAngle(position.yaw),
-  on = (position, position2) => Math.abs((position2.x - position.x) * cosAngle(position.yaw) - (position2.z - position.z) * sinAngle(position.yaw))
+  /** @type {(heading:Heading, point:PlanarPoint)=>number} */ Se = (position, position2) => (position2.x - position.x) * sinAngle(position.yaw) + (position2.z - position.z) * cosAngle(position.yaw),
+  /** @type {typeof Se} */ on = (position, position2) => Math.abs((position2.x - position.x) * cosAngle(position.yaw) - (position2.z - position.z) * sinAngle(position.yaw))
+/** @param {Shade} t @param {PlanarPoint} e */
 function ae(t, e) {
   let n = Se(t, e)
   return Math.max(-n, on(t, e) - t.width - Math.max(0, n) * t.flare)
 }
+/** @param {PlanarPoint} target @param {PlanarPoint} origin @param {ShadeSpec} spec */
 function U(target, origin, { width, flare }) {
   return {
     ...X(target),
@@ -1891,17 +1905,21 @@ function U(target, origin, { width, flare }) {
     flare,
   }
 }
+/** @param {LionAttack} t @param {PlanarPoint} e */
 function sn(t, e) {
   return ae(t.shade, e) <= 0 || (!!t.cover && ae(t.cover, e) <= 0)
 }
+/** @param {LionAttack} t @param {PlanarPoint} e @param {number} n */
 function Te(t, e, n) {
   return inArea(sectorArea(t.origin, t.direction, 0, t.reach, t.arc), e, n)
 }
+/** @param {LionAttack} t @param {PlanarPoint} e @param {number} n */
 function it(t, e, n) {
   let { track } = t
   return inArea(stripArea(track, fe(track, track.yaw, track.length), t.reach * 2), e, n)
 }
-var Ae = (t, e) => e[Math.floor(t.random() * e.length)]
+var /** @type {<T>(context:LionContext,values:T[])=>T} */ Ae = (t, e) => e[Math.floor(t.random() * e.length)]
+/** @param {LionContext} t @param {LionMove} e */
 function attackWeight(t, e) {
   if (e.extra) return nt(t, e)
   let { player, boss, arena } = t,
@@ -1917,6 +1935,7 @@ function attackWeight(t, e) {
     e,
   )
 }
+/** @param {LionContext} t @param {LionMove} e */
 function dn(t, e) {
   let n = 1
   for (let [r, a] of t.history.entries()) {
@@ -1927,19 +1946,23 @@ function dn(t, e) {
   }
   return n
 }
-var st = (t, e) => attackWeight(e, t) * dn(e, t) * Ke(e, t),
+var /** @type {(move:LionMove,context:LionContext)=>number} */ st = (t, e) => attackWeight(e, t) * dn(e, t) * Ke(e, t),
   lionBrain = Ee(st)
+/** @param {LionContext} t @param {LionMove[]} e */
 function ln(t, e) {
   if (t.spent.length || !t.previousOpener) return e
   let n = e.filter((r) => st(r, t) > 0)
   return n.length > 1 ? n.filter((r) => r.id !== t.previousOpener) : e
 }
+/** @param {LionContext} enemy @param {LionMove[]} [remaining] */
 function chooseLionAttack(enemy, remaining = enemy.remaining) {
   return lionBrain.next(enemy.mind, ln(enemy, remaining), enemy.random, enemy)
 }
+/** @param {LionBoss} t @param {string} motion @param {number} yaw */
 function setLionMotion(t, motion, yaw) {
   ;(motion !== t.motion && (t.motionTime = 0), (t.motion = motion), (t.yaw = yaw))
 }
+/** @param {Forecast} context @param {LionMove|LionAttack} i */
 function ct({ boss, player, velocity, hard, arena }, i) {
   let { radius } = arena,
     forecast = i.forecast
@@ -1959,6 +1982,7 @@ function ct({ boss, player, velocity, hard, arena }, i) {
     unit = Y(I, A, 0.83 * square(z / distance))
   return (clampToRing(unit, radius - 0.03), unit)
 }
+/** @param {LionArena} arena @param {LionAttack} e @param {PlanarPoint} origin @param {PlanarPoint} target */
 function Fe({ radius }, e, origin, target) {
   ;((e.target = fe(target, yawTo(origin, target), 5.11)), clampToRing(e.target, radius - 0.94))
   let a = Math.max(distanceXZ(origin, e.target), distanceXZ(origin, target) + 1.37)
@@ -1968,6 +1992,7 @@ function Fe({ radius }, e, origin, target) {
     length: a,
   }
 }
+/** @param {import('./lion.ts').LionPreview} t @param {LionAttack} e @param {number} n */
 function pn(t, e, n) {
   let { radius } = t.arena,
     target = ct(
@@ -1987,19 +2012,20 @@ function pn(t, e, n) {
       ? Fe(t.arena, e, e.track, e.mark)
       : ((e.end = X(e.mark)), clampToRing(e.end, radius - 1.23), (e.line = yawTo(e.gate, e.end))))
 }
+/** @param {LionContext} t @param {LionMove} e */
 function beginLionAttack(t, e) {
   let { boss, player } = t,
     target = ct(t, e),
     yaw = yawTo(boss, target),
     { weight: o, ...s } = e,
-    d = {
+    d = /** @type {LionAttack} */ ({
       ...s,
       origin: X(boss),
       target,
       elapsed: 0,
       direction: yaw,
       resolved: !1,
-    }
+    })
   return (
     d.follows && ((d.mark = target), (d.hardLead = t.hard)),
     d.extra
@@ -2021,6 +2047,7 @@ function beginLionAttack(t, e) {
     d
   )
 }
+/** @param {import('./lion.ts').LionPreview} t @param {LionAttack} e @param {number} n */
 function advanceLionAttack(t, e, n) {
   ;(e.elapsed < e.lockAt && pn(t, e, Math.min(n, e.lockAt - e.elapsed)), (e.elapsed += n))
   let boss = t.boss
@@ -2029,6 +2056,7 @@ function advanceLionAttack(t, e, n) {
     yaw = boss.yaw
   ;((boss.yaw = se(e)), map2.get(e.id).step?.(t, e, elapsed, n, yaw))
 }
+/** @param {LionAttack} t @param {Position} e @param {number} [n] */
 function checkLionContact(t, e, n = 0) {
   if (t.sunMarks) {
     let i = Ne(t, e, n, Z.height)
@@ -2046,7 +2074,8 @@ var huntSpeedLimits = Object.freeze({
     lateral: 6.5,
     speed: 13.9,
   }),
-  huntRadius = (t) => t.radius - 1.22
+  /** @type {(arena:LionArena)=>number} */ huntRadius = (t) => t.radius - 1.22
+/** @param {LionArena} t @param {Heading} position @param {number} [yaw] */
 function distanceToArenaEdge(t, position, yaw = position.yaw) {
   let r = B(g, yaw, position)
   return Math.max(
@@ -2054,6 +2083,7 @@ function distanceToArenaEdge(t, position, yaw = position.yaw) {
     Math.sqrt(Math.max(0, square(huntRadius(t)) - square(position.x) - square(position.z) + square(r))) - r,
   )
 }
+/** @param {LionContext} context */
 function predictIntercept({ boss, player, velocity, hard, arena }) {
   let distance = distanceXZ(boss, player),
     yaw = yawTo(boss, player),
@@ -2079,6 +2109,7 @@ function predictIntercept({ boss, player, velocity, hard, arena }) {
     error: shortestAngleDelta(boss.yaw, intercept),
   }
 }
+/** @param {LionContext} t @param {number} e @param {number} n @param {number} r @param {number} [a] */
 function steerLion(t, e, n, r, a = 0) {
   let boss = t.boss,
     speed = boss.speed,
@@ -2102,16 +2133,19 @@ function steerLion(t, e, n, r, a = 0) {
     moveWithinRadius(boss, boss.yaw + S * 0.5 * r, (speed + boss.speed) * 0.5 * r, huntRadius(t.arena)),
     (boss.yaw += S * r))
 }
+/** @param {LionContext} t @param {number} e @param {number} n @param {number} r */
 function moveLion(t, e, n, r) {
   let boss = t.boss
   ;(steerLion(t, e, n, r), updateLionGait(boss, Math.abs(shortestAngleDelta(boss.yaw, e)) > 0.12))
 }
+/** @param {LionBoss} t @param {boolean} [e] */
 function updateLionGait(t, e = !1) {
   let n = t.speed > (t.motion === 'run' ? 3.15 : 3.7)
   setLionMotion(t, n ? 'run' : t.speed > 0.14 || e ? 'walk' : 'idle', t.yaw)
 }
 var dt = 2.82,
   ht = 4.55
+/** @param {LionBoss} t @param {Intercept} target @param {number|undefined} i */
 function pt(t, { angle, crossing, gap, line }, i) {
   if (Math.abs(angle) > dt && Math.abs(t.gait.turning) > 1) return t.yaw + Math.sign(t.gait.turning) * dt
   let fraction = clamp((crossing / Math.max(2.5, gap)) * 0.13, -0.27, 0.27)
@@ -2120,6 +2154,7 @@ function pt(t, { angle, crossing, gap, line }, i) {
     fraction3 = clamp(shortestAngleDelta(line, i), -0.49, 0.49)
   return line + lerp(fraction3, fraction, fraction2)
 }
+/** @param {LionContext} t @param {LionAttack} e @param {number} n @param {number} yaw */
 function jr(t, e, n, yaw) {
   if (!t.integrated || !e.detached) return
   let { boss } = t,
@@ -2154,17 +2189,19 @@ function jr(t, e, n, yaw) {
     (e.coursing = !i),
     (e.running = boss.motion === 'run'))
 }
+/** @param {LionContext} t */
 function separateLionAndPlayer(t) {
   let { radius } = t.arena,
     { boss, player, battle } = t
   if (player.dashing || boss.y > 0.56 || player.y > 0.74 || (battle.clock < battle.invulnerable && battle.attack?.id !== 'hurt')) return
-  let o = 1.52 - 0.32 * (t.attack?.kind === 'bite' ? t.attack.winding : 0),
+  let o = 1.52 - 0.32 * (t.attack?.kind === 'bite' ? /** @type {number} */ (t.attack.winding) : 0),
     origin = c(boss, boss.yaw, clamp(B(boss, boss.yaw, player), -0.86, o)),
     distance = distanceXZ(origin, player)
   if (distance >= 1.25) return
   let p = distance < 0.01 ? boss.yaw + O * t.hunt.side : yawTo(origin, player)
   moveWithinRadius(player, p, Math.min(0.16, 1.25 - distance), radius)
 }
+/** @param {LionContext} t @param {Intercept} e @param {number} n */
 function Dr(t, e, n) {
   let { radius } = t.arena,
     { hunt } = t,
@@ -2192,6 +2229,7 @@ function Dr(t, e, n) {
     q = Math.abs(angle) > 1.68 ? 0 : fraction * fraction2 * fraction2
   moveLion(t, v, q, n)
 }
+/** @param {LionContext} t @param {Intercept} e @param {number} n */
 function Wr(t, e, n) {
   let { boss, hunt } = t,
     { gap, line, radial, intercept } = e
@@ -2209,7 +2247,7 @@ function Wr(t, e, n) {
     I = p ? v : intercept + hunt.side * u
   moveLion(t, I, A * clamp(cosAngle(shortestAngleDelta(boss.yaw, I))), n)
 }
-var ke = {
+var /** @type {Record<HuntKind,HuntDefinition>} */ ke = {
     swipe: {
       id: 1,
       key: 'hunt-swipe',
@@ -2257,14 +2295,16 @@ var ke = {
     key,
     name,
   })),
-  huntMoveKey = (t) => ke[t].key
+  /** @type {(kind:HuntKind)=>string} */ huntMoveKey = (t) => ke[t].key
+/** @param {LionContext} t */
 function availableHuntMoves(t) {
   let e = t.decisions.at(-1),
-    set = new Set()
+    /** @type {Set<string>} */ set = new Set()
   for (let [r, a] of Object.entries(ke))
     a.motion !== e?.motion && !t.decisions.some((decision) => decision.kind === r) && set.add(r)
   return set
 }
+/** @param {LionContext} t @param {string} e @param {string} n @param {number} r */
 function fn(t, e, n, r) {
   let kind = t.hunt.last?.kind
   if (kind === n) return !0
@@ -2278,6 +2318,7 @@ function fn(t, e, n, r) {
     s = i?.kind === e ? -o : i?.kind === n ? o : 0
   return t.random() < clamp(r + s, 0.04, 0.96)
 }
+/** @param {LionContext} t @param {number} e */
 function ve(t, e) {
   let { player, velocity } = t
   return F(
@@ -2289,6 +2330,7 @@ function ve(t, e) {
     0.02,
   )
 }
+/** @param {LionContext} t @param {boolean} e @returns {HuntPlan|undefined} */
 function gt(t, e) {
   let boss = t.boss,
     airTime = e ? clamp(0.37 + boss.speed * 0.021, 0.44, 0.64) : 0,
@@ -2320,16 +2362,17 @@ function gt(t, e) {
       predicted,
     }
 }
+/** @param {LionContext} t @param {Intercept} e @returns {HuntPlan|undefined} */
 function chooseHuntAttack(t, e) {
   let { boss, hunt } = t,
     { gap, crossing, angle, radial } = e,
     kind = hunt.last?.kind,
-    p = (S) => (t.integrated ? hunt.available.has(S) : kind !== S),
+    p = /** @param {HuntKind} S */ (S) => (t.integrated ? hunt.available.has(S) : kind !== S),
     u = p('bite'),
     w = p('swipe')
   if (hunt.outflanked > 0.51 && hunt.sinceStrike > 2.2) {
     if (!u && !w) return
-    let kind2 = w ? 'swipe' : 'bite',
+    let /** @type {HuntKind} */ kind2 = w ? 'swipe' : 'bite',
       wind = 0.65 + Math.abs(angle) * 0.33
     return {
       kind: kind2,
@@ -2358,6 +2401,7 @@ function chooseHuntAttack(t, e) {
     wind: wind2,
   }
 }
+/** @param {LionContext} battle @param {HuntPlan} e @param {Intercept} n */
 function beginHuntAttack(battle, e, n) {
   let { boss, hunt } = battle,
     { kind, predicted, airTime } = e,
@@ -2412,6 +2456,7 @@ function beginHuntAttack(battle, e, n) {
     (boss.motionTime = 0),
     battle.emit(battle.integrated ? 'ambush' : 'tell', origin, I.id))
 }
+/** @param {LionContext} t @param {HuntAttack} e @param {number} n @param {number} r */
 function un(t, e, n, r) {
   let boss = t.boss,
     i = e.wind - e.elapsed,
@@ -2419,6 +2464,7 @@ function un(t, e, n, r) {
     d = clamp(o / Math.max(0.15, i), 0, 2.9) * smoothStep01((0.46 - i) / 0.23)
   steerLion(t, n, i > 0 ? d : 0, r)
 }
+/** @param {LionContext} t @param {HuntAttack} e @param {number} n @param {number} r */
 function wn(t, e, n, r) {
   let { boss } = t,
     i = e.elapsed - e.wind
@@ -2432,9 +2478,10 @@ function wn(t, e, n, r) {
   }
   ;((e.flight = !1), (boss.y = 0))
   let fraction = clamp(e.elapsed / (e.wind - e.airTime)),
-    s = i < 0 ? lerp(e.startSpeed, e.speed, fraction) : 0
+    s = i < 0 ? lerp(e.startSpeed, /** @type {number} */ (e.speed), fraction) : 0
   steerLion(t, n, s, r, i < 0 ? e.airTime : 0)
 }
+/** @param {HuntAttack} t */
 function yn(t) {
   let e = t.elapsed - t.wind
   return t.kind === 'pounce'
@@ -2442,9 +2489,10 @@ function yn(t) {
       ? (16 * t.elapsed) / t.lockAt
       : 16 + 17 * clamp(1 + e / t.airTime) + Math.max(0, e) * 24
     : t.kind === 'rush' && e > 0
-      ? lerp(14, 52, t.progress)
-      : t.frame * t.winding + Math.max(0, e) * 24
+      ? lerp(14, 52, /** @type {number} */ (t.progress))
+      : t.frame * /** @type {number} */ (t.winding) + Math.max(0, e) * 24
 }
+/** @param {Hunting} t @param {number} e */
 function advanceHuntAttack(t, e) {
   let { attack, boss } = t
   if (
@@ -2460,14 +2508,15 @@ function advanceHuntAttack(t, e) {
   let a = attack.elapsed < attack.lockAt ? yawTo(boss, attack.target) : attack.facing
   ;(attack.moving ? wn(t, attack, a, e) : un(t, attack, a, e), (attack.facing = boss.yaw), (boss.motionTime = yn(attack) / 24))
 }
+/** @param {Hunting} context */
 function checkHuntContact({ boss, player, attack }) {
   if (!attack.live || attack.damaged || attack.evaded) return
   let r = B(boss, boss.yaw, player),
     a = B(boss, boss.yaw + O, player),
-    i = (o, s, d) => square(r - o) + square(a - s) < d * d
+    i = /** @param {number} o @param {number} s @param {number} d */ (o, s, d) => square(r - o) + square(a - s) < d * d
   switch (attack.kind) {
     case 'swipe': {
-      let { across, height, reach } = qe(attack, attack.progress * attack.active)
+      let { across, height, reach } = qe(attack, /** @type {number} */ (attack.progress) * attack.active)
       if (player.y < height + 0.56 && i(reach + 0.22, across, 1.08)) return 'gold'
       break
     }

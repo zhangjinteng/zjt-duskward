@@ -1,4 +1,10 @@
 // 八方向移动曲线按前、左前、左、左后、后、右后、右、右前排列。增删采样时保持各武器的方向下标一致。
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as LibraryTypes from './library.ts' */
+/** @import * as ContractsTypes from '../skills/weapon-motions/contracts.ts' */
+/** @import * as MotionTypes from './motions.ts' */
+/** @import * as Sk from '../skills/combat.ts' */
 import { mapClips } from './clips.js'
 import { createWeaponTrail } from '../effects/weapon-trails.js'
 import { N as L } from '../skills/techniques.js'
@@ -9,8 +15,8 @@ import { J as H, M as _ } from '../effects/brush-strokes.js'
 import { Ic as Vector3, Qc as Matrix4, dd as O, fd as BufferGeometry } from '../vendor/three-webgl.js'
 import { clamp } from './idle.ts'
 var ct = ['fwd', 'fl', 'l', 'bl', 'bwd', 'br', 'r', 'fr'],
-  k = (t, r) => [t, r - t],
-  V = {
+  k = (/** @type {number} */ t, /** @type {number} */ r) => [t, r - t],
+  /** @type {Record<string,MotionTypes.Profile>} */ V = {
     'sword-shield': {
       walk: [1.3667, 1.68, [0.237, 0.237, 0.237, 0.239, 0.239, 0.239, 0.237, 0.237]],
       jog: [0.8333, 4.04, [0.381, 0.381, 0.381, 0.238, 0.238, 0.233, 0.381, 0.381]],
@@ -108,13 +114,13 @@ var ct = ['fwd', 'fl', 'l', 'bl', 'bwd', 'br', 'r', 'fr'],
       sprint: [0.6333, 4.67, 0.705],
     },
   },
-  N = (t, r) => (Array.isArray(t) ? t[r] : t)
-function Y(t, r) {
+  N = (/** @type {MotionTypes.Direction} */ t, /** @type {number} */ r) => (Array.isArray(t) ? t[r] : t)
+/** @returns {MotionTypes.Strides} */ function Y(/** @type {string} */ t, /** @type {(src:string)=>string} */ r) {
   let { walk, jog, lateral, backStrafe, sprint } = V[t],
     i = t.replace('-', '_') + '_stride_',
-    c = (m, [f, p, u], h) => [r(i + m), N(f, h), N(p, h), u[h]],
-    l = (m, f) => Object.fromEntries(ct.map((p, index) => [p, c(m + '_' + p, f, index)])),
-    d = (m, f) => (f ? ['l', 'r'].map((p, index) => c('jog_' + m + '_' + p, f, index)) : [])
+    c = /** @returns {Sk.Cycle} */ (/** @type {string} */ m, /** @type {MotionTypes.Speeds} */ [f, p, u], /** @type {number} */ h) => [r(i + m), N(f, h), N(p, h), u[h]],
+    l = (/** @type {string} */ m, /** @type {MotionTypes.Speeds} */ f) => Object.fromEntries(ct.map((p, index) => [p, c(m + '_' + p, f, index)])),
+    d = (/** @type {string} */ m, /** @type {MotionTypes.Speeds|undefined} */ f) => (f ? ['l', 'r'].map((p, index) => c('jog_' + m + '_' + p, f, index)) : [])
   return {
     walk: l('walk', walk),
     jog: l('jog', jog),
@@ -122,11 +128,11 @@ function Y(t, r) {
     sprint: [r(i + 'sprint'), ...sprint],
   }
 }
-function J(t) {
+function J(/** @type {string} */ t) {
   let { walk, jog, lateral, sprint } = Y(t, (o) => o)
   return [...Object.values(walk), ...Object.values(jog), ...lateral, sprint].map(([o]) => o)
 }
-function K(t, idle, upper) {
+function K(/** @type {string} */ t, /** @type {string} */ idle, /** @type {string[]} */ upper) {
   let { shift, backStrafe } = V[t]
   return L({
     ...Y(t, _),
@@ -200,7 +206,7 @@ var landing = 'jump_combat_end_0',
       guard: 'grz_guard_end',
     },
   },
-  pt = {
+  /** @type {Record<string,number[]>} */ pt = {
     nodachi: [0.2, 0.175],
     'gun-sword': [0.2, 0.175],
     gunner: [0.525],
@@ -214,7 +220,7 @@ var landing = 'jump_combat_end_0',
     spear: [0.2, 0.175],
     hammer: [0.22],
   },
-  mt = {
+  /** @type {Record<string,([string,number]|null)[]>} */ mt = {
     'sword-shield': [
       ['atk_3combo_b_1', 0.51],
       ['atk_3combo_b_2', 0.515],
@@ -241,9 +247,9 @@ var landing = 'jump_combat_end_0',
     spear: [null, null, null],
     hammer: [null, null],
   }
-function W(t, r) {
+function W(/** @type {string} */ t, /** @type {Record<string,string>} */ r) {
   let n = t === 'gunner' ? 'gun' : t.replace('-', '_'),
-    a = (i) => n + '_' + i,
+    a = (/** @type {string} */ i) => n + '_' + i,
     s = Object.fromEntries(Object.entries(r).map(([i, c]) => [i, a(c)])),
     o = mt[t] ?? [],
     e = o.map((i) => i && a(i[0]))
@@ -256,16 +262,16 @@ function W(t, r) {
 }
 var map = new Map(Object.entries(dt).map(([t, r]) => [t, W(t, r)])),
   v = W('', {}),
-  X = (t) => (map.get(t) ?? v).clips,
-  vt = (t) => (map.get(t) ?? v).attacks,
-  At = (t) => (map.get(t) ?? v).times,
-  St = (t) => (map.get(t) ?? v).moves
-function zt(t, r = !1) {
+  X = (/** @type {string} */ t) => (map.get(t) ?? v).clips,
+  vt = (/** @type {string} */ t) => (map.get(t) ?? v).attacks,
+  At = (/** @type {string} */ t) => (map.get(t) ?? v).times,
+  St = (/** @type {string} */ t) => (map.get(t) ?? v).moves
+function zt(/** @type {string} */ t, r = !1) {
   let [n = 0, a = n] = pt[t] ?? []
   return r ? a : n
 }
 var $ = ['f_0', 'l_90', 'b_180', 'r_90'],
-  I = (t) => $.map((r) => t + '_combat_' + r),
+  I = (/** @type {string} */ t) => $.map((r) => t + '_combat_' + r),
   A = {
     idle: 'idle_combat',
     jump: 'jump_combat_loop_0',
@@ -334,14 +340,14 @@ var $ = ['f_0', 'l_90', 'b_180', 'r_90'],
     },
   },
   set = new Set(['sword-shield', 'bow', 'dual-swords'])
-function tt(t, r) {
-  let n = gt[t.id] ?? A,
+/** @returns {MotionTypes.Movement} */ function tt(/** @type {Pick<BoundariesTypes.WeaponBlueprint,'id'>} */ t, /** @type {(src:string)=>string} */ r) {
+  let n = /** @type {Partial<Record<BoundariesTypes.WeaponBlueprint["id"], MotionTypes.Movement>>} */ (gt)[t.id] ?? A,
     a = t.id.replaceAll('-', '_') + '_',
-    s = (o) => r(a + o)
-  return Object.fromEntries(Object.entries(n).map(([o, e]) => [o, Array.isArray(e) ? e.map(s) : s(e)]))
+    s = (/** @type {string} */ o) => r(a + o)
+  return /** @type {MotionTypes.Movement} */ (Object.fromEntries(Object.entries(n).map(([o, e]) => [o, Array.isArray(e) ? e.map(s) : s(e)])))
 }
-var Tt = (t) => tt(t, _)
-function rt(t) {
+var Tt = (/** @type {MotionTypes.Weapon} */ t) => tt(t, _)
+function rt(/** @type {MotionTypes.Weapon} */ t) {
   let r = tt(t, (s) => s),
     n = Object.values(r).flat(),
     a = b(t).map((s) => s.sourceClip ?? s.skill.clip)
@@ -352,13 +358,13 @@ function rt(t) {
     requiresGrips: set.has(t.id),
   }
 }
-function Et(t, r) {
+function Et(/** @type {MotionTypes.Weapon} */ t, /** @type {{idle:string,jump:string,double:string,airHit:string,death:string,evade?:string[],airGuard?:string}} */ r) {
   let n = b(t)
       .filter((o) => o.strafe || o.sidestep)
       .map((o) => o.clip),
     a = Object.values(t.moves)
       .filter((o) => o.air)
-      .map((o) => o.air.clip),
+      .map((o) => /** @type {MotionTypes.Strike} */ (o.air).clip),
     s = Object.values(t.moves)
       .filter((o) => o.lift || o.flight)
       .map((o) => o.clip)
@@ -375,13 +381,13 @@ var ot = ['root', 'chest', 'base', 'tip', 'shield'],
   T = [...ot, 'normal', 'up', 'forward'],
   g = T.length * 3
 var bt = Object.fromEntries(ot.map((t, index) => [t, index * 3]))
-function wt() {
-  return Object.fromEntries(T.map((t) => [t, new Vector3()]))
+/** @returns {ContractsTypes.Frame & Record<string, THREE.Vector3>} */ function wt() {
+  return /** @type {ContractsTypes.Frame & Record<string, THREE.Vector3>} */ (Object.fromEntries(T.map((t) => [t, new Vector3()])))
 }
-function et({ times, data }) {
+function et(/** @type {{times:Float32Array;data:Float32Array}} */ { times, data }) {
   if (times.length < 2 || data.length !== times.length * g) throw new Error('Invalid skill track')
   let vector3 = new Vector3()
-  function a(o) {
+  function a(/** @type {number} */ o) {
     let e = 0,
       i = times.length - 1
     for (; i - e > 1;) {
@@ -390,16 +396,16 @@ function et({ times, data }) {
     }
     return e
   }
-  let s = (o, e) => clamp((o - times[e]) / (times[e + 1] - times[e]))
+  let s = (/** @type {number} */ o, /** @type {number} */ e) => clamp((o - times[e]) / (times[e + 1] - times[e]))
   return {
-    point(o, e, i) {
+    point(/** @type {number} */ o, /** @type {string} */ e, /** @type {THREE.Vector3} */ i) {
       let c = bt[e]
       if (!Number.isInteger(c)) throw new Error('Unknown skill position ' + e)
       let l = a(o),
         d = l * g + c
       return i.fromArray(data, d).lerp(vector3.fromArray(data, d + g), s(o, l))
     },
-    sample(o, e = wt()) {
+    sample(/** @type {number} */ o, e = wt()) {
       let i = a(o),
         to = s(o, i),
         l = i * g
@@ -413,14 +419,14 @@ function et({ times, data }) {
     },
   }
 }
-function nt({ positions, normals, groups }) {
+/** @returns {NonNullable<import('../effects/rig.ts').PropClip['previewProp']>} */ function nt(/** @type {LibraryTypes.HammerMesh} */ { positions, normals, groups }) {
   let rotationY = new Matrix4().makeRotationY(-Math.PI / 2)
-  function s(o) {
+  function s(/** @type {import('../effects/rig.ts').Part} */ o) {
     let e = new O(positions, 3),
       i = new O(normals, 3)
     for (let [c, l] of Object.entries(groups)) {
       let bufferGeometry = new BufferGeometry()
-      ;(bufferGeometry.setAttribute('position', e), bufferGeometry.setAttribute('normal', i), bufferGeometry.setIndex(l), o(c, bufferGeometry))
+      ;(bufferGeometry.setAttribute('position', e), bufferGeometry.setAttribute('normal', i), bufferGeometry.setIndex(l), o(/** @type {import('../effects/rig.ts').Tint} */ (c), bufferGeometry))
     }
   }
   return (
@@ -432,24 +438,24 @@ function nt({ positions, normals, groups }) {
     }
   )
 }
-function at(t) {
+function at(/** @type {LibraryTypes.HammerMesh} */ t) {
   return {
     ...nt(t),
     socket: H(),
     maxSupportTurn: Math.PI / 120,
   }
 }
-function st(t, r) {
+/** @param {string} [r] */ function st(/** @type {MotionTypes.Strike[]} */ t, r) {
   let map2 = new Map(t.map((a) => [a.sourceClip ?? a.skill.clip, a]))
-  return (a, s) => {
+  return (/** @type {LibraryTypes.Pack & {hammerModel?:LibraryTypes.HammerMesh}} */ a, /** @type {ArrayBuffer} */ s) => {
     let o = 0
-    function e(l) {
+    function e(/** @type {number} */ l) {
       let float32Array = new Float32Array(s, o, l)
       return ((o += float32Array.byteLength), float32Array)
     }
-    let i = mapClips(a, e),
+    let /** @type {Record<string,LibraryTypes.Decoded>} */ i = mapClips(a, e),
       previewProp = a.hammerModel && at(a.hammerModel)
-    previewProp && (i[r].previewProp = previewProp)
+    previewProp && (i[/** @type {string} */ (r)].previewProp = previewProp)
     for (let { id: l, anchors } of a.clips) {
       if (!anchors) continue
       let m = map2.get(l)
@@ -460,7 +466,7 @@ function st(t, r) {
         }),
         p = i[_(l)]
       m.clip !== _(l) && ((i[m.clip] = p), delete i[_(l)])
-      let { skill } = m
+      let { skill } = /** @type {MotionTypes.Strike & {skill:LibraryTypes.Attachment['skill']}} */ (m)
       ;((p.effect = {
         track,
         skill,
@@ -470,7 +476,7 @@ function st(t, r) {
         previewProp &&
           ((p.previewProp = previewProp),
           (p.keepPrimaryGrip = !0),
-          (p.effect.contactTravel = G(skill, track).map(({ axis: { x: h, y: z, z: it } }) =>
+          (p.effect.contactTravel = G(/** @type {import('../effects/contracts.ts').Hammer} */ (skill), track).map(({ axis: { x: h, y: z, z: it } }) =>
             Object.freeze({
               x: h,
               y: z,
@@ -478,14 +484,14 @@ function st(t, r) {
             }),
           )),
           (p.effect.createCombatLayer = createWeaponTrail)),
-        skill.handAt && (p.effect.hands = skill.hits.map((hit, index) => skill.handAt(track, index))),
+        skill.handAt && (p.effect.hands = skill.hits.map((hit, /** @type {number} */ index) => /** @type {NonNullable<ContractsTypes.Motion['handAt']>} */ (skill.handAt)(track, index))),
         (p.releasesBlades = !!m.releasesBlades))
     }
     if (s.byteLength !== o) throw new Error('Unexpected solo motion data')
     return i
   }
 }
-function fr(t) {
+function fr(/** @type {MotionTypes.Weapon} */ t) {
   let r = rt(t)
   return {
     ...r,
@@ -493,7 +499,7 @@ function fr(t) {
     unpack: st(b(t), r.idle),
   }
 }
-function S(t, r) {
+function S(/** @type {string} */ t, /** @type {ContractsTypes.Attack} */ r) {
   let clip = r.skill.clip,
     requiresGrips =
       ['gunner', 'gun-sword', 'sword-shield', 'bow'].includes(t) &&
@@ -511,10 +517,11 @@ var kt = {
   gunner: D,
   'gun-sword': U,
 }
-function* _r(t, { paired = !1 } = {}) {
-  for (let [n, a] of Object.entries(q)) {
+/** @returns {Generator<LibraryTypes.Entry>} */
+function* _r(/** @type {ReadonlyMap<string,LibraryTypes.Preview> | undefined} */ t, { paired = !1 } = {}) {
+  for (let [n, a] of /** @type {[import("../core/loadout.ts").Weapon, ContractsTypes.Technique[]][]} */ (Object.entries(q))) {
     let s = t?.get(n),
-      o = kt[n]
+      o = /** @type {Partial<Record<string,ContractsTypes.Attack & {air: ContractsTypes.Attack}>>} */ (kt)[n]
     !paired && o && (!t || s?.ultimate.clip === o.clip) && (yield [n, S(n, o)], yield [n, S(n, o.air)])
     for (let e of a)
       (t && !s?.skills.some((skill) => skill.labClip === e.skill.clip)) ||

@@ -1,9 +1,15 @@
 // 按动作片段收集需要的音频文件，同一上下文可复用已加载的样本。
 import { audioUrl } from './mixer.js'
+/** @type {WeakMap<import('../../types/index.ts').SampleConsumer, import('../../types/index.ts').SampleMap>} */
 var weakMap = new WeakMap()
+/**
+ * @param {import('../../types/index.ts').SampleConsumer} a
+ * @param {import('../../types/index.ts').SampleMap} e
+ * @param {string} t
+ */
 function o(a, e, t) {
   let s = audioUrl(t)
-  e.has(s) && !a.samples.has(s) && a.samples.set(s, e.get(s))
+  e.has(s) && !a.samples.has(s) && a.samples.set(s, /** @type {Promise<AudioBuffer | void>} */ (e.get(s)))
 }
 var SampleBank = class {
   /** @type {import('../../types/index.ts').SampleMap} */

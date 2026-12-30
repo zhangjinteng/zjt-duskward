@@ -9,7 +9,7 @@ var fn = ''
  * @param {Promise<void>} [i]
  */
 function bindWaitlistLinks(hidden, t, i = Promise.resolve()) {
-  for (let n of document.querySelectorAll('.waitlist-website'))
+  for (let n of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.waitlist-website')))
     ((n.hidden = hidden),
       i.then(() => {
         n.hidden = hidden && !t?.capabilities.includes('external-links')
@@ -28,13 +28,13 @@ function bindWaitlistLinks(hidden, t, i = Promise.resolve()) {
 /**
  * @param {HTMLDialogElement} e
  * @param {HTMLElement} t
- * @param {() => boolean} [i]
+ * @param {() => boolean | HTMLDialogElement | undefined} [i]
  * @param {() => void} [n]
  */
 function createWaitlistDialog(e, t, i = () => e.open, n = () => {}) {
   bindWaitlist(e)
   let onclick = () => e.close()
-  ;((e.querySelector('.panel-heading button').onclick = onclick), bindBackdrop(e, onclick))
+  ;((/** @type {HTMLButtonElement} */ (e.querySelector('.panel-heading button')).onclick = onclick), bindBackdrop(e, onclick))
   let o = (l = t) => {
     i() ||
       (l.focus({
@@ -46,37 +46,46 @@ function createWaitlistDialog(e, t, i = () => e.open, n = () => {}) {
   return ((t.onclick = () => o(t)), o)
 }
 
+/**
+ * @param {string} e
+ * @param {string} t
+ * @param {AbortSignal} i
+ * @returns {Promise<number>}
+ */
 async function saveLocalEmail(e, t, i) {
   try {
-    let n = JSON.parse(localStorage.getItem('duskward.waitlist') || '[]')
+    let /** @type {string[]} */ n = JSON.parse(localStorage.getItem('duskward.waitlist') || '[]')
     n.includes(t.trim()) || n.push(t.trim())
     localStorage.setItem('duskward.waitlist', JSON.stringify(n))
   } catch {}
   return 204
 }
 
+/** @param {HTMLDialogElement} element */
 function bindWaitlist(element) {
-  let fighter = element.querySelector('form'),
+  let fighter = /** @type {HTMLFormElement & {elements: {email: HTMLInputElement}}} */ (element.querySelector('form')),
     email = fighter.elements.email,
-    n = email.closest('label'),
-    r = fighter.querySelector('[type=submit]'),
-    o = r.querySelector('span'),
-    l = fighter.querySelector('#waitlistThanks'),
-    a = fighter.querySelector('#waitlistDone'),
-    s = fighter.querySelector('#waitlistError'),
-    c
+    n = /** @type {HTMLLabelElement} */ (email.closest('label')),
+    r = /** @type {HTMLButtonElement} */ (fighter.querySelector('[type=submit]')),
+    o = /** @type {HTMLSpanElement} */ (r.querySelector('span')),
+    l = /** @type {HTMLParagraphElement} */ (fighter.querySelector('#waitlistThanks')),
+    a = /** @type {HTMLButtonElement} */ (fighter.querySelector('#waitlistDone')),
+    s = /** @type {HTMLSpanElement} */ (fighter.querySelector('#waitlistError')),
+    /** @type {AbortController | null} */ c
   function u(textContent = '', d = !1) {
     ;((s.textContent = textContent), fighter.toggleAttribute('data-unavailable', d), email.removeAttribute('aria-invalid'))
   }
   function f() {
     ;(u('Invalid email address'), email.setAttribute('aria-invalid', 'true'), email.focus())
   }
+  /** @param {boolean} p */
   function h(p) {
     ;(fighter.setAttribute('aria-busy', String(p)),
       (email.readOnly = p),
       (r.disabled = p),
       (o.textContent = p ? 'Joining\u2026' : '加入'))
   }
+  /** @param {boolean} hidden */
   function b(hidden) {
     ;((n.hidden = r.hidden = hidden),
       (l.hidden = a.hidden = !hidden),
@@ -91,6 +100,7 @@ function bindWaitlist(element) {
     element.addEventListener('close', () => {
       ;(c?.abort(), (c = null), h(!1), fighter.reset(), u(), b(!1))
     }))
+  /** @param {Event} event */
   async function m(event) {
     if ((event.preventDefault(), c || r.hidden || !element.open)) return
     if (!email.validity.valid) return f()

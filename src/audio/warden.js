@@ -2,7 +2,7 @@
 import { b as S, c as w, e as q, f as A, h as C } from './playback.js'
 import { outfits } from '../config/outfits.js'
 import { isHero } from '../animation/idle.ts'
-var p = (e) => 'cues/' + e + '.mp3',
+var p = /** @param {string} e */ (e) => 'cues/' + e + '.mp3',
   D = {
     vigil: p('ors-vigil'),
     caldera: p('ors-caldera'),
@@ -13,24 +13,37 @@ var p = (e) => 'cues/' + e + '.mp3',
   F = {
     sunrise: p('aurel-sunrise'),
   },
+  /** @type {(e: import('../../types/index.ts').PhaseDanger) => boolean} */
   E = (e) => e.type === 'vent' && !e.fired
+/**
+ * @param {import('../../types/index.ts').PhaseMixer} e
+ * @param {string} t
+ * @param {number} s
+ */
 function h(e, t, s) {
   let n = e.play(t, s)
   return (n && e.streams?.duck(0.77, 0.32), n)
 }
+/**
+ * @param {import('../../types/index.ts').PhaseMixer} e
+ * @param {import('../../types/index.ts').PhaseSound} t
+ */
 function V(e, t) {
   ;(t.kind !== 'parry' && t.kind !== 'finish') ||
-    !isHero(t.actor) ||
+    !isHero(/** @type {import('../../types/index.ts').ActorIdentity} */ (t.actor)) ||
     !e.levels.effects ||
     (t.kind === 'finish' ? e.streams?.duck(0.71, 0.27) : e.streams?.duck(0.83, 0.13))
 }
+/** @param {import('../../types/index.ts').PhaseMixer} e */
 function G(e) {
   let t = 0,
     s = !1,
+    /** @type {AudioParam | undefined} */
     n
   function i() {
-    ;(n?.setTargetAtTime(0, e.ctx.currentTime, 0.015), (n = void 0))
+    ;(n?.setTargetAtTime(0, /** @type {AudioContext} */ (e.ctx).currentTime, 0.015), (n = void 0))
   }
+  /** @param {import('../../types/index.ts').WardenAudioFrame} l */
   function c(l) {
     if (l.result) return i()
     let phase = l.boss.phase
@@ -57,9 +70,11 @@ function G(e) {
     reset: f,
   }
 }
+/** @param {import('../../types/index.ts').PhaseMixer} e */
 function L(e) {
   let t = !1
   return {
+    /** @param {{battle: import('../../types/index.ts').PhaseAudioFrame, phase: string, remaining: readonly object[]}} s */
     update(s) {
       if (s.battle.result) return
       let n = s.phase === 'exposed'
@@ -72,28 +87,39 @@ function L(e) {
     },
   }
 }
+/** @param {readonly import('../../types/index.ts').MusicTrack[]} [e] */
 function _(e = A) {
-  return new Map([
+  return /** @type {Map<string | null, import('../../types/index.ts').MusicTrack | undefined>} */ (new Map([
     ['music_combat', e[0]],
     ['music_rage', e.at(-1)],
-  ])
+  ]))
 }
+/** @param {readonly import('../../types/index.ts').MusicTrack[]} [e] */
 function O(e) {
+  /** @type {import('../../types/index.ts').AudioMix} */
   let t = {
     ...C,
   }
   for (let [s, n] of _(e))
-    t[s] = {
-      files: [n.file],
+    t[/** @type {string} */ (s)] = {
+      files: [/** @type {import('../../types/index.ts').MusicTrack} */ (n).file],
     }
   return t
 }
+/**
+ * @param {AudioContext} audio
+ * @param {AudioNode} t
+ * @param {import('../../types/index.ts').AudioHost} s
+ * @param {readonly import('../../types/index.ts').MusicTrack[]} [n]
+ * @returns {import('../../types/index.ts').StreamControl | undefined}
+ */
 function j(audio, t, s, n) {
   if (!s.Audio || !audio.createMediaElementSource) return
   let i = _(n),
     gain = audio.createGain()
   gain.connect(t)
   let f = w(s, audio, gain, v),
+    /** @type {Map<string, import('../../types/index.ts').MusicTrack>} */
     map = new Map()
   for (let [r, g] of Object.entries(q))
     map.set(r, {
@@ -101,14 +127,20 @@ function j(audio, t, s, n) {
       onEnded: v,
     })
   let { duck, restore } = S(audio, gain.gain),
+    /** @type {import('../../types/index.ts').MusicTrack | undefined} */
     o,
     a = 1,
     k = !1,
+    /** @type {(() => void) | null | undefined} */
     m
   function v() {
     let r = m
     ;((m = null), r?.())
   }
+  /**
+   * @param {boolean} r
+   * @param {() => void} [g]
+   */
   function b(r, g) {
     if (k) return
     ;((k = !0), restore())
@@ -153,6 +185,11 @@ function j(audio, t, s, n) {
     },
   }
 }
+/**
+ * @param {import('../../types/index.ts').Weapon} e
+ * @param {Record<string, string>} signals
+ * @param {readonly import('../../types/index.ts').MusicTrack[]} [s]
+ */
 function N(e, signals, s) {
   return {
     fighterVoice: outfits[e].voice,
@@ -161,7 +198,7 @@ function N(e, signals, s) {
     smoothLevels: !0,
     signals,
     effectMix: O(s),
-    createMusic: (n, i, c) => j(n, i, c, s),
+    createMusic: /** @param {AudioContext} n @param {AudioNode} i @param {import('../../types/index.ts').AudioHost} c */ (n, i, c) => j(n, i, c, s),
   }
 }
 export { D as a, F as b, G as c, L as d, N as e }

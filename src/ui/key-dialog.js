@@ -1,4 +1,5 @@
 // 改键时先捕获设备输入，再按键盘或手柄规则检查组合与冲突。确认保存前可重置或取消。
+/** @import * as App from '../../types/index.ts' */
 import {
   gamepadButtonName,
   chordMask,
@@ -10,9 +11,10 @@ import { g as St } from '../skills/fusion.js'
 import { keyLabel } from '../input/keyboard.js'
 import { defaultWeapon } from '../config/rules.js'
 
-var H = (e) => document.getElementById(e),
+var H = /** @template {keyof App.KeyShell} K @param {K} e */
+  (e) => /** @type {App.KeyShell[K]} */ (document.getElementById(e)),
   sn = St({
-    weapon: defaultWeapon,
+    weapon: /** @type {App.Weapon} */ (defaultWeapon),
   }),
   me = {
     movementKeys: {
@@ -37,7 +39,7 @@ var H = (e) => document.getElementById(e),
       previousTarget: '上一个目标',
     },
   },
-  on = {
+  /** @type {Record<string,string>} */ on = {
     forward: '\u2191',
     back: '\u2193',
     left: '\u2190',
@@ -45,13 +47,14 @@ var H = (e) => document.getElementById(e),
     orbit: '\u27F3',
   }
 
+/** @param {string} e */
 function Rn(e) {
   if (Object.hasOwn(on, e)) {
     let element = document.createElement('i')
     return ((element.textContent = on[e]), element)
   }
   if (Object.hasOwn(me.gameKeys, e)) {
-    let t = H(e).querySelector('svg').cloneNode(!0)
+    let t = /** @type {SVGElement} */ (/** @type {SVGElement} */ (H(/** @type {App.ShellId} */ (e)).querySelector('svg')).cloneNode(!0))
     return (t.querySelector('.slash')?.remove(), t)
   }
   return (
@@ -62,11 +65,20 @@ function Rn(e) {
   )
 }
 
+/**
+ * @param {string} e
+ * @param {App.DialogOptions["glyph"]} [t]
+ */
 function $e(e, t) {
   let geometry = t?.(e) ?? Rn(e)
   return (geometry.setAttribute('aria-hidden', 'true'), geometry)
 }
 
+/**
+ * @param {string} action
+ * @param {string} textContent
+ * @param {App.DialogOptions["glyph"]} [i]
+ */
 function Hn(action, textContent, i) {
   let divElement = document.createElement('div')
   ;((divElement.className = 'binding-row'), (divElement.dataset.action = action))
@@ -74,6 +86,11 @@ function Hn(action, textContent, i) {
   return ((spanElement.textContent = textContent), divElement.append($e(action, i), spanElement), divElement)
 }
 
+/**
+ * @param {string} e
+ * @param {string} t
+ * @param {string} i
+ */
 function rn(e, t, i) {
   let divElement = document.createElement('div')
   for (let textContent of [e, t || '\u2014', '\u2192', i || '\u2014']) {
@@ -83,6 +100,7 @@ function rn(e, t, i) {
   return divElement
 }
 
+/** @param {App.PadBindings} e */
 function bindVibration(e) {
   let geometry = H('vibration')
   function i() {
@@ -91,12 +109,12 @@ function bindVibration(e) {
   geometry.onclick = () => {
     ;(e.setPreference('vibration', !e.vibration), i())
   }
-  let n = ['sensitivity', 'deadzone'].map((r) => {
+  let n = /** @type {('sensitivity'|'deadzone')[]} */ (['sensitivity', 'deadzone']).map((r) => {
     let geometry2 = H(r),
-      l = H(r + '数值')
+      l = H(/** @type {`${typeof r}Value`} */ (r + 'Value'))
     function a() {
-      geometry2.value = Math.round(e[r] * 100)
-      let s = (geometry2.valueAsNumber - geometry2.min) / (geometry2.max - geometry2.min)
+      /** @type {{value:string|number}} */ (geometry2).value = Math.round(e[r] * 100)
+      let s = (geometry2.valueAsNumber - +geometry2.min) / (+geometry2.max - +geometry2.min)
       ;(geometry2.style.setProperty('--level', s * 100 + '%'),
         (l.value = geometry2.value + '%'),
         geometry2.setAttribute('aria-valuetext', l.value))
@@ -117,10 +135,10 @@ function bindVibration(e) {
 /**
  * @param {import('../../types/index.ts').KeyBindings} e
  * @param {(open: boolean) => void} t
- * @param {() => readonly { id: string, name: string }[]} [i]
+ * @param {() => readonly ({id: string, name: string} & Partial<App.SkillIcon>)[]} [i]
  * @param {boolean} [n]
  * @param {import('../../types/index.ts').PadBindings} [gamepadBindings]
- * @param {import('../../types/index.ts').DialogOptions} [options]
+ * @param {Omit<import('../../types/index.ts').DialogOptions, 'trigger'> & {trigger?: HTMLElement | null}} [options]
  */
 function createKeyDialog(
   e,
@@ -130,12 +148,12 @@ function createKeyDialog(
   gamepadBindings = createGamepadBindings(),
   { trigger = H('settings'), glyph, onCapture } = {},
 ) {
-  let s = {
+  let /** @type {Record<string,string>} */ s = {
       ...me.movementKeys,
       ...me.gameKeys,
       ...me.combatKeys,
     },
-    map = new Map(),
+    map = /** @type {Map<string, App.KeyLabel>} */ (new Map()),
     u = H('settingsDialog'),
     geometry = H('keyboardTab'),
     geometry2 = H('controllerTab'),
@@ -147,12 +165,12 @@ function createKeyDialog(
     v = H('cancelKey'),
     E = H('keyConflict'),
     P = H('swapKeys'),
-    F = [],
-    x = null,
+    /** @type {App.KeySlot[]} */ F = [],
+    /** @type {App.KeyCapture | null} */ x = null,
     T = !1,
-    M = 'standard',
-    W = (y, K) => (T ? gamepadBindings.chordFor(y) : e.keysFor(y)[K]),
-    k = (y) => (T ? gamepadChordName(y, M) : keyLabel(y))
+    /** @type {App.GamepadFamily} */ M = 'standard',
+    W = /** @param {string} y @param {0 | 1} K */ (y, K) => (T ? gamepadBindings.chordFor(y) : e.keysFor(y)[K]),
+    k = /** @param {App.AssignedKey} y */ (y) => (T ? gamepadChordName(/** @type {number | null | undefined} */ (y), M) : keyLabel(/** @type {string | null} */ (y)))
   function C() {
     if (T) {
       H('padMenu').textContent = gamepadBindings.labelFor('menu', M)
@@ -173,15 +191,16 @@ function createKeyDialog(
         button.setAttribute('aria-label', [s[y], slot, te || 'unbound'].join(', ')))
     }
   }
+  /** @param {boolean} y */
   function I(y) {
     ;((T = y),
       geometry.setAttribute('aria-pressed', String(!y)),
       geometry2.setAttribute('aria-pressed', String(y)),
       m.classList.toggle('controller', y))
-    for (let q of m.querySelectorAll('.pad-controls')) q.hidden = !y
+    for (let q of /** @type {NodeListOf<HTMLElement>} */ (m.querySelectorAll('.pad-controls'))) q.hidden = !y
     ;((H('padOptions').hidden = !y),
       (s.orbit = y ? me.combatKeys.lock : n ? 'Center camera' : me.movementKeys.orbit))
-    let K = map.get('orbit')
+    let K = /** @type {App.KeyLabel} */ (map.get('orbit'))
     ;((K.textContent = s.orbit),
       glyph && K.previousElementSibling.replaceWith($e(y ? 'lock' : 'orbit', glyph)),
       C(),
@@ -192,6 +211,11 @@ function createKeyDialog(
     ;((g.textContent = T ? 'Clear \xB7 ' + gamepadButtonName(9, M) : '清除'),
       (v.textContent = T ? 'Cancel \xB7 ' + gamepadButtonName(8, M) : '取消'))
   }
+  /**
+   * @param {App.KeyAction} action
+   * @param {0 | 1} K
+   * @param {HTMLButtonElement} button
+   */
   function j(action, K, button) {
     let before = W(action, K)
     ;((x = {
@@ -221,19 +245,21 @@ function createKeyDialog(
       (x = null),
       element.close())
   }
+  /** @param {App.AssignedKey} y */
   function S(y) {
-    ;(T ? gamepadBindings.assign(x.id, y) : e.assign(x.id, x.index, y), C(), X())
+    ;(T ? gamepadBindings.assign(/** @type {App.KeyCapture} */ (x).id, /** @type {number | null} */ (y)) : e.assign(/** @type {App.KeyCapture} */ (x).id, /** @type {App.KeyCapture} */ (x).index, /** @type {string | null} */ (y)), C(), X())
   }
+  /** @param {number | string} pending */
   function L(pending) {
     if (!k(pending)) {
       d.textContent = '按键不可用'
       return
     }
-    let { id: K, before } = x,
+    let { id: K, before } = /** @type {App.KeyCapture} */ (x),
       D = F.find((U) => !U.row.hidden && !U.button.hidden && W(U.id, U.index) === pending)
     if (!D || D.id === K) return S(pending)
-    ;((x.pending = pending),
-      (x.other = D.button),
+    ;((/** @type {App.KeyCapture} */ (x).pending = pending),
+      (/** @type {App.KeyCapture} */ (x).other = D.button),
       (D.button.dataset.conflict = ''),
       (d.textContent = before ? 'Swap bindings?' : 'Move binding?'),
       E.replaceChildren(rn(s[K], k(before), k(pending)), rn(s[D.id], k(pending), k(before))),
@@ -245,11 +271,11 @@ function createKeyDialog(
       }))
   }
   for (let [y, K] of Object.entries(me))
-    for (let q of Object.keys(K)) {
+    for (let q of /** @type {App.KeyAction[]} */ (Object.keys(K))) {
       if (!e.actions.includes(q)) continue
       let row = Hn(q, s[q], glyph)
-      map.set(q, row.querySelector('span'))
-      for (let U of [0, 1]) {
+      map.set(q, /** @type {App.KeyLabel} */ (row.querySelector('span')))
+      for (let U of /** @type {const} */ ([0, 1])) {
         let buttonElement = document.createElement('button')
         ;((buttonElement.type = 'button'),
           buttonElement.setAttribute('aria-haspopup', 'dialog'),
@@ -262,7 +288,7 @@ function createKeyDialog(
           }),
           row.append(buttonElement))
       }
-      H(y).append(row)
+      H(/** @type {keyof typeof me} */ (y)).append(row)
     }
   ;(window.addEventListener(
     'keydown',
@@ -284,7 +310,7 @@ function createKeyDialog(
         code === 'Tab' ||
         event.metaKey ||
         event.isComposing ||
-        (q && event.target.closest?.('button')) ||
+        (q && /** @type {Element} */ (event.target).closest?.('button')) ||
         (event.preventDefault(), event.stopPropagation(), event.repeat || L(code))
     },
     !0,
@@ -301,7 +327,7 @@ function createKeyDialog(
         !x ||
         x.pending ||
         event.pointerType !== 'mouse' ||
-        (event.button === 0 && event.target.closest('button')) ||
+        (event.button === 0 && /** @type {Element} */ (event.target).closest('button')) ||
         (event.preventDefault(), L('Mouse' + event.button))
     }))
   for (let y of [u, element])
@@ -313,8 +339,9 @@ function createKeyDialog(
       ;(event.preventDefault(), X())
     }),
     (g.onclick = () => S(null)),
-    (P.onclick = () => S(x.pending)),
+    (P.onclick = () => S(/** @type {App.KeyCapture} */ (x).pending)),
     (v.onclick = X))
+  /** @param {boolean} y */
   function z(y) {
     for (let K of [e, gamepadBindings]) y ? K.save() : K.cancel()
     ;(u.close(), t(!1))
@@ -332,7 +359,7 @@ function createKeyDialog(
       ee.textContent = name
       let previousElementSibling = ee.previousElementSibling
       ;(glyph && !!weapon !== previousElementSibling.hasAttribute('data-kit') && previousElementSibling.replaceWith($e(D, weapon ? void 0 : glyph)),
-        weapon && paintEmblem(ee.previousElementSibling, q))
+        weapon && paintEmblem(/** @type {HTMLElement} */ (ee.previousElementSibling), /** @type {App.SkillIcon} */ (q)))
     }
     for (let q of F) ((q.savedKey = e.keysFor(q.id)[q.index]), (q.savedChord = gamepadBindings.chordFor(q.id)))
     let gamepad = document.documentElement.dataset.gamepad
@@ -362,8 +389,8 @@ function createKeyDialog(
         if (!u.open || (y.family && y.family !== M && ((M = y.family), T && C(), x && G()), !T || !x))
           return !1
         if (y.pressed.includes(8)) return (X(), !0)
-        if (x.pending) return !1
-        if (y.pressed.includes(9)) return (x.before && S(null), !0)
+        if (/** @type {App.KeyCapture} */ (x).pending) return !1
+        if (y.pressed.includes(9)) return (/** @type {App.KeyCapture} */ (x).before && S(null), !0)
         for (let pressedItem of y.pressed) {
           let U = chordMask(pressedItem, y.modifiers)
           if (U) return (L(U), !0)

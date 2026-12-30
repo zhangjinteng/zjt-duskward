@@ -16,8 +16,10 @@ defineGetters(Hc, {
   skills: () => A5,
   voice: () => I5,
 })
+/** @param {{lanes: readonly number[], x: number, z: number, spacing: number, lift: number, push: number, hang: number, drawIn?: number, drop?: boolean}} options */
 function Rc({ lanes, x: o, z: s, spacing, lift, push, hang, drawIn = 0, drop = !1 }) {
   let i = lanes.length - 1
+  /** @param {Wm.Vector} p @param {number} h */
   function d(p, h) {
     let lane = lanes[h],
       f = drop && h === i ? 0.041 : 1.18
@@ -25,6 +27,7 @@ function Rc({ lanes, x: o, z: s, spacing, lift, push, hang, drawIn = 0, drop = !
   }
   return {
     aim: d,
+    /** @param {Wm.Track} p @param {Wm.AimedMotion} h */
     spawnTargets(p, h) {
       let contact = h.contacts[i],
         root = p.sample(h.hits[i]).root,
@@ -40,7 +43,7 @@ function Rc({ lanes, x: o, z: s, spacing, lift, push, hang, drawIn = 0, drop = !
             times,
           }
         })
-      return (_, g) => {
+      return /** @param {Wm.Preview} _ @param {boolean} g */ (_, g) => {
         let clock = _.clock,
           w = g ? 0.28 : 1,
           y = clock - contact,
@@ -67,14 +70,18 @@ function Rc({ lanes, x: o, z: s, spacing, lift, push, hang, drawIn = 0, drop = !
     },
   }
 }
-var le = [0.4, 0.87, 1],
+var /** @type {Wm.RGB} */ le = [0.4, 0.87, 1],
+  /** @type {Wm.RGB} */
   S3 = [0.97, 0.81, 1],
+  /** @type {Wm.RGB} */
   Fc = [1, 0.53, 0.12]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {Wm.RGB} r @param {number} c */
 function y1(t, o, s, e, n, r, c) {
   if (!c) return
   let a = D(t, s, n)
   t.veil.plane(o, a, t.v().crossVectors(s, a), e, e, r, c, T.seal, 0)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r @param {Wm.RGB} c @param {number} a */
 function de(t, o, s, e, n, r, c, a) {
   if (a)
     for (let index = 0; index < r; index++) {
@@ -85,6 +92,7 @@ function de(t, o, s, e, n, r, c, a) {
     }
 }
 var ir = 5.14
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {Wm.RGB} n @param {number} r */
 function so(t, o, s, e, n, r, c = 1) {
   if (!e) return
   let a = t.v().subVectors(o, s).normalize(),
@@ -118,7 +126,7 @@ var L3 = Ot(
       Xt(t, 8, 1.42, 0.17, 0.16, 0, vector33)
     },
     (t, o, s) => {
-      let e = M(t.t, 0.22, 1.23, s.charge, s.hits[0]),
+      let e = M(t.t, 0.22, 1.23, /** @type {number} */ (s.charge), s.hits[0]),
         { tip, root } = t.current,
         c = t.offset(root, vector33, 2.65)
       ;(de(t, c, vector33, 0.34 + 0.48 * o, 3 * t.t, 3, le, e), so(t, c, tip, e * 0.58, s.tint, t.t * 6))
@@ -136,7 +144,7 @@ var L3 = Ot(
         Xt(t, 6, 1.37, -0.4, 0.4, 3 * age))
     },
     (t, o, s) => {
-      let e = M(t.t, 0.13, 1.65, s.charge, s.hits[0]),
+      let e = M(t.t, 0.13, 1.65, /** @type {number} */ (s.charge), s.hits[0]),
         n = D(t, vector33, 2 * t.t)
       ;(de(t, t.current.tip, n, 0.24 + o * 0.44, t.t * 4, 4, s.accent, e),
         y1(t, t.floor(t.current.root), vector33, 1.24, t.t, s.tint, e * 0.77))
@@ -294,9 +302,12 @@ var L3 = Ot(
       de(o, p, vector33, size * bloom, -age * 3, 2 + index, t.accent, fade),
       last && Xt(t, 5, 1.18, -0.35, 0.29, 0, frame.forward))
   })
-var B3 = [0.95, 0.51, 0.083],
+var /** @type {Wm.RGB} */ B3 = [0.95, 0.51, 0.083],
+  /** @type {Wm.RGB} */
   Ts = [0.47, 0.98, 1],
+  /** @type {Wm.RGB} */
   G3 = [0.29, 0.039, 0.71]
+/** @type {(draw: (bolt: Wm.StaffBolt) => void, targets?: readonly Wm.Point[]) => Pick<Wm.SourceMotion, "aim" | "projectile">} */
 function jo(t, o) {
   return {
     aim: o && ((s, e) => s.fromArray(o[e])),
@@ -341,6 +352,7 @@ function jo(t, o) {
     },
   }
 }
+/** @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {number} n @param {Wm.RGB} r @param {Wm.StaffBolt} t */
 function hs(t, o, s, e, n, r, c = 0, a = 0, l = 0) {
   let { fx: i, age, flight, size } = t,
     u = age - l,
@@ -348,6 +360,7 @@ function hs(t, o, s, e, n, r, c = 0, a = 0, l = 0) {
     m = clampRef(1 + u / flight),
     _ = clampRef(1 + (u - 0.19) / flight),
     g = i.v().subVectors(s, o).normalize().cross(e),
+    /** @type {(position: Wm.Vector, progress: number) => Wm.Vector} */
     b = (y, V) => {
       let sine = Math.sin(Math.PI * V),
         angle = c + a * TAU * V
@@ -699,11 +712,16 @@ var U3 = jo((t) => {
       [-0.14, 1.07, 3.93],
     ],
   )
-var He = [0.25, 0.043, 0.88],
+var /** @type {Wm.RGB} */ He = [0.25, 0.043, 0.88],
+  /** @type {Wm.RGB} */
   M1 = [0.97, 0.053, 0.55],
+  /** @type {Wm.RGB} */
   us = [1, 0.66, 0.18],
+  /** @type {Wm.RGB} */
   fs = [0.51, 0.92, 1],
+  /** @type {Wm.RGB} */
   Be = [0.085, 0.29, 1]
+/** @param {Wm.Fx} t @param {Wm.AimedMotion} o @param {Wm.Vector} s */
 function q5(t, o, s) {
   for (let index = 0; index < o.contacts.length - 1; index++) {
     let n = t.t - o.contacts[index],
@@ -711,6 +729,7 @@ function q5(t, o, s) {
     if (!r) continue
     let c = Ro(t, o, 'staff', index),
       a = D(t, vector33, (index * TAU) / 3, 1.14).addScaledVector(vector33, 0.91),
+      /** @type {(position: Wm.Vector, progress: number) => Wm.Vector} */
       l = (p, h) => p.lerpVectors(c, s, h).addScaledVector(a, 4 * h * (1 - h)),
       i = k(n, 0, 0.37),
       d = k(n, 0.21, 0.49)
@@ -718,6 +737,7 @@ function q5(t, o, s) {
       t.glint(l(t.v(), i), 0.27, us, r))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function j5(t, o, s, e) {
   let n = k(s, -1.42, -0.29),
     r = k(s, -0.25, -0.008),
@@ -743,6 +763,7 @@ function j5(t, o, s, e) {
     t.glint(o, 0.33 + 0.23 * r, us, e),
     t.illuminate(o, He, e * 1.51))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function P5(t, o, s) {
   let e = M(s, 0, 0.034, 0.21, 0.69)
   if (!e) return
@@ -768,9 +789,10 @@ function P5(t, o, s) {
 
 // ── 法杖射击配置与技能索引。
 var s0 = {
+  /** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
   cast(t, o, s) {
     if (t.reduced) return
-    let e = s.contacts.at(-1),
+    let e = /** @type {number} */ (s.contacts.at(-1)),
       n = t.t - e,
       r = Ro(t, s, 'staff')
     r.y += 0.76 * k(n, 0, -0.54)
@@ -778,11 +800,13 @@ var s0 = {
     ;(c && (q5(t, s, r), j5(t, r, n, c)), P5(t, r, n))
   },
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function Dc(t, o, s, e, n, r) {
   if (e <= 0 || e >= 1) return
   let c = n * Math.sin(Math.PI * e)
   t.glint(t.v().lerpVectors(o, s, e), r, fs, c)
 }
+/** @param {Wm.Fx} t @param {Wm.AimedMotion} o @param {number} s */
 function T5(t, o, s) {
   let e = t.t - s,
     n = M(e, -1.47, -1.21, -0.05, 0.26)
@@ -830,11 +854,12 @@ function T5(t, o, s) {
 }
 var e0 = {
   overhead: !0,
+  /** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
   cast(t, o, s) {
     if (t.reduced) return
-    let e = s.contacts.at(-1),
+    let e = /** @type {number} */ (s.contacts.at(-1)),
       n = t.t - e
-    T5(t, s, s.hits.at(-1))
+    T5(t, s, /** @type {number} */ (s.hits.at(-1)))
     let r = M(n, -0.76, -0.4, 0.076, 0.31)
     if (!r) return
     let c = Ro(t, s, 'staff'),
@@ -1156,7 +1181,8 @@ var I5 = {
     swing: 'sk_trinity_charge',
     shot: 'spark',
   },
-  C5 = {
+  /** @type {Wm.Camera & Wm.Kit & Wm.Palette} */
+C5 = {
     tint: [0.48, 0.067, 1],
     accent: [0.98, 0.39, 0.99],
     source: 'staff',
@@ -1165,6 +1191,7 @@ var I5 = {
     distance: 1.34,
     lead: 0.52,
   },
+  /** @type {Wm.Motion[]} */
   A5 = Ut(C5, [
     {
       ...L3,
@@ -1335,6 +1362,7 @@ var I5 = {
 
 // ── 法杖战斗装配与各招的威力。
 var Po = Ho(Hc, 'staff_')
+/** @param {string} t @param {number} o @param {string} t @param {number} o @param {Wm.Tuning} [s] */
 function c0(t, o, s) {
   let e = Po(t, [o], {
     ...s,

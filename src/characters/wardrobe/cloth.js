@@ -1,11 +1,19 @@
 // 披风与腰带的固定步长模拟。
+/** @import * as THREE from 'three' */
+/** @typedef {{
+ * depth: number, radial: THREE.Vector3, outward: THREE.Vector3 | false,
+ * bone: THREE.Object3D, rest: THREE.Quaternion, axis: THREE.Vector3, gain: number,
+ * across: number, layer: Wardrobe.ClothLayer, pitch: THREE.Vector3,
+ * panel: ReturnType<typeof rr>, drag: number, reach: number, flex?: number
+ * }} ClothJoint */
 import { Fc as R, Hc as Quaternion, Ic as Vector3 } from '../../vendor/three-webgl.js'
 
 var { clamp } = R,
   At = 1 / 120,
   Ft = 4,
-  mt = (n) => (Number.isFinite(n) ? n : 0)
-function createClothSimulation(n, o, r, a) {
+  mt = (/** @type {number | undefined} */ n) => (Number.isFinite(n) ? /** @type {number} */ (n) : 0)
+/** @param {(ClothJoint & {outward: THREE.Vector3})[]} o @param {(v?: Wardrobe.ClothInput) => void} a @returns {Wardrobe.ClothUpdate} */
+function createClothSimulation(/** @type {THREE.Object3D} */ n, o, /** @type {number} */ r, a) {
   let t = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),
     float64Array = new Float64Array(Ft * r),
     float64Array2 = new Float64Array(float64Array.length),
@@ -26,12 +34,12 @@ function createClothSimulation(n, o, r, a) {
     let fraction = clamp(1.35 - v.panel.length * 0.7, 0.62, 1.23)
     v.flex = fraction * (0.49 * 0.81 ** v.depth)
   }
-  function b(v, k, z, P) {
+  function b(/** @type {Wardrobe.ClothInput | undefined} */ v, /** @type {number} */ k, /** @type {number | undefined} */ z, /** @type {boolean | undefined} */ P) {
     let pelvis = v?.positions?.pelvis,
       thigh_l = v?.positions?.thigh_l,
       thigh_r = v?.positions?.thigh_r,
-      _ = mt(thigh_l?.x - thigh_r?.x),
-      F = mt(thigh_l?.z - thigh_r?.z),
+      _ = mt(/** @type {number} */ (thigh_l?.x) - /** @type {number} */ (thigh_r?.x)),
+      F = mt(/** @type {number} */ (thigh_l?.z) - /** @type {number} */ (thigh_r?.z)),
       root = Math.sqrt(_ * _ + F * F),
       j = root > 0.04 ? _ / root : m,
       q = root > 0.04 ? F / root : g,
@@ -50,7 +58,7 @@ function createClothSimulation(n, o, r, a) {
     }
     ;((p = W), (h = E), (d = O), (m = j), (g = q))
   }
-  function M(v) {
+  function M(/** @type {number} */ v) {
     let k = Math.min(v, 8 * At)
     for (; k > 0;) {
       let P = Math.min(k, At - y)
@@ -100,8 +108,8 @@ function createClothSimulation(n, o, r, a) {
         Gt = l[depth] * radial.z + f[depth] * radial.x,
         Ae = at * radial.x - J * radial.z,
         ee = -at * radial.z - J * radial.x,
-        Vt = flex * clamp(Gt + 0.2 * Ae - 0.17 * wt, -0.32, 0.32),
-        qt = flex * clamp(0.105 * ee + 0.145 * _t + f[depth] * 0.55, -0.025, 0.215)
+        Vt = /** @type {number} */ (flex) * clamp(Gt + 0.2 * Ae - 0.17 * wt, -0.32, 0.32),
+        qt = /** @type {number} */ (flex) * clamp(0.105 * ee + 0.145 * _t + f[depth] * 0.55, -0.025, 0.215)
       ;(quaternion.set(axis.x * Vt + outward.x * qt, axis.y * Vt + outward.y * qt, axis.z * Vt + outward.z * qt, 2).normalize(),
         bone.quaternion.multiply(quaternion))
     }
@@ -110,32 +118,32 @@ function createClothSimulation(n, o, r, a) {
 var pt = 1 / 120,
   Zn = /_(belt)_(?:(?:back|side)_)?0[2-9](?:_[lr])?$/,
   Kn = /_(cloak|cloth|skirt|jacket|ropes|belt_acs)(?:_(?:skirt|back|side|front|mid))*_\d+(?:_[lr]|_mid)?$/
-function Yn(n, o) {
+function Yn(/** @type {THREE.Object3D} */ n, /** @type {string} */ o) {
   let objectByName = n.getObjectByName('thigh_' + o),
     objectByName2 = objectByName?.getObjectByName('calf_' + o)
   if (!objectByName2 || objectByName2.parent !== objectByName) return () => 0
-  let worldQuaternion = objectByName.parent.getWorldQuaternion(new Quaternion()),
+  let worldQuaternion = /** @type {THREE.Object3D} */ (objectByName.parent).getWorldQuaternion(new Quaternion()),
     vector3 = new Vector3()
   function c() {
-    return (vector3.copy(objectByName2.position).applyQuaternion(objectByName.quaternion).applyQuaternion(worldQuaternion), Math.atan2(vector3.z, -vector3.y))
+    return (vector3.copy(/** @type {THREE.Object3D} */ (objectByName2).position).applyQuaternion(/** @type {THREE.Object3D} */ (objectByName).quaternion).applyQuaternion(worldQuaternion), Math.atan2(vector3.z, -vector3.y))
   }
   let i = c()
   return () => R.clamp(c() - i, -1.1, 1.2)
 }
-function rr(n, o, position, a) {
+function rr(/** @type {THREE.Object3D} */ n, /** @type {string} */ o, /** @type {THREE.Vector3} */ position, /** @type {boolean} */ a) {
   let t = n.name,
     e = o === 'cloak',
     worldPosition = n.getWorldPosition(new Vector3()),
     position2 = worldPosition.clone(),
     vector3 = new Vector3()
   n.traverseVisible((x) => {
-    !x.isBone || !(Kn.test(x.name) || (a && Zn.test(x.name))) || (x.getWorldPosition(vector3).y < position2.y && position2.copy(vector3))
+    !/** @type {Partial<THREE.Bone>} */ (x).isBone || !(Kn.test(x.name) || (a && Zn.test(x.name))) || (x.getWorldPosition(vector3).y < position2.y && position2.copy(vector3))
   })
   let wide = !e && Math.abs(position.x) > 0.76 && position2.y < 0.6,
     front = !wide && (t.includes('_front_') || (!t.includes('_back_') && position.z > 0.42)),
     back = !wide && (t.includes('_back_') || position.z < -0.42),
     side = t.includes('_mid_') ? 0 : t.endsWith('_l') ? 1 : t.endsWith('_r') ? -1 : 0,
-    followsLeg = !e && !n.parent.name.startsWith('thigh_') && o !== 'belt' && o !== 'belt_acs' && o !== 'ropes',
+    followsLeg = !e && !/** @type {THREE.Object3D} */ (n.parent).name.startsWith('thigh_') && o !== 'belt' && o !== 'belt_acs' && o !== 'ropes',
     drag = e ? 0.24 : front ? -0.036 : back ? 0.16 : 0.1,
     axis = new Vector3(1, 0, wide ? Math.sign(position.x) : 0).normalize(),
     g = worldPosition.y - position2.y,
@@ -155,7 +163,7 @@ function rr(n, o, position, a) {
     length: g,
   }
 }
-function sr(n, o, r, a) {
+function sr(/** @type {ReturnType<typeof rr>} */ n, /** @type {number} */ o, /** @type {number} */ r, /** @type {number} */ a) {
   let t = n.side > 0 ? o : r,
     e = a - Math.max(0, n.hem - 0.37),
     c = n.front ? R.clamp(e * 5, 0, 1.6) : R.clamp(e * 2.7, 0, 0.95)
@@ -170,13 +178,13 @@ function sr(n, o, r, a) {
 /** @import * as Wardrobe from './contracts.ts' */
 /** @type {(root: Wardrobe.Root, animated: ReadonlySet<string>, options?: { reactiveCloth?: boolean }) => Wardrobe.ClothUpdate} */
 function createClothUpdate(n, o, { reactiveCloth = !1 } = {}) {
-  let a = [],
-    t = [],
-    map = new Map(),
-    c = [],
+  let /** @type {ClothJoint[]} */ a = [],
+    /** @type {Wardrobe.ClothLayer[]} */ t = [],
+    /** @type {Map<THREE.Object3D | null, Pick<ClothJoint,'depth'|'radial'|'panel'>>} */ map = new Map(),
+    /** @type {ReturnType<typeof rr>[]} */ c = [],
     quaternion = new Quaternion()
   n.traverseVisible((bone) => {
-    if (!bone.isBone || o.has(bone.name)) return
+    if (!/** @type {Partial<THREE.Bone>} */ (bone).isBone || o.has(bone.name)) return
     let x = Kn.exec(bone.name) || (reactiveCloth && Zn.exec(bone.name))
     if (!x || bone.name.startsWith('knee_') || (reactiveCloth && x[1] === 'cloak')) return
     let b = map.get(bone.parent),
@@ -228,6 +236,7 @@ function createClothUpdate(n, o, { reactiveCloth = !1 } = {}) {
     (vector3.applyQuaternion(objectByName.parent.getWorldQuaternion(new Quaternion()).invert()),
     vector3.multiply(objectByName.parent.getWorldScale(new Vector3())))
   let p = objectByName ? objectByName.position.dot(vector3) : 0
+  /** @param {Wardrobe.ClothInput} [y] */
   function h(y) {
     if (!c.length) return
     let x = y ? s() : 0,
@@ -235,7 +244,7 @@ function createClothUpdate(n, o, { reactiveCloth = !1 } = {}) {
       M = y && objectByName ? p - objectByName.position.dot(vector3) : 0
     for (let index = 0; index < c.length; index++) c[index].lift = sr(c[index], x, b, M)
   }
-  if (reactiveCloth) return createClothSimulation(n, a, t.length, h)
+  if (reactiveCloth) return createClothSimulation(n, /** @type {(ClothJoint & {outward: THREE.Vector3})[]} */ (a), t.length, h)
   let d = 0,
     m = 0,
     g = 0,
@@ -243,8 +252,8 @@ function createClothUpdate(n, o, { reactiveCloth = !1 } = {}) {
   return function (x, b = 0, M) {
     if (!a.length || !n.visible || !(x > 0) || !Number.isFinite(x)) return
     let v = Number.isFinite(b) ? R.clamp(-b / x / 5, -1, 1) : 0,
-      k = Number.isFinite(M?.speed) ? Math.max(0, M.speed) : 0,
-      z = Number.isFinite(M?.verticalSpeed) ? M.verticalSpeed : 0,
+      k = Number.isFinite(M?.speed) ? Math.max(0, /** @type {Wardrobe.Travel} */ (M).speed) : 0,
+      z = Number.isFinite(M?.verticalSpeed) ? /** @type {Wardrobe.Travel} */ (M).verticalSpeed : 0,
       P = Math.min(1, k / 14 + Math.max(0.025 * z, -0.08 * z)),
       C = Math.min(x, pt * 8)
     for (; C > 0;) {

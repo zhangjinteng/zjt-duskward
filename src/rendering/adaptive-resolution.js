@@ -1,29 +1,30 @@
 // 结合帧间隔、提交耗时和可用的 GPU 计时调整分辨率。重置后忽略旧批次的异步结果，避免误降档。
+/** @import * as App from '../../types/index.ts' */
 import { createGpuTimer } from './gpu-timer.js'
 import { graphicsSettings } from '../config/graphics.ts'
 import { pixelScale } from './viewport.js'
 var frameBudgetMs = 16.666666666666668
 function createFrameSampler({ high = 0, detailScale = 1 } = {}) {
-  let a,
-    s,
-    h,
-    S,
+  let /** @type {number} */ a,
+    /** @type {number} */ s,
+    /** @type {number} */ h,
+    /** @type {number} */ S,
     d = frameBudgetMs,
-    r,
-    e,
-    c,
-    x,
-    M,
-    m,
-    l,
-    N,
-    f,
-    y,
-    b,
-    E,
+    /** @type {number} */ r,
+    /** @type {number} */ e,
+    /** @type {number} */ c,
+    /** @type {number} */ x,
+    /** @type {number} */ M,
+    /** @type {number} */ m,
+    /** @type {number} */ l,
+    /** @type {number} */ N,
+    /** @type {number} */ f,
+    /** @type {number} */ y,
+    /** @type {number} */ b,
+    /** @type {number} */ E,
     F = 0,
-    W,
-    B
+    /** @type {number} */ W,
+    /** @type {number} */ B
   function q() {
     ;((h = S = 0), (r = e = c = x = M = m = 0), (l = N = f = y = 0))
   }
@@ -31,6 +32,13 @@ function createFrameSampler({ high = 0, detailScale = 1 } = {}) {
     ;(q(), (a = s = 0), (b = E = W = 0), (B = 2))
   }
   p()
+  /**
+   * @param {number} P
+   * @param {number} w
+   * @param {number | null} T
+   * @param {number} v
+   * @param {number} J
+   */
   function I(P, w, T, v, J, L = !1, C = frameBudgetMs) {
     if (!(P > 0 && P < 180)) return (p(), 0)
     if (B > 0) return (B--, 0)
@@ -74,11 +82,13 @@ function createFrameSampler({ high = 0, detailScale = 1 } = {}) {
     },
   }
 }
+/** @type {{high:number, medium:number, low:number, auto?: undefined}} */
 var u = {
   high: 1,
   medium: 3,
   low: 4,
 }
+/** @param {{detail: number, samples: number, fxaa: boolean, lowShadow: number}} options */
 function Y({ detail, samples, fxaa, lowShadow }) {
   let h = {
     shadow: 2048,
@@ -159,6 +169,10 @@ var oe = {
   },
   re = 280,
   se = 12
+/**
+ * @param {Pick<Window, "innerWidth" | "innerHeight" | "devicePixelRatio">} browser
+ * @param {string} renderer2
+ */
 function Z(browser, renderer2) {
   return {
     width: browser.innerWidth,
@@ -167,6 +181,10 @@ function Z(browser, renderer2) {
     renderer: renderer2,
   }
 }
+/**
+ * @param {ReturnType<typeof Z> | null | undefined} graphics
+ * @param {ReturnType<typeof Z>} graphics2
+ */
 function ne(graphics, graphics2) {
   return (
     graphics != null &&
@@ -192,33 +210,38 @@ function createResolutionController(scene, browser = globalThis, a = graphicsSet
     level2 = u[r] ?? d,
     c = level2,
     x = !1,
-    canvas,
-    m,
-    l,
-    N,
-    graphics,
-    y,
-    b,
-    E,
-    F,
+    /** @type {App.BackendRenderer} */ canvas,
+    /** @type {App.HighQualityTimer | null} */ m,
+    /** @type {number | null} */ l,
+    /** @type {() => void} */ N,
+    /** @type {ReturnType<typeof Z>} */ graphics,
+    /** @type {number | null} */ y,
+    /** @type {number | null} */ b,
+    /** @type {number} */ E,
+    /** @type {number | undefined} */ F,
     W = 0,
     B = 0,
     q = !1,
     p = !1,
-    I,
-    P
+    /** @type {number} */ I,
+    /** @type {number} */ P
   function w() {
     ;((b = l = null), B++, frameSampler.reset())
   }
   function T() {
     ;((r = a.value), (p = !1))
-    let t = a.recall(scene)
+    // A cache miss or a stale record is discarded by the level and viewport checks below.
+    let t = /** @type {App.ResolutionRecord | null} */ (a.recall(scene))
     ;((x = !m || d !== u.high),
-      (y = Number.isInteger(t?.level) && t.level >= u.high && s[t.level] && ne(t, graphics) ? t.level : null),
+      (y = Number.isInteger(t?.level) && /** @type {App.ResolutionRecord} */ (t).level >= u.high && s[/** @type {App.ResolutionRecord} */ (t).level] && ne(t, graphics) ? /** @type {App.ResolutionRecord} */ (t).level : null),
       (c = u[r] ?? y ?? d),
       w())
   }
-  let v
+  let /** @type {{width: number, height: number} | undefined} */ v
+  /**
+   * @param {number} width
+   * @param {number} height
+   */
   function J(width, height) {
     ;(width === v?.width && height === v.height) ||
       ((v = {
@@ -231,9 +254,15 @@ function createResolutionController(scene, browser = globalThis, a = graphicsSet
     q = !0
   }
   function C() {
-    let context = canvas.getContext()
+    // Only WebGL2 renderers install this context-restoration callback.
+    let context = /** @type {WebGL2RenderingContext} */ (canvas.getContext())
     ;((m = createGpuTimer(context)), (graphics = Z(browser, context.getParameter(context.RENDERER))), T())
   }
+  /**
+   * @param {App.BackendRenderer} t
+   * @param {() => void} [o]
+   * @param {Parameters<App.ResolutionController["connect"]>[2]} [g]
+   */
   function G(t, o, g) {
     ;((canvas = t),
       g ? ((m = g.timer), (graphics = Z(browser, g.name)), T()) : C(),
@@ -252,6 +281,11 @@ function createResolutionController(scene, browser = globalThis, a = graphicsSet
     }
     if (level2 !== c) return ((level2 = c), w(), s[level2])
   }
+  /**
+   * @param {number} t
+   * @param {number} gpu
+   * @param {App.GpuSample | null} [g]
+   */
   function j(t, gpu, g) {
     !Number.isFinite(gpu) || gpu <= 0 || gpu >= 500 || (g && (g.gpu = gpu), t === B && (l = gpu))
   }
@@ -261,6 +295,7 @@ function createResolutionController(scene, browser = globalThis, a = graphicsSet
   function H() {
     ;((p = !1), w())
   }
+  /** @param {number} [t] */
   function U(t) {
     ;(!S && r !== 'auto') ||
       ((F = t),
@@ -269,6 +304,7 @@ function createResolutionController(scene, browser = globalThis, a = graphicsSet
       p && !P && (I = E),
       m && (m.pending && m.collect(j), (p || S || W++ % 6 === 0) && m.pending < 4 && m.begin()))
   }
+  /** @param {number} t */
   function Q(t) {
     let o = level2 + t
     if (o < u.high && x) return level2
@@ -285,13 +321,15 @@ function createResolutionController(scene, browser = globalThis, a = graphicsSet
     }
     return t > 0 ? u.medium : u.high
   }
+  /** @param {App.GpuSample | null} [t] */
   function D(t) {
     if ((m?.end(B, t), r !== 'auto')) return
     if (browser.document.hidden) {
       H()
       return
     }
-    let o = E - b,
+    // The first frame's interval is discarded by the null check on b below.
+    let o = E - /** @type {number} */ (b),
       g = b == null
     b = E
     let A = browser.performance.now()
@@ -359,9 +397,10 @@ function warmRenderer(i, n, browser = globalThis) {
   let { graphics } = i
   if (!(graphics.preset !== 'auto' || !n()))
     return new Promise((h, S) => {
-      let d
+      let /** @type {number} */ d
       graphics.startProbe()
       let r = browser.setTimeout(e, re)
+      /** @param {Parameters<typeof S>[0]} [x] */
       function e(x) {
         ;(browser.clearTimeout(r), browser.cancelAnimationFrame(d), graphics.stopProbe(), x ? S(x) : h())
       }

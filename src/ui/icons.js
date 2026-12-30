@@ -1,7 +1,9 @@
 // 按当前绑定生成图标与按键说明。切换武器或副手时同步更新操作指引中的对应节点。
+/** @import * as App from '../../types/index.ts' */
 import { paintEmblem, createSkillIcon, tierIcon } from './armory.js'
 import { skillShortcut } from './skill-description.js'
 import { a as h, b as u, f as d } from '../skills/fusion.js'
+/** @type {Record<string, string>} */
 var g = {
     swap: 'swap',
     move: 'move',
@@ -9,6 +11,7 @@ var g = {
     audio: 'sound',
     restart: 'reset',
   },
+  /** @type {Record<string, string>} */
   C = {
     forward: 'M12 21V3m-7 7 7-7 7 7',
     back: 'M12 3v18m-7-7 7 7 7-7',
@@ -39,6 +42,7 @@ function icon(e) {
     templateElement.content.firstElementChild
   )
 }
+/** @param {App.GuideAction} e */
 function E(e) {
   if (e.weapon) {
     let element = document.createElement('i')
@@ -55,9 +59,14 @@ function E(e) {
  */
 function bindingLabels(e, t, o, c) {
   if (c) return e === 'move' ? ['左摇杆'] : [o.labelFor(e === 'lock' ? 'orbit' : e, c) || '\u2014']
-  let r = (i) => skillShortcut(t, i)[0] ?? '\u2014'
+  let r = /** @param {string} i */ (i) => skillShortcut(t, i)[0] ?? '\u2014'
   return e === 'move' ? ['forward', 'left', 'back', 'right'].map(r) : [r(e)]
 }
+/**
+ * @param {App.Weapon} e
+ * @param {App.Weapon | null} t
+ * @returns {App.GuideEntry[]}
+ */
 function j(e, t) {
   let o = {
       name: '移动',
@@ -74,18 +83,18 @@ function j(e, t) {
     i = d(e, t)
   if (!t) return [o, c, r, ...i]
   let s = d(t, e).filter((n) => n.reserve),
-    m = i.find((n) => n.binding === 'dash'),
-    a = i.find((n) => n.binding === 'roll')
+    m = /** @type {App.DisplaySkill} */ (i.find((n) => n.binding === 'dash')),
+    a = /** @type {App.DisplaySkill} */ (i.find((n) => n.binding === 'roll'))
   return [
     {
-      heading: 'Active \xB7 ' + u(e),
+      heading:  /** @type {`Active · ${string}`} */ ('Active \xB7 ' + u(e)),
     },
     o,
     r,
     m,
     ...i.filter((n) => n.reserve),
     {
-      heading: 'Reserve \xB7 ' + u(t),
+      heading:  /** @type {`Reserve · ${string}`} */ ('Reserve \xB7 ' + u(t)),
     },
     c,
     {
@@ -95,10 +104,15 @@ function j(e, t) {
     a,
     ...s.map((n) => ({
       ...n,
-      reserveBinding: h(n.binding),
+      reserveBinding: h(/** @type {Parameters<typeof h>[0]} */ (n.binding)),
     })),
   ]
 }
+/**
+ * @param {HTMLElement} e
+ * @param {App.Weapon} t
+ * @param {App.Weapon | null} o
+ */
 function y(e, t, o) {
   ;(e.classList.toggle('paired', !!o), e.replaceChildren())
   let c = []
@@ -111,7 +125,7 @@ function y(e, t, o) {
     let divElement = document.createElement('div'),
       spanElement = document.createElement('span'),
       divElement2 = document.createElement('div'),
-      geometry = E(r)
+      geometry = /** @type {Element} */ (E(r))
     ;(geometry.setAttribute('aria-hidden', 'true'),
       (spanElement.textContent = r.name),
       divElement.append(geometry, spanElement, divElement2),
@@ -127,13 +141,13 @@ function y(e, t, o) {
  * @param {HTMLElement} e
  * @param {import('../../types/index.ts').KeyBindings} t
  * @param {import('../../types/index.ts').PadBindings} o
- * @returns {(family: import('../../types/index.ts').GamepadFamily | null, visible: boolean, fighter: Pick<import('../../types/index.ts').HudFighter, "weapon" | "secondary">) => void}
+ * @returns {(family: import('../../types/index.ts').GamepadFamily | null | undefined, visible: boolean, fighter: Pick<import('../../types/index.ts').HudFighter, "weapon" | "secondary">) => void}
  */
 function updateGuide(e, t, o) {
-  let c = document.querySelector('#resume kbd'),
-    r = document.querySelector('#retry kbd'),
-    i,
-    s
+  let c = /** @type {HTMLElement} */ (document.querySelector('#resume kbd')),
+    r = /** @type {HTMLElement} */ (document.querySelector('#retry kbd')),
+    /** @type {App.Weapon} */ i,
+    /** @type {ReturnType<typeof y>} */ s
   return (m, a, { weapon, secondary }) => {
     if (((r.textContent = m ? '' : (skillShortcut(t, 'restart')[0] ?? '')), !!a)) {
       ;(i !== weapon && ((s = y(e, weapon, secondary)), (i = weapon)), (c.textContent = m ? o.labelFor('menu', m) : 'Esc'))

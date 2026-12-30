@@ -156,7 +156,7 @@ var crossfire = Object.freeze({
     range: 7.4,
     description: '向首领突进，每次旋身向前斩出月牙剑气。最多长按三圈，松开即收招近斩。',
   }),
-  parry = Object.freeze(Object.fromEntries(Object.entries(difficultyRules).map(([e, t]) => [e, t.parryWindow]))),
+  parry = /** @type {Readonly<import('../../types/index.ts').SkillTiming>} */ (Object.freeze(Object.fromEntries(Object.entries(difficultyRules).map(([e, t]) => [e, t.parryWindow])))),
   g = {
     attack: {
       reserve: !0,
@@ -184,15 +184,15 @@ var crossfire = Object.freeze({
     },
   }
 /**
- * @param {Record<string, Partial<import('../../types/index.ts').BookSkill>>} e
+ * @param {Record<keyof typeof g, Omit<import('../../types/index.ts').BookSkill, 'id'>>} e
  * @param {import('../../types/index.ts').BookSkill} t
  * @param {import('../../types/index.ts').BookSkill} r
  * @returns {readonly import('../../types/index.ts').BookSkill[]}
  */
 function b(e, t, r) {
   return Object.freeze(
-    Object.keys(g)
-      .map((o) => {
+    /** @type {(keyof typeof g)[]} */ (Object.keys(g))
+      .map(/** @returns {import('../../types/index.ts').BookSkill} */ (o) => {
         let a = e[o]
         if (!a) throw new Error('缺少技能 ' + o)
         return (
@@ -358,7 +358,7 @@ var nodachiSkills = b(
     icon: 'eventide',
     description: '打断首领，交织空中斩击与射击，最终俯冲突袭。',
   },
-  skills = Object.freeze([J, crossfire, W, L, B, A, M, lastLight, undertow].map(Object.freeze)),
+  skills = Object.freeze([J, crossfire, W, L, B, A, M, lastLight, undertow].map(/** @type {<T>(value: T) => Readonly<T>} */ (Object.freeze))),
   /** @type {readonly string[]} */
   reserveSkills = Object.freeze([
     ...new Set([...nodachiSkills, ...gunnerSkills, ...skills].filter((e) => e.reserve).map((e) => e.id)),
@@ -386,6 +386,7 @@ var i = Object.freeze({
     scores: Object.freeze([]),
   }),
   scores = Object.freeze(['*']),
+  /** @type {(asset: string) => string} */
   k = (e) => '/assets/' + e + '.webp',
   s = {
     blade: k('skills'),
@@ -461,14 +462,19 @@ var i = Object.freeze({
       secondJump: '空中再按可越向首领。',
     },
   ],
+  /** @typedef {Readonly<{ [K in keyof typeof i]: K extends 'scores' ? readonly string[] : typeof i[K] extends boolean ? boolean : number } & { handGrips?: boolean; poseGrip?: boolean }>} WeaponLook */
+  /** @typedef {Readonly<Omit<(typeof S)[number], 'skills'|'look'> & {skills:(typeof S)[number]['skills']|readonly import('../../types/index.ts').BookSkill[]; look:WeaponLook; score?: (output: import('../../types/index.ts').CueOutput, event: import('../../types/index.ts').MixEvent) => boolean | void; effects?: typeof import('../skills/projectiles.js').a}>} WeaponDisplay */
+  /** @type {Map<string | null | undefined, WeaponDisplay>} */
   weaponRegistry = new Map(S.map((e) => [e.id, Object.freeze(e)])),
   defaultWeapon = S[0].id,
   /** @type {(e?: import('../../types/index.ts').Weapon | null) => boolean} */
   isDeferredWeapon = (e) => !!weaponRegistry.get(e)?.deferred,
-  weaponLook = /** @param {import('../../types/index.ts').Weapon | null} [e] */ (e) => weaponRegistry.get(e)?.look ?? i,
+  weaponLook = /** @param {import('../../types/index.ts').Weapon | 'sword' | null} [e] @returns {WeaponLook} */ (e) => weaponRegistry.get(e)?.look ?? i,
   supportsScore = /** @param {import('../../types/index.ts').Weapon} e @param {string} t */ (e, t) => weaponLook(e).scores.some((score) => score === '*' || score === t)
-var y = (e) => weaponRegistry.get(e).name,
+var y = /** @param {import('../../types/index.ts').Weapon} e */ (e) => /** @type {Readonly<(typeof S)[number]>} */ (weaponRegistry.get(e)).name,
+  /** @type {(a: import('../../types/index.ts').Weapon, b: import('../../types/index.ts').Weapon) => string} */
   d = (e, t) => [e, t].sort().join('+'),
+  /** @type {(name: string, accent: import('../../types/index.ts').Weapon, description: string) => import('../../types/index.ts').Finisher} */
   v = (e, accent, description) =>
     Object.freeze({
       ...fusionFinisher,
@@ -476,7 +482,7 @@ var y = (e) => weaponRegistry.get(e).name,
       description,
       accent,
       emblem: 'eventide',
-      sheet: weaponRegistry.get(accent).sheet,
+      sheet: /** @type {Readonly<(typeof S)[number]>} */ (weaponRegistry.get(accent)).sheet,
     }),
   map = new Map([
     [

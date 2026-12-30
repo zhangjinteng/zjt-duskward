@@ -1,4 +1,7 @@
 // 终结攻击、释放与阶段切换。
+/** @import * as Finish from './finisher-types.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { d as Ft } from '../../animation/locomotion.js'
 import { h as ln } from '../../combat/moves.js'
 import {
@@ -58,11 +61,11 @@ import {
   Wf,
 } from './glass-break.js'
 
-function _g(battle2, source, target) {
+function _g(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ source, /** @type {DuelTypes.Challenger} */ target) {
   let mind = source.mind,
-    cast = mind.cast,
+    cast = /** @type {DuelTypes.Cast & {plant:number;range:number}} */ (mind.cast),
     { move, delay, hits, frames } = cast,
-    warning = mind.warning,
+    warning = /** @type {DuelTypes.ActiveWarning & {halfAngle:number}} */ (mind.warning),
     u = cast.index++ - delay,
     hit = hits[cast.next]
   if (mind.fragment) Af(source, target, u)
@@ -77,7 +80,7 @@ function _g(battle2, source, target) {
         warning.locked && move.fullLunge && cast.drive == null)
       ) {
         let k = kt(warning.x, warning.z, warning.yaw, battle2.rules.ring)
-        ;((cast.drive = Math.min(Zu, k)), (cast.driven = 0), (warning.reach = Math.min(move.reach, cast.drive + 1.78)))
+        ;((cast.drive = Math.min(Zu, k)), (cast.driven = 0), (warning.reach = Math.min(/** @type {number} */ (move.reach), cast.drive + 1.78)))
       }
       if (
         (warning.locked && move.airPursuit && cast.drive == null && $2(battle2, source, target, cast, warning),
@@ -116,7 +119,7 @@ function _g(battle2, source, target) {
         Ce(source, 'hunt'))
       return
     }
-    if (move.windup) return setAnimationClip(source, move.windup, (cast.index + move.offset) * battle2.tick)
+    if (move.windup) return setAnimationClip(source, move.windup, (cast.index + /** @type {number} */ (move.offset)) * battle2.tick)
     if (move.lunge && (warning.locked || !move.fullLunge)) return setAnimationClip(source, 'parry_l', cast.index * battle2.tick)
     if (zf(battle2, source, target, cast, warning, u) || pf(battle2, source, target, cast, warning, u)) return
     if (mind.final && warning.locked && move.frames) {
@@ -156,8 +159,8 @@ function _g(battle2, source, target) {
       (source.trail = frame3.trail),
       u > 0 && !move.lunge && (hits[0]?.reach ?? 0) <= Ai && !hits[0]?.bolt)
     ) {
-      let frame4 = move.frames[u - 1],
-        angle = move.frames[0].yaw ?? 0,
+      let frame4 = /** @type {DuelTypes.Sample[]} */ (move.frames)[u - 1],
+        angle = /** @type {DuelTypes.Sample[]} */ (move.frames)[0].yaw ?? 0,
         P = frame3.x - frame4.x,
         b = frame3.z - frame4.z,
         fraction = clamp(P * sinAngle(angle) + b * cosAngle(angle), -0.22, 0.34),
@@ -181,7 +184,7 @@ function _g(battle2, source, target) {
     !frame3 &&
       !zf(battle2, source, target, cast, warning, u) &&
       !pf(battle2, source, target, cast, warning, u) &&
-      (setAnimationClip(source, move.clip, u * battle2.tick), (source.trail = Math.abs(u * battle2.tick - move.at) < 0.15 ? 1 : 0))
+      (setAnimationClip(source, /** @type {string} */ (move.clip), u * battle2.tick), (source.trail = Math.abs(u * battle2.tick - /** @type {number} */ (move.at)) < 0.15 ? 1 : 0))
   if (hit && u === hit.frame) {
     if ((cast.next++, cast.next === hits.length && (mind.warning = null), move.slam && tn(battle2, source, 'slam', move.id), mind.fragment)) {
       let travel = mind.fragment.travel
@@ -238,7 +241,7 @@ function _g(battle2, source, target) {
     } else !cast.landed && !cast.outcome && ((cast.outcome = 'whiff'), qc(battle2, source, target, cast, hit))
     mind.warning && !mind.fragment && Ag(warning, move, hits[cast.next])
   }
-  let p = !cast.move.mirrorExit && (Qv(battle2, source, target, cast, u, qa) ?? _2(battle2, source, target, cast, u) ?? H2(battle2, source, target, cast, u))
+  let p = !cast.move.mirrorExit && /** @type {Finish.Interruption | null | undefined} */ (Qv(battle2, source, target, cast, u, qa) ?? _2(battle2, source, target, cast, u) ?? H2(battle2, source, target, cast, u))
   if (p) {
     if (p.kind === 'footwork') return Ce(source, 'footwork')
     if (p.kind === 'airPursuit') return Ce(source, 'airPursuit')
@@ -269,7 +272,7 @@ function _g(battle2, source, target) {
       (mind.openUntil = Math.max(mind.openUntil ?? 0, source.clock + 0.36))),
     mind.final && xg(battle2, source, cast) && mind.decision)
   )
-    if (mind.decision.caught) Zc(battle2, source)
+    if (/** @type {DuelTypes.Decision} */ (mind.decision).caught) Zc(battle2, source)
     else return Jc(battle2, source)
   if (h) return
   let v = !!mind.combo?.active,
@@ -277,11 +280,12 @@ function _g(battle2, source, target) {
     g = !!mind.adapt?.active,
     y = !!mind.airPursuit?.active
   if ((x && m2(battle2, source, cast), g && Mf(battle2, source, cast), y)) {
-    let M = V2(battle2, source, target, cast)
+    // 阶段推进入口共享两种后续处理，具体选择器当前有的只切阶段，有的只返回招式。
+    let M = /** @type {Finish.Next} */ (V2(battle2, source, target, cast))
     if (M?.stage) return Ce(source, M.stage)
     if (M?.move) return bt(battle2, source, target, M.move, M.kind, M.options)
   }
-  let w = jv(battle2, source, target, cast)
+  let /** @type {Finish.Chain|null|undefined} */ w = jv(battle2, source, target, cast)
   if (w?.transit) {
     if ((Ce(source, 'transit'), Tf(source, target, w.transit.entry, w.transit.exit, battle2))) return
     ;(Ce(source, 'hunt'), xt(source, 'transitFailed', 1.2))
@@ -299,7 +303,7 @@ function _g(battle2, source, target) {
         : null,
     )
   if (!v && !x && !g && !y && source.y <= 0.01) {
-    let M = !mind.chain && source.y <= 0.01 && bv(battle2, source, target, cast, qa)
+    let /** @type {Finish.Next | Finish.Skipped} */ M = !mind.chain && source.y <= 0.01 && bv(battle2, source, target, cast, qa)
     if (M?.stage) return Ce(source, M.stage)
     if (M?.move) return bt(battle2, source, target, M.move, M.kind)
   }
@@ -311,9 +315,9 @@ function _g(battle2, source, target) {
       since: source.clock,
     }),
       (mind.wait = Math.max(mind.wait, source.clock + fraction3 + 0.16)))
-  } else frames - hits.at(-1).frame < 6 && (mind.followThrough = source.clock + 0.16)
+  } else frames - /** @type {DuelTypes.Contact} */ (hits.at(-1)).frame < 6 && (mind.followThrough = source.clock + 0.16)
 }
-function Sk(t, origin, target, a) {
+function Sk(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {number} */ a) {
   let mind = origin.mind,
     tactics = mind.tactics
   if (
@@ -328,12 +332,12 @@ function Sk(t, origin, target, a) {
   let o = Math.max(tactics.lastGuard, tactics.lastRoll) >= mind.feintAt
   ;((tactics.intent = o ? 'press' : 'circle'), (tactics.until = mind.wait = origin.clock + (o ? 0.06 : 0.24)))
 }
-function Pk(t, origin, target) {
+function Pk(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let mind = origin.mind,
-    i = cv(t, origin, target)
+    /** @type {Finish.Footwork|undefined} */ i = cv(t, origin, target)
   if (i) {
     if ((Ce(origin, 'hunt'), (mind.wait = origin.clock + (i.rest ?? 0)), i.combo)) {
-      let r = Jv(t, origin, target, i.combo, i.blocked, qa)
+      let r = Jv(t, origin, target, i.combo, /** @type {boolean} */ (i.blocked), qa)
       return (
         setDuelIntent(origin, i.blocked ? 'withdraw' : 'press'),
         r?.move
@@ -353,21 +357,21 @@ function Pk(t, origin, target) {
       )
     }
     if (i.mindgame) {
-      let r = Mv(t, origin, target, i.mindgame, i.blocked, qa)
+      let /** @type {Finish.Next} */ r = Mv(t, origin, target, i.mindgame, /** @type {boolean} */ (i.blocked), qa)
       return (
         setDuelIntent(origin, i.blocked ? 'withdraw' : 'press'),
         r?.stage ? Ce(origin, r.stage) : r?.move ? bt(t, origin, target, r.move, r.kind) : void 0
       )
     }
     if (i.arena) {
-      let r = d2(t, origin, target, i.blocked, qa)
+      let /** @type {Finish.Next} */ r = d2(t, origin, target, /** @type {boolean} */ (i.blocked), qa)
       return (
         setDuelIntent(origin, i.blocked ? 'withdraw' : 'press'),
         r?.stage ? Ce(origin, r.stage) : r?.move ? bt(t, origin, target, r.move, r.kind) : void 0
       )
     }
     if (i.adapt) {
-      let r = A2(t, origin, target, i, qa)
+      let r = /** @type {Finish.Next} */ (A2(t, origin, target, /** @type {DuelTypes.FootworkReply} */ (i), qa))
       return (
         setDuelIntent(origin, i.blocked || (i.ward && !i.met) ? 'withdraw' : 'press'),
         r?.stage
@@ -389,7 +393,7 @@ function Pk(t, origin, target) {
       )
     }
     if (
-      (setDuelIntent(origin, i.pursue ? 'pursue' : i.rest > 0.2 ? 'withdraw' : 'press', !!i.keepRead, i.carrySpeed ?? 0),
+      (setDuelIntent(origin, i.pursue ? 'pursue' : /** @type {number} */ (i.rest) > 0.2 ? 'withdraw' : 'press', !!i.keepRead, i.carrySpeed ?? 0),
       i.counter)
     )
       return bt(
@@ -436,7 +440,7 @@ function Pk(t, origin, target) {
     }
   }
 }
-function Tk(battle2, origin, target, a) {
+function Tk(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.SensedThreat|null} */ a) {
   let mind = origin.mind,
     tactics = mind.tactics
   if ((mind.practiceExecution || mind.bladePlan?.practice) && origin.clock < mind.wait) return ii(battle2, origin)
@@ -577,7 +581,7 @@ function Tk(battle2, origin, target, a) {
   }
   let u = t2(battle2, origin, target)
   if (u) return u.stage === 'footwork' ? Ce(origin, 'footwork') : u.move ? bt(battle2, origin, target, u.move, u.kind) : void 0
-  let f = og(battle2, origin, target)
+  let /** @type {Finish.Mirror|null} */ f = og(battle2, origin, target)
   if (f) return f.move ? bt(battle2, origin, target, f.move, f.kind, f.options) : void 0
   if (!s && mind.mindgame?.respectPending) {
     let S = tf(battle2, origin, target, a, qa)
@@ -590,10 +594,10 @@ function Tk(battle2, origin, target, a) {
     reply = mind.chain ?? (d?.serial !== tactics.lastMove ? d : null),
     reach = reply?.hits?.[0]?.reach,
     m = V0(battle2, origin, target, distance),
-    shot = !m && !mind.spar && distance > 4.05 && reach > Ai && distance <= reach
+    shot = !m && !mind.spar && distance > 4.05 && /** @type {number} */ (reach) > Ai && distance <= /** @type {number} */ (reach)
   if (!s && !mind.chain && !shot && distance <= 3.55 && origin.clock >= mind.wait) {
     let S = bc(battle2, origin, opening3, sweep2, pursuit2, quick2),
-      _ = kf(battle2, origin, target, S, qa)
+      _ = /** @type {Finish.Next} */ (kf(battle2, origin, target, S, qa))
     if (_) {
       if (_.stage) return Ce(origin, _.stage)
       if (_.move)
@@ -617,7 +621,7 @@ function Tk(battle2, origin, target, a) {
       if (S.stage) return Ce(origin, S.stage)
       if (S.move) return bt(battle2, origin, target, S.move, S.kind)
     }
-    let _ = s2(battle2, origin, target, a)
+    let /** @type {Finish.Next} */ _ = s2(battle2, origin, target, a)
     if (_) {
       if (_.stage) return Ce(origin, _.stage)
       if (_.move) return bt(battle2, origin, target, _.move, _.kind)
@@ -648,7 +652,7 @@ function Tk(battle2, origin, target, a) {
           shot,
           reply,
         }),
-    g = mind.chain ?? (shot ? reply : x.move),
+    g = mind.chain ?? /** @type {DuelTypes.Pattern} */ (shot ? reply : /** @type {NonNullable<typeof x>} */ (x).move),
     y = tactics.recentNative ?? [],
     w =
       !mind.spar && y.length >= 2 && y[0] === y[1]
@@ -656,9 +660,9 @@ function Tk(battle2, origin, target, a) {
         : [quick2, sweep2, pursuit2, opening3],
     M = w[ln(battle2.state.seed, tactics.exchange, 'fallback', w.length)],
     k = mind.panes.find((pane) => pane.move && !pane.broken && vt(mind, pane.move))?.move ?? null,
-    z = mind.spar && g.frames ? (distance > 2.65 ? pursuit2 : quick2) : vt(mind, g) ? g : k && tactics.exchange % 2 === 0 ? k : M
+    /** @type {DuelTypes.Pattern} */ z = mind.spar && g.frames ? (distance > 2.65 ? pursuit2 : quick2) : vt(mind, g) ? g : k && tactics.exchange % 2 === 0 ? k : M
   if (!mind.chain && !shot) {
-    let S = kf(battle2, origin, target, z, qa)
+    let S = /** @type {Finish.Next} */ (kf(battle2, origin, target, z, qa))
     if (S) {
       if (S.stage) return Ce(origin, S.stage)
       if (S.move)
@@ -714,7 +718,7 @@ function Tk(battle2, origin, target, a) {
   mind.chain = null
   let b = z
   if (o && !chain && mind.phase === 2 && mind.memory.length > 1 && tactics.exchange % 2 === 1) {
-    let S = (_) => vt(mind, _) && _.pane !== b.pane
+    let S = (/** @type {DuelTypes.Recording} */ _) => vt(mind, _) && _.pane !== b.pane
     mind.chain = mind.memory.findLast((_) => S(_) && _.outcome === 'hit') ?? mind.memory.findLast(S)
   }
   let decision = x && b === x.move ? x.decision : null,
@@ -748,11 +752,11 @@ function Tk(battle2, origin, target, a) {
                 }
   bt(battle2, origin, target, b, b.frames ? 'copy' : 'strike', C)
 }
-function bg(t, enemy, n) {
+function bg(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ n) {
   let mind = enemy.mind
   ;(ts(enemy), Ce(enemy, 'perfect'), rt(mind.tactics), (mind.followThrough = 0), r1(t, enemy, n))
 }
-function Ak(t, enemy, n) {
+function Ak(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ n) {
   let mind = enemy.mind
   ;(Ce(enemy, 'hunt'),
     jr(enemy, n, 1.65),
@@ -764,18 +768,18 @@ function Ak(t, enemy, n) {
     (enemy.floor = mind.splits < 2 ? Gf[2] * enemy.maxHealth : floor2),
     setDuelIntent(enemy, 'withdraw'))
 }
-function Qc(actor) {
+function Qc(/** @type {DuelTypes.Morrow} */ actor) {
   let mind = actor.mind,
-    n = (actor.clock - mind.landing.since) / mind.landing.length
-  ;((actor.y = mind.landing.y * (1 - clamp(n) ** 2)),
+    n = (actor.clock - /** @type {NonNullable<DuelTypes.Mind['landing']>} */ (mind.landing).since) / /** @type {NonNullable<DuelTypes.Mind['landing']>} */ (mind.landing).length
+  ;((actor.y = /** @type {NonNullable<DuelTypes.Mind['landing']>} */ (mind.landing).y * (1 - clamp(n) ** 2)),
     setAnimationClip(
       actor,
       n > 0.72 ? 'attack_air_to_floor_02_end' : 'attack_air_to_floor_02_loop',
-      n > 0.72 ? (n - 0.72) * mind.landing.length : n * mind.landing.length,
+      n > 0.72 ? (n - 0.72) * /** @type {NonNullable<DuelTypes.Mind['landing']>} */ (mind.landing).length : n * /** @type {NonNullable<DuelTypes.Mind['landing']>} */ (mind.landing).length,
     ),
     n >= 1 && (mind.landing = null))
 }
-function Ck(t, actor, n) {
+function Ck(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ actor, /** @type {DuelTypes.Challenger} */ n) {
   let mind = actor.mind
   if (n.ultimate) return
   mind.decision ||
@@ -797,7 +801,7 @@ function Ck(t, actor, n) {
     mind.final || Df(actor),
     Jr(actor),
     wg(actor, n))
-  let decision = mind.decision
+  let decision = /** @type {DuelTypes.Decision} */ (mind.decision)
   if (
     ((decision.stage === 'return' || decision.stage === 'opening' || (decision.stage === 'challenge' && !mind.cast)) && sn(actor, n),
     !actor.present)
@@ -809,7 +813,7 @@ function Ck(t, actor, n) {
   if (mind.landing) return Qc(actor)
   if (decision.stage === 'opening') {
     ;(turnTowards(actor, n, 0.15),
-      advanceLoopingClip(actor, Ft.weapons.get(actor.weapon).idle, t.tick),
+      advanceLoopingClip(actor, /** @type {{idle:string}} */ (Ft.weapons.get(actor.weapon)).idle, t.tick),
       actor.clock >= mind.openUntil && Zc(t, actor))
     return
   }

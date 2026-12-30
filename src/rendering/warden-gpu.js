@@ -1,4 +1,6 @@
 // 同步视口和画质后再绘制场景与特效。首领贴图还需满足当前设备支持的最大纹理尺寸。
+/** @import * as App from '../../types/index.ts' */
+/** @import * as GPU from 'three/webgpu' */
 import { c as nt, d as lt, f as ct, g as ft, h as mt, j as pt } from '../characters/wardrobe-rig.js'
 import {
   a as et,
@@ -100,6 +102,12 @@ var ut = {
   depthWrite: !1,
   blending: oe,
 }
+/**
+ * @param {string} e
+ * @param {GPU.BufferGeometry} a
+ * @param {GPU.Node<'vec4'>} fragmentNode
+ * @param {Partial<GPU.NodeMaterial>} [l]
+ */
 function D(e, a, fragmentNode, l = {}) {
   let s = Object.assign(
       new $(),
@@ -113,6 +121,11 @@ function D(e, a, fragmentNode, l = {}) {
     mesh = new Mesh(a, s)
   return ((mesh.name = e), mesh)
 }
+/**
+ * @param {GPU.BufferGeometry} geometry
+ * @param {App.ForgeInputs} a
+ * @param {GPU.Node<'float'>} o
+ */
 function Ct(geometry, a, o) {
   ;(geometry.setAttribute('firelight', new Te(geometry.attributes.firelight.array, 1)),
     (geometry.attributes.finishData.normalized = !0))
@@ -128,8 +141,15 @@ function Ct(geometry, a, o) {
     positionNode: position.add(P(0.09, 0, 0.077).mul(f)),
   })
 }
+/**
+ * @param {GPU.BufferGeometry} e
+ * @param {App.FlameRows} a
+ * @param {GPU.TextureNode} o
+ * @param {App.ForgeHeat} l
+ * @param {Partial<ReturnType<typeof Bt>>} s
+ */
 function St(e, a, o, l, s) {
-  let r = [o, _(o), l],
+  let /** @type {App.ForgeInputs} */ r = [o, _(o), l],
     n = Y.mul(M(q, 0)),
     i = D('Sky', new Se(2, 2, 2), (s.sky ?? tt)(...r, C(q)), {
       vertexNode: I.mul(M(n.xyz, 1)).xyww,
@@ -139,7 +159,7 @@ function St(e, a, o, l, s) {
   ;((i.frustumCulled = !1), (i.renderOrder = 1))
   let c = (s.wall ?? Ct)(e, r, l),
     f = q,
-    position = Ee.element(0),
+    position = /** @type {typeof Ee & App.MatrixColumn} */ (Ee).element(0),
     v = P(position.x.add(1e-5), 0, position.z)
       .normalize()
       .mul(O().x.mul(0.55))
@@ -153,6 +173,7 @@ function St(e, a, o, l, s) {
     p = new Group().add(c, i, b)
   return (s.decorate?.(p, r), p)
 }
+/** @param {GPU.BufferGeometry} geometry */
 function fe(geometry) {
   let geometry2 = new le(1, 1),
     instancedBufferGeometry = new InstancedBufferGeometry()
@@ -165,6 +186,10 @@ function fe(geometry) {
     instancedBufferGeometry
   )
 }
+/**
+ * @param {App.FlameRows} e
+ * @param {App.ForgeHeat} a
+ */
 function Ft(e, a) {
   let o = fe(Oe(e)),
     position = S('spark', 'vec4'),
@@ -175,7 +200,7 @@ function Ft(e, a) {
     c = Y.mul(M(S('center', 'vec3').add(i), 1)),
     f = c.z.negate(),
     u = I.mul(c),
-    fraction = position.w.mul(E.y).mul(I.element(1).y).div(f.max(0.5)).clamp(1, 9),
+    fraction = position.w.mul(E.y).mul(/** @type {typeof I & App.MatrixColumn} */ (I).element(1).y).div(f.max(0.5)).clamp(1, 9),
     v = r.mul(6).add(a.mul(9)).sin().mul(0.26).add(0.74),
     b = C(s.mul(Math.PI).sin().mul(v).mul(f.smoothstep(0.3, 3.7))),
     p = q.xy.mul(2),
@@ -187,6 +212,11 @@ function Ft(e, a) {
     })
   return ((h.frustumCulled = !1), h)
 }
+/**
+ * @param {GPU.Scene} e
+ * @param {GPU.WebGPURenderer} a
+ * @param {Partial<ReturnType<typeof Bt>>} [o]
+ */
 async function ht(e, a, o = {}) {
   let [{ walls, fires }, texture] = await Promise.all([
     (o.build ?? Ne)(),
@@ -233,7 +263,7 @@ async function ht(e, a, o = {}) {
     B = D(
       'Basalt',
       te,
-      (o.floor ?? it)(
+      /** @type {App.ForgeFloorShader} */ (o.floor ?? it)(
         noise,
         _(noise),
         n,
@@ -243,14 +273,14 @@ async function ht(e, a, o = {}) {
         _(H),
         Z,
         J,
-        a.shadowMap.enabled ? shadowNode.r : 1,
+        a.shadowMap.enabled ? /** @type {typeof shadowNode & {r: GPU.Node<'float'>}} */ (shadowNode).r : 1,
         g,
         w,
         h,
         x,
-        ...z,
+        .../** @type {[App.ForgeImpulse, App.ForgeImpulse, App.ForgeImpulse]} */ (z),
         F,
-        ...k.map((d) => y(d)),
+        .../** @type {App.SixVectors | App.ForgeFeet} */ (k.map((d) => y(d))),
       ),
     )
   ;((B.receiveShadow = !0), (e.userData.groundOffset = B.position.y = -0.009))
@@ -259,7 +289,7 @@ async function ht(e, a, o = {}) {
     for (let d of [c, B, G])
       (d.removeFromParent(),
         d.traverse((mesh) => {
-          ;(mesh.geometry?.dispose(), mesh.material?.dispose())
+          ;(/** @type {App.ForgeMesh} */ (mesh).geometry?.dispose(), /** @type {App.ForgeMesh} */ (mesh).material?.dispose())
         }))
     ;(e.remove(...p.lights),
       Object.assign(e, {
@@ -288,12 +318,18 @@ async function ht(e, a, o = {}) {
     {
       dispose: U,
       noise,
+      /** @param {number} d */
       setShadowSize(d) {
         p.moon.shadow.mapSize.set(d, d)
       },
+      /**
+       * @param {GPU.Vector3} d
+       * @param {GPU.Vector3} t
+       */
       setLight(d, t) {
         ;(h.value.copy(d), x.value.copy(t))
       },
+      /** @param {GPU.Camera} d */
       drawReflectedCast(d) {
         let shadow = p.moon.shadow,
           autoUpdate = shadow.autoUpdate
@@ -304,11 +340,26 @@ async function ht(e, a, o = {}) {
           ;((c.visible = B.visible = G.visible = !0), (shadow.autoUpdate = autoUpdate))
         }
       },
+      /**
+       * @param {number} d
+       * @param {number} t
+       * @param {GPU.Camera} T
+       * @param {number[]} N
+       * @param {number[]} W
+       * @param {App.ForgeContacts} se
+       * @param {boolean} pe
+       */
       update(d, t, T, N, W, se, pe) {
         if (((F.value = pe ? 1 : 0), pe && se.sampleContacts(k), d < n.value))
           for (let zt of z) zt.value.w = 0
         ;((n.value = d), N && g.value.fromArray(N), W && w.value.fromArray(W), p.update(T, d))
       },
+      /**
+       * @param {number} d
+       * @param {number} t
+       * @param {number} T
+       * @param {number} N
+       */
       impact(d, t, T, N) {
         ;(z[L].value.set(d, t, T, N), (L = (L + 1) % z.length))
       },
@@ -330,6 +381,12 @@ var vt = {
     let vein = smoothstep(.43,1.,flare);
     return vec4f(alloy + vec3f(1.,.049,.003)*vein*(.24+.59*heat)*glow,1.);
   }`)
+/**
+ * @param {GPU.Mesh<GPU.BufferGeometry, GPU.Material>} e
+ * @param {App.ForgeHeat} a
+ * @param {App.ForgeHeat} o
+ * @param {App.ForgeHeat} l
+ */
 function Pt(e, a, o, l) {
   let position = q,
     n = X(0.62, 0.78, position.xy.length()).mul(0.21).add(0.13).mul(a).add(1)
@@ -357,8 +414,15 @@ var Mt = R(
   }`,
   [et],
 )
+/**
+ * @param {GPU.Mesh<GPU.BufferGeometry, GPU.Material>} e
+ * @param {App.ForgeHeat} a
+ * @param {App.ForgeHeat} o
+ * @param {App.ForgeHeat} l
+ * @param {GPU.TextureNode} s
+ */
 function qt(e, a, o, l, s) {
-  let { uLeft, uRight, uFacing } = e.material.uniforms,
+  let { uLeft, uRight, uFacing } = /** @type {App.ForgeMantle} */ (e).material.uniforms,
     c = y(uLeft.value),
     f = y(uRight.value),
     u = y(uFacing.value),
@@ -380,9 +444,15 @@ function qt(e, a, o, l, s) {
       fragmentNode: Mt(s, _(s), C(position), a, o, l),
     })))
 }
+/**
+ * @param {GPU.Mesh<GPU.BufferGeometry, GPU.Material>} mesh
+ * @param {App.ForgeHeat} a
+ * @param {App.ForgeHeat} o
+ * @param {App.ForgeHeat} l
+ */
 function At(mesh, a, o, l) {
   let geometry = fe(mesh.geometry),
-    r = geometry.attributes.center.setUsage(ke),
+    r = /** @type {GPU.InstancedBufferAttribute} */ (geometry.attributes.center).setUsage(ke),
     position = S('spark', 'vec3'),
     i = o.mul(1.34).add(position.x).fract(),
     c = a.mul(0.69).add(0.31),
@@ -392,7 +462,7 @@ function At(mesh, a, o, l) {
     u = Y.mul(M(f, 1)),
     m = u.z.negate(),
     v = I.mul(u),
-    fraction = E.y.mul(0.026).mul(position.z.add(0.31)).mul(I.element(1).y).div(m.max(0.5)).clamp(1, 12),
+    fraction = E.y.mul(0.026).mul(position.z.add(0.31)).mul(/** @type {typeof I & App.MatrixColumn} */ (I).element(1).y).div(m.max(0.5)).clamp(1, 12),
     p = C(
       i
         .mul(Math.PI)
@@ -408,13 +478,21 @@ function At(mesh, a, o, l) {
       ...vt,
       vertexNode: M(v.xy.add(g.mul(fraction).mul(v.w).div(E)), v.zw),
     })
-  ;((x.frustumCulled = !1), mesh.parent.add(x), mesh.removeFromParent(), mesh.material.dispose(), mesh.geometry.dispose())
-  let position2 = mesh.geometry.attributes.position,
+  ;((x.frustumCulled = !1), /** @type {GPU.Object3D} */ (mesh.parent).add(x), mesh.removeFromParent(), mesh.material.dispose(), mesh.geometry.dispose())
+  let position2 = /** @type {GPU.BufferAttribute} */ (mesh.geometry.attributes.position),
     F = -1
   return () => {
     ;((x.visible = mesh.visible), F !== position2.version && (r.needsUpdate = !0), (F = position2.version))
   }
 }
+/**
+ * @param {GPU.Scene} e
+ * @param {App.ForgeHeat} uHeat
+ * @param {App.ForgeHeat} uPulse
+ * @param {App.ForgeHeat} uShown
+ * @param {GPU.TextureNode} uNoise
+ * @param {boolean} r
+ */
 function gt(e, uHeat, uPulse, uShown, uNoise, r) {
   let group = new Group(),
     i = De(
@@ -427,20 +505,24 @@ function gt(e, uHeat, uPulse, uShown, uNoise, r) {
       },
       r,
     )
-  Pt(group.getObjectByName('Warden crown'), uHeat, uPulse, uShown)
-  let c
+  Pt(/** @type {App.ForgeMesh} */ (group.getObjectByName('Warden crown')), uHeat, uPulse, uShown)
+  let /** @type {(() => void) | undefined} */ c
   return (
     r ||
-      (qt(group.getObjectByName('Warden mantle fire'), uHeat, uPulse, uShown, uNoise),
-      (c = At(group.getObjectByName('Warden sparks'), uHeat, uPulse, uShown))),
+      (qt(/** @type {App.ForgeMesh} */ (group.getObjectByName('Warden mantle fire')), uHeat, uPulse, uShown, uNoise),
+      (c = At(/** @type {App.ForgeMesh} */ (group.getObjectByName('Warden sparks')), uHeat, uPulse, uShown))),
     e.add(group),
     {
+      /**
+       * @param {import('../effects/stage.ts').CrownPose} f
+       * @param {boolean} u
+       */
       update(f, u) {
         ;(i(f, u), c?.())
       },
       dispose() {
         group.removeFromParent()
-        for (let childrenItem of group.children) (childrenItem.material.dispose(), childrenItem.geometry.dispose())
+        for (let childrenItem of /** @type {App.ForgeMesh[]} */ (group.children)) (childrenItem.material.dispose(), childrenItem.geometry.dispose())
       },
     }
   )
@@ -680,13 +762,22 @@ var me = R(`
   }`,
     [ee, Dt, me, at, st],
   )
+/**
+ * @param {App.ForgeHeat} e
+ * @param {App.ForgeImpulse} a
+ */
 function Bt(e, a) {
   return {
     build: Ae,
     ground: new Fe(12.66, 144).rotateX(-Math.PI / 2),
     contacts: 10,
-    floor: (...o) => wt(...o, e, a),
-    sky: (...o) => bt(...o, e),
+    floor: /** @type {(...o: App.ForgeFloor) => GPU.Node<'vec4'>} */ (...o) => wt(...o, e, a),
+    sky: /** @type {typeof tt} */ (...o) => bt(...o, e),
+    /**
+     * @param {GPU.BufferGeometry} o
+     * @param {App.ForgeInputs} l
+     * @param {App.ForgeHeat} s
+     */
     wall(o, l, s) {
       let r = S('finishData', 'vec4'),
         n = q,
@@ -699,6 +790,10 @@ function Bt(e, a) {
         positionNode: n.add(P(position.x, 0, position.y)),
       })
     },
+    /**
+     * @param {GPU.Group} o
+     * @param {App.ForgeInputs} l
+     */
     decorate(o, l) {
       let s = new Le(10, 31, 96).rotateX(-Math.PI / 2),
         r = D('Forge moat', s, xt(...l, J.xz, e, a))
@@ -706,11 +801,17 @@ function Bt(e, a) {
     },
   }
 }
+/** @param {GPU.WebGPURenderer} e */
 function de(e) {
-  let a = Re(y(0)),
-    o = e.backend?.device?.limits?.maxTextureDimension2D ?? 0
+  let a = /** @type {ReturnType<typeof Re<App.ForgeHeat>> & {albedo?: ReturnType<typeof bossTexture>}} */ (Re(y(0))),
+    o = /** @type {App.RenderBackend} */ (e.backend)?.device?.limits?.maxTextureDimension2D ?? 0
   return ((a.albedo = bossTexture(o, graphicsSettings.value)), a)
 }
+/**
+ * @param {GPU.Scene} e
+ * @param {GPU.WebGPURenderer} a
+ * @param {boolean} o
+ */
 async function kt(e, a, o, bossFinish = de(a)) {
   let uHeat = bossFinish.uniforms.uHeat,
     r = y(0),
@@ -718,12 +819,22 @@ async function kt(e, a, o, bossFinish = de(a)) {
     vector4 = new Vector4(0, 0, 0, 0),
     c = await ht(e, a, Bt(uHeat, y(vector4))),
     f = gt(e, uHeat, r, n, c.noise, o),
-    u,
+    /** @type {App.ForgeBoss | undefined} */ u,
     m = 1
   return {
     ...c,
     bossFinish,
     impulse: vector4,
+    /**
+     * @param {number} v
+     * @param {number} b
+     * @param {GPU.Camera} p
+     * @param {number[]} g
+     * @param {number[]} w
+     * @param {App.ForgeContacts} h
+     * @param {boolean} x
+     * @param {App.WardenRenderOptions['battle']} z
+     */
     update(v, b, p, g, w, h, x, z, F = 1) {
       let boss = z.boss,
         L = u !== boss || v < r.value
@@ -734,7 +845,7 @@ async function kt(e, a, o, bossFinish = de(a)) {
         : ((uHeat.value = ie.damp(uHeat.value, A, 3.7, b)), (m = ie.damp(m, boss.hp <= 0 ? 0 : 1, 6.3, b))),
         (r.value = v),
         (n.value = m * F * (boss.opacity ?? 1)),
-        f.update(boss, L),
+        f.update(/** @type {App.ForgeBoss & import('../effects/stage.ts').CrownPose} */ (boss), L),
         c.update(v, b, p, g, w, h, x))
     },
     dispose() {
@@ -742,25 +853,35 @@ async function kt(e, a, o, bossFinish = de(a)) {
     },
   }
 }
+/**
+ * @param {HTMLCanvasElement} e
+ * @param {App.BattleCamera} a
+ * @param {URLSearchParams} o
+ * @param {App.WardenRenderOptions} l
+ * @param {App.DeviceLost} s
+ */
 async function createCombatView(e, a, o, l, s) {
   let { battle, library, graphics, body, accents, weaponFX } = l,
     { renderer, device, detach } = await $e(e, s),
     { camera, reduced } = a,
     scene = new Scene(),
     flags = lt(o),
-    x,
-    z,
-    F,
-    impact,
-    pipeline,
-    A,
-    H,
-    V
+    /** @type {Awaited<ReturnType<typeof kt>> | undefined} */ x,
+    /** @type {Awaited<ReturnType<typeof ct>>} */ z,
+    /** @type {ReturnType<typeof mt>} */ F,
+    /** @type {ReturnType<typeof ft>} */ impact,
+    /** @type {ReturnType<typeof nt>} */ pipeline,
+    /** @type {ReturnType<typeof observeViewport>} */ A,
+    /** @type {ReturnType<typeof Ue>} */ H,
+    /** @type {ReturnType<typeof pt>} */ V
+  // ct waits for N, so the arena is installed before binding its render passes.
+  /** @typedef {Awaited<ReturnType<typeof kt>>} Arena */
   function te() {
     ;(detach(), A?.dispose(), pipeline?.dispose(), F?.dispose(), impact?.dispose(), z?.dispose(), x?.dispose(), H?.dispose())
   }
+  /** @param {App.CombatTier} t */
   function B(t) {
-    ;(A.setPixelLimit(t.pixels), x.setShadowSize(t.shadow), pipeline.configure(t))
+    ;(A.setPixelLimit(t.pixels), /** @type {Arena} */ (x).setShadowSize(t.shadow), pipeline.configure(t))
   }
   try {
     let t = de(renderer),
@@ -769,13 +890,13 @@ async function createCombatView(e, a, o, l, s) {
         x = W
       })
     ;((z = await ct(scene, library, T, t, battle, reduced, N)),
-      (impact = ft(scene, x, battle)),
+      (impact = ft(scene, /** @type {Arena} */ (x), battle)),
       (F = mt(scene, battle, accents, weaponFX, reduced, {
         impact,
-        impulse: x.impulse,
-        noise: x.noise,
+        impulse: /** @type {Arena} */ (x).impulse,
+        noise: /** @type {Arena} */ (x).noise,
       })),
-      (pipeline = nt(renderer, scene, camera, x, impact, flags)),
+      (pipeline = nt(renderer, scene, camera, /** @type {Arena} */ (x), impact, flags)),
       graphics.connect(renderer, void 0, {
         name: 'WebGPU Ultra/' + device.adapterInfo?.architecture,
         timer: dt(device, o.get('profile') === '1' ? 12 : 1),
@@ -801,7 +922,7 @@ async function createCombatView(e, a, o, l, s) {
           reduced,
           flags,
         },
-        (W, se) => {
+        /** @param {() => void} W @param {boolean} se */ (W, se) => {
           F.prepare(() => z.prepare(W), se)
         },
       )))
@@ -810,11 +931,13 @@ async function createCombatView(e, a, o, l, s) {
   }
   let G = [],
     U = []
+  /** @param {number} t */
   function d(t) {
     ;(impact.update(renderer, battle, graphics.tier, !reduced, camera, flags.particles), V.render(battle, t))
   }
   return {
     dispose: te,
+    /** @returns {App.UltraTargets} */
     readTargets() {
       let tier = graphics.tier
       return {
@@ -845,17 +968,23 @@ async function createCombatView(e, a, o, l, s) {
     reset() {
       ;(F.reset(), pipeline.reset())
     },
+    /**
+     * @param {App.WardenRenderOptions["battle"]} t
+     * @param {number} T
+     * @param {boolean} N
+     */
     render(t, T, N) {
-      let W = je(t, T, a, z, null, N)
-      ;(_e(t, x),
+      // 骨架挂点在绘制前由角色装配写入。
+      let W = je(/** @type {App.WardenRenderOptions['battle'] & import('../effects/stage.ts').StageFrame} */ (t), T, a, z, null, N)
+      ;(_e(/** @type {App.WardenRenderOptions['battle'] & import('../effects/stage.ts').StageFrame} */ (t), /** @type {Arena} */ (x)),
         (G[0] = t.hero.x),
         (G[1] = t.hero.y),
         (G[2] = t.hero.z),
         (U[0] = t.boss.x),
         (U[1] = t.boss.y),
         (U[2] = t.boss.z),
-        x.update(t.visualTime, T, camera, G, U, z, flags.contacts, t, W),
-        F.update(t.actors, t.events, T, camera, t.clock, t.dangers),
+        /** @type {Arena} */ (x).update(t.visualTime, T, camera, G, U, z, flags.contacts, t, W),
+        F.update(/** @type {App.WardenRenderOptions['battle'] & import('../effects/stage.ts').StageFrame} */ (t).actors, /** @type {App.WardenRenderOptions['battle'] & import('../effects/stage.ts').StageFrame} */ (t).events, T, camera, t.clock, /** @type {App.WardenRenderOptions['battle'] & import('../effects/stage.ts').StageFrame} */ (t).dangers),
         H.update(camera, t.lock),
         d(T))
     },

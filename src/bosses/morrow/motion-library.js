@@ -1,4 +1,14 @@
 // 方向动作、墙面交互片段与装配。
+/** @import * as Mo from './stage-types.ts' */
+/** @import * as Echo from './motion-types.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as RuntimeTypes from '../../combat/runtime.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as LibraryTypes from '../../animation/library.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
 import { a as Mp } from '../../animation/impact-poses.js'
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { c as sp } from '../../characters/wardrobe.js'
@@ -62,13 +72,13 @@ var T3 = [
   }),
   _3 = 3.42,
   L3 = 6
-function f1(t, e) {
+function f1(/** @type {{root: readonly number[]}} */ t, /** @type {number} */ e) {
   let root2 = t.root,
     fraction = clamp(e * 30 - L3, 0, root2.length - 1),
     i = Math.min(Math.floor(fraction), root2.length - 2)
-  return lerp(root2[i], root2[i + 1], fraction - i) / root2.at(-1)
+  return lerp(root2[i], root2[i + 1], fraction - i) / /** @type {number} */ (root2.at(-1))
 }
-function d1(position, position2, n, a) {
+function d1(/** @type {IdleTypes.PlanarPoint & {radius: number}} */ position, /** @type {IdleTypes.PlanarPoint & {radius: number}} */ position2, /** @type {number} */ n, /** @type {number} */ a) {
   let i = n - position.x,
     r = a - position.z,
     o = position2.x - position.x,
@@ -78,10 +88,11 @@ function d1(position, position2, n, a) {
   let l = Math.min(1, c / (i * i + r * r))
   return lengthXZ(o - l * i, s - l * r) >= position.radius + position2.radius
 }
-function Sa(battle2, position, n, dir, i) {
+/** @param {{fullStride?:boolean}} [i] */
+function Sa(/** @type {DuelTypes.Duel} */ battle2, /** @type {RuntimeTypes.Heading & {radius: number}} */ position, /** @type {IdleTypes.PlanarPoint & {radius:number}} */ n, /** @type {number} */ dir, i) {
   let r = Mr[dir]
   if (!r) return null
-  let o = i?.fullStride && dir === 0 ? r.root.at(-1) : _3,
+  let o = i?.fullStride && dir === 0 ? /** @type {number} */ (r.root.at(-1)) : _3,
     angle = position.yaw + (dir * PI) / 4,
     endX = position.x + sinAngle(angle) * o,
     endZ = position.z + cosAngle(angle) * o
@@ -98,7 +109,7 @@ function Sa(battle2, position, n, dir, i) {
         endZ,
       }
 }
-function p1(t, actor, target, position) {
+function p1(/** @type {DuelTypes.Duel} */ t, /** @type {RuntimeTypes.Heading & {radius:number} & Parameters<typeof setAnimationClip>[0]} */ actor, /** @type {IdleTypes.PlanarPoint & {radius:number}} */ target, /** @type {DuelTypes.Step} */ position) {
   let i = Mr[position.dir],
     time = (i.end * ++position.frame) / position.frames
   setAnimationClip(actor, position.clip, time)
@@ -115,7 +126,7 @@ function p1(t, actor, target, position) {
   }
   return position.frame >= position.frames
 }
-var h1 = {
+var /** @type {Record<string, {last:number, contact:number, spacing:number, forward?:number[], lateral?:number[]}>} */ h1 = {
     shove_a: {
       last: 100,
       contact: 17,
@@ -164,11 +175,12 @@ var h1 = {
     },
   },
   m1 = Object.keys(h1)
-function Xn(t, e = 0) {
+/** @returns {{clip:string,end:number,contact:number,spacing:number,forward:number,lateral:number,yaw:number}} */
+function Xn(/** @type {string} */ t, e = 0) {
   let { last, spacing, contact, forward, lateral } = h1[t],
     fraction = clamp(e * 30, 0, last),
     c = Math.min(Math.floor(fraction), last - 1),
-    l = (u) => (u ? lerp(u[c], u[c + 1], fraction - c) : 0)
+    l = (/** @type {number[] | undefined} */ u) => (u ? lerp(u[c], u[c + 1], fraction - c) : 0)
   return {
     clip: Ca('morrow_' + t),
     end: last / 30,
@@ -179,7 +191,7 @@ function Xn(t, e = 0) {
     yaw: 0,
   }
 }
-var iu = {
+var /** @type {Record<string,{forward:number[];lateral?:number[];yaw?:number[]}>} */ iu = {
     slide: {
       forward: [
         0, 0.2049, 0.4191, 0.6314, 0.8193, 0.9764, 1.1442, 1.3201, 1.5008, 1.6891, 1.8731, 2.0463, 2.2064,
@@ -245,13 +257,13 @@ var iu = {
     },
   },
   v1 = [...Object.keys(iu), ...m1]
-function wa(t, e = 0) {
+function wa(/** @type {string} */ t, e = 0) {
   if (!iu[t]) return Xn(t, e)
   let { forward, lateral, yaw } = iu[t],
     r = forward.length - 1,
     fraction = clamp(e * 30, 0, r),
     s = Math.min(Math.floor(fraction), r - 1),
-    c = (l) => (l ? lerp(l[s], l[s + 1], fraction - s) : 0)
+    c = (/** @type {number[]|undefined} */ l) => (l ? lerp(l[s], l[s + 1], fraction - s) : 0)
   return {
     clip: Ca('morrow_' + t),
     end: r / 30,
@@ -260,7 +272,7 @@ function wa(t, e = 0) {
     yaw: c(yaw),
   }
 }
-var R3 = {
+var /** @type {Record<string,{launch:number;through:number;floor:number;travel:number[]}>} */ R3 = {
   left: {
     launch: 3,
     through: 12,
@@ -284,7 +296,7 @@ var R3 = {
     ],
   },
 }
-function xi(t, e = 0) {
+function xi(/** @type {string} */ t, e = 0) {
   let { launch: launch2, through, floor, travel } = R3[t],
     o = travel.length - 1,
     fraction = clamp(e * 30, 0, o),
@@ -298,13 +310,14 @@ function xi(t, e = 0) {
     forward: lerp(travel[c], travel[c + 1], fraction - c) - travel[through],
   }
 }
-function g1(t, e, beneath2, echoFloor2, i = -1, lureRow2, o) {
+/** @param {LibraryTypes.Uniform} [echoFloor2] @param {LibraryTypes.Uniform} [lureRow2] @param {LibraryTypes.Visitor | null} [o] */
+function g1(/** @type {THREE.Group} */ t, /** @type {LibraryTypes.Present} */ e, /** @type {LibraryTypes.Uniform} */ beneath2, echoFloor2, i = -1, lureRow2, o) {
   let s = !!echoFloor2,
     weakSet = new WeakSet(),
     l = {
       value: 1,
     }
-  function u(d) {
+  function u(/** @type {Echo.Part} */ d) {
     d.isMesh && (d.castShadow = !0)
     let { material } = d
     if (!material || weakSet.has(material)) return
@@ -334,7 +347,7 @@ function g1(t, e, beneath2, echoFloor2, i = -1, lureRow2, o) {
       `,
           )),
           s &&
-            ((material2.uniforms.lureRow = lureRow2),
+            ((material2.uniforms.lureRow = /** @type {LibraryTypes.Uniform} */ (lureRow2)),
             (material2.vertexShader =
               `uniform float lureRow;
 ` +
@@ -343,7 +356,7 @@ function g1(t, e, beneath2, echoFloor2, i = -1, lureRow2, o) {
                 `#include <project_vertex>
           if (imageSlot == lureRow + 2. && cameraPosition.y < 0.) gl_Position = vec4(2.,2.,2.,1.);`,
               )),
-            (material2.uniforms.echoFloor = echoFloor2),
+            (material2.uniforms.echoFloor = /** @type {LibraryTypes.Uniform} */ (echoFloor2)),
             (material2.fragmentShader =
               g +
               `uniform float echoFloor;
@@ -358,7 +371,7 @@ function g1(t, e, beneath2, echoFloor2, i = -1, lureRow2, o) {
   t.addEventListener('childadded', ({ child }) => {
     ;(child.traverse(u), o?.(child))
   })
-  function f(d, p, h, m) {
+  function f(/** @type {LibraryTypes.PropActor} */ d, /** @type {Float32Array} */ p, /** @type {number} */ h, /** @type {THREE.Matrix4} */ m) {
     return d.bare
       ? ((t.visible = !1), (d.previewClip = d.projectileClip = null), qd.bare)
       : ((l.value = d.opacity ?? 1), (t.visible = l.value > 0), e(d, p, h, m))
@@ -370,8 +383,8 @@ function g1(t, e, beneath2, echoFloor2, i = -1, lureRow2, o) {
     f
   )
 }
-async function x1(t, e, n, a) {
-  let i = {}
+async function x1(/** @type {LibraryTypes.Hero} */ t, /** @type {string} */ e, /** @type {boolean|undefined} */ n, /** @type {readonly Echo.Fallback[]} */ a) {
+  let /** @type {Record<string,LibraryTypes.Clip>} */ i = {}
   if (n !== !1)
     try {
       let [o, s] = await ep(e)
@@ -380,7 +393,7 @@ async function x1(t, e, n, a) {
     } catch (o) {
       n && console.warn(e + ' unavailable, using native Solo clips.', o)
     }
-  let r = {}
+  let /** @type {Record<string,LibraryTypes.Clip>} */ r = {}
   for (let [{ clip, end }, c] of a) {
     let l = i[clip],
       u = typeof c == 'string' ? t.clips[c] : c
@@ -388,11 +401,11 @@ async function x1(t, e, n, a) {
   }
   return r
 }
-function F3(t) {
-  let e = ['left', 'right'].map((n) => [xi(n), 'roll_combat_f_0'])
-  return x1(t, 'morrow-walls', import.meta.morrowWalls, e)
+function F3(/** @type {LibraryTypes.Hero} */ t) {
+  let /** @type {Echo.Fallback[]} */ e = ['left', 'right'].map((n) => [xi(n), 'roll_combat_f_0'])
+  return x1(t, 'morrow-walls', /** @type {ImportMeta & {morrowWalls?:boolean}} */ (import.meta).morrowWalls, e)
 }
-var D3 = {
+var /** @type {Record<string,string>} */ D3 = {
   push: 'hit_combat_f',
   prone: 'hit_combat_f',
   rise: 'roll_combat_f_0',
@@ -404,8 +417,8 @@ var D3 = {
   tackle_a: 'run_attack_01',
   tackle_v: 'hit_combat_f',
 }
-function I3(t) {
-  let e = v1.map((n) => [wa(n), D3[n]])
+function I3(/** @type {LibraryTypes.Hero} */ t) {
+  let /** @type {Echo.Fallback[]} */ e = v1.map((n) => [wa(n), D3[n]])
   for (let n of [...Ha, ...Object.values(za)]) e.push([n, n.fallback])
   for (let [n, a] of Mr.entries()) {
     let clip = t.clips[gait3.tracks[gait3.jog[n]].clip]
@@ -419,7 +432,7 @@ function I3(t) {
         : 'roll_combat_f_0',
     ])
   }
-  return x1(t, 'morrow-interactions', import.meta.morrowInteractions, e)
+  return x1(t, 'morrow-interactions', /** @type {ImportMeta & {morrowInteractions?:boolean}} */ (import.meta).morrowInteractions, e)
 }
 var br = class extends sp {
   lureRow = {
@@ -435,26 +448,27 @@ var br = class extends sp {
     return !1
   }
   async readTechniques() {
-    let e = await Promise.all([tp(this.hero), F3(this.hero), I3(this.hero)])
-    Object.assign(this.hero.clips, ...e)
+    let e = await Promise.all([tp(/** @type {LibraryTypes.Hero} */ (this.hero)), F3(/** @type {LibraryTypes.Hero} */ (this.hero)), I3(/** @type {LibraryTypes.Hero} */ (this.hero))])
+    Object.assign(/** @type {LibraryTypes.Hero} */ (this.hero).clips, ...e)
   }
-  bindProps(e, ...n) {
+/** @param {Echo.Props} n */
+  bindProps(/** @type {THREE.Object3D} */ e, ...n) {
     let group = new Group()
     return (e.add(group), (this.heroGear = group), g1(group, super.bindProps(group, ...n), this.beneath))
   }
-  setEchoCoat(onEchoGear) {
+  setEchoCoat(/** @type {LibraryTypes.Visitor|null} */ onEchoGear) {
     this.onEchoGear = onEchoGear
     let group = this.echoGear?.[0]?.group
     group && onEchoGear && group.traverse(onEchoGear)
   }
-  prewarmEcho(e) {
+  prewarmEcho(/** @type {readonly Mo.Weapon[]} */ e) {
     if (!this._echoBind || !this._echoInfo) return
     let _echoInfo = this._echoInfo,
       a = _echoInfo.count + (_echoInfo.sockets?.length ?? 0),
       float32Array = new Float32Array(a * 12)
     for (let index = 0; index < a; index++) float32Array[index * 12] = float32Array[index * 12 + 5] = float32Array[index * 12 + 10] = 1
     let matrix4 = new Matrix4(),
-      o = {
+      /** @type {Echo.WarmActor} */ o = {
         id: 2,
         x: 0,
         y: 0,
@@ -479,19 +493,19 @@ var br = class extends sp {
       let weapon2 = Ft.weapons.get(weapon)
       !weapon2 ||
         !_echoInfo.clips[weapon2.idle] ||
-        ((o.weapon = weapon), (o.secondary = null), (o.clip = weapon2.idle), this._echoBind(o, float32Array, 0, matrix4))
+        ((o.weapon = weapon), (o.secondary = null), (o.clip = weapon2.idle), this._echoBind(/** @type {LibraryTypes.PropActor} */ (o), float32Array, 0, matrix4))
     }
     this.echoGear?.[0] && (this.echoGear[0].group.visible = !1)
   }
-  bindEchoProps(e, _echoInfo, a, i) {
-    let r = (this.echoGear = [])
+  bindEchoProps(/** @type {THREE.Object3D} */ e, /** @type {LibraryTypes.Hero} */ _echoInfo, /** @type {LibraryTypes.SkinData} */ a, /** @type {LibraryTypes.Uniform} */ i) {
+    let r = (this.echoGear = /** @type {{group: THREE.Group, present: ReturnType<typeof g1>}[]} */ ([]))
     this._echoInfo = _echoInfo
-    let _echoBind = (s, c, l, u) => {
+    let _echoBind = (/** @type {LibraryTypes.PropActor} */ s, /** @type {Float32Array} */ c, /** @type {number} */ l, /** @type {THREE.Matrix4} */ u) => {
       if (!r[l]) {
         let group = new Group()
         e.add(group)
         let d = super.bindProps(group, _echoInfo, a, i, null, () => !0),
-          p = l === 0 ? (h) => this.onEchoGear?.(h) : null
+          p = l === 0 ? (/** @type {THREE.Object3D} */ h) => this.onEchoGear?.(h) : null
         r[l] = {
           group,
           present: g1(group, d, this.beneath, this.echoFloor, l, this.lureRow, p),
@@ -501,7 +515,7 @@ var br = class extends sp {
     }
     return (
       (this._echoBind = _echoBind),
-      (_echoBind.commit = (s, c) => {
+      (_echoBind.commit = (/** @type {number} */ s, /** @type {THREE.Object3D} */ c) => {
         for (let index = 0; index < r.length; index++) {
           let group = r[index].group
           index < s ? group.scale.copy(c.scale) : (group.visible = !1)
@@ -562,7 +576,7 @@ var B3 = {
       ${ie}
     }`,
 }
-function zr(t, e, n, a) {
+function zr(/** @type {ArrayLike<number>} */ t, /** @type {number} */ e, /** @type {keyof typeof bs} */ n, /** @type {THREE.Vector3} */ a) {
   let [i, r, o, s] = bs[n],
     c = e + i * 12
   for (let index = 0; index < 3; index++) {
@@ -571,7 +585,7 @@ function zr(t, e, n, a) {
   }
   return a
 }
-function w1(t, e) {
+function w1(/** @type {THREE.Group} */ t, /** @type {THREE.InstancedMesh} */ e) {
   let n = e,
     group = new Group()
   ;((group.name = 'Morrow | signet'), (group.visible = !1), t.add(group))
@@ -601,7 +615,7 @@ function w1(t, e) {
       roughness: 0.26,
       metalness: 0.4,
     })
-  function c(k, z, P = 0) {
+  function c(/** @type {THREE.BufferGeometry} */ k, /** @type {THREE.Material} */ z, P = 0) {
     let mesh = new Mesh(k, z)
     return ((mesh.position.z = P), group.add(mesh), mesh)
   }
@@ -623,9 +637,9 @@ function w1(t, e) {
     x = new Vector3(),
     matrix4 = new Matrix4(),
     matrix42 = new Matrix4()
-  function w(k) {
+  function w(/** @type {PresentationTypes.Frame | null | undefined} */ k) {
     if (((group.visible = !!k && !k.opening && !k.done), !group.visible)) return
-    let { tier, time } = k,
+    let { tier, time } = /** @type {PresentationTypes.Ending} */ (k),
       b = tier === 'hard'
     ;((uniforms.time.value = b ? time : 0), (uniforms.gather.value = b ? easeTraversalRange(time, 16, 20) : 1))
     let T = (uniforms.loose.value = b ? 0 : easeTraversalRange(time, 12.25, 13.94) * (1 - easeTraversalRange(time, 16.58, 17.62)))
@@ -649,44 +663,44 @@ function w1(t, e) {
       v.crossVectors(vector34, vector32).normalize(),
       group.quaternion.setFromRotationMatrix(matrix42.makeBasis(v, vector34, vector32)),
       vector3.copy(group.position).addScaledVector(vector32, f.position.z + f.scale.z),
-      (k.ring = vector3),
-      (k.ringNormal = vector32))
+      (/** @type {PresentationTypes.Ending} */ (k).ring = vector3),
+      (/** @type {PresentationTypes.Ending} */ (k).ringNormal = vector32))
   }
   function M() {
     group.removeFromParent()
-    for (let childrenItem of group.children) childrenItem.geometry.dispose()
+    for (let childrenItem of /** @type {THREE.Mesh[]} */ (group.children)) childrenItem.geometry.dispose()
     for (let k of [meshStandardMaterial2, meshStandardMaterial, shaderMaterial]) k.dispose()
   }
   return {
     ring: vector3,
     ringNormal: vector32,
     update: w,
-    rebind(k) {
+    rebind(/** @type {THREE.InstancedMesh} */ k) {
       n = k
     },
     dispose: M,
   }
 }
-async function ru(t, e) {
-  let { hero } = t,
-    a = e.filter((r) => !hero.clips[Ft.weapons.get(r).idle])
+async function ru(/** @type {ContractsTypes.Library} */ t, /** @type {readonly Mo.Weapon[]} */ e) {
+  let { hero } = /** @type {Mo.Heroes} */ (t),
+    a = e.filter((/** @type {Mo.Weapon} */ r) => !hero.clips[/** @type {{idle:string}} */ (Ft.weapons.get(r)).idle])
   if (!a.length) return
-  let { hero: hero2 } = await readJson('cast/idles')
+  let { hero: hero2 } = /** @type {LibraryTypes.Index} */ (await readJson('cast/idles'))
   if (hero2.stride !== hero.stride) throw new Error('Mismatched party stances')
   await Promise.all(
-    a.map(async (r) => {
-      let idle = Ft.weapons.get(r).idle
+    a.map(async (/** @type {Mo.Weapon} */ r) => {
+      let idle = /** @type {{idle:string}} */ (Ft.weapons.get(r)).idle
       ;(Mp(hero2, idle, await readBinary('cast/stances/' + r + '.poses')), (hero.clips[idle] ??= hero2.clips[idle]))
     }),
   )
 }
-function y1(t, e, { lift, tap, glance }, r) {
+function y1(/** @type {THREE.Object3D} */ t, /** @type {number} */ e, /** @type {Echo.ExtraPose} */ { lift, tap, glance }, /** @type {Mo.AvatarSource | null | undefined} */ r) {
   let image = t.userData.poseMap?.image
   if (!image || (!lift && !tap && !glance)) return
   let data = image.data,
     c = e * image.width * 4,
     vector3 = new Vector3()
-  function u(d, p, angle, m = 1, v = 2) {
+  function u(/** @type {keyof typeof bs} */ d, /** @type {(keyof typeof bs)[]} */ p, /** @type {number} */ angle, m = 1, v = 2) {
     zr(data, c, d, vector3)
     let cosine = Math.cos(angle),
       sine = Math.sin(angle)
@@ -706,7 +720,7 @@ function y1(t, e, { lift, tap, glance }, r) {
   if (glance) {
     let d = (Math.PI / 30) * glance,
       p = -0.04 * Math.abs(glance),
-      h = ['neck_01', 'neck_02', 'head']
+      /** @type {(keyof typeof bs)[]} */ h = ['neck_01', 'neck_02', 'head']
     ;(u('neck_01', h, p * 0.35),
       u('head', ['head'], p * 0.65),
       u('neck_01', h, d * 0.35, 2, 0),
@@ -724,10 +738,10 @@ function y1(t, e, { lift, tap, glance }, r) {
     : r
   t.userData.syncSkin?.(e, f)
 }
-function k1(t, e, n, a, i) {
+function k1(/** @type {THREE.Group} */ t, /** @type {THREE.InstancedMesh} */ e, /** @type {Mo.Heroes} */ n, /** @type {Mo.PoseFactory} */ a, /** @type {Mo.Weapon[]|undefined} */ i) {
   let r = e,
     o = w1(t, r),
-    s = Array.from(
+    /** @type {Echo.Witness[]} */ s = Array.from(
       {
         length: 8,
       },
@@ -735,15 +749,15 @@ function k1(t, e, n, a, i) {
     ),
     matrix4 = new Matrix4(),
     scale = new Matrix4().makeScale(-1, -1, 1),
-    u,
-    f,
-    lift,
-    tap,
-    h,
-    m,
-    v,
-    x
-  function g(C, S) {
+    /** @type {number} */ u,
+    /** @type {Mo.Model|null|undefined} */ f,
+    /** @type {number} */ lift,
+    /** @type {number} */ tap,
+    /** @type {RuntimeTypes.Heading|null|undefined} */ h,
+    /** @type {Mo.Weapon[]} */ m,
+    /** @type {boolean|undefined} */ v,
+    /** @type {THREE.Group|null|undefined} */ x
+  function g(/** @type {Echo.Frame} */ C, /** @type {Echo.Witness[]} */ S) {
     let { opening: opening2, time, move } = C,
       R = S[0],
       frames = move?.frames
@@ -769,23 +783,23 @@ function k1(t, e, n, a, i) {
         U = time - (8.25 + 0.27 * (index >> 1)),
         q = U + O / 60,
         Q = Math.round(q * 60),
-        position = E ? frames[Math.max(0, Math.min(Q, frames.length - 1))] : null,
-        ne = position && n.hero.clips[position.clip],
+        position = E ? /** @type {DuelTypes.Sample[]} */ (frames)[Math.max(0, Math.min(Q, /** @type {DuelTypes.Sample[]} */ (frames).length - 1))] : null,
+        ne = position && n.hero.clips[/** @type {string} */ (position.clip)],
         X = opening2 && i?.length ? i[index % 2] : null
-      ;((actor.weapon = X ?? (ne ? (position.weapon ?? move.weapon ?? R.weapon) : R.weapon)),
-        (actor.secondary = X ? null : ne ? (actor.weapon === move.secondary ? move.weapon : move.secondary) : R.secondary),
+      ;((actor.weapon = X ?? (ne ? (/** @type {Echo.PlayedSample} */ (position).weapon ?? /** @type {DuelTypes.Recording} */ (move).weapon ?? R.weapon) : R.weapon)),
+        (actor.secondary = X ? null : ne ? (actor.weapon === /** @type {DuelTypes.Recording} */ (move).secondary ? /** @type {DuelTypes.Recording} */ (move).weapon : /** @type {DuelTypes.Recording} */ (move).secondary) : R.secondary),
         (actor.impactPose = actor.gripPose = null),
         (actor.flash = 0))
-      let idle = Ft.weapons.get(actor.weapon).idle,
+      let idle = /** @type {{idle:string}} */ (Ft.weapons.get(/** @type {Mo.Weapon} */ (actor.weapon))).idle,
         time2 = time + 0.37 * index
       if ((setClip(actor, idle, time2, !0), ne)) {
-        let Te = q - (frames.length - 1) / 60,
-          De = position.loop ? 0 : Math.max(0, ne.seconds - position.time),
+        let Te = q - (/** @type {DuelTypes.Sample[]} */ (frames).length - 1) / 60,
+          De = /** @type {Echo.PlayedSample} */ (position).loop ? 0 : Math.max(0, ne.seconds - /** @type {Echo.PlayedSample} */ (position).time),
           fe = easeTraversalRange(Te, Math.max(0, De - 0.27), De + 0.09),
           ue = easeTraversalRange(q, -0.21, 0) * (1 - fe)
         if (ue > 0) {
-          let time3 = position.time + Math.min(De, Math.max(0, Te))
-          if ((setClip(actor, position.clip, time3, position.loop, (position.pitch ?? 0) * ue), ue < 1)) {
+          let time3 = /** @type {Echo.PlayedSample} */ (position).time + Math.min(De, Math.max(0, Te))
+          if ((setClip(actor, /** @type {Echo.PlayedSample} */ (position).clip, time3, /** @type {Echo.PlayedSample} */ (position).loop, (/** @type {Echo.PlayedSample} */ (position).pitch ?? 0) * ue), ue < 1)) {
             let clip = n.hero.clips[idle]
             ;((actor.impactPose = {
               clip,
@@ -796,7 +810,7 @@ function k1(t, e, n, a, i) {
           }
           actor.flash = Math.max(0, 1 - Math.abs(Q - O) / 12) * 0.61
           let Re = easeTraversalRange(U, -0.42, -0.14) * (1 - easeTraversalRange(U, 0.26, 0.79)),
-            $e = Number.isFinite(position.x) ? Math.min(1.2, Math.hypot(position.x - frames[0].x, position.z - frames[0].z)) : 0,
+            $e = Number.isFinite(/** @type {Echo.PlayedSample} */ (position).x) ? Math.min(1.2, Math.hypot(/** @type {Echo.PlayedSample} */ (position).x - /** @type {DuelTypes.Sample[]} */ (frames)[0].x, /** @type {Echo.PlayedSample} */ (position).z - /** @type {DuelTypes.Sample[]} */ (frames)[0].z)) : 0,
             me = C.reduced ? 0 : $e * (1 - easeTraversalRange(Te, 0, Math.min(0.92, De + 0.1)))
           ;((actor.yaw = actor.displayYaw = angle - 0.69 * H * Re * ue),
             (actor.x += Math.sin(angle) * me),
@@ -806,21 +820,21 @@ function k1(t, e, n, a, i) {
       S.push(actor)
     }
   }
-  function y(C, S) {
+  function y(/** @type {PresentationTypes.Ending} */ C, /** @type {Echo.Witness[]} */ S) {
     let position = S[0]
     m ||
       ((m =
         i?.length === 3
           ? i
-          : ['bow', 'sword-shield', 'spear', 'scythe', 'greatsword']
+          : /** @type {Mo.Weapon[]} */ (['bow', 'sword-shield', 'spear', 'scythe', 'greatsword'])
               .filter((G) => G !== position.weapon && G !== position.secondary && Ft.weapons.get(G))
               .slice(0, 3)),
       ru(n, m).catch((G) => console.warn('Missing invitation stance', G)))
     let { time, x: A, z: R, yaw } = C,
       cosine = Math.cos(yaw),
       sine = Math.sin(yaw)
-    m.forEach((weapon, index) => {
-      let idle = Ft.weapons.get(weapon).idle
+    m.forEach((/** @type {Mo.Weapon} */ weapon, /** @type {number} */ index) => {
+      let idle = /** @type {{idle:string}} */ (Ft.weapons.get(weapon)).idle
       if (!n.hero.clips[idle]) return
       let N = time - 5.5 - index * 0.65,
         opacity = easeTraversalRange(N, 0, 1.6) * (1 - easeTraversalRange(time, 15.6 + 0.4 * index, 17.4 + 0.4 * index))
@@ -848,8 +862,8 @@ function k1(t, e, n, a, i) {
         S.push(actor))
     })
   }
-  function w(C, S, _) {
-    let actor = S[0],
+  function w(/** @type {Echo.Frame} */ C, /** @type {Echo.Witness[]} */ S, /** @type {number} */ _) {
+    let actor = /** @type {Mo.Model} */ (S[0]),
       { opening: opening2, look, shadow, answer = 0 } = C,
       I
     if (opening2 && C.tier === 'nightmare') {
@@ -877,9 +891,9 @@ function k1(t, e, n, a, i) {
       }
       ;((I = a(
         {
-          ...(opening2 ? actor : h),
+          ...(opening2 ? actor : /** @type {RuntimeTypes.Heading} */ (h)),
           weapon: actor.weapon,
-          clip: opening2 ? actor.clip : Ft.weapons.get(actor.weapon).idle,
+          clip: opening2 ? actor.clip : /** @type {{idle:string}} */ (Ft.weapons.get(/** @type {Mo.Weapon} */ (actor.weapon))).idle,
           time: opening2 ? actor.time : C.time,
           loop: !opening2 || actor.loop,
         },
@@ -892,13 +906,13 @@ function k1(t, e, n, a, i) {
       (u = S.length - 1),
       (f = I),
       (n.beneath.value = u + 2),
-      (lift = opening2 ? look : easeTraversalRange(answer, 0.42, 0.92)),
+      (lift = opening2 ? /** @type {number} */ (look) : easeTraversalRange(answer, 0.42, 0.92)),
       (tap = easeTraversalRange(answer, 0, 0.16) * (1 - easeTraversalRange(answer, 0.16, 0.26))),
       S.push(I))
   }
   let vector3 = new Vector3(),
-    k
-  function z(C) {
+    /** @type {THREE.Group|null|undefined} */ k
+  function z(/** @type {Echo.Plant} */ C) {
     let data = r.userData.poseMap?.image.data
     data &&
       (r.getMatrixAt(0, matrix4),
@@ -907,7 +921,7 @@ function k1(t, e, n, a, i) {
       (k = n.echoGear[0]?.group),
       k?.position.copy(vector3))
   }
-  function P(C, S, _) {
+  /** @overload @param {null | undefined} C @returns {void} */ /** @overload @param {PresentationTypes.Frame | null | undefined} C @param {Echo.Witness[]} S @param {number} _ @returns {void} */ function P(/** @type {Echo.Frame | null | undefined} */ C, /** @type {Echo.Witness[]} */ S, /** @type {number} */ _) {
     if (
       (k?.position.set(0, 0, 0),
       (k = null),
@@ -920,13 +934,15 @@ function k1(t, e, n, a, i) {
       !C || C.done)
     )
       return
-    C.tier === 'hard'
-      ? ((v = C.opening && r.scale.y === -1), v && (r.scale.y = 1), g(C, S))
-      : C.opening || y(C, S)
-    let L = C.opening && (C.release ?? 0) < 1
-    ;(C.exit || (L && (C.tier === 'hard' || C.shadow > 0))) && w(C, S, _)
+    /** @type {Echo.Frame} */ (C).tier === 'hard'
+      ? ((v = /** @type {Echo.Frame} */ (C).opening && r.scale.y === -1), v && (r.scale.y = 1), g(/** @type {Echo.Frame} */ (C), S))
+      : /** @type {Echo.Frame} */ (C).opening || y(/** @type {PresentationTypes.Ending} */ (C), S)
+    // 开场的 release 为布尔值，关系比较时按 0 或 1 计算，缺省回退到 0。
+    let L = /** @type {Echo.Frame} */ (C).opening && /** @type {0 | 1} */ (/** @type {Echo.Frame} */ (C).release ?? 0) < 1
+    ;(/** @type {Echo.Frame} */ (C).exit || (L && (/** @type {Echo.Frame} */ (C).tier === 'hard' || /** @type {number} */ (/** @type {CrossingTypes.Opening} */ (C).shadow) > 0))) && w(/** @type {Echo.Frame} */ (C), S, _)
   }
-  function b(C) {
+  /** @returns {DuelTypes.Actor | null | undefined} */
+  function b(/** @type {Echo.Frame | null | undefined} */ C) {
     if (v) {
       r.getMatrixAt(0, matrix4)
       let S = 2 * matrix4.elements[12]
@@ -961,7 +977,7 @@ function k1(t, e, n, a, i) {
       f
     )
   }
-  function T(C) {
+  function T(/** @type {THREE.InstancedMesh} */ C) {
     ;((r = C), o.rebind?.(C))
   }
   return {
@@ -978,24 +994,24 @@ var E3 = [
   [5.1, 0.18, 1.75, -1.94],
   [2.9, 3, -5.1, -0.61],
 ]
-function M1(t, e, n, a, i, r) {
+function M1(/** @type {THREE.InstancedMesh} */ t, /** @type {THREE.InstancedMesh} */ e, /** @type {ContractsTypes.Library} */ n, /** @type {PresentationTypes.Uniform<number>} */ a, /** @type {PresentationTypes.Uniform<number>} */ i, /** @type {PresentationTypes.Uniform<number>} */ r) {
   let o = e,
-    s = [],
-    c = [],
-    l,
-    u,
-    f,
-    d,
-    p,
-    h
-  function m(y, w) {
+    /** @type {Echo.Take[]} */ s = [],
+    /** @type {{frame: Echo.Take; actor: Echo.RunnerModel}[]} */ c = [],
+    /** @type {CrossingTypes.Runner|undefined} */ l,
+    /** @type {number|undefined} */ u,
+    /** @type {number} */ f,
+    /** @type {Echo.Take|null|undefined} */ d,
+    /** @type {Echo.Take|null|undefined} */ p,
+    /** @type {Echo.Take|null|undefined} */ h
+  function m(/** @type {CrossingTypes.Traverse} */ y, /** @type {Echo.RunnerModel} */ w) {
     let { recordTime } = y,
       poseMap = t.userData.poseMap,
       z = Math.floor(recordTime * 60 + 1e-6)
     if (!poseMap || z <= f) return
     f = z
     let { clip, time, loop, displayYaw, yaw, y: _, dashing, pitch, fallTime } = w,
-      children = n.heroGear.children[0]?.children,
+      children = /** @type {THREE.Group} */ (n.heroGear).children[0]?.children,
       D = {
         at: recordTime,
         clip,
@@ -1009,15 +1025,15 @@ function M1(t, e, n, a, i, r) {
           fallTime: fallTime ?? 0,
         },
         pose: poseMap.image.data.slice(),
-        plant: t.geometry.attributes.bootPlant?.getX(0) ?? zs(w),
+        plant: t.geometry.attributes.bootPlant?.getX(0) ?? zs(/** @type {import("../../effects/rig.ts").Actor} */ (w)),
         anchors: children?.map((I) => (I.visible ? I.matrix.clone() : null)),
       }
     ;(s.push(D),
       !d && y.d >= 6 && w.stepped && (d = D),
-      !p && y.air?.time >= 0.42 && (p = D),
+      !p && /** @type {number} */ (y.air?.time) >= 0.42 && (p = D),
       !h && y.player.dashing && time >= 0.18 && (h = D))
   }
-  function v(y) {
+  function v(/** @type {number} */ y) {
     let w = 0,
       M = s.length - 1
     for (; w < M;) {
@@ -1026,12 +1042,12 @@ function M1(t, e, n, a, i, r) {
     }
     return s[w]
   }
-  function x(y, w, M) {
+  function x(/** @type {CrossingTypes.Traverse} */ y, /** @type {Mo.Model[]} */ w, /** @type {(actor:Mo.AvatarSource) => Mo.Model} */ M) {
     let { beat, t: z, player, traversal, bait } = y
     ;((player !== l || y.recordingId !== u || (beat === 'return' && s.length)) &&
       ((l = player), (u = y.recordingId), (f = -1), (d = p = h = null), (s.length = 0)),
       (c.length = 0))
-    let C = (S, frame2) => {
+    let C = (/** @type {Mo.AvatarSource} */ S, /** @type {Echo.Take | null | undefined} */ frame2) => {
       let actor = M({
         ...S,
         weapon: player.weapon,
@@ -1144,7 +1160,7 @@ function M1(t, e, n, a, i, r) {
         }))
     }
   }
-  function g(action, w) {
+  function g(/** @type {CrossingTypes.Traverse} */ action, /** @type {Echo.RunnerModel} */ w) {
     ;(action.beat === 'record' && m(action, w),
       c.forEach((M, index) => {
         let { frame: frame2, actor } = M,
@@ -1158,7 +1174,7 @@ function M1(t, e, n, a, i, r) {
           fallTime: actor.fallTime || frame2.actor.fallTime,
         }
         ;(o.userData.syncSkin?.(index, T), o.geometry.attributes.bootPlant.setX(index, frame2.plant))
-        let children = n.echoGear[index]?.group.children[0]?.children
+        let children = /** @type {NonNullable<ContractsTypes.Library["echoGear"]>} */ (n.echoGear)[index]?.group.children[0]?.children
         frame2.anchors?.forEach((anchor, index2) => {
           let L = children?.[index2]
           L && ((L.visible = !!anchor), anchor && L.matrix.copy(anchor), (L.matrixWorldNeedsUpdate = !0))
@@ -1168,15 +1184,15 @@ function M1(t, e, n, a, i, r) {
   return {
     play: x,
     finish: g,
-    rebind(y) {
+    rebind(/** @type {THREE.InstancedMesh} */ y) {
       o = y
     },
   }
 }
-function W3(t) {
+function W3(/** @type {number} */ t) {
   return K.smoothstep(t, 1.105, 1.93)
 }
-function b1(t, e) {
+function b1(/** @type {ContractsTypes.ForgeUniforms} */ t, /** @type {number} */ e) {
   let n = W3(e),
     angle = Math.PI * n,
     cosine = Math.cos(angle),
@@ -1187,34 +1203,34 @@ function b1(t, e) {
 }
 var G3 = 30,
   z1 = 0.64 * 4.7
-function O3(t) {
+function O3(/** @type {THREE.Object3D|undefined} */ t) {
   let e = t?.children[0]
-  if (!e || !t.visible) return
+  if (!e || !/** @type {THREE.Object3D} */ (t).visible) return
   e.updateWorldMatrix(!0, !0)
   let n = e.matrixWorld.clone().invert(),
-    a = []
+    /** @type {Echo.Gear[]} */ a = []
   return (
-    e.traverseVisible((i) => {
+    e.traverseVisible((/** @type {Echo.Part} */ i) => {
       i.isMesh &&
         a.push({
-          geometry: i.geometry,
+          geometry: /** @type {THREE.Mesh} */ (i).geometry,
           matrix: n.clone().multiply(i.matrixWorld),
         })
     }),
     a
   )
 }
-function q3(t) {
-  let e,
+function q3(/** @type {ContractsTypes.Library} */ t) {
+  let /** @type {Echo.SceneId | undefined} */ e,
     time = 0,
-    a = []
-  function i(o, s, c, l, u, f) {
+    /** @type {{time:number;pair:[Echo.Replay,Echo.Replay]}[]} */ a = []
+  function i(/** @type {Echo.SceneId} */ o, /** @type {number} */ s, /** @type {THREE.InstancedMesh} */ c, /** @type {THREE.InstancedMesh} */ l, /** @type {Echo.ReplayActor | undefined} */ u, /** @type {Echo.ReplayActor | undefined} */ f) {
     if (
       (e !== o && ((a.length = 0), (e = o), (time = 0)),
       time > z1 || !c || !l || s <= 0 || ((time += s), time * G3 < a.length))
     )
       return
-    let d = (p, h) => {
+    let d = (/** @type {THREE.InstancedMesh} */ p, /** @type {Echo.ReplayActor|undefined} */ h) => {
       let { data, width: width2 } = p.userData.poseMap.image,
         matrix4 = new Matrix4()
       return (
@@ -1245,10 +1261,10 @@ function q3(t) {
               },
           plant: p.geometry.attributes.bootPlant
             ? p.geometry.attributes.bootPlant.array.slice(0, 2)
-            : new Float32Array([h ? zs(h) : 0, groundOffset]),
+            : new Float32Array([h ? zs(/** @type {import("../../effects/rig.ts").Actor} */ (h)) : 0, groundOffset]),
           dock: p.geometry.attributes.pulse.getW(0),
           shade: p.geometry.attributes.pulse.getZ(0),
-          gear: O3(p === c ? t?.heroGear : t?.echoGear[0]?.group),
+          gear: O3(p === c ? t?.heroGear : /** @type {Mo.Heroes} */ (t)?.echoGear[0]?.group),
         }
       )
     }
@@ -1257,7 +1273,7 @@ function q3(t) {
       pair: [d(c, u), d(l, f)],
     })
   }
-  function r(o) {
+  function r(/** @type {number} */ o) {
     if (!a.length) return null
     let s = a.findIndex((c) => c.time >= o)
     return a[s < 0 ? a.length - 1 : s].pair
@@ -1305,7 +1321,7 @@ var U3 = `
     gl_FragColor = vec4(c,uAlpha*(.78+.21*broken));
     ${ie}
   }`
-function S1(t, e, n, a, i) {
+function S1(/** @type {THREE.Scene} */ t, /** @type {THREE.InstancedMesh} */ e, /** @type {THREE.InstancedMesh} */ n, /** @type {ContractsTypes.Library} */ a, /** @type {ContractsTypes.FigureOptions['replayMaterial']} */ i) {
   let r = n,
     o = q3(a),
     group = new Group()
@@ -1323,7 +1339,7 @@ function S1(t, e, n, a, i) {
     },
     mesh = new Mesh(
       new gs(12.55, 128),
-      i?.(uAge, uAlpha) ??
+      /** @type {THREE.Material | undefined} */ (i?.(uAge, uAlpha)) ??
         new ShaderMaterial({
           vertexShader: U3,
           fragmentShader: $3,
@@ -1342,12 +1358,12 @@ function S1(t, e, n, a, i) {
     (mesh.renderOrder = -1),
     mesh.add(group),
     t.add(mesh))
-  let angle,
+  let /** @type {number|undefined} */ angle,
     visible = !!i,
     vector3 = new Vector3(),
     matrix4 = new Matrix4(),
     vector32 = new Vector3(1, 1, 1)
-  function x(y, w, M, k, z, P, b) {
+  /** @param {Echo.ReplayActor} [P] @param {Echo.ReplayActor} [b] */ function x(/** @type {Echo.SceneId} */ y, /** @type {number} */ w, /** @type {number} */ M, /** @type {THREE.Camera | null | undefined} */ k, /** @type {boolean} */ z, /** @type {Echo.ReplayActor | undefined} */ P, /** @type {Echo.ReplayActor | undefined} */ b) {
     if (
       ((mesh.visible = visible),
       visible && ((mesh.frustumCulled = !1), (mesh.position.y = -1e3), (visible = !1)),
@@ -1358,7 +1374,7 @@ function S1(t, e, n, a, i) {
       angle = void 0
       return
     }
-    angle == null && (k.getWorldDirection(vector3), (angle = Math.atan2(-vector3.x, -vector3.z)))
+    angle == null && (/** @type {THREE.Camera} */ (k).getWorldDirection(vector3), (angle = Math.atan2(-vector3.x, -vector3.z)))
     let T = (M - 1.14) / 0.67,
       C = easeTraversalRange(T, 0.72, 1)
     ;((uAge.value = T), (uAlpha.value = easeTraversalRange(T, 0, 0.18) * (1 - easeTraversalRange(T, 0.87, 1))))
@@ -1375,7 +1391,7 @@ function S1(t, e, n, a, i) {
       D = r.scale.z
     meshBasicMaterial.opacity = uAlpha.value
     let I = 0
-    for (let G of L) {
+    for (let G of /** @type {[Echo.Replay,Echo.Replay]} */ (L)) {
       let H = r.count++
       ;(matrix4.multiplyMatrices(mesh.matrix, G.transform),
         (matrix4.elements[14] *= D),
@@ -1386,11 +1402,11 @@ function S1(t, e, n, a, i) {
         r.setMatrixAt(H, matrix4),
         poseMap.image.data.set(G.pose, H * G.pose.length),
         r.userData.syncSkin?.(H, G.actor),
-        bootPlant.setXY(H, ...G.plant))
+        bootPlant.setXY(H, .../** @type {[number,number]} */ (G.plant)))
       let Z = G.shade > 1.5 || G.shade < -2
       pulse.setXYZW(H, H === 1 ? 0.56 : 0.03, uAlpha.value, Z ? -3 : -2, G.dock)
       for (let N of G.gear ?? []) {
-        let B = group.children[I++]
+        let B = /** @type {THREE.Mesh} */ (group.children[I++])
         ;(B || ((B = new Mesh(N.geometry, meshBasicMaterial)), (B.matrixAutoUpdate = !1), group.add(B)),
           (B.geometry = N.geometry),
           (B.visible = !0),
@@ -1405,7 +1421,7 @@ function S1(t, e, n, a, i) {
   }
   return {
     update: x,
-    rebind(y) {
+    rebind(/** @type {THREE.InstancedMesh} */ y) {
       r = y
     },
     dispose: g,
@@ -1427,7 +1443,7 @@ var H3 = `
   }
   #include <opaque_fragment>
 `
-function Ns(t, e, n) {
+function Ns(/** @type {THREE.Material} */ t, /** @type {Record<string,PresentationTypes.Uniform<number|THREE.Vector3>>} */ e, /** @type {boolean} */ n) {
   let a = t.customProgramCacheKey(),
     onBeforeCompile = t.onBeforeCompile
   ;((t.customProgramCacheKey = () => a + '.exchange'),

@@ -1,4 +1,8 @@
+/** @typedef {ReturnType<typeof createStoneMaterials>} Stones */
+/** @typedef {'ivory'|'gold'|'aged'|'stone'|'shadow'|'bright'} GateFinish */
+/** @typedef {[THREE.BufferGeometry, GateFinish]} GatePart */
 // 石材、铺装、桥梁与建筑表面。
+/** @import * as THREE from 'three' */
 import { shaderSource1 } from '../../shaders/environment-sources.ts'
 import { seededRandom } from '../../core/random.ts'
 import { c as zo } from '../../animation/motion-rig.js'
@@ -42,10 +46,10 @@ import {
 import { q as TAU } from '../../animation/idle.ts'
 import { arenaGates, position, bridgeEnd, clipToFloor, ua } from './arena-layout.js'
 
-function ha(n, e) {
+function ha(/** @type {number} */ n, /** @type {()=>number} */ e) {
   let uint8Array = new Uint8Array(n * n * 4)
   for (let s = 0; s < uint8Array.length; s += 4) ((uint8Array[s] = 171), (uint8Array[s + 1] = 137), (uint8Array[s + 2] = 128))
-  function t([s, i], [p, l], [h, d], g) {
+  function t(/** @type {readonly [number, number]} */ [s, i], /** @type {readonly [number, number]} */ [p, l], /** @type {readonly [number, number]} */ [h, d], /** @type {number} */ g) {
     let m = Math.max(0, Math.floor(Math.min(s, p, h))),
       c = Math.max(0, Math.floor(Math.min(i, l, d))),
       f = Math.min(n, Math.ceil(Math.max(s, p, h))),
@@ -71,12 +75,14 @@ function ha(n, e) {
             (uint8Array[k + 3] = 255))
         }
   }
-  function r(s, i, p, l, h) {
-    let d = (m, c, f = 0) => {
+  function r(/** @type {number} */ s, /** @type {number} */ i, /** @type {number} */ p, /** @type {number} */ l, /** @type {number} */ h) {
+    /** @type {(x:number,y:number,angle?:number)=>[number,number]} */
+    let d = (/** @type {number} */ m, /** @type {number} */ c, f = 0) => {
         let y = Math.cos(l + f) * p,
           v = Math.sin(l + f) * p
         return [s + y * m - v * c, i + y * c + v * m]
       },
+      /** @type {[number,number]} */
       g = [s, i]
     t(d(-0.012, 0.04), d(0.01, 0.05), d(-0.08, -0.36), 0.61)
     for (let index = -3; index <= 3; index++) {
@@ -112,7 +118,7 @@ function ha(n, e) {
     texture: a,
   }
 }
-function createLeafTextures(n) {
+function createLeafTextures(/** @type {()=>number} */ n) {
   let e = ha(128, n)
   e.draw(66, 43, 110, 0.12, 1.02)
   let o = ha(256, n)
@@ -129,7 +135,7 @@ function createLeafTextures(n) {
     spray: o.texture(),
   }
 }
-function ga(n, e, o, mapleTime) {
+function ga(/** @type {THREE.Group} */ n, /** @type {{origin:THREE.Vector3;angle:number;pitch:number;tilt:number;width:number;hue:THREE.Color}[]} */ e, /** @type {THREE.DataTexture} */ o, /** @type {THREE.IUniform} */ mapleTime) {
   let geometry = new ge(1, 1, 2, 2).rotateX(-Math.PI / 2),
     position2 = geometry.attributes.position
   for (let index = 0; index < position2.count; index++) position2.setY(index, 0.082 - 0.26 * position2.getX(index) ** 2 - 0.36 * position2.getZ(index) ** 2)
@@ -171,7 +177,7 @@ function ga(n, e, o, mapleTime) {
       (d.customProgramCacheKey = () => 'scarlet-maple-sway'))
   let instancedMesh = new InstancedMesh(geometry, meshLambertMaterial, e.length),
     object3D = new Object3D()
-  ;(e.forEach(({ origin, angle, pitch, tilt, width, hue }, index2) => {
+  ;(e.forEach(({ origin, angle, pitch, tilt, width, hue }, /** @type {number} */ index2) => {
     ;(object3D.position.copy(origin),
       object3D.rotation.set(pitch, angle, tilt, 'YXZ'),
       object3D.scale.set(width, width * 0.92, width * 0.82),
@@ -195,14 +201,14 @@ function qi() {
       () => n() - 0.5,
     ),
     uint8Array = new Uint8Array(e * e * 4)
-  function r(s, i, p) {
+  function r(/** @type {number} */ s, /** @type {number} */ i, /** @type {number} */ p) {
     let l = Math.floor(s),
       h = Math.floor(i),
       d = s - l,
       g = i - h,
       m = d * d * (3 - 2 * d),
       c = g * g * (3 - 2 * g),
-      f = (y, v) => o[(y & (p - 1)) + e * (v & (p - 1))]
+      f = (/** @type {number} */ y, /** @type {number} */ v) => o[(y & (p - 1)) + e * (v & (p - 1))]
     return (1 - c) * (f(l, h) * (1 - m) + f(l + 1, h) * m) + c * (f(l, h + 1) * (1 - m) + f(l + 1, h + 1) * m)
   }
   for (let index = 0; index < e * e; index++) {
@@ -233,14 +239,14 @@ function qi() {
 }
 function createStoneMaterials() {
   let bumpMap = qi()
-  function e(color, roughness = 0.72) {
+  function e(/** @type {number} */ color, roughness = 0.72) {
     return new MeshStandardMaterial({
       color,
       map: bumpMap,
       roughness,
     })
   }
-  function o(color, emissive) {
+  function o(/** @type {number} */ color, /** @type {number} */ emissive) {
     return new MeshStandardMaterial({
       color,
       metalness: 0.48,
@@ -276,11 +282,11 @@ function createStoneMaterials() {
   }
 }
 function Nt() {
-  let n = [],
-    e = [],
-    o = [],
-    t = []
-  function r(s, i, p = 0) {
+  let /** @type {number[]} */ n = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ o = [],
+    /** @type {number[]} */ t = []
+  function r(/** @type {number[][]} */ s, /** @type {number} */ i, p = 0) {
     let l = n.length / 3,
       h = new Color(15853279).multiplyScalar(i)
     for (let [d, g, m] of s)
@@ -303,16 +309,16 @@ function Nt() {
     geometry: a,
   }
 }
-function It(n, receiveShadow = !0) {
+function It(/** @type {THREE.Object3D} */ n, receiveShadow = !0) {
   let map = new Map(),
     t = new qs(),
     r = new Tt(1, 1, 1, 16),
     object3D = new Object3D(),
     matrix4 = new Matrix4()
-  function i(g, m, c, f = 0) {
+  function i(/** @type {number} */ g, /** @type {number} */ m, /** @type {number} */ c, f = 0) {
     matrix4.makeRotationY(f).setPosition(g, m, c)
   }
-  function p(g, m, c, f, y, v = 1, u = 1, w = 1, b = 0, x = 0, T = 0) {
+  function p(/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.Material} */ m, /** @type {number} */ c, /** @type {number} */ f, /** @type {number} */ y, v = 1, u = 1, w = 1, b = 0, x = 0, T = 0) {
     ;(object3D.position.set(c, f, y),
       object3D.scale.set(v, u, w),
       object3D.rotation.set(T, b, x, 'YXZ'),
@@ -321,13 +327,13 @@ function It(n, receiveShadow = !0) {
     let S = map.get(g)
     ;(S.has(m) || S.set(m, []), S.get(m).push(object3D.matrix.clone().premultiply(matrix4)))
   }
-  let box = (...g) => p(t, ...g),
-    post = (g, m, c, f, y, v) => p(r, g, m, c, f, y, v, y)
+  let box = /** @param {[THREE.Material,number,number,number,number?,number?,number?,number?,number?,number?]} g */ (...g) => p(t, ...g),
+    post = (/** @type {THREE.Material} */ g, /** @type {number} */ m, /** @type {number} */ c, /** @type {number} */ f, /** @type {number} */ y, /** @type {number} */ v) => p(r, g, m, c, f, y, v, y)
   function d() {
     for (let [g, m] of map)
       for (let [c, f] of m) {
         let instancedMesh = new InstancedMesh(g, c, f.length)
-        ;(f.forEach((v, index) => instancedMesh.setMatrixAt(index, v)),
+        ;(f.forEach((/** @type {THREE.Matrix4} */ v, /** @type {number} */ index) => instancedMesh.setMatrixAt(index, v)),
           (instancedMesh.castShadow = instancedMesh.receiveShadow = receiveShadow),
           instancedMesh.computeBoundingSphere(),
           n.add(instancedMesh))
@@ -359,14 +365,15 @@ function Zo(n = 18) {
     }).translate(0, 0, -0.5)
   )
 }
-function Qt(n, e, o, castShadow = !1) {
+function Qt(/** @type {THREE.Object3D} */ n, /** @type {THREE.BufferGeometry} */ e, /** @type {THREE.Material} */ o, castShadow = !1) {
   let mesh = new Mesh(e, o)
   return ((mesh.castShadow = castShadow), (mesh.receiveShadow = !0), n.add(mesh), mesh)
 }
-function Ho(n) {
+function Ho(/** @type {THREE.Group} */ n) {
+  /** @type {Set<THREE.Material>} */
   let set = new Set()
   n.traverse((o) => {
-    o.isMesh && set.add(o.material)
+    /** @type {THREE.Mesh<THREE.BufferGeometry,THREE.Material>} */ (o).isMesh && set.add(/** @type {THREE.Mesh<THREE.BufferGeometry,THREE.Material>} */ (o).material)
   })
   for (let o of set) {
     let onBeforeCompile = o.onBeforeCompile,
@@ -387,8 +394,8 @@ function Ho(n) {
       (o.customProgramCacheKey = () => 'clear-sight:' + r))
   }
 }
-var paving = (n) => n.getObjectByName('Sundial paving')?.material,
-  leafSprite = (n, e) => n.getObjectByName('Fallen and drifting maple leaves')?.material.map ?? createLeafTextures(e).leaf,
+var paving = (/** @type {THREE.Object3D} */ n) => /** @type {THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined} */ (n.getObjectByName('Sundial paving'))?.material,
+  leafSprite = (/** @type {THREE.Object3D} */ n, /** @type {()=>number} */ e) => /** @type {THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined} */ (n.getObjectByName('Fallen and drifting maple leaves'))?.material.map ?? createLeafTextures(e).leaf,
   ya = Object.freeze({
     ...ua,
     clipToFloor,
@@ -401,7 +408,7 @@ var ao = position.x,
   Pn = 20,
   Sn = Wt / Pn,
   $o = (17.5 + bridgeEnd) / 2
-function Ri(n, e) {
+function Ri(/** @type {THREE.Object3D} */ n, /** @type {Stones} */ e) {
   let o = It(n),
     t = Nt(),
     r = seededRandom(121),
@@ -450,13 +457,13 @@ function Ri(n, e) {
     o.box(e.aged, 0, 0.005, 17.5 + 0.22, 4.7, 0.014, 0.046),
     o.finish())
 }
-function Bi(n, e) {
+function Bi(/** @type {THREE.Object3D} */ n, /** @type {Stones} */ e) {
   let o = Zo(14),
     t = new ht(1, 0.027, 5, 19, Math.PI),
     r = It(n),
     a = It(n, !1),
     s = []
-  function i(g, m, c, f, y, v, u, w = !1) {
+  function i(/** @type {number} */ g, /** @type {number} */ m, /** @type {number} */ c, /** @type {number} */ f, /** @type {number} */ y, /** @type {number} */ v, /** @type {number} */ u, w = !1) {
     let b = w ? r : a,
       x = w ? e.stone : m > 0 ? e.distant : e.far,
       T = y * 0.52
@@ -533,7 +540,7 @@ function Bi(n, e) {
     [-120, 9, bridgeEnd + 6, -0.312, 11, 5, 3.2],
     [42, -6, bridgeEnd - 21, -0.08, 10.5, 10, 2.9],
   ])
-    i(...g)
+    i(.../** @type {[number,number,number,number,number,number,number]} */ (g))
   for (let [g, m, c, f] of [
     [ao, position.far - 1, position.y - 0.14, 3.73],
     [ao, position.near + 1, position.y - 0.14, 3.73],
@@ -545,13 +552,13 @@ function Bi(n, e) {
     s.push([g, c - f * 1.76, m, f, f * 3.6, f, Math.PI / 2])
   return (r.finish(), a.finish(), s)
 }
-async function Jo(n, e, o, receiveShadow = !1) {
+async function Jo(/** @type {THREE.Scene} */ n, /** @type {string} */ e, /** @type {number[][]} */ o, receiveShadow = !1) {
   let { scene } = await zo('app/raid-blockout/scenery/' + e),
-    a = scene.children[0],
+    a = /** @type {THREE.Mesh} */ (scene.children[0]),
     { geometry, material } = a
   geometry.computeBoundingBox()
-  let size = geometry.boundingBox.getSize(new Vector3()),
-    center = geometry.boundingBox.getCenter(new Vector3())
+  let size = /** @type {THREE.Box3} */ (geometry.boundingBox).getSize(new Vector3()),
+    center = /** @type {THREE.Box3} */ (geometry.boundingBox).getCenter(new Vector3())
   geometry.translate(-center.x, -center.y, -center.z)
   let object3D = new Object3D(),
     instancedMesh = new InstancedMesh(geometry, material, o.length)
@@ -564,7 +571,7 @@ async function Jo(n, e, o, receiveShadow = !1) {
       instancedMesh.setMatrixAt(g, object3D.matrix))
   ;(instancedMesh.computeBoundingSphere(), n.add(instancedMesh))
 }
-async function xa(n, e) {
+async function xa(/** @type {THREE.Scene} */ n, /** @type {Stones} */ e) {
   let o = Bi(n, e)
   Ri(n, e)
   let t = []
@@ -586,7 +593,7 @@ async function xa(n, e) {
     ]),
   ])
 }
-function wa(n) {
+function wa(/** @type {THREE.Scene} */ n) {
   n.fog = new FogExp2(14852247, 0.0047)
   let directionalLight = new DirectionalLight(16764305, 4.82)
   ;((directionalLight.castShadow = !0),
@@ -607,12 +614,13 @@ function wa(n) {
   return (
     n.add(directionalLight, directionalLight.target, hemisphereLight),
     {
-      setShadowSize(t) {
+      setShadowSize(/** @type {number} */ t) {
         let shadow = directionalLight.shadow,
           a = t || 1
         shadow.mapSize.x !== a &&
           (shadow.mapSize.set(a, a), (shadow.intensity = t ? 1 : 0), (shadow.autoUpdate = t > 0), (shadow.needsUpdate = !0))
       },
+      /** @param {{player:{z:number};dark:number;dawn:number;adjust:number}} options */
       update({ player, dark, dawn, adjust }) {
         let i = Math.max(0, Math.round((player.z - 17.5) * 4) / 4)
         ;(directionalLight.target.position.set(0, 0, i),
@@ -638,10 +646,10 @@ var va = [
   [1.29, 6.47, 0.14, 0.128],
   [0.59, 6.843, 0.009, 0.012],
 ]
-function Gi(n) {
+function Gi(/** @type {number} */ n) {
   let catmullRomCurve3 = new CatmullRomCurve3(va.map(([t, r]) => new Vector3(n * t, r, 0))),
     catmullRomCurve32 = new CatmullRomCurve3(va.map(([, t, r, a]) => new Vector3(r, a, t)))
-  return (t, angle, a = 0) => {
+  return (/** @type {number} */ t, /** @type {number} */ angle, a = 0) => {
     let point = catmullRomCurve3.getPoint(t),
       point2 = catmullRomCurve32.getPoint(t),
       tangent = catmullRomCurve3.getTangent(t),
@@ -650,7 +658,7 @@ function Gi(n) {
     return point.add(new Vector3(tangent.y * h, -tangent.x * h, Math.sin(angle) * (point2.y * l + a)))
   }
 }
-function ba(n, e, o) {
+function ba(/** @type {ReturnType<typeof Gi>} */ n, /** @type {number} */ e, /** @type {number} */ o) {
   let bufferGeometry = new BufferGeometry(),
     r = [],
     a = [],
@@ -674,16 +682,17 @@ function ba(n, e, o) {
     bufferGeometry
   )
 }
-function Ma(n) {
+function Ma(/** @type {number} */ n) {
   let e = Gi(n),
-    o = (a, s) => new Eo(new CatmullRomCurve3(a), Math.max(9, a.length), s, 6),
-    t = (a, s) =>
+    o = (/** @type {THREE.Vector3[]} */ a, /** @type {number} */ s) => new Eo(new CatmullRomCurve3(a), Math.max(9, a.length), s, 6),
+    t = (/** @type {number} */ a, /** @type {(t:number)=>THREE.Vector3} */ s) =>
       Array.from(
         {
           length: a,
         },
         (i, p) => s(p / (a - 1)),
       ),
+    /** @type {GatePart[]} */
     r = [
       [ba(e, 0, 0.82), 'ivory'],
       [ba(e, 0.82, 1), 'gold'],
@@ -692,7 +701,7 @@ function Ma(n) {
     let s = ((index + 0.5) * TAU) / 10
     r.push([
       o(
-        t(31, (i) => e(0.058 + 0.86 * i, s + 0.145 * Math.sin(4 * i) * n, 0.014)),
+        t(31, (/** @type {number} */ i) => e(0.058 + 0.86 * i, s + 0.145 * Math.sin(4 * i) * n, 0.014)),
         0.021,
       ),
       index % 2 ? 'gold' : 'aged',
@@ -701,7 +710,7 @@ function Ma(n) {
   for (let a of [0.069, 0.083, 0.224, 0.474, 0.491, 0.817, 0.843])
     r.push([
       o(
-        t(49, (s) => e(a, TAU * s, 0.012)),
+        t(49, (/** @type {number} */ s) => e(a, TAU * s, 0.012)),
         a === 0.224 ? 0.056 : 0.031,
       ),
       'gold',
@@ -710,7 +719,7 @@ function Ma(n) {
     for (let s of [-1, 1]) {
       for (let p of [0.225, 0.475])
         for (let l of [0.36, 0.72, 1.08]) {
-          let h = t(14, (d) => e(p + 0.155 * d, (a * Math.PI) / 2 + l * s * d ** 0.69, 0.041))
+          let h = t(14, (/** @type {number} */ d) => e(p + 0.155 * d, (a * Math.PI) / 2 + l * s * d ** 0.69, 0.041))
           r.push([o(h, 0.026), 'gold'])
         }
       let catmullRomCurve3 = new CatmullRomCurve3(
@@ -724,19 +733,20 @@ function Ma(n) {
       )
       ;(r.push([new Eo(catmullRomCurve3, 20, 0.14, 8), 'stone']),
         r.push([
-          new Eo(new CatmullRomCurve3(t(18, (p) => catmullRomCurve3.getPoint(p).add(new Vector3(0, 0.008, 0.128 * a)))), 20, 0.033, 6),
+          new Eo(new CatmullRomCurve3(t(18, (/** @type {number} */ p) => catmullRomCurve3.getPoint(p).add(new Vector3(0, 0.008, 0.128 * a)))), 20, 0.033, 6),
           'gold',
         ]))
     }
   return r
 }
-function ka(n, e) {
-  let o = {}
-  for (let c of ['ivory', 'gold', 'aged', 'stone', 'shadow', 'bright']) o[c] = e[c].clone()
+function ka(/** @type {THREE.Scene} */ n, /** @type {Stones} */ e) {
+  let o = /** @type {Record<GateFinish,THREE.MeshStandardMaterial>} */ ({})
+  for (let c of /** @type {GateFinish[]} */ (['ivory', 'gold', 'aged', 'stone', 'shadow', 'bright'])) o[c] = e[c].clone()
   let t = 5.6794 / 1.46,
     r = 2.99008 / 1.46,
     a = Map.groupBy([...Ma(1), ...Ma(-1)], (c) => c[1]),
-    s = Array.from(a, ([c, f]) => [$s(f.map((y) => y[0])), c]),
+    /** @type {GatePart[]} */
+    s = Array.from(a, ([c, f]) => [/** @type {THREE.BufferGeometry} */ ($s(f.map((y) => y[0]))), c]),
     group = new Group()
   ;((group.name = 'Sun gates'), group.scale.setScalar(1.46), n.add(group))
   let p = It(group),

@@ -1,4 +1,12 @@
+/** @import * as E from './environment/contracts.ts' */
+/** @import * as TtTypes from './training-types.ts' */
+/** @import * as Fx from '../effects/contracts.ts' */
 // 演示按指定片段和目标点驱动角色姿态。切换技能时同步清理闪光、拖尾和冲刺状态。
+/** @import * as ContractsTypes from '../skills/weapon-motions/contracts.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../animation/idle.ts' */
+/** @import * as RuntimeTypes from '../combat/runtime.ts' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
 import { pairedDemo } from '../skills/paired-demo.js'
 import { WardenBattle, createWardenSimulation } from '../bosses/warden-simulation.js'
 import '../bosses/warden-patterns.js'
@@ -40,7 +48,7 @@ import '../core/assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
 import '../core/exports.ts'
-function h(clip, o, trim, contact, i, c) {
+function h(/** @type {string} */ clip, /** @type {number} */ o, /** @type {number} */ trim, /** @type {number} */ contact, /** @type {number[]} */ i, /** @type {number[]} */ c) {
   return {
     clip,
     length: o,
@@ -98,7 +106,7 @@ var zt = [
   h('staff_ultimate_attack_all', 2.5, 0.02, 1.89, [-1.72, 0.15, 0.66], [-0.72, 0.39, 0.91]),
   h('nodachi_ultimate_attack_all', 3.5, 0.016, 1.87, [-1.4, 0.2, 0.96], [-0.36, 0.48, 0.95]),
 ]
-function Pt(t) {
+function Pt(/** @type {TtTypes.Segment[]} */ t) {
   let o = 0
   return t.map((n) => {
     let a = o + n.length,
@@ -126,13 +134,13 @@ var At = [
     'nodachi_ultimate_attack_all',
   ],
   J = Pt(zt),
-  $t = Pt(At.map((t) => zt.find((o) => o.clip === t)))
-var Tt = (t) => Math.min(1, Math.max(0, t)),
-  V = (t) => {
+  $t = Pt(At.map((t) => /** @type {TtTypes.Segment} */ (zt.find((o) => o.clip === t))))
+var Tt = (/** @type {number} */ t) => Math.min(1, Math.max(0, t)),
+  V = (/** @type {number} */ t) => {
     let o = Tt(t)
     return o * o * (3 - 2 * o)
   }
-function It(t, o, n, reduced = !1) {
+function It(/** @type {TtTypes.Shot[]} */ t, /** @type {number} */ o, /** @type {ContractsTypes.Showcase} */ n, reduced = !1) {
   let { start, trim, length, contact, audition, clip } = t[o],
     { source, presentation } = wt(n, {
       trim,
@@ -146,17 +154,17 @@ function It(t, o, n, reduced = !1) {
     presentation,
     lift:
       clip === 'nodachi_ultimate_attack_all'
-        ? (r) => 1.12 * V((r - 1.12) / 0.35) * (1 - V((r - 1.61) / 0.34))
+        ? (/** @type {number} */ r) => 1.12 * V((r - 1.12) / 0.35) * (1 - V((r - 1.61) / 0.34))
         : void 0,
-    at: (r) => it(t, start + Math.max(0, Math.min(presentation(r) - trim, length - 1e-6))),
+    at: (/** @type {number} */ r) => it(t, start + Math.max(0, Math.min(presentation(r) - trim, length - 1e-6))),
   }
 }
-function it(t, o) {
+function it(/** @type {TtTypes.Shot[]} */ t, /** @type {number} */ o) {
   let n = t.findLastIndex((u) => u.start <= o),
     { start, end, trim, from, to: p, accent } = t[n],
     m = Tt((o - start) / (end - start)),
     _ = 0.54 * m + 0.46 * V(m),
-    [yaw, pitch, d] = from.map((u, index2) => u + (p[index2] - u) * _),
+    [yaw, pitch, d] = from.map((/** @type {number} */ u, index2) => u + (p[index2] - u) * _),
     l = o - accent,
     k = 0.08 * (V((l + 0.28) / 0.27) - V(l / 0.56)),
     g = 0.055 * (V((l + 0.01) / 0.086) - V((l - 0.076) / 0.32))
@@ -175,11 +183,11 @@ var Wt = Math.tan(Math.PI / 10),
     J.findIndex((t) => t.clip === 'nodachi_ultimate_attack_all'),
     Z,
   )
-function jt(camera, o, n, a, i, angle, angle2, p, to, m) {
+function jt(/** @type {THREE.PerspectiveCamera} */ camera, /** @type {IdleTypes.PoseActor[]} */ o, /** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ angle, /** @type {number} */ angle2, /** @type {number} */ p, /** @type {number|null} */ to, /** @type {number} */ m) {
   let { aspect } = camera,
     s = nt(n, i, angle, angle2, 1 / 0),
     from = mt(o, aspect, n, a, i, angle, angle2, p, !0, 0.78, s),
-    d = to > from ? lerp(from, to, Math.exp(-m * 7)) : from,
+    d = /** @type {number} */ (to) > from ? lerp(from, /** @type {number} */ (to), Math.exp(-m * 7)) : from,
     l = nt(n, i, angle, angle2, d / Wt),
     k = l * Math.cos(angle2)
   return (
@@ -194,18 +202,18 @@ function jt(camera, o, n, a, i, angle, angle2, p, to, m) {
   )
 }
 function St() {
-  let t, o, n, a, from, c, e, p, f, m
+  let /** @type {number} */ t, /** @type {number} */ o, /** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ from, /** @type {number|null} */ c, /** @type {TtTypes.Shot|null|undefined} */ e, /** @type {number} */ p, /** @type {string|null} */ f, /** @type {number|null} */ m
   function _() {
     ;((e = f = c = m = null), (a = -1.12), (from = 0.23))
   }
-  function s(r, d, l, k, g, u, b, M) {
+  function s(/** @type {THREE.PerspectiveCamera} */ r, /** @type {TtTypes.Actor[]} */ d, /** @type {string} */ l, /** @type {number} */ k, /** @type {number} */ g, /** @type {boolean} */ u, /** @type {number} */ b, /** @type {TtTypes.Playback} */ M) {
     let position = d[0],
       aspect = r.aspect
     if ((f !== l && ((f = l), (p = k), (e = null)), M?.skill)) {
       let time = M.time,
         D = Ct.at(time),
         G = M.skill.focus(time),
-        A = u ? 0 : Ct.lift(time),
+        A = u ? 0 : /** @type {(time:number)=>number} */ (Ct.lift)(time),
         S = Math.max(1, 1.03 / aspect),
         $ = u ? -1.15 : D.yaw,
         Ft = u ? 0.28 : D.pitch,
@@ -214,7 +222,7 @@ function St() {
       return
     }
     let skill = position.previewClip?.effect?.skill
-    e ??= map.get(skill?.clip)
+    e ??= map.get(/** @type {string} */ (skill?.clip))
     let T = k - p,
       x = e && it(J, Math.min(e.end - 0.001, e.start + T)),
       I = u ? 0 : Math.sin(k * 0.94),
@@ -228,7 +236,7 @@ function St() {
       W = paired ? 4.35 : l === 'ult' || l === 'other_ult' ? 2.48 : 2.07,
       q =
         skill?.clip === 'bow_ultimate_attack_air_all'
-          ? smoothStep01(position.time / 0.26) * smoothStep01((skill.contacts.at(-1) - position.time) / 0.52)
+          ? smoothStep01(position.time / 0.26) * smoothStep01((/** @type {number} */ (skill.contacts.at(-1)) - position.time) / 0.52)
           : 0,
       to2 = (paired ? W : W * (u ? 1 : fraction2) + position.y * 0.37) * Math.max(1, 0.9 / aspect) + q * 2.71,
       fraction3 = c == null ? 1 : 1 - Math.exp(-g * 9),
@@ -249,23 +257,24 @@ function St() {
     }
   )
 }
-function Yt(clip, o) {
+function Yt(/** @type {TtTypes.Clip} */ clip, /** @type {ContractsTypes.ReactionClips} */ o) {
   let { skill, track } = clip.effect,
     i = skill.spawnTargets(track, skill, o),
     c = vt(skill, track, o, clip, i),
-    e = {
+    e = /** @type {Pick<ContractsTypes.Preview,"clock"|"clip"|"actors"> & {hero:TtTypes.Actor|null}} */ ({
       clip,
       actors: [],
       hero: null,
       clock: 0,
-    },
+    }),
+    /** @type {Map<ContractsTypes.Actor,TtTypes.Actor>} */
     map2 = new Map(),
     position = skill.impactPoint?.(track, skill.hits.length - 1)
-  return function (_, clock, r, position2) {
+  return function (/** @type {TtTypes.Actor[]} */ _, /** @type {number} */ clock, /** @type {boolean} */ r, /** @type {TtTypes.Position|null|undefined} */ position2) {
     let hero = _[0]
-    ;((e.hero = hero), (e.actors.length = 1), (e.actors[0] = hero), (e.clock = clock), i(e, r))
+    ;((e.hero = hero), (e.actors.length = 1), (e.actors[0] = hero), (e.clock = clock), i(/** @type {ContractsTypes.Preview} */ (e), r))
     for (let index2 = 1; index2 < e.actors.length; index2++) e.actors[index2].previewTarget ??= !0
-    c(e, r)
+    c(/** @type {ContractsTypes.Preview} */ (e), r)
     let angle = hero.displayYaw ?? hero.yaw,
       sine = Math.sin(angle),
       cosine = Math.cos(angle),
@@ -276,7 +285,7 @@ function Yt(clip, o) {
       let actor = e.actors[index3]
       if (actor.opacity <= 0.001) continue
       let T = map2.get(actor)
-      ;(T || map2.set(actor, (T = {})),
+      ;(T || map2.set(actor, (T = /** @type {TtTypes.Actor} */ ({}))),
         Object.assign(T, actor),
         (T.motionPreview = !0),
         (T.weapon = 'nodachi'),
@@ -290,10 +299,12 @@ function Yt(clip, o) {
   }
 }
 function Ot() {
+  /** @type {WeakMap<TtTypes.Clip,ReturnType<typeof Yt>>} */
   let weakMap = new WeakMap(),
+    /** @type {ReturnType<typeof Yt>|null|undefined} */
     o,
-    n,
-    a
+    /** @type {number} */ n,
+    /** @type {TtTypes.Position|null|undefined} */ a
   return {
     reset() {
       o = a = null
@@ -301,21 +312,22 @@ function Ot() {
     get active() {
       return !!o
     },
-    begin(i, c, e, p) {
+    begin(/** @type {TtTypes.Clip} */ i, /** @type {ContractsTypes.ReactionClips} */ c, /** @type {TtTypes.Actor} */ e, /** @type {number} */ p) {
       ;(weakMap.has(i) || weakMap.set(i, Yt(i, c)), (o = weakMap.get(i)), (n = p - e.time), (a = e.aimPoint))
     },
-    draw(i, c, e) {
-      return o(i, c - n, e, a)
+    draw(/** @type {TtTypes.Actor[]} */ i, /** @type {number} */ c, /** @type {boolean} */ e) {
+      return /** @type {ReturnType<typeof Yt>} */ (o)(i, c - n, e, a)
     },
   }
 }
 var Lt = 0.394,
   Bt = 0.19,
+  /** @type {WeakMap<TtTypes.Effect,ContractsTypes.GuardBeat[]>} */
   weakMap2 = new WeakMap()
-function Dt(t, o, n) {
+function Dt(/** @type {TtTypes.Effect|undefined} */ t, /** @type {TtTypes.Actor} */ o, /** @type {number} */ n) {
   if (!t) return
   weakMap2.has(t) || weakMap2.set(t, yt(t.skill, t.track))
-  let a = weakMap2.get(t),
+  let a = /** @type {ContractsTypes.GuardBeat[]} */ (weakMap2.get(t)),
     i = a.findLast((p) => p.time <= o.time + 0.016)
   if (!i) return
   let angle = n - o.yaw,
@@ -323,18 +335,19 @@ function Dt(t, o, n) {
   return i.low ? 'low' : Math.abs(e) < 0.58 || i === a.at(-1) ? 'high' : e > 0 ? 'right' : 'left'
 }
 function qt() {
-  let actor = createActor(112, 'hero', 0, 0, 0)
+  let actor = /** @type {TtTypes.Actor} */ (createActor(112, 'hero', 0, 0, 0))
   ;((actor.weapon = 'nodachi'), (actor.previewTarget = actor.motionPreview = !0))
   let o = {},
-    n,
-    yaw,
-    i,
-    c,
-    e,
-    p,
-    f,
-    m,
-    _,
+    /** @type {number|undefined} */ n,
+    /** @type {number|undefined} */ yaw,
+    /** @type {number} */ i,
+    /** @type {number} */ c,
+    /** @type {number} */ e,
+    /** @type {number} */ p,
+    /** @type {number} */ f,
+    /** @type {'high'|'low'|'left'|'right'} */ m,
+    /** @type {number} */ _,
+    /** @type {ContractsTypes.Reaction|null} */
     s
   function r() {
     ;((yaw = n = void 0),
@@ -344,7 +357,7 @@ function qt() {
       (f = 1),
       (s = actor.impactPose = null))
   }
-  function d(k, g, u, b) {
+  function d(/** @type {TtTypes.Battle} */ k, /** @type {number} */ g, /** @type {boolean} */ u, /** @type {TtTypes.Effect|undefined} */ b) {
     let { foe, hero, attack, clock } = k,
       T = k.trinity?.echoes?.length,
       yaw2 = yawTo(foe, hero)
@@ -354,7 +367,7 @@ function qt() {
     let O = !1,
       C = !1
     for (let event of k.events)
-      (event.kind === 'parry' && (O = !0), (event.kind === 'heavy' || event.kind === 'finish' || event.finisher) && (C = !0))
+      (event.kind === 'parry' && (O = !0), (event.kind === 'heavy' || event.kind === 'finish' || /** @type {TtTypes.Event} */ (event).finisher) && (C = !0))
     if (I > 0 || O) {
       ;(O && (c = clock),
         (s =
@@ -393,7 +406,7 @@ function qt() {
       actor
     )
   }
-  function l(k, g, u, b, M) {
+  function l(/** @type {TtTypes.Actor} */ k, /** @type {TtTypes.Actor} */ g, /** @type {ContractsTypes.ReactionClips} */ u, /** @type {number} */ b, /** @type {boolean} */ M) {
     let w = M ? 0.4 : 1,
       z = b - i
     ;(Mt(k, u, b - c, w),
@@ -410,16 +423,16 @@ function qt() {
     }
   )
 }
-function Ut(t, o, n) {
-  let wardenBattle = new WardenBattle('easy', t, n?.id ?? null, createWardenSimulation),
+function Ut(/** @type {TtTypes.Weapon} */ t, /** @type {BoundariesTypes.BookPlan} */ o, /** @type {BoundariesTypes.BookPlan|undefined} */ n) {
+  let wardenBattle = /** @type {TtTypes.Battle} */ (new WardenBattle('easy', t, n?.id ?? null, createWardenSimulation)),
     { combat, foe } = wardenBattle,
-    weapons = new Map(combat.content.weapons).set(t, o)
+    weapons = new Map(combat.content.weapons).set(t, /** @type {TtTypes.Kit} */ (o))
   return (
-    n && weapons.set(n.id, n),
-    (combat.content = {
+    n && weapons.set(n.id, /** @type {TtTypes.Kit} */ (n)),
+    (combat.content = /** @type {RuntimeTypes.Content} */ ({
       ...combat.content,
       weapons,
-    }),
+    })),
     (foe.health = foe.maxHealth = 1e5),
     (foe.poiseLimit = 0),
     (foe.anchored = !0),
@@ -428,15 +441,15 @@ function Ut(t, o, n) {
     wardenBattle
   )
 }
-function Vt(t, binding2, aerial) {
+function Vt(/** @type {TtTypes.Battle} */ t, /** @type {TtTypes.Slot} */ binding2, /** @type {boolean} */ aerial) {
   let { combat, weapon, kit } = t,
-    e = findWeaponSkill(combat, weapon, binding2) ?? kit.moves.get(binding2)
+    e = /** @type {TtTypes.Skill} */ (findWeaponSkill(combat, weapon, binding2) ?? kit.moves.get(binding2))
   if (!e || e.reaction) throw new RangeError('Unknown preview binding ' + binding2)
   let { id: p } = e,
     preview = kit.demo.previews[p],
     m = Math.min(preview?.gap ?? kit.demo.gap, e.range ?? 1 / 0),
     reach = p === 'ult' ? 1 / 0 : kit.ranged ? 12 : m,
-    hold = e.perfectStart == null ? 0 : (e.perfectStart + e.perfectEnd) / 2,
+    hold = e.perfectStart == null ? 0 : (e.perfectStart + /** @type {number} */ (e.perfectEnd)) / 2,
     presses = preview?.cues ? 1 : (e.taps ?? 1)
   return {
     binding: binding2,
@@ -457,7 +470,7 @@ function Vt(t, binding2, aerial) {
     ],
   }
 }
-function* Xt(t, o) {
+function* Xt(/** @type {TtTypes.Battle} */ t, /** @type {number} */ o) {
   let { unit, foe } = t
   for (;;) {
     let distance = distanceXZ(unit, foe)
@@ -468,15 +481,16 @@ function* Xt(t, o) {
     }
   }
 }
-function Gt(t, o, n, a) {
+function Gt(/** @type {TtTypes.Battle} */ t, /** @type {TtTypes.Attack} */ o, /** @type {number} */ n, /** @type {TtTypes.Step|undefined} */ a) {
   return !a || a.aerial || n < o.length - 0.22 || (o.hits && o.next < o.hits.length)
     ? !1
     : distanceXZ(t.unit, t.foe) <= a.reach && t.linkFor(a.id) > 1
 }
-function Jt(t, o) {
+function Jt(/** @type {string} */ t, /** @type {boolean} */ o) {
   let attack = ut.find((a) => a.id === t)?.moves.attack
   return attack ? ((o && attack.air ? attack.air : attack).steps?.length ?? 1) : 1 / 0
 }
+/** @param {TtTypes.Battle} t @param {TtTypes.Step} move @param {TtTypes.Step|undefined} e */
 function* Kt(t, { id: o, reach, cues, aerial, presses }, e) {
   if ((yield* Xt(t, reach), o === 'ult' && (t.unit.energy = 1), aerial)) {
     t.press('jump')
@@ -504,13 +518,14 @@ function* Kt(t, { id: o, reach, cues, aerial, presses }, e) {
     if (attack?.id === o && !t.queue) {
       let l = t.clock - attack.start
       ;(s && l >= s.duration && (s.release(), (s = null)), o === 'guard' && l >= 0.19 && t.parry(!0))
-      let k = (t.combo > 0 && _ < p) || (attack.taps && _ < presses)
+      let k = (t.combo > 0 && _ < p) || (/** @type {TtTypes.Attack} */ (attack).taps && _ < presses)
       if ((k && l >= attack.length - 0.05 && (t.press(o), _++), !k && !s && m === cues.length && Gt(t, attack, l, e)))
         return
     }
     yield zeroDirection
   } while (t.queue || t.attack || t.charging || t.unit.air > t.clock)
 }
+/** @param {TtTypes.Battle} t @param {TtTypes.Paired} move */
 function* Nt(t, { weapon, id: n, hold }) {
   let i = t.press(n, weapon)
   if (!i) return
@@ -518,14 +533,14 @@ function* Nt(t, { weapon, id: n, hold }) {
   for (; t.clock < c;) yield zeroDirection
   i()
 }
-function Et(t, o, n, { aerial = !1, partner, idleTime = 0 } = {}) {
+function Et(/** @type {TtTypes.Weapon} */ t, /** @type {BoundariesTypes.BookPlan} */ o, /** @type {readonly TtTypes.Slot[]} */ n, /** @type {TtTypes.Options} */ { aerial = !1, partner, idleTime = 0 } = {}) {
   let battle = Ut(t, o, partner),
     p = partner && n.length > 1 ? pairedDemo(o, partner) : null
   if (p && (n.length !== p.steps.length || p.steps.some((step, index2) => step.binding !== n[index2])))
     throw new RangeError('Paired bindings must follow the equipped demo')
-  let f = p?.steps ?? n.map((g) => Vt(battle, g, Array.isArray(aerial) ? aerial.includes(g) : aerial)),
+  let f = p?.steps ?? n.map((/** @type {TtTypes.Slot} */ g) => Vt(battle, g, Array.isArray(aerial) ? aerial.includes(g) : /** @type {boolean} */ (aerial))),
     { tick } = battle.combat,
-    _ = (p?.gap ?? f[0]?.gap ?? o.demo.gap) / 2
+    _ = (p?.gap ?? /** @type {TtTypes.Step|undefined} */ (f[0])?.gap ?? /** @type {TtTypes.Kit} */ (o).demo.gap) / 2
   if (((battle.unit.time = idleTime), battle.stand(_, -_), battle.plant(battle.hero, !1), partner && !p && f[0]?.id === 'ult')) {
     let { marks } = battle.combat.content.pairing
     ;((battle.unit.marks = marks.max), (battle.unit.markUntil = battle.clock + marks.duration))
@@ -535,12 +550,12 @@ function Et(t, o, n, { aerial = !1, partner, idleTime = 0 } = {}) {
     d = 0
   function* l() {
     for (let [M, w] of f.entries()) {
-      if (p) for (; battle.clock < w.at;) yield zeroDirection
-      ;((s = M), p ? yield* Nt(battle, w) : yield* Kt(battle, w, f[s + 1]))
+      if (p) for (; battle.clock < /** @type {TtTypes.Paired} */ (w).at;) yield zeroDirection
+      ;((s = M), p ? yield* Nt(battle, /** @type {TtTypes.Paired} */ (w)) : yield* Kt(battle, /** @type {TtTypes.Step} */ (w), /** @type {TtTypes.Step|undefined} */ (f[s + 1])))
     }
-    let g = f.at(-1),
+    let g = /** @type {TtTypes.Step|TtTypes.Paired} */ (f.at(-1)),
       u = !partner && t === 'nodachi' && g.id === 'ult' ? 1.38 : 0.52,
-      b = p ? g.at + 2.95 : battle.clock + u
+      b = p ? /** @type {TtTypes.Paired} */ (g).at + 2.95 : battle.clock + u
     for (; battle.clock < b || battle.queue || battle.charging || battle.attack;) yield zeroDirection
   }
   let k = l()
@@ -555,34 +570,35 @@ function Et(t, o, n, { aerial = !1, partner, idleTime = 0 } = {}) {
     get done() {
       return r
     },
-    step(delta) {
+    step(/** @type {number} */ delta) {
       for (d += delta; !r && d + 1e-9 >= tick;) {
         d -= tick
         let u = k.next()
-        if (((r = u.done), r)) break
-        ;((battle.nextBoss = 1 / 0), battle.step(tick, u.value))
+        if (((r = /** @type {boolean} */ (u.done)), r)) break
+        ;((battle.nextBoss = 1 / 0), battle.step(tick, /** @type {IdleTypes.PlanarPoint} */ (u.value)))
       }
     },
   }
 }
 function Qt() {
+  /** @type {Map<number,TtTypes.Actor>} */
   let map2 = new Map(),
-    slash = {},
-    n = {},
-    position,
-    i,
-    c,
-    angle,
-    p,
-    f
-  function m(position2, position3) {
-    let d = (position2.x - position.x) * c,
-      l = (position2.z - position.z) * c
+    slash = /** @type {TtTypes.Slash} */ ({}),
+    n = /** @type {TtTypes.Attack} */ ({}),
+    /** @type {TtTypes.Position|null} */ position,
+    /** @type {number} */ i,
+    /** @type {number} */ c,
+    /** @type {number} */ angle,
+    /** @type {number} */ p,
+    /** @type {number} */ f
+  function m(/** @type {TtTypes.Position} */ position2, /** @type {TtTypes.Position} */ position3) {
+    let d = (position2.x - /** @type {TtTypes.Position} */ (position).x) * c,
+      l = (position2.z - /** @type {TtTypes.Position} */ (position).z) * c
     ;((position3.x = i + d * f + l * p), (position3.y = position2.y), (position3.z = l * f - d * p))
   }
-  function _(s, r = map2.get(s.id)) {
+  function _(/** @type {TtTypes.Actor} */ s, r = map2.get(s.id)) {
     return (
-      r || map2.set(s.id, (r = {})),
+      r || map2.set(s.id, (r = /** @type {TtTypes.Actor} */ ({}))),
       Object.assign(r, s),
       m(s, r),
       (r.yaw = s.yaw + angle),
@@ -594,12 +610,12 @@ function Qt() {
     reset() {
       position = null
     },
-    set(s, r, d, l) {
+    set(/** @type {TtTypes.Position} */ s, /** @type {number} */ r, /** @type {number} */ d, /** @type {number} */ l) {
       ;((position = s), (i = r), (c = d), (angle = l), (p = Math.sin(angle)), (f = Math.cos(angle)))
     },
     position: m,
     project: _,
-    attack(s) {
+    attack(/** @type {TtTypes.Attack|null} */ s) {
       let slash2 = s?.slash
       return slash2
         ? (Object.assign(slash, slash2),
@@ -612,7 +628,7 @@ function Qt() {
           n)
         : s
     },
-    event(s, r, actor) {
+    event(/** @type {TtTypes.Event} */ s, /** @type {TtTypes.Actor} */ r, /** @type {TtTypes.Actor} */ actor) {
       ;(s.actor === r
         ? (s.actor = actor)
         : s.actor && isEcho(s.actor) && (s.actor = map2.get(s.actor.id) ?? s.actor),
@@ -621,14 +637,17 @@ function Qt() {
     },
   }
 }
-function stagePreview(t, o, n, a) {
+/** @param {TtTypes.Graphics|null} [a] */
+function stagePreview(/** @type {THREE.Scene} */ t, /** @type {TtTypes.CharacterStage} */ o, /** @type {THREE.PerspectiveCamera} */ n, a) {
   let vector3 = new Vector3(),
+    /** @type {BoundariesTypes.BeamScene & {boss:{chest:THREE.Vector3}}} */
     c = {
       attack: null,
       boss: {
         chest: new Vector3(),
       },
     },
+    /** @type {TtTypes.Playback} */
     e = {
       skill: null,
       time: 0,
@@ -636,7 +655,7 @@ function stagePreview(t, o, n, a) {
     },
     p = a?.stageEffects(t, n, a),
     f = kt(t, gt(c), {
-      weaponFX: (x) => pt(x, !0, e, p?.fields),
+      weaponFX: (/** @type {THREE.Object3D} */ x) => pt(x, !0, e, p?.fields),
       transparentStage: !0,
       impactScale: {
         heavy: 0.46,
@@ -645,21 +664,27 @@ function stagePreview(t, o, n, a) {
         dash: 0.65,
       },
     }),
-    m = [],
+    /** @type {TtTypes.Actor[]} */ m = [],
     _ = Qt(),
     s = qt(),
     r = Ot(),
     d = St(),
+    /** @type {ReturnType<typeof Et>|null} */
     l,
+    /** @type {TtTypes.Report|null} */
     k,
+    /** @type {TtTypes.PreviewAudio|null} */
     g,
+    /** @type {number|null} */
     u,
+    /** @type {TtTypes.Arena|null|undefined} */
     b,
-    M,
-    w
-  function z(x, I, O, C, P, v, F = !!v, Y) {
+    /** @type {boolean} */ M,
+    /** @type {number} */ w
+  /** @param {TtTypes.Options} [Y] */
+  function z(/** @type {TtTypes.Weapon} */ x, /** @type {BoundariesTypes.BookPlan} */ I, /** @type {readonly TtTypes.Slot[]} */ O, /** @type {TtTypes.PreviewAudio} */ C, /** @type {TtTypes.Report} */ P, /** @type {TtTypes.Arena|null|undefined} */ v, F = !!v, Y) {
     l && T()
-    let idleTime = o.actor.clip === I.idle ? o.actor.time : 0
+    let idleTime = o.actor.clip === /** @type {TtTypes.Kit} */ (I).idle ? o.actor.time : 0
     ;((l = Et(x, I, O, {
       ...Y,
       idleTime,
@@ -674,18 +699,18 @@ function stagePreview(t, o, n, a) {
       r.reset(),
       d.reset())
   }
-  function y(x, I, O, C = 0, motionPreview = !1) {
-    if (u === null && I >= l.battle.combat.tick) {
-      let { footwork, motionState } = l.battle.hero
+  function y(/** @type {number} */ x, /** @type {number} */ I, /** @type {number} */ O, C = 0, motionPreview = !1) {
+    if (u === null && I >= /** @type {ReturnType<typeof Et>} */ (l).battle.combat.tick) {
+      let { footwork, motionState } = /** @type {ReturnType<typeof Et>} */ (l).battle.hero
       ;(Object.assign(o.actor, {
         footwork,
         motionState,
       }),
         o.perform([o.actor], 0))
     }
-    l.step(I)
-    let { battle, binding: binding2, index: index2 } = l
-    index2 !== u && ((u = index2), r.reset(), k(binding2, index2))
+    /** @type {ReturnType<typeof Et>} */ (l).step(I)
+    let { battle, binding: binding2, index: index2 } = /** @type {ReturnType<typeof Et>} */ (l)
+    index2 !== u && ((u = index2), r.reset(), /** @type {TtTypes.Report} */ (k)(binding2, index2))
     let { hero, foe, events, visualTime } = battle,
       R = tagTrinityEvents(battle)
     ;((e.paired = !!battle.trinity?.paired),
@@ -714,18 +739,18 @@ function stagePreview(t, o, n, a) {
         ? r.begin(D, o.responses, E, battle.clock)
         : E.clip !== battle.kit.idle && r.reset(),
       r.active
-        ? (A = r.draw(m, battle.clock, motionPreview))
+        ? (A = /** @type {TtTypes.Actor} */ (r.draw(m, battle.clock, motionPreview)))
         : (s.react(E, A, o.responses, battle.clock, motionPreview), A.opacity > 0.001 && m.push(A)),
       (c.attack = _.attack(battle.attack)),
       (c.boss.chest.copy(vector3).y += 1.35),
       o.perform(m, I),
       X && d.frame(n, m, binding2, visualTime, I, motionPreview, C, e),
-      g.update(battle),
+      /** @type {TtTypes.PreviewAudio} */ (g).update(battle),
       events.length)
     )
       for (let event of events) _.event(event, hero, E)
     ;(b?.update(visualTime, E, A?.opacity > 0.001 ? A : null, events),
-      f.update(m, events, I, n, battle.clock),
+      f.update(/** @type {Fx.Frame[]} */ (m), /** @type {Fx.Impact[]} */ (events), I, n, battle.clock),
       p?.update(E, f.light, b, motionPreview),
       (events.length = 0))
   }
@@ -777,7 +802,7 @@ function stagePreview(t, o, n, a) {
     start: z,
     draw: y,
     stop: T,
-    prepare(x) {
+    prepare(/** @type {TtTypes.Compile} */ x) {
       return p ? p.prepare(o.actor.weapon, f, x) : x()
     },
     get height() {

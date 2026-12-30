@@ -1,4 +1,10 @@
+/** @import * as GPU from 'three/webgpu' */
+/** @import {ForestExterior, ForestForeground, ForestFloor} from '../../types/index.ts' */
+/** @typedef {[GPU.TextureNode, GPU.Node]} TexturePair */
+/** @typedef {{uniforms:ForestExterior;time:GPU.Node<'float'>;hits:GPU.Node<'mat4'>;sun:GPU.Node<'vec3'>;noise:TexturePair;rocks:[...TexturePair,...TexturePair]}} Surface */
+/** @typedef {Surface & {clock:GPU.UniformNode<'float'>;stone?:TexturePair}} ActiveSurface */
 // 先用前景初始化共享参数，再将石材纹理传给地面。材质预编译期间暂时关闭视锥裁剪，结束后恢复。
+/** @import * as THREE from 'three' */
 import { a as H, b as I, c as E, d as Q, e as Y } from '../effects/instancing.js'
 import { a as k, b as y, g as O } from '../shaders/forge-wgsl.js'
 import {
@@ -160,8 +166,10 @@ var j = l(`
   }`,
     [y],
   )
+/** @param {ActiveSurface} options */
 function J({ hits, clock, noise, rocks, sun }) {
   let o = n('source', 'vec4'),
+    /** @type {[GPU.Node<'vec4'>,GPU.Node<'vec4'>,GPU.Node<'float'>,Surface['hits'],Surface['time']]} */
     i = [o, n('motion', 'vec4'), n('slot', 'float'), hits, clock],
     rubble = new F()
   ;((rubble.name = 'Fractured stone'),
@@ -256,6 +264,7 @@ fn leafTint(seed: vec4f, time: f32, shade: f32) -> vec3f {
   return mix(vec3f(.41,.17,.014),vec3f(1.31,.92,.084),seed.w)*sun*shade;
 }
 `)
+/** @param {Surface} options */
 function K({ sun, time, noise }) {
   let position = n('shaft', 'vec4'),
     a = p(position.x, 0, position.y),
@@ -266,6 +275,7 @@ function K({ sun, time, noise }) {
     fragmentNode: ze(f(), c, position.w, time, ...noise),
   }
 }
+/** @param {Surface} options */
 function X({ time, hits }) {
   let t = n('seed', 'vec4')
   return {
@@ -352,6 +362,7 @@ fn feathers(world: vec3f, shade: f32, sun: vec3f, eye: vec3f) -> vec4f {
   return vec4f(mix(dark*shade,vec3f(.118,.167,.16),mist),1.);
 }
 `)
+/** @param {Surface} options */
 function Z({ time, hits, sun }) {
   return {
     positionNode: Ne(d, n('route', 'vec4'), n('bird', 'vec4'), time, hits),
@@ -438,12 +449,14 @@ fn spindrift(local: vec2f, seed: f32, alpha: f32, foam: f32, time: f32, n: textu
 `,
     [k],
   )
+/** @param {Surface} options */
 function ee({ sun, noise, rocks }) {
   let xyz = D.mul(w(n('normal', 'vec3'), 0)).xyz
   return {
     fragmentNode: Re(c, u(xyz), n('exposure', 'float'), sun, ...noise, ...rocks),
   }
 }
+/** @param {Surface} options */
 function te({ time, noise }) {
   let position = n('stream', 'vec2').sub(M(0, time)),
     s = position.y.mul(16).add(position.x.mul(6.4)).sin(),
@@ -457,6 +470,7 @@ function te({ time, noise }) {
     fragmentNode: Me(f(), u(position), ...noise),
   }
 }
+/** @param {Surface} options */
 function oe({ time, noise }) {
   let t = n('source', 'vec4'),
     position = n('motion', 'vec4'),
@@ -528,6 +542,7 @@ fn pool(world: vec3f, camera: vec3f, sun: vec3f, time: f32, hits: mat4x4f,
 `,
     [y],
   )
+/** @param {Surface} options */
 function re({ uniforms }) {
   let r = b(uniforms.uShore.value),
     t = b(uniforms.uShrine.value)
@@ -535,8 +550,9 @@ function re({ uniforms }) {
     fragmentNode: je(c, f(), r, g(r), t, g(t)),
   }
 }
+/** @param {Surface} options */
 function se({ uniforms, sun, time, hits, noise }) {
-  let o = $(uniforms.uReflections.value)
+  let o = $(/** @type {ForestForeground} */ (uniforms).uReflections.value)
   return {
     fragmentNode: Be(c, h, sun, time, hits, ...noise, o, g(o)),
   }
@@ -626,11 +642,13 @@ fn foliage(world: vec3f, tint: vec3f, camera: vec3f, sun: vec3f, time: f32,
 `,
     [le, ae],
   )
+/** @param {Surface} options */
 function ie({ sun, noise, rocks }) {
   return {
     fragmentNode: Pe(c, n('normal', 'vec3'), f(), h, sun, ...noise, ...rocks),
   }
 }
+/** @param {Surface} options */
 function ne({ time, hits }) {
   let t = d,
     position = t.add(_(t, time, hits).mul(f().y.mul(0.32).add(0.48))),
@@ -641,6 +659,7 @@ function ne({ time, hits }) {
     fragmentNode: w(u(o), 1),
   }
 }
+/** @param {Surface} options */
 function fe({ sun, time, noise, rocks }) {
   let a = n('normal', 'vec3'),
     o = n('tint', 'vec3')
@@ -648,6 +667,7 @@ function fe({ sun, time, noise, rocks }) {
     fragmentNode: Te(c, a, o, h, sun, time, ...noise, ...rocks),
   }
 }
+/** @param {Surface} options */
 function ce({ time, hits, sun, noise }) {
   let a = V,
     o = a.z.mul(5.3).sub(time.mul(2.8)).sin(),
@@ -659,6 +679,7 @@ function ce({ time, hits, sun, noise }) {
     fragmentNode: Ge(c, n('tint', 'vec3'), h, sun, time, ...noise),
   }
 }
+/** @type {Map<string,(inputs:Surface)=>Partial<GPU.NodeMaterial>>} */
 var map = new Map([
   ['Far bank', re],
   ['Mossy ledges', ee],
@@ -673,32 +694,33 @@ var map = new Map([
   ['Blowing leaves', X],
   ['Swifts', Z],
 ])
-function B(uniforms) {
+/** @returns {Surface} */
+function B(/** @type {ForestExterior} */ uniforms) {
   let r = b(uniforms.uNoise.value),
     t = b(uniforms.uRock.value),
     s = b(uniforms.uRockNormal.value),
     { uTime } = uniforms
   return {
     uniforms,
-    time: uTime.isNode ? uTime : x(0).onRenderUpdate(() => uTime.value),
-    hits: T(...uniforms.uQuakes.value.map((o) => x(o))),
+    time: /** @type {GPU.UniformNode<"float">} */ (uTime).isNode ? /** @type {GPU.UniformNode<"float">} */ (uTime) : x(0).onRenderUpdate(() => uTime.value),
+    hits: T(.../** @type {[GPU.UniformNode<'vec4'>,GPU.UniformNode<'vec4'>,GPU.UniformNode<'vec4'>,GPU.UniformNode<'vec4'>]} */ (uniforms.uQuakes.value.map((o) => x(o)))),
     sun: x(uniforms.uSun.value),
     noise: [r, g(r)],
     rocks: [t, g(t), s, g(s)],
   }
 }
-function me(e, r, t) {
+function me(/** @type {THREE.Group} */ e, /** @type {number} */ r, /** @type {ForestExterior} */ t) {
   let s = B(t)
-  function a(o) {
-    if (!o.isMesh) return
-    let material = o.material,
+  function a(/** @type {THREE.Object3D} */ o) {
+    if (!/** @type {THREE.Mesh<THREE.BufferGeometry,THREE.Material>} */ (o).isMesh) return
+    let material = /** @type {THREE.Mesh<THREE.BufferGeometry,THREE.Material>} */ (o).material,
       m = map.get(material.name)
     if (!m) throw new Error('Missing forest material ' + material.name)
     let material2 = new F().copy(material)
     ;(Object.assign(material2, m(s), {
       fog: !1,
     }),
-      (o.material = material2),
+      (/** @type {THREE.Mesh<THREE.BufferGeometry,THREE.Material>} */ (o).material = material2),
       material.dispose())
   }
   for (let index = r; index < e.children.length; index++) e.children[index].traverse(a)
@@ -711,7 +733,7 @@ function* de(e, r) {
   let t = e.children.length
   ;(yield* Y.exterior(e, r), me(e, t, r))
 }
-function pe(e, r) {
+function pe(/** @type {THREE.Group} */ e, /** @type {ForestForeground} */ r) {
   let t = e.children.length
   ;(E(e, r), I(e, r), Q(e, r), me(e, t, r))
 }
@@ -806,12 +828,12 @@ var De = l(`
   }`,
     [Ve, De, $e, O],
   )
-function ue(e, r, t, s, a) {
+function ue(/** @type {ForestFloor} */ e, /** @type {ActiveSurface} */ r, /** @type {GPU.ShadowNode&{r:GPU.Node<'float'>}} */ t, /** @type {GPU.Node<'vec3'>} */ s, /** @type {GPU.Node<'vec3'>} */ a) {
   let { sun, clock, hits, noise, stone, rocks } = r,
     S = new F()
   return (
     (S.name = 'Forest stone'),
-    (S.fragmentNode = Ae(c, h, sun, t.r, x(e.uHero.value), x(e.uBoss.value), clock, hits, s, a, ...noise, ...stone, ...rocks)),
+    (S.fragmentNode = Ae(c, h, sun, t.r, x(e.uHero.value), x(e.uBoss.value), clock, hits, s, a, ...noise, .../** @type {TexturePair} */ (stone), ...rocks)),
     S
   )
 }
@@ -822,9 +844,9 @@ function ue(e, r, t, s, a) {
  * @param {import("three").Scene} [s]
  */
 async function Oe(e, r, t, s) {
-  let a = []
+  let /** @type {THREE.Object3D[]} */ a = []
   r.traverse((o) => {
-    o.isMesh && o.frustumCulled && (a.push(o), (o.frustumCulled = !1))
+    /** @type {THREE.Mesh<THREE.BufferGeometry,THREE.Material>} */ (o).isMesh && /** @type {THREE.Mesh<THREE.BufferGeometry,THREE.Material>} */ (o).frustumCulled && (a.push(o), (/** @type {THREE.Mesh<THREE.BufferGeometry,THREE.Material>} */ (o).frustumCulled = !1))
   })
   try {
     await e.compileAsync(r, t, s)
@@ -832,12 +854,13 @@ async function Oe(e, r, t, s) {
     for (let o of a) o.frustumCulled = !0
   }
 }
-/** @param {import('three/webgpu').ShadowNode} e */
+/** @param {import('three/webgpu').ShadowNode&{r:GPU.Node<'float'>}} e */
 function forestView(e) {
   let r = x(new Vector3()),
     t = x(new Vector3()),
     /** @type {import('three/webgpu').UniformNode<'float'>} */
     clock = x(0),
+    /** @type {ActiveSurface} */
     a
   return {
     clock,

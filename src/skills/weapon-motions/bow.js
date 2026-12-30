@@ -1,4 +1,5 @@
 // 长弓入口。通过片段名关联箭矢轨迹、说明、图标和声音。
+// 笔触循环从 0 开始存顶点，index 非零时才读取上一段，结束后保留末端顶点。
 import { defineGetters } from '../../core/exports.ts'
 import { q as TAU, easeOutCubic, clamp as clampRef, createActor, setClip } from '../../animation/idle.ts'
 import { c as T, g as vector322, f as vector33, e as M, d as k, h as I } from '../../effects/brush-strokes.js'
@@ -8,8 +9,8 @@ import { yt } from './shield.js'
 import { Ut } from './choreography.js'
 
 /** @import * as Wm from './contracts.ts' */
-/** @type {Wm.IllustratedCatalog} */
-var Dp = {}
+// 由下一行 defineGetters 一次性注册各延迟属性。
+var Dp = /** @type {Wm.IllustratedCatalog} */ ({})
 defineGetters(Dp, {
   details: () => bl,
   icons: () => wl,
@@ -46,9 +47,11 @@ function gt(t, o, s, e, n, r, c, a, l, i = 0.39) {
   }
   t.light.line(o, s, e * 0.85, c, l * 0.46)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} angle */
 function jt(t, o, s, angle) {
   return t.v().copy(o).multiplyScalar(Math.cos(angle)).addScaledVector(s, Math.sin(angle))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {number} n @param {Wm.RGB} r @param {number} c */
 function Lt(t, o, s, e, n, r, c, a = 0.8) {
   if (c < 0.005) return
   let l,
@@ -63,12 +66,13 @@ function Lt(t, o, s, e, n, r, c, a = 0.8) {
         .addScaledVector(e, a * u),
       m = t.offset(f, e, -u * (1.45 - 0.6 * h))
     ;(index &&
-      (t.veil.quad(i, m, f, l, r, c, T.silk, (index - 1) / d, h),
-      t.line(l, f, 0.009 + 0.037 * Math.abs(u), r, c * Math.sin((Math.PI * (index - 0.5)) / d))),
+      (t.veil.quad(/** @type {Wm.Vector} */ (i), m, f, /** @type {Wm.Vector} */ (l), r, c, T.silk, (index - 1) / d, h),
+      t.line(/** @type {Wm.Vector} */ (l), f, 0.009 + 0.037 * Math.abs(u), r, c * Math.sin((Math.PI * (index - 0.5)) / d))),
       (l = f),
       (i = m))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {Wm.RGB} n @param {Wm.RGB} r @param {number} c */
 function be(t, o, s, e, n, r, c) {
   let a = t
       .v()
@@ -87,6 +91,7 @@ function be(t, o, s, e, n, r, c) {
         t.line(p, t.offset(i, h, u * e * 0.054), e * 0.023, n, c * 1.9))
     }
 }
+/** @param {Wm.Fx} t @param {Wm.Frame} o @param {number} s @param {number} e @param {Wm.RGB} n @param {Wm.RGB} r */
 function Pi(t, o, s, e, n, r) {
   let c = M(s, -0.34, -0.06, 0, 0.13)
   if (!c) return
@@ -105,6 +110,7 @@ function Pi(t, o, s, e, n, r) {
     h = (0.12 + 0.42 * easeOutCubic(s / 0.15)) * e
   t.veil.plane(l, p, o.up, h, h, n, c * 0.73, T.surge, s)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r @param {Wm.RGB} c @param {Wm.RGB} a */
 function Rt(t, o, s, e, n, r, c, a, l = 0, i = 0, d = 0, p = 0) {
   let h = 0.21 + 0.07 * r
   if (e <= -n || e >= Math.max(h, p)) return
@@ -135,12 +141,12 @@ function Rt(t, o, s, e, n, r, c, a, l = 0, i = 0, d = 0, p = 0) {
       rt = t.offset(G, L, J)
     ;(index &&
       w &&
-      (t.veil.quad(S, rt, G, V, c, w * 1.24, T.silk, (index - 1) / y, Q),
-      t.line(V, G, (0.008 + 0.014 * Q) * f * r, a, w * Q * 1.88)),
+      (t.veil.quad(/** @type {Wm.Vector} */ (S), rt, G, /** @type {Wm.Vector} */ (V), c, w * 1.24, T.silk, (index - 1) / y, Q),
+      t.line(/** @type {Wm.Vector} */ (V), G, (0.008 + 0.014 * Q) * f * r, a, w * Q * 1.88)),
       (V = G),
       (S = rt))
   }
-  if ((w && t.glint(V, 0.16 * r, a, w * (e < 0 ? 1.15 : 0.45)), e < 0 || e < p)) {
+  if ((w && t.glint(/** @type {Wm.Vector} */ (V), 0.16 * r, a, w * (e < 0 ? 1.15 : 0.45)), e < 0 || e < p)) {
     let Z = TAU * d,
       cosine = Math.cos(Z * g),
       sine = Math.sin(Z * g),
@@ -158,6 +164,7 @@ function Rt(t, o, s, e, n, r, c, a, l = 0, i = 0, d = 0, p = 0) {
     be(t, V ?? s, G, 0.82 * r, c, a, J)
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e @param {Wm.RGB} n @param {Wm.RGB} r @param {Wm.Vector} axis @param {number} seed */
 function to(t, o, s, e, n, r, axis, seed) {
   if (s < 0 || s >= 0.83) return
   ;(t.flash(o, s, e, r),
@@ -178,6 +185,7 @@ function to(t, o, s, e, n, r, axis, seed) {
   ;(t.wave(l, s, e * 1.52, 0.64, n, (0.25 + 0.82 * k(o.y, 1.1, 0)) * e),
     t.reduced || t.mist(l, s * 1.5, e * 0.72, n, 6))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e @param {Wm.RGB} n @param {number} r @param {number} c */
 function cs(t, o, s, e, n, r, c) {
   if (!(t.reduced || s <= 0 || s > 1.12))
     for (let index = 0; index < r; index++) {
@@ -193,9 +201,11 @@ function cs(t, o, s, e, n, r, c) {
       Lt(t, u, m, vector33, e * 0.064, n, d * 1.5)
     }
 }
+/** @param {Wm.Fx} t @param {Wm.AimedMotion} o */
 function we(t, o, s = o.hits.length - 1) {
   return Oe(t, t.at(o.hits[s]), 'bow', s, o)
 }
+/** @param {Wm.Vector} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {boolean} n */
 function An(t, o, s, e, n) {
   return (
     t.addScaledVector(o, e * (n ? 0.92 : 1.04)),
@@ -206,6 +216,7 @@ function An(t, o, s, e, n) {
 }
 var U1 = [0, 1, -1],
   e1 = 0.159
+/** @param {Wm.Track} t @param {Wm.AimedMotion} o */
 function Wr(t, o) {
   let s = o.style === 'volley',
     { contacts, hits } = o,
@@ -216,7 +227,8 @@ function Wr(t, o) {
     i = U1.map((lane, index) => {
       let place = An(c.clone(), l, a.forward, lane, s),
         dir = place.clone().sub(a.root).setY(0).normalize(),
-        actor = createActor(117 + index, 'hero', place.x, place.z, Math.atan2(-dir.x, -dir.z)),
+        /** @type {Wm.Actor} */
+actor = createActor(117 + index, 'hero', place.x, place.z, Math.atan2(-dir.x, -dir.z)),
         m = contacts[r] + Math.abs(lane) * (s ? 0.056 : 0.065),
         seed = contacts[index] + (index ? e1 : 0)
       return {
@@ -228,7 +240,7 @@ function Wr(t, o) {
         seed,
       }
     })
-  return (d, p) => {
+  return /** @param {Wm.Preview} d @param {boolean} p */ (d, p) => {
     let clock = d.clock,
       u = p ? 0.37 : 1,
       seconds = d.clip.seconds
@@ -258,6 +270,7 @@ function Wr(t, o) {
     }
   }
 }
+/** @returns {Wm.Spawn} @param {{spacing?: number, delay?: number, skew?: number, depth?: number, lift: number, push: number}} options */
 function O1({ spacing = 0, delay = 0, skew = 0, depth = 0, lift, push }) {
   return (c, a) => {
     let l = c.sample(a.hits[0]),
@@ -270,7 +283,8 @@ function O1({ spacing = 0, delay = 0, skew = 0, depth = 0, lift, push }) {
             .addScaledVector(d, u * spacing)
             .addScaledVector(p, u * depth),
           dir = place.clone().sub(l.root).setY(0).normalize(),
-          actor = createActor(117 + index, 'hero', place.x, place.z, Math.atan2(-dir.x, -dir.z)),
+          /** @type {Wm.Actor} */
+actor = createActor(117 + index, 'hero', place.x, place.z, Math.atan2(-dir.x, -dir.z)),
           hit = a.contacts[0] + Math.abs(u) * delay + skew * u
         return {
           place,
@@ -299,6 +313,7 @@ function O1({ spacing = 0, delay = 0, skew = 0, depth = 0, lift, push }) {
     }
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Ti(t, { frame, point, side, tint, accent, time, age }) {
   let l = M(time, -0.47, -0.16, -0.01, 0.17)
   for (let i of [-1, 1]) {
@@ -316,6 +331,7 @@ function Ti(t, { frame, point, side, tint, accent, time, age }) {
       Lt(t, h, t.offset(h, frame.forward, easeOutCubic(age / 0.46) * 1.28), vector33, 0.18, accent, d))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Ii(t, { frame, point, side, tint, accent, time, age }) {
   let l = M(time, -0.37, -0.11, 0.13, 0.32)
   if (l)
@@ -336,6 +352,7 @@ function Ii(t, { frame, point, side, tint, accent, time, age }) {
       }
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Ci(t, { frame, point, side, tint, accent, time, age, size }) {
   let axis = t.v().subVectors(point, frame.tip).normalize(),
     d = M(time, -0.49, -0.13, 0, 0.11),
@@ -361,6 +378,7 @@ function Ci(t, { frame, point, side, tint, accent, time, age, size }) {
     gt(t, g, b, 0.092 * m, 4, index + h * 6, tint, accent, m)
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Ai(t, { point, side, accent, tint, age, time, size }) {
   let l = M(time, -0.5, -0.11, 0.14, 0.39),
     i = M(age, 0, 0.09, 0.18, 0.51),
@@ -373,6 +391,7 @@ function Ai(t, { point, side, accent, tint, age, time, size }) {
       l && St(t, t.offset(t.current.tip, side, u * 0.3 * l), vector33, 0.56 * l, 0.074, tint, l))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Ri(t, { frame, point, side, tint, accent, age, time, size }) {
   for (let index = -3; index <= 3; index++) {
     let d = Math.abs(index),
@@ -397,6 +416,7 @@ function Ri(t, { frame, point, side, tint, accent, age, time, size }) {
       }))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Fi(t, { frame, point, side, tint, accent, age, time, size }) {
   let i = M(time, -0.51, -0.18, -0.03, 0.17)
   for (let index = 0; index < 10; index++) {
@@ -412,6 +432,7 @@ function Fi(t, { frame, point, side, tint, accent, age, time, size }) {
     let f = jt(t, side, frame.forward, index * 2.4),
       m = t.floor(t.offset(point, f, (1.1 + (index % 3) * 0.42) * size)),
       _ = 1.13 + 0.36 * (index % 4),
+      /** @type {(position: Wm.Vector, progress: number) => Wm.Vector} */
       g = (w, y) => w.lerpVectors(point, m, y).addScaledVector(vector33, _ * 4 * y * (1 - y)),
       b = g(t.v(), Math.min(1, p / h))
     ;(ct(t, tint, u, 0.103, (w, y) => g(w, Math.max(0, Math.min(1, (p - 0.21 * (1 - y)) / h)))),
@@ -424,6 +445,7 @@ function Fi(t, { frame, point, side, tint, accent, age, time, size }) {
       }))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Di(t, { frame, point, side, tint, accent, time, age, index, last }) {
   for (let d of [-1, 1]) {
     let p = t.offset(t.floor(frame.root), side, d * 0.36),
@@ -439,6 +461,7 @@ function Di(t, { frame, point, side, tint, accent, time, age, index, last }) {
       be(t, g, t.v().subVectors(g, point).normalize(), 0.44, tint, accent, _))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Hi(t, { frame, point, side, tint, accent, time, age, index, last }) {
   let d = M(time, -0.36, -0.16, 0.02, 0.15)
   for (let p of [-1, 1]) {
@@ -457,6 +480,7 @@ function Hi(t, { frame, point, side, tint, accent, time, age, index, last }) {
       St(t, g, m.normalize(), 0.4, 0.078, h, f))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Bi(t, { frame, point, side, tint, accent, time, age, index, last }) {
   let d = index % 2 ? 1 : -1
   for (let index2 = 0; index2 < (last ? 13 : 6); index2++) {
@@ -476,6 +500,7 @@ function Bi(t, { frame, point, side, tint, accent, time, age, index, last }) {
     Lt(t, g, b, vector33, 0.12, index2 % 3 ? tint : accent, _, -0.53)
   }
 }
+/** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
 function Gi(t, o, s) {
   if (t.reduced) return
   let e = t.t - s.contacts[0],
@@ -503,6 +528,7 @@ function Gi(t, o, s) {
         }))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Ui(t, { frame, point, side, tint, accent, age, time, last, index }) {
   let d = t.v().subVectors(point, frame.tip).normalize(),
     p = M(time, last ? -0.45 : -0.136, -0.045, 0, 0.089),
@@ -521,6 +547,7 @@ function Ui(t, { frame, point, side, tint, accent, age, time, last, index }) {
     ;(O(t, point, b, g, 0.062, tint, _), t.glint(b, 0.15, accent, _))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Arrow} options */
 function Oi(t, { frame, point, side, tint, accent, age, time, last, index }) {
   let d = M(time, -0.32, -0.071, 0.09, 0.38)
   for (let p of [-1, 1]) {
@@ -544,6 +571,7 @@ var Wi = {
   pan: 0,
   sync: !0,
 }
+/** @param {Wm.AimedMotion} options */
 function Ei({ contacts }) {
   return [
     {
@@ -558,7 +586,7 @@ function Ei({ contacts }) {
     },
     {
       ...Wi,
-      at: contacts.at(-1) - 0.45,
+      at: /** @type {number} */ (contacts.at(-1)) - 0.45,
       offset: 0.85,
       gate: 0.78,
       level: 0.72,
@@ -569,9 +597,12 @@ function Ei({ contacts }) {
     },
   ]
 }
-var Yi = [1, 0.55, 0.083],
+var /** @type {Wm.RGB} */ Yi = [1, 0.55, 0.083],
+  /** @type {Wm.RGB} */
   Ki = [0.028, 0.63, 1],
+  /** @type {Wm.RGB} */
   gp = [0.58, 0.97, 1]
+/** @param {Wm.Fx} t @param {Wm.Vector} position @param {number} s @param {Wm.Vector} e @param {Wm.Vector} n */
 function bp(t, position, s, e, n) {
   let r = 1 - s,
     c = t.reduced ? 0.37 : 1,
@@ -594,6 +625,7 @@ function bp(t, position, s, e, n) {
       .addScaledVector(d, s * s)
       .normalize())
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} position @param {number} s @param {number} e */
 function Er(t, position, s, e) {
   let n = e - s,
     r = k(n, -0.56, -0.083),
@@ -611,7 +643,7 @@ function Er(t, position, s, e) {
     g = to3 ? t.v() : null
   if (to3) {
     let from = t.v()
-    ;(bp(t, position, clampRef(e / s), from, g), forward.lerp(from, to3).normalize())
+    ;(bp(t, position, clampRef(e / s), from, /** @type {Wm.Vector} */ (g)), forward.lerp(from, to3).normalize())
   }
   let b = t.v().crossVectors(vector33, forward).normalize(),
     right = jt(t, b, t.v().crossVectors(forward, b), u),
@@ -620,15 +652,15 @@ function Er(t, position, s, e) {
     S = -0.24 + 3.96 * e + 1.13 * M(e, 0.09, 0.46, 0.65, 1.27),
     center = t.v(-0.33 * Math.sin(e * 3.82), V, S),
     from2 = t.offset(position, forward, -0.724 * a).addScaledVector(vertical, -0.168 * a)
-  ;(center.lerp(from2, to2), (center.y += 2.02 * to2 * (1 - to2)), to3 && center.lerp(g.add(from2.sub(position)), to3))
+  ;(center.lerp(from2, to2), (center.y += 2.02 * to2 * (1 - to2)), to3 && center.lerp(/** @type {Wm.Vector} */ (g).add(from2.sub(position)), to3))
   let Q = (1 - r) * (t.reduced ? 0.24 : 1),
     angle3 = 9.21 * e - 1.86,
     stroke = Math.sin(angle3) * Q,
     lag = Math.sin(angle3 - 0.54) * Q,
     reach = 1 - 0.64 * fold
-  return {
+  return /** @type {Omit<Wm.BowFrame,"power"> & Partial<Pick<Wm.BowFrame,"power">>} */ ({
     fx: t,
-    at: (G, J, rt) =>
+    at: /** @param {number} G @param {number} J @param {number} rt */ (G, J, rt) =>
       t
         .offset(center, right, G * a)
         .addScaledVector(vertical, J * a)
@@ -641,14 +673,16 @@ function Er(t, position, s, e) {
     lag,
     reach,
     center,
-  }
+  })
 }
+/** @param {Pick<Wm.BowFrame,"at"|"reach"|"lag"|"fold">} options @param {number} n @param {number} r */
 function Yr({ at: t, reach, lag, fold }, n, r) {
   let c = (1.99 - 0.79 * r + 0.23 * Math.sin(r * Math.PI)) * reach,
     a = 0.21 + 0.61 * lag * (1 - 0.56 * r) - 0.29 * r + 0.18 * fold,
     l = 0.12 - 1.28 * r - fold * (1.29 - 0.69 * r)
   return t(n * c, a, l)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function Ji(t, o, s) {
   let e = t.t - s,
     n = M(t.t, 0.18, 0.39, s - 0.03, s + 0.3)
@@ -683,11 +717,16 @@ function Ji(t, o, s) {
 }
 
 // ── 长弓的元素特效与逐箭编排。
-var So = [0.009, 0.083, 0.39],
+var /** @type {Wm.RGB} */ So = [0.009, 0.083, 0.39],
+  /** @type {Wm.RGB} */
   Vs = [0.013, 0.325, 0.86],
+  /** @type {Wm.RGB} */
   Ss = [0.134, 0.75, 0.94],
+  /** @type {Wm.RGB} */
   Ws = [1, 0.41, 0.046],
+  /** @type {Wm.RGB} */
   Ht = [1, 0.79, 0.21],
+  /** @type {Wm.RGB} */
   ve = [1, 0.98, 0.73],
   Kr = [
     [-0.57, 0.013, 0.053, 0.049],
@@ -701,6 +740,7 @@ var So = [0.009, 0.083, 0.39],
     [0.611, 0.118, 0.068, 0.081],
   ],
   map2 = new Map()
+/** @param {number} t */
 function wp(t) {
   return (
     map2.has(t) ||
@@ -724,6 +764,7 @@ function wp(t) {
     map2.get(t)
   )
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {Wm.Vector} n @param {number} r @param {Wm.RGB} c @param {Wm.RGB | null} a @param {number} l */
 function ks(t, o, s, e, n, r, c, a, l, i = 8) {
   if (l < 0.005) return
   let d = wp(i),
@@ -748,6 +789,7 @@ function ks(t, o, s, e, n, r, c, a, l, i = 8) {
     ;(p.copy(f), h.copy(m))
   }
 }
+/** @param {Wm.BowFrame} options */
 function vp({ fx: t, at: o, power }) {
   for (let index = 0; index < 12; index++) {
     let angle = (index * TAU) / 12,
@@ -761,8 +803,8 @@ function vp({ fx: t, at: o, power }) {
         m = o(h * Math.cos(angle2), p + u * Math.sin(angle2), d)
       if (index2) {
         let _ = index2 / (Kr.length - 1)
-        ;(t.veil.quad(a, f, m, l, c, power * 0.92, T.gilt, _ - 0.125, _, (index * TAU) / 12),
-          (index === 1 || index === 5) && t.line(a, f, 0.012, Ht, power * 0.68))
+        ;(t.veil.quad(/** @type {Wm.Vector} */ (a), f, m, /** @type {Wm.Vector} */ (l), c, power * 0.92, T.gilt, _ - 0.125, _, (index * TAU) / 12),
+          (index === 1 || index === 5) && t.line(/** @type {Wm.Vector} */ (a), f, 0.012, Ht, power * 0.68))
       }
       ;((a = f), (l = m))
     }
@@ -770,6 +812,7 @@ function vp({ fx: t, at: o, power }) {
   ;(t.light.line(o(0, 0.01, -0.48), o(0, 0, 0.35), 0.183, Vs, power * 0.36),
     t.light.flare(o(0, 0.147, 0.46), 0.122, 0.122, So, power * 0.32))
 }
+/** @param {Wm.BowFrame} options */
 function yp({ fx: t, at: o, vertical, power }) {
   let n = o(0, 0.168, 0.724),
     r = o(0, 0.002, 0.69)
@@ -800,6 +843,7 @@ function yp({ fx: t, at: o, vertical, power }) {
     }
   }
 }
+/** @param {Wm.BowFrame} t @param {number} o */
 function Mp(t, o) {
   let { fx: s, at: e, power, forward, vertical, right, fold, stroke, lag, reach } = t,
     h = e(o * 0.13, 0.059, 0.16),
@@ -841,6 +885,7 @@ function Mp(t, o) {
     ks(s, L, Q, w, y, 0.183, index3 === 2 ? Ht : Ss, null, power * 0.68, 5)
   }
 }
+/** @param {Wm.BowFrame} options */
 function kp({ fx: t, at: o, right, vertical, fold, power }) {
   let c = t.offset(t.v(), vertical, -0.071)
   for (let index = -3; index <= 3; index++) {
@@ -850,6 +895,7 @@ function kp({ fx: t, at: o, right, vertical, fold, power }) {
     ks(t, i, d, right, c, 0.139, index % 2 ? Vs : So, index % 3 ? null : Ht, power, 7)
   }
 }
+/** @param {Wm.BowFrame} options @param {number} c */
 function Vp({ fx: t, at: o, power, fold, right, vertical }, c) {
   let a = o(0.111 * c, -0.11, -0.131),
     l = o(0.144 * c, -0.24, -0.24 + 0.11 * fold),
@@ -865,6 +911,7 @@ function Vp({ fx: t, at: o, power, fold, right, vertical }, c) {
     ;(t.line(i, h, 0.014, Ws, power), t.line(h, u, 0.011, ve, power))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function Sp(t, o, s) {
   if (s < 0 || s > 0.38) return
   let e = k(s, 0.23, 0.012),
@@ -890,6 +937,7 @@ function Sp(t, o, s) {
       index % 3 === 0 && t.glint(l, 0.12, ve, m))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function Lp(t, o, s) {
   if (s <= 0 || s >= 0.71) return
   let e = t.floor(o),
@@ -938,6 +986,7 @@ function Lp(t, o, s) {
     }
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function zp(t, o, s) {
   if (!(s <= 0 || s >= 0.82 || t.reduced)) {
     for (let index = 0; index < 22; index++) {
@@ -964,24 +1013,30 @@ function zp(t, o, s) {
     })
   }
 }
+/** @param {Wm.Fx} t @param {Wm.AimedMotion} o */
 function Xi(t, o) {
   let s = we(t, o),
-    e = o.contacts.at(-1),
+    e = /** @type {number} */ (o.contacts.at(-1)),
     n = t.t - e,
     r = M(t.t, 0.061, 0.284, e - 0.032, e + 0.065)
   if ((Ji(t, s, e), r)) {
-    let c = Er(t, s, e, t.t)
+    let c = /** @type {Wm.BowFrame} */ (Er(t, s, e, t.t))
     ;((c.power = r * (t.reduced ? 0.64 : 1)), kp(c))
     for (let a of [-1, 1]) (Mp(c, a), Vp(c, a))
     ;(vp(c), yp(c))
   }
   ;(Sp(t, s, n), Lp(t, s, n), zp(t, s, n))
 }
-var W1 = [0.005, 0.35, 0.074],
+var /** @type {Wm.RGB} */ W1 = [0.005, 0.35, 0.074],
+  /** @type {Wm.RGB} */
   ye = [0.084, 0.57, 0.091],
+  /** @type {Wm.RGB} */
   Me = [0.88, 0.53, 0.058],
+  /** @type {Wm.RGB} */
   Zp = [0.88, 0.19, 0.053],
+  /** @type {Wm.RGB} */
   Qp = [0.37, 0.82, 0.22]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {number} n @param {Wm.RGB} r @param {number} c @param {number} a */
 function Xr(t, o, s, e, n, r, c, a) {
   let i, d, p
   for (let index = 0; index <= 8; index++) {
@@ -995,13 +1050,14 @@ function Xr(t, o, s, e, n, r, c, a) {
       g = t.offset(m, e, -n * sine)
     if (((m.y += 0.051 * sine), index)) {
       let b = (index - 1) / 8
-      ;(t.veil.quad(i, _, m, p, r, c, T.silk, b, u),
-        t.veil.quad(p, m, g, d, r, c * 0.58, T.silk, b, u),
-        t.line(p, m, 0.009, Qp, c * sine * 0.61))
+      ;(t.veil.quad(/** @type {Wm.Vector} */ (i), _, m, /** @type {Wm.Vector} */ (p), r, c, T.silk, b, u),
+        t.veil.quad(/** @type {Wm.Vector} */ (p), m, g, /** @type {Wm.Vector} */ (d), r, c * 0.58, T.silk, b, u),
+        t.line(/** @type {Wm.Vector} */ (p), m, 0.009, Qp, c * sine * 0.61))
     }
     ;((i = _), (d = g), (p = m))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {number} n @param {number} r */
 function qp(t, o, s, e, n, r) {
   let c = k(n, 0.159, 0.42)
   if (!(!c || t.reduced)) {
@@ -1014,6 +1070,7 @@ function qp(t, o, s, e, n, r) {
     t.glint(t.offset(o, vector33, 0.113), 0.11, Me, c * r * 0.66)
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {number} n @param {number} r @param {number} c @param {number} a */
 function $i(t, o, s, e, n, r, c, a) {
   let l = M(c, 0, 0.124, 1.59, 2.21) * k(a, 0.731, 0.406)
   if (!l) return
@@ -1039,13 +1096,13 @@ function $i(t, o, s, e, n, r, c, a) {
       P = t.offset(Z, S, -Q).addScaledVector(vector33, -Q)
     if (
       index &&
-      (t.veil.quad(_, j, P, g, n > 0 ? W1 : ye, l * 0.84, T.silk, (index - 1) / u, w),
-      t.line(m, Z, Q * 0.43, W1, l),
-      t.line(_, j, Q * 0.17, ye, l * 1.23),
+      (t.veil.quad(/** @type {Wm.Vector} */ (_), j, P, /** @type {Wm.Vector} */ (g), n > 0 ? W1 : ye, l * 0.84, T.silk, (index - 1) / u, w),
+      t.line(/** @type {Wm.Vector} */ (m), Z, Q * 0.43, W1, l),
+      t.line(/** @type {Wm.Vector} */ (_), j, Q * 0.17, ye, l * 1.23),
       index % 5 === 1 && !t.reduced)
     ) {
       let A = t.offset(Z, S, Q * 2.31).addScaledVector(vector33, Q * 1.83)
-      ;(t.light.line(m, A, Q * 0.58, ye, l * 0.8), t.line(j, A, Q * 0.14, Me, l * 0.71))
+      ;(t.light.line(/** @type {Wm.Vector} */ (m), A, Q * 0.58, ye, l * 0.8), t.line(j, A, Q * 0.14, Me, l * 0.71))
     }
     if (!t.reduced && index % 13 === 4) {
       let A = (0.155 + 0.28 * fraction) * (1 - 0.27 * w) * l,
@@ -1054,8 +1111,9 @@ function $i(t, o, s, e, n, r, c, a) {
     }
     ;((m = Z), (_ = j), (g = P))
   }
-  ;(n > 0 && qp(t, m, s, e, a, l), t.glint(m, 0.071 + fraction * 0.028, Me, l * 0.57))
+  ;(n > 0 && qp(t, /** @type {Wm.Vector} */ (m), s, e, a, l), t.glint(/** @type {Wm.Vector} */ (m), 0.071 + fraction * 0.028, Me, l * 0.57))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {Wm.Vector} n @param {number} r */
 function jp(t, o, s, e, n, r) {
   if (e <= 0 || !r) return
   let c = t.v().lerpVectors(o, s, k(e, 0, e1))
@@ -1068,9 +1126,10 @@ function jp(t, o, s, e, n, r) {
       h = t.v().lerpVectors(o, s, p)
     h.y += 0.27 * Math.sin(Math.PI * p)
     let u = t.offset(h, n, Math.sin(Math.PI * d) * 0.112)
-    ;(index && t.veil.quad(a, h, u, l, ye, r * 1.37, T.silk, (index - 1) / 14, d), (a = h), (l = u))
+    ;(index && t.veil.quad(/** @type {Wm.Vector} */ (a), h, u, /** @type {Wm.Vector} */ (l), ye, r * 1.37, T.silk, (index - 1) / 14, d), (a = h), (l = u))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e */
 function Pp(t, o, s, e) {
   let n = M(t.t, 0, 0.27, 0.69, 1.28)
   if (!n) return
@@ -1079,6 +1138,7 @@ function Pp(t, o, s, e) {
     let a = t.offset(r, s, c * 0.21),
       l = An(t.v().copy(o), s, e, c, !1),
       i = k(t.t, c < 0 ? 0.27 : 0.11, c < 0 ? 1.15 : 0.85),
+      /** @type {(position: Wm.Vector, progress: number) => Wm.Vector} */
       d = (p, h) => {
         let u = i * h
         return (
@@ -1100,6 +1160,7 @@ function Pp(t, o, s, e) {
     }
   }
 }
+/** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
 function Ni(t, o, s) {
   let e = s.hits.length - 1,
     n = t.at(s.hits[e]),
@@ -1127,6 +1188,8 @@ function Ni(t, o, s) {
         })))
   }
 }
+/** @param {Wm.RGB} tint @param {Wm.RGB} accent @returns {Wm.ArrowEffect} */
+/** @type {(tint: Wm.RGB, accent: Wm.RGB, draw: (fx: Wm.Fx, arrow: Wm.Arrow) => void) => Wm.ArrowEffect} */
 function ho(tint, accent, s) {
   return {
     tint,
@@ -1177,6 +1240,7 @@ var xi = ho([0.06, 0.94, 0.46], [0.9, 1, 0.32], (t, o) => {
     }
   }
 })
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {Wm.RGB} n @param {Wm.RGB} r @param {number} c @param {number} a @param {number} l */
 function Tp(t, o, s, e, n, r, c, a, l) {
   let i = e - Math.abs(a) * 0.076,
     d = t.offset(o, s, a * 0.87),
@@ -1285,6 +1349,7 @@ var tl = ho([0.032, 0.74, 0.82], [0.54, 1, 0.78], (t, o) => {
       }
     }
   })
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {Wm.RGB} e @param {Wm.RGB} n @param {number} r */
 function $r(t, o, s, e, n, r) {
   let c = M(s, 0, 0.055, 0.15, 0.82)
   if (!c) return
@@ -1320,6 +1385,7 @@ var nl = ho([1, 0.18, 0.018], [1, 0.79, 0.16], (t, o) => {
   for (let p of [-1, 1]) Rt(t, frame.tip, point, age, duration, 0.5 * size, tint, tint, 0.18 * p, 0, 1.35)
   ;(to(t, point, age, size * 1.13, tint, accent, vector33, 304), $r(t, point, age, tint, accent, size * 1.14))
 })
+/** @param {Wm.Fx} t @param {Wm.Frame} o @param {number} s @param {Wm.RGB} e @param {Wm.RGB} n @param {number} r @param {number} c */
 function al(t, o, s, e, n, r, c) {
   if (!c) return
   let a = t.v().crossVectors(vector33, o.forward),
@@ -1349,8 +1415,10 @@ function al(t, o, s, e, n, r, c) {
     }
   }
 }
-var rl = [0.003, 0.216, 0.056],
+var /** @type {Wm.RGB} */ rl = [0.003, 0.216, 0.056],
+  /** @type {Wm.RGB} */
   cl = [0.297, 0.194, 0.021],
+  /** @type {Wm.RGB} */
   Ip = [0.76, 0.46, 0.06],
   Cp = ho([0.009, 0.47, 0.119], [0.94, 0.64, 0.135], (t, o) => {
     let {
@@ -1441,13 +1509,15 @@ var rl = [0.003, 0.216, 0.056],
               })))
         }
     }),
+    /** @param {Wm.Fx} t @param {number} o @param {Wm.AimedMotion} s */
     cast(t, o, s) {
       ;(al(t, t.current, t.t, s.tint, s.accent, 0.61, 0.65 * M(t.t, 0, 0.24, 0.53, 1.16)), Xi(t, s))
     },
   },
-  dl = {
+  /** @type {Wm.Palette & Partial<Wm.SourceMotion>} */ dl = {
     tint: [0.048, 0.91, 0.27],
     accent: [1, 0.68, 0.12],
+    /** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Frame} s @param {number} e @param {number} n @param {number} r @param {Wm.AimedMotion} c */
     impact(t, o, s, e, n, r, c) {
       let a = M(e, -0.42, -0.055, 0.15, 0.78)
       if (!a) return
@@ -1482,9 +1552,10 @@ var rl = [0.003, 0.216, 0.056],
       cs(t, o, e, r, c.accent, 14, 173)
     },
   },
-  pl = {
+  /** @type {Wm.Palette & Partial<Wm.SourceMotion>} */ pl = {
     tint: [0.058, 0.72, 0.89],
     accent: [0.75, 1, 0.62],
+    /** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Frame} s @param {number} e @param {number} n @param {number} r @param {Wm.AimedMotion} c */
     impact(t, o, s, e, n, r, c) {
       al(t, t.current, e, c.tint, c.accent, r, M(e, -0.5, 0.038, 0.24, 0.76))
       for (let a of [-1, 1]) {
@@ -1598,7 +1669,7 @@ var hl = ho([0.14, 1, 0.53], [0.69, 0.99, 1], (t, o) => {
           Z = t.offset(m, side, S * Math.cos(angle)).addScaledVector(frame.forward, S * Math.sin(angle))
         Z.y += V * _
         let Q = t.offset(Z, vector33, -0.27 * size * Math.sin(Math.PI * V))
-        ;(index3 && t.veil.quad(w, Q, Z, b, index2 % 2 ? tint : accent, u, T.silk, (index3 - 1) / 56, V), (b = Z), (w = Q))
+        ;(index3 && t.veil.quad(/** @type {Wm.Vector} */ (w), Q, Z, /** @type {Wm.Vector} */ (b), index2 % 2 ? tint : accent, u, T.silk, (index3 - 1) / 56, V), (b = Z), (w = Q))
       }
     }
     cs(t, point, age, size, accent, last ? 18 : 6, 51 + index * 17)
@@ -1606,7 +1677,7 @@ var hl = ho([0.14, 1, 0.53], [0.69, 0.99, 1], (t, o) => {
   ml = ho([0.14, 0.29, 1], [1, 0.48, 0.098], (t, o) => {
     let { age, duration, point, frame, side, last, time } = o,
       i = last ? o.accent : o.tint,
-      d = last ? [1, 0.84, 0.39] : [0.46, 0.92, 1],
+      /** @type {Wm.RGB} */ d = last ? [1, 0.84, 0.39] : [0.46, 0.92, 1],
       p = last ? 1.23 : 0.92,
       h = M(time, -0.52, -0.16, -0.01, 0.16)
     if (h) {
@@ -2025,11 +2096,13 @@ var Ap = {
     swing: 'dash',
     shot: 'string',
   },
+  /** @type {Wm.Kit & Wm.Palette} */
   Rp = {
     tint: [0.18, 1, 0.27],
     accent: [0.91, 1, 0.3],
     source: 'bow',
   }
+/** @param {number} t @param {number} o */
 function Nr(
   t,
   o,
@@ -2043,6 +2116,7 @@ function Nr(
       lead: 0,
       fitHero: !0,
     },
+    /** @param {number} a @param {Wm.Preview} preview @param {number} angle */
     focus(a, { hero }, angle) {
       let d = t - hero.x,
         lead = o - hero.z,
@@ -2060,20 +2134,23 @@ function Nr(
     },
   }
 }
+/** @template {Partial<Wm.SourceMotion>} T @param {T} t @param {ReturnType<typeof ht>[]} o @param {Parameters<typeof Nr>[2]} [s] */
 function wo(t, o, s) {
-  let { x: e, z: n } = o.at(-1)
+  let { x: e, z: n } = /** @type {ReturnType<typeof ht>} */ (o.at(-1))
   return {
     ...t,
     ...Nr(e, n, s),
     targetLead: 0.94,
     hits: o.map((r) => r.release),
     contacts: o.map((r) => r.contact),
+    /** @param {Wm.Vector} r @param {number} c */
     aim(r, c) {
       let position = o[c]
       return r.set(position.x, position.y, position.z)
     },
   }
 }
+/** @param {number} release @param {number} contact @param {number} s @param {number} e @param {number} n */
 function ht(release, contact, s, e, n) {
   return {
     release,
@@ -2083,6 +2160,7 @@ function ht(release, contact, s, e, n) {
     z: n,
   }
 }
+/** @type {Wm.Motion[]} */
 var Fp = Ut(Rp, [
   wo(
     {

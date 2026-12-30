@@ -179,6 +179,9 @@ export type BookSkill = Skill & Partial<SkillIcon> & {
   combo?: SkillLink
   airSkill?: AirSkill
   protection?: SkillTiming
+  protectionStart?: number
+  protectionDuration?: number
+  redraw?: number
   parry?: SkillTiming
   charges?: number
   taps?: number
@@ -192,9 +195,10 @@ export type BookSkill = Skill & Partial<SkillIcon> & {
   markDuration?: number
   maxMarks?: number
 }
-export type BookPlan = SkillPlan & { readonly skills: readonly BookSkill[] }
+export type BookPlan = SkillPlan & { readonly skills: readonly BookSkill[]; readonly ultimate: SkillPlan['ultimate'] & {clip?: string} }
 export type BookPreview = Pick<BookPlan, 'id' | 'skills'>
-export type DisplaySkill = BookSkill & SkillIcon & { index: number; binding: Binding; fusion: boolean }
+export type PreviewSkill = BookSkill & SkillIcon & { aerial?: boolean }
+export type DisplaySkill = PreviewSkill & { index: number; binding: Binding; fusion: boolean }
 export type SecondarySkill = Omit<DisplaySkill, 'id'> & { id: Binding | Reserve; secondary?: true }
 export type DemoStep = Omit<DisplaySkill, 'binding'> & {
   at: number
@@ -223,7 +227,7 @@ export interface WarmMesh {
   isInstancedMesh?: boolean
   count?: number
   frustumCulled: boolean
-  material: { isNodeMaterial?: boolean }
+  material: { isMaterial?: boolean; isNodeMaterial?: boolean }
   geometry: {
     drawRange: { count: number }
     isInstancedBufferGeometry?: boolean
@@ -232,7 +236,7 @@ export interface WarmMesh {
   }
   boundingSphere?: object | null
 }
-export type WarmNode = WarmMesh | { visible: boolean; isGroup: true; children: WarmMesh[] }
+export type WarmNode = WarmMesh | { visible: boolean; isGroup: true; isInstancedMesh?: false; count?: never; children: WarmMesh[] }
 export interface DisposableScene {
   dispose(): void
   disposeTargets?(): void
@@ -256,7 +260,7 @@ export interface ControllerHost {
   onCancel?(): void
   onDisconnect?(): void
   blockReconnect?: boolean
-  browser?: Window
+  browser?: Pick<Window, 'window' | 'document' | 'navigator' | 'addEventListener'>
 }
 export interface GamepadInput {
   family: GamepadFamily
@@ -278,18 +282,16 @@ export interface WeaponBlueprint {
   ranged?: boolean
   speed: number
   range: number
-  moves: Record<'attack' | 'arc' | 'sky' | 'lastLight' | 'undertow' | 'ult', {
-    name: string
-    description: string
-    skill: { clip: string }
-    clip: string
-    role?: string
-    cooldown?: number
-  }>
+  moves: Record<import('../src/characters/solo-contracts.ts').Slot, import('../src/characters/solo-contracts.ts').MenuAction>
+  impact?: WeaponPlan['impact']
+  impactAudio?: import('./platform.ts').SoundWeapon['impactAudio']
+  frameUltimate?(frame: { hero: Position; boss: Position; trinity?: { t: number; technique?: string } }, yaw: number, radius: number): number
 }
 
 export type SampleMap = Map<string, Promise<AudioBuffer | void>>
 export interface SampleConsumer {
+  ctx?: AudioContext
+  limiter?: DynamicsCompressorNode
   samples: SampleMap
   loadsClip(id: string): boolean
   filesFor(id: string): Iterable<string>
@@ -303,8 +305,8 @@ export interface ClipOverride {
 }
 
 export type BackendRenderer =
-  | { isWebGPURenderer: true; backend: { device: { adapterInfo?: { architecture?: string } } } }
-  | { isWebGPURenderer?: false; getContext(): WebGLRenderingContext | WebGL2RenderingContext }
+  | import('three/webgpu').WebGPURenderer
+  | (import('three').WebGLRenderer & { isWebGPURenderer?: false })
 export interface ProfileGraphics {
   scene?: string
   renderer?: BackendRenderer
@@ -338,12 +340,7 @@ export interface TargetSample {
 // the entire WebGPU renderer class for each exported scene.
 export type GpuRenderer = InstanceType<typeof import('../src/vendor/three-webgpu.js').Xa>
 export type DeviceLost = (reason: Error | { message: string }) => void
-export interface GpuDevice {
-  readonly adapterInfo?: { architecture?: string }
-  readonly features: ReadonlySet<string>
-  addEventListener(type: 'uncapturederror', listener: EventListener): void
-  removeEventListener(type: 'uncapturederror', listener: EventListener): void
-}
+export type GpuDevice = GPUDevice
 export interface GpuSession {
   device: GpuDevice
   renderer: GpuRenderer
@@ -374,6 +371,8 @@ export interface CombatRegistry {
 }
 export type LookState = ReturnType<typeof import('../src/input/pointer.js').b>
 export interface HudFighter {
+  result?: string | null
+  loadout: import('./platform.ts').GaugeLoadout
   weapon: Weapon
   secondary: Weapon | null
   hero: { hp: number; y: number }
@@ -393,8 +392,10 @@ export interface HudFighter {
   lastUseFor(weapon: Weapon): Record<string, number>
   linkFor(action: string, weapon: Weapon): number
 }
+export type ReadSkill = () => { action: PreviewSkill; key?: string }
+export type PreviewStep = DemoStep | (DisplaySkill & { hold?: number })
 export interface ComboPreview {
-  describe(element: HTMLElement, read: () => { action: BookSkill; key?: string }): void
+  describe(element: HTMLElement, read: ReadSkill): void
   play(slot: Binding | null, button?: HTMLElement, air?: boolean): void
   stop(): void
 }
@@ -402,8 +403,8 @@ export interface PreviewAudio {
   attach(mixer: SampleConsumer): void
   onPlayback(listener: (active: boolean) => void): () => void
   prepare(plan: BookPlan, bindings: readonly (Binding | Reserve)[], partner?: BookPlan | null): Promise<unknown> | undefined
-  update(frame: object): void
-  sync(): Promise<unknown> | undefined
+  update(frame: CueFrame): void
+  sync(): Promise<void | void[]> | undefined | null
   stop(): void
   dispose(): void
 }
@@ -414,7 +415,7 @@ export interface ClassChoice extends Encounter {
   weapon: Weapon
 }
 export type Equipment = import('../src/core/loadout.ts').Loadout
-export type ArmoryAction = (loadout: Equipment, edited: boolean, outfitAssets?: object) => void
+export type ArmoryAction = (loadout: Equipment, edited: boolean, outfitAssets?: WardrobeCache) => void
 export interface Armory {
   readonly active: boolean
   readonly weapon?: Weapon
@@ -429,17 +430,21 @@ export interface Armory {
     predict?(loadout: Equipment): void
   }): void
 }
+export type RosterFight = ClassChoice & import('./rendering.ts').PlayableFight
+export type WardrobeCache = import('../src/combat/warden-view.ts').OutfitCache
 export interface SelectionMenu {
   choice: ClassChoice
   records: import('../src/core/progress.ts').Progress
   settings: Settings
   platform: Platform
   armory: Armory
-  launch(fight: import('../src/core/progress.ts').Fight, outfitAssets?: object): void
+  launch(fight: RosterFight, outfitAssets?: WardrobeCache): void
   music: ReturnType<typeof import('../src/audio/music.js').createMusic>
-  predict?(fight: import('../src/core/progress.ts').Fight): void
+  predict?(fight: ClassChoice & {loadout?: Equipment | null}): void
 }
 export interface ResolutionController {
+  readTargets?(): object
+  disposeTargets?(): void
   readonly scene: import('./rendering.ts').GraphicsScene
   readonly preset: GraphicsPreset
   readonly frameRate: FrameRateMode
@@ -450,7 +455,7 @@ export interface ResolutionController {
   readonly gpuMs: number | null
   connect(renderer: BackendRenderer, invalidate?: () => void, backend?: {
     name: string
-    timer: ReturnType<typeof import('../src/rendering/gpu-timer.js').createGpuTimer>
+    timer: ReturnType<typeof import('../src/rendering/gpu-timer.js').createGpuTimer> | import('./platform.ts').HighQualityTimer
   }): void
   setViewport(width: number, height: number): void
   reset(): void
@@ -499,7 +504,7 @@ export interface TipRow {
 }
 
 export interface ClassStage {
-  readonly outfitAssets?: object
+  readonly outfitAssets?: WardrobeCache
   play(
     plan: BookPlan,
     bindings: readonly (Binding | Reserve)[],
@@ -553,7 +558,7 @@ export interface Overlay {
 
 export type CombatSession = {
   canvas: HTMLCanvasElement
-  encounter: Awaited<ReturnType<
+  encounter: import('./platform.ts').MountedSession & Awaited<ReturnType<
     typeof import('../src/bosses/warden.js').createEncounter |
     typeof import('../src/bosses/lion.js').createEncounter |
     typeof import('../src/bosses/morrow.js').createEncounter
@@ -564,7 +569,7 @@ export type CombatSession = {
   settings: Settings
   overlay: Overlay
   armory: Armory
-  profile?: ReturnType<typeof import('../src/rendering/profiler.js').createProfile> | null
+  profile?: (ReturnType<typeof import('../src/rendering/profiler.js').createProfile> & { gpuSample?: GpuSample }) | null
   music: SelectionMenu['music']
   measure?: SessionMetrics
   startPaused?: boolean
@@ -577,8 +582,9 @@ export interface MusicTrack {
   onEnded?: () => void
   phrases?: readonly { file: string; at: readonly number[] }[]
 }
+export type PlayableTrack = MusicTrack | (Omit<MusicTrack, 'file' | 'src'> & { src:string; file?:never })
 export interface TrackPlayer {
-  select(track: MusicTrack | null | undefined, interval?: number): void
+  select(track: PlayableTrack | null | undefined, interval?: number): void
   cancel(): void
   silence(options?: { rewind?: boolean }): void
   dispose(): void
@@ -586,28 +592,26 @@ export interface TrackPlayer {
   readonly starting: Promise<void> | undefined
 }
 export interface CueFrame {
+  attack?: import('./platform.ts').SoundAction | null
+  trinity?: import('./platform.ts').SoundTrinity | null
+  result?: string | null
   hero: { clip: string; time: number }
-  events: WeaponEvent[]
+  events: import('./platform.ts').TrackEvent[]
   clock: number
   weapon: Weapon
 }
-export interface CueMixer {
-  readonly enabled: boolean
-  readonly audible: boolean
-  readonly ctx: AudioContext
-  readonly effects: AudioNode
-  readonly levels: { effects: number }
-  sampleFile(path: string, signal: AbortSignal): Promise<AudioBuffer | null | undefined>
-  update(events: WeaponEvent[], covers: (actor: object, sound: object, event: WeaponEvent) => boolean): void
-}
+export type CueMixer = SampleConsumer & Pick<
+  InstanceType<typeof import('../src/audio/mixer.js').AudioMixer>,
+  'enabled' | 'audible' | 'ctx' | 'effects' | 'levels' | 'sampleFile' | 'update'
+>
 export interface CueLayer {
   reset(): void
   covers(event: WeaponEvent): boolean
   update(frame: CueFrame): void
 }
 export interface CombatAudio {
-  prepare(plan: BookPlan, bindings?: readonly (Binding | Reserve)[], partner?: BookPlan | null): Promise<void[]> | undefined
-  warm(): Promise<void[]> | undefined
+  prepare(plan: BookPlan, bindings?: readonly (Binding | Reserve)[], partner?: BookPlan | null): Promise<void[]> | undefined | null
+  warm(): Promise<void[]> | undefined | null
   update(frame: CueFrame): void
   silence(): void
   stop(): void
@@ -619,9 +623,25 @@ export type TrailActor = Position & {
   time: number
   yaw: number
   displayYaw?: number
-  aimPoint?: Position
-  motionState?: { start: number; offset?: number; elapsed?: number; power?: number }
-  previewClip?: { seconds: number; effect?: { skill: { clip: string; charge?: number }; track: object } } | null
+  aimPoint?: (Position & {kind?: string}) | null
+  motionState?: { start?: number; aerial?: boolean; offset?: number; elapsed?: number; power?: number }
+  projectile?: (Position & {time: number; index: number; yaw: number}) | null
+  projectileTarget?: Position | null
+  projectileClip?: {
+    effect?: {
+      skill: import('../src/skills/weapon-motions/contracts.ts').ShotMotion
+      track: import('../src/skills/weapon-motions/contracts.ts').Track
+    }
+  } | null
+  previewClip?: {
+    seconds: number
+    poseHeight?(time: number): number
+    effect?: {
+      skill: import('../src/skills/weapon-motions/contracts.ts').TrailMotion
+      track: import('../src/skills/weapon-motions/contracts.ts').Track
+      createCombatLayer?: typeof import('../src/effects/weapon-trails.js').createWeaponTrail
+    }
+  } | null
 }
 export type TrailContact = Position & Partial<Pick<import('./unit.ts').TrailEvent, 'index' | 'actor' | 'technique' | 'damage' | 'impactPower'>> & { kind: string }
 export interface BeamScene {
@@ -638,3 +658,5 @@ export type BeamActor = Position & {
   leftTip?: Position
   rightTip?: Position
 }
+
+export type * from './platform.ts'

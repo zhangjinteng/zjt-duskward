@@ -1,4 +1,6 @@
 // 挑空、追击、下劈与被打断后的状态恢复。
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { d as Ft } from '../../animation/locomotion.js'
 import { T as Ve } from '../../skills/techniques.js'
 import { clampToRing, sinAngle, cosAngle, lengthXZ, shortestAngleDelta, distanceXZ, yawTo } from '../../combat/unit.js'
@@ -87,10 +89,10 @@ var Ko = 6,
     power: 48,
     height: 2.05,
   }
-function df(t) {
+function df(/** @type {DuelTypes.Mind['combo']} */ t) {
   t.stage = t.active?.phase ?? null
 }
-function Yv(t = Ve.id) {
+function Yv(/** @type {import('../../core/loadout.ts').Weapon} */ t = Ve.id) {
   return {
     serial: 0,
     stage: null,
@@ -108,7 +110,7 @@ function Yv(t = Ve.id) {
     active: null,
   }
 }
-function xt(enemy, lastReason = 'reset', n = 0) {
+function xt(/** @type {DuelTypes.Morrow} */ enemy, lastReason = 'reset', n = 0) {
   let combo = enemy.mind.combo
   combo &&
     ((lastReason === 'interrupted' || lastReason === 'stunned') && enemy.mind.tactics?.habits?.activeRead
@@ -118,10 +120,10 @@ function xt(enemy, lastReason = 'reset', n = 0) {
     df(combo),
     n > 0 && (combo.cooldownUntil = Math.max(combo.cooldownUntil, enemy.clock + n)))
 }
-function Ry(move) {
+function Ry(/** @type {DuelTypes.Recording} */ move) {
   if (!move) return null
   let learned = !!move.frames?.length,
-    n = move.hits?.length
+    /** @type {DuelTypes.Contact[]} */ n = move.hits?.length
       ? move.hits
       : [
           {
@@ -131,9 +133,9 @@ function Ry(move) {
           },
         ],
     frame2 = n[0].frame,
-    frame3 = n.at(-1).frame,
+    frame3 = /** @type {DuelTypes.Contact} */ (n.at(-1)).frame,
     totalFrames = learned ? move.frames.length : Math.ceil((move.length ?? 0.6) * 60),
-    reach = n.reduce((w, M) => Math.max(w, M.reach ?? 0), move.reach ?? 0),
+    reach = n.reduce((/** @type {number} */ w, M) => Math.max(w, M.reach ?? 0), move.reach ?? 0),
     ranged = reach > Ko || n.some((w) => !!w.bolt),
     c = Math.max(0, totalFrames - 1 - frame3),
     heavy = !!move.heavy || n.some((w) => !!w.heavy),
@@ -144,7 +146,7 @@ function Ry(move) {
   if (learned) {
     let frame4 = move.frames[0],
       M = move.frames[Math.min(frame3, move.frames.length - 1)],
-      position = move.frames.at(-1),
+      position = /** @type {DuelTypes.Sample} */ (move.frames.at(-1)),
       z = sinAngle(frame4.yaw ?? 0),
       P = cosAngle(frame4.yaw ?? 0)
     f = (M.x - frame4.x) * z + (M.z - frame4.z) * P
@@ -194,14 +196,14 @@ function Ry(move) {
     }
   )
 }
-function Ic(t) {
+function Ic(/** @type {DuelTypes.Mind} */ t) {
   let all = []
   for (let index = 0; index < t.panes.length; index++) {
     let pane = t.panes[index]
-    !pane.move || pane.broken || !vt(t, pane.move) || all.push(Ry(pane.move))
+    !pane.move || pane.broken || !vt(t, pane.move) || all.push(/** @type {NonNullable<ReturnType<typeof Ry>>} */ (Ry(pane.move)))
   }
   all.sort((u, f) => (f.move.serial ?? 0) - (u.move.serial ?? 0))
-  let n = (u) => all.find(u) ?? null,
+  let n = (/** @type {(item: NonNullable<ReturnType<typeof Ry>>) => boolean} */ u) => all.find(u) ?? null,
     ranged =
       n((u) => u.ranged && u.weapon !== Ve.id && u.safeSwitch) ??
       n((u) => u.ranged && u.safeSwitch) ??
@@ -223,7 +225,7 @@ function Ic(t) {
     altWeapon,
   }
 }
-function Xv(battle2, enemy, fighter) {
+function Xv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ fighter) {
   let mind = enemy.mind,
     combo = mind.combo
   if (!combo) return
@@ -239,21 +241,21 @@ function Xv(battle2, enemy, fighter) {
       ? (watch.guardSince < 0 && (watch.guardSince = enemy.ticks), (watch.guardSeen = enemy.ticks - watch.guardSince >= r.obsDelay))
       : ((watch.guardSince = -1), (watch.guardSeen = !1)))
 }
-function Fy(t, e, n) {
-  let frame2 = e.hits.at(-1).frame,
-    move = Ft.weapons.get(t.weapon ?? Ve.id)?.moves?.get(t.id),
+function Fy(/** @type {DuelTypes.Pattern} */ t, /** @type {DuelTypes.Cast} */ e, /** @type {number} */ n) {
+  let frame2 = /** @type {DuelTypes.Contact} */ (e.hits.at(-1)).frame,
+    move = /** @type {{switchAt?:number}|undefined} */ (Ft.weapons.get(t.weapon ?? Ve.id)?.moves?.get(/** @type {string} */ (t.id))),
     r = t.switchAt ?? move?.switchAt,
     o = r != null ? Math.ceil(r / n - 1e-7) : Math.max(frame2 + 4, e.frames - Math.round(0.22 / n))
   return Math.max(frame2 + 3, o)
 }
-function Kv(enemy, e, n, a) {
+function Kv(/** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Cast} */ e, /** @type {DuelTypes.Contact} */ n, /** @type {number} */ a) {
   let i = enemy.mind.combo?.active
   if (!i || i.beats <= 1) return a
   let o = n.bolt && e.hits.length >= 4 ? Math.min(a, 30) : a,
     s = Math.max(0.48, 1 - 0.14 * Math.min(4, i.hitsLanded))
   return o * s
 }
-function Vr(battle2, origin, target, a) {
+function Vr(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {DuelTypes.Exchange} */ a) {
   let mind = origin.mind,
     tactics = mind.tactics,
     leadSec = ei[battle2.rules.tier].leadSec,
@@ -278,7 +280,7 @@ function Vr(battle2, origin, target, a) {
   }
   return (clampToRing(unit, battle2.rules.ring - 0.45), yawTo(origin, unit))
 }
-function Dy(battle2, origin, target) {
+function Dy(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let tactics = origin.mind.tactics,
     distance = distanceXZ(origin, target),
     r = tactics.side > 0 ? [7, 1] : [1, 7],
@@ -296,7 +298,7 @@ function Dy(battle2, origin, target) {
   }
   return o
 }
-function Iy(battle2, origin, target) {
+function Iy(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let distance = distanceXZ(origin, target),
     i = null,
     r = -1 / 0
@@ -312,7 +314,7 @@ function Iy(battle2, origin, target) {
   }
   return i
 }
-function By(enemy, position) {
+function By(/** @type {DuelTypes.Morrow} */ enemy, /** @type {IdleTypes.PlanarPoint} */ position) {
   let mind = enemy.mind
   if (mind.phase >= 2 || mind.spar) return null
   let entry = -1,
@@ -343,10 +345,10 @@ function By(enemy, position) {
       }
     : null
 }
-function at(t, phase) {
+function at(/** @type {DuelTypes.Combo} */ t, /** @type {string} */ phase) {
   ;(t.active && (t.active.phase = phase), df(t))
 }
-function Ea(battle2, enemy, phase, a, beats = 0, hitsLanded = 0) {
+function Ea(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {string} */ phase, /** @type {string} */ a, beats = 0, hitsLanded = 0) {
   let mind = enemy.mind,
     combo = mind.combo,
     c = ei[battle2.rules.tier]
@@ -373,7 +375,7 @@ function Ea(battle2, enemy, phase, a, beats = 0, hitsLanded = 0) {
     combo.active
   )
 }
-function Zv(battle2, origin, target, a) {
+function Zv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.Selection} */ a) {
   let mind = origin.mind,
     tactics = mind.tactics,
     combo = mind.combo,
@@ -533,7 +535,7 @@ function Zv(battle2, origin, target, a) {
     g = battle2.rules.tier === 'easy',
     y = tactics.recentNative ?? [],
     lastChosenId = tactics.lastChosenId,
-    M = (L) => y.length >= 2 && y[0] === L && y[1] === L,
+    M = (/** @type {string} */ L) => y.length >= 2 && y[0] === L && y[1] === L,
     k = origin.clock - tactics.lastRoll,
     z = origin.clock - tactics.lastMeleeAttack,
     P =
@@ -659,7 +661,7 @@ function Zv(battle2, origin, target, a) {
   }
   return null
 }
-function Jv(battle2, origin, target, a, i, r) {
+function Jv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {string} */ a, /** @type {boolean} */ i, /** @type {DuelTypes.Selection} */ r) {
   let mind = origin.mind,
     combo = mind.combo,
     c = combo?.active,
@@ -859,7 +861,8 @@ function Jv(battle2, origin, target, a, i, r) {
       : (at(combo, 'mirrorReturn'), null)
     : null
 }
-function Qv(battle2, origin, target, a, i, r) {
+/** @returns {{kind:string,move?:DuelTypes.Pattern,warnKind?:string,leadAim?:number} | null} */
+function Qv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.Cast} */ a, /** @type {number} */ i, /** @type {DuelTypes.Selection} */ r) {
   let mind = origin.mind,
     combo = mind.combo
   if (
@@ -1099,7 +1102,7 @@ function Qv(battle2, origin, target, a, i, r) {
     }
     if (lastOutcome === 'immune' || combo.watch.guardSeen) {
       if (distance <= cleaveCut2.reach) {
-        let move2 =
+        let /** @type {DuelTypes.Pattern} */ move2 =
           h.heavy?.weapon === Ve.id && distance <= h.heavy.reach
             ? {
                 ...h.heavy.move,

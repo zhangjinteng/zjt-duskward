@@ -1,10 +1,12 @@
+/** @import * as C from 'cannon-es' */
 // 约束方程、求解器与接触参数。
 import { p, ft, PhysicsShape } from './physics-math.js'
 import { U, H, yt, $e, Equation, Qe, RotationalEquation } from './physics-body.js'
 
 var Gl = new p(),
   Dl = new p(),
-  Vn = class extends Equation {
+  Vn = class extends /** @type {typeof C.Equation} */ (Equation) {
+    /** @param {C.Body} t @param {C.Body} n @param {number} [e] */
     constructor(t, n, e) {
       ;(e === void 0 && (e = 1e6),
         super(t, n, -e, e),
@@ -12,6 +14,7 @@ var Gl = new p(),
         (this.axisB = new p()),
         (this.targetVelocity = 0))
     }
+    /** @param {number} t */
     computeB(t) {
       this.a
       let n = this.b
@@ -27,6 +30,7 @@ var Gl = new p(),
     }
   },
   /** @type {typeof import('cannon-es').HingeConstraint} */ HingeConstraint = class extends Qe {
+    /** @param {C.Body} t @param {C.Body} n @param {ConstructorParameters<typeof C.HingeConstraint>[2]} [e] */
     constructor(t, n, e) {
       e === void 0 && (e = {})
       let i = typeof e.maxForce < 'u' ? e.maxForce : 1e6,
@@ -47,9 +51,11 @@ var Gl = new p(),
     disableMotor() {
       this.motorEquation.enabled = !1
     }
+    /** @param {number} targetVelocity */
     setMotorSpeed(targetVelocity) {
       this.motorEquation.targetVelocity = targetVelocity
     }
+    /** @param {number} maxForce */
     setMotorMaxForce(maxForce) {
       ;((this.motorEquation.maxForce = maxForce), (this.motorEquation.minForce = -maxForce))
     }
@@ -75,10 +81,12 @@ var Gl = new p(),
   },
   fa = new p(),
   ma = new p(),
-  /** @type {typeof import('cannon-es').FrictionEquation} */ FrictionEquation = class extends Equation {
+  /** @type {typeof import('cannon-es').FrictionEquation} */ FrictionEquation = class extends /** @type {typeof C.Equation} */ (Equation) {
+    /** @param {C.Body} t @param {C.Body} n @param {number} e */
     constructor(t, n, e) {
       ;(super(t, n, -e, e), (this.ri = new p()), (this.rj = new p()), (this.t = new p()))
     }
+    /** @param {number} t */
     computeB(t) {
       this.a
       let n = this.b
@@ -100,6 +108,7 @@ var Gl = new p(),
   ya = new p(),
   va = new p(),
   /** @type {typeof import('cannon-es').ContactMaterial} */ ContactMaterial = class s {
+    /** @param {C.Material} t @param {C.Material} n @param {ConstructorParameters<typeof C.ContactMaterial>[2]} e */
     constructor(t, n, e) {
       ;((e = $e.defaults(e, {
         friction: 0.3,
@@ -110,25 +119,26 @@ var Gl = new p(),
         frictionEquationRelaxation: 3,
       })),
         (this.id = s.idCounter++),
-        (this.materials = [t, n]),
-        (this.friction = e.friction),
-        (this.restitution = e.restitution),
-        (this.contactEquationStiffness = e.contactEquationStiffness),
-        (this.contactEquationRelaxation = e.contactEquationRelaxation),
-        (this.frictionEquationStiffness = e.frictionEquationStiffness),
-        (this.frictionEquationRelaxation = e.frictionEquationRelaxation))
+        (this.materials = /** @type {[C.Material,C.Material]} */ ([t, n])),
+        (this.friction = /** @type {number} */ (e.friction)),
+        (this.restitution = /** @type {number} */ (e.restitution)),
+        (this.contactEquationStiffness = /** @type {number} */ (e.contactEquationStiffness)),
+        (this.contactEquationRelaxation = /** @type {number} */ (e.contactEquationRelaxation)),
+        (this.frictionEquationStiffness = /** @type {number} */ (e.frictionEquationStiffness)),
+        (this.frictionEquationRelaxation = /** @type {number} */ (e.frictionEquationRelaxation)))
     }
   }
 ContactMaterial.idCounter = 0
 var /** @type {typeof import('cannon-es').Material} */ nn = class s {
+  /** @param {ConstructorParameters<typeof C.Material>[0]} [t] */
   constructor(t) {
     t === void 0 && (t = {})
     let n = ''
     ;(typeof t == 'string' && ((n = t), (t = {})),
       (this.name = n),
       (this.id = s.idCounter++),
-      (this.friction = typeof t.friction < 'u' ? t.friction : -1),
-      (this.restitution = typeof t.restitution < 'u' ? t.restitution : -1))
+      (this.friction = typeof t.friction < 'u' ? /** @type {number} */ (t.friction) : -1),
+      (this.restitution = typeof t.restitution < 'u' ? /** @type {number} */ (t.restitution) : -1))
   }
 }
 nn.idCounter = 0
@@ -168,6 +178,7 @@ var wh = new p(),
   xh = new p(),
   bh = new p()
 var /** @type {typeof import('cannon-es').Sphere} */ sn = class extends PhysicsShape {
+  /** @param {number} t */
   constructor(t) {
     if (
       (super({
@@ -179,6 +190,7 @@ var /** @type {typeof import('cannon-es').Sphere} */ sn = class extends PhysicsS
       throw new Error('The sphere radius cannot be negative.')
     this.updateBoundingSphereRadius()
   }
+  /** @param {number} t @param {C.Vec3} [position2] */
   calculateLocalInertia(t, position2) {
     position2 === void 0 && (position2 = new p())
     let e = (2 * t * this.radius * this.radius) / 5
@@ -190,8 +202,10 @@ var /** @type {typeof import('cannon-es').Sphere} */ sn = class extends PhysicsS
   updateBoundingSphereRadius() {
     this.boundingSphereRadius = this.radius
   }
+  /** @param {C.Vec3} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Vec3} i */
   calculateWorldAABB(t, n, e, i) {
     let radius = this.radius,
+      /** @type {('x'|'y'|'z')[]} */
       r = ['x', 'y', 'z']
     for (let index = 0; index < r.length; index++) {
       let c = r[index]
@@ -217,16 +231,19 @@ var /** @type {typeof import('cannon-es').Plane} */ on = class extends PhysicsSh
         (this.worldNormalNeedsUpdate = !0),
         (this.boundingSphereRadius = Number.MAX_VALUE))
     }
+    /** @param {C.Quaternion} t */
     computeWorldNormal(t) {
       let worldNormal = this.worldNormal
       ;(worldNormal.set(0, 0, 1), t.vmult(worldNormal, worldNormal), (this.worldNormalNeedsUpdate = !1))
     }
+    /** @param {number} t @param {C.Vec3} [n] */
     calculateLocalInertia(t, n) {
       return (n === void 0 && (n = new p()), n)
     }
     volume() {
       return Number.MAX_VALUE
     }
+    /** @param {C.Vec3} position2 @param {C.Quaternion} n @param {C.Vec3} position3 @param {C.Vec3} position4 */
     calculateWorldAABB(position2, n, position3, position4) {
       ;(Bt.set(0, 0, 1), n.vmult(Bt, Bt))
       let MAX_VALUE = Number.MAX_VALUE
@@ -267,14 +284,17 @@ var Oh = new p(),
   tu = new ft(),
   jn = class {
     constructor() {
-      this.equations = []
+      this.equations = /** @type {C.Equation[]} */ ([])
     }
+    /** @param {number} t @param {C.World} n */
     solve(t, n) {
       return 0
     }
+    /** @param {C.Equation} t */
     addEquation(t) {
       t.enabled && !t.bi.isTrigger && !t.bj.isTrigger && this.equations.push(t)
     }
+    /** @param {C.Equation} t */
     removeEquation(t) {
       let equations = this.equations,
         e = equations.indexOf(t)
@@ -288,6 +308,7 @@ var Oh = new p(),
     constructor() {
       ;(super(), (this.iterations = 10), (this.tolerance = 1e-7))
     }
+    /** @param {number} t @param {C.World} n */
     solve(t, n) {
       let e = 0,
         iterations = this.iterations,
@@ -310,7 +331,7 @@ var Oh = new p(),
       ;((w.length = a), (v.length = a), (b.length = a))
       for (let index2 = 0; index2 !== a; index2++) {
         let equation = equations[index2]
-        ;((b[index2] = 0), (v[index2] = equation.computeB(h)), (w[index2] = 1 / equation.computeC()))
+        ;((b[index2] = 0), (v[index2] = /** @type {C.Equation & {computeB(step:number):number}} */ (equation).computeB(h)), (w[index2] = 1 / equation.computeC()))
       }
       if (a !== 0) {
         for (let index3 = 0; index3 !== l; index3++) {
@@ -351,8 +372,11 @@ var Oh = new p(),
       return e
     }
   },
+  /** @type {number[]} */
   ga = [],
+  /** @type {number[]} */
   wa = [],
+  /** @type {number[]} */
   xa = []
 var STATIC = H.STATIC
 

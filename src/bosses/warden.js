@@ -1,3 +1,10 @@
+/** @import { Scene, WebGLRenderer } from 'three' */
+/** @import { PlanarPoint, Position, WeaponFeedback, PoseActor, CameraFrame, DisposableScene } from '../../types/index.ts' */
+/** @import { CombatEvent } from '../combat/runtime.ts' */
+/** @import { Hazard, WardenFactory } from '../combat/warden.ts' */
+/** @import { WardenFrame, MountedWarden, ActiveBoss, ImpactEvent, WardenReadout, OutfitCache, EncounterConfig } from '../combat/warden-view.ts' */
+/** @typedef {InstanceType<typeof nt>} Wardrobe */
+/** @typedef {InstanceType<typeof AudioMixer>} Mixer */
 // 先准备动作、渲染器和音频，再把推进模拟与绘制分开交给会话。重绘视口时避免重复推进战斗。
 import { WardenBattle, createWardenSimulation } from './warden-simulation.js'
 import { d as $, h as wt } from '../effects/finishers.js'
@@ -68,6 +75,7 @@ var bt = ['swing', 'slam-1', 'slam-2', 'drive', 'boot', 'lift', 'fracture', 'pla
   kt = ['hurt-1', 'hurt-2', 'hurt-3', 'crush-1', 'crush-2', 'effort-1', 'effort-2'],
   set = new Set(['boss_swing', 'boss_atk', 'bk_leap']),
   set2 = new Set(['leap', 'windup'])
+/** @param {Mixer} k */
 function Mt(k) {
   let t = []
   k.effectMix = {
@@ -85,13 +93,13 @@ function Mt(k) {
       }))
   }
   k.preload = [...t, ...k.preload.filter((e) => !set.has(e))]
-  let r,
-    s,
-    n,
-    c,
-    l,
-    o,
-    f,
+  let /** @type {WeakSet<Hazard>} */ r,
+    /** @type {number} */ s,
+    /** @type {number} */ n,
+    /** @type {number} */ c,
+    /** @type {number} */ l,
+    /** @type {boolean} */ o,
+    /** @type {AudioParam|null} */ f,
     p = 0,
     m = 0,
     a = 0,
@@ -101,38 +109,44 @@ function Mt(k) {
     ;((r = new WeakSet()), (s = n = c = l = -1 / 0), (o = !1), (f = null))
   }
   w()
+  /** @param {string} e @param {number} M @param {number} [F] @param {number} [b] */
   function h(e, M, F = 1, b = 0) {
     return k.play('ors-' + e, M, F, !1, b)
   }
+  /** @param {number} e */
   function v(e) {
-    ;(f && e - s < 1.6 && f.setTargetAtTime(0, k.ctx.currentTime, 0.012), (f = null))
+    ;(f && e - s < 1.6 && f.setTargetAtTime(0, /** @type {AudioContext} */ (k.ctx).currentTime, 0.012), (f = null))
   }
+  /** @param {number} e @param {string} M @param {number} F @param {number} b */
   function i(e, M, F, b) {
     let V = h(M, F, b)
     V && (v(e), (f = V), (s = e))
   }
+  /** @param {Hazard} e @param {number} M */
   function y(e, M) {
     if (e.fired || e.silent || r.has(e)) return
-    let F = C(e)
+    let F = C(/** @type {Hazard & {swing:boolean}} */ (e))
     if (F === 'fracture') return
     let b = F === 'floor',
       V = F === 'boot' ? 1.42 : b ? 0.88 : 1.08 + 0.06 * (m % 3),
-      z = e.impact - e.clock
+      z = e.impact - /** @type {number} */ (e.clock)
     if (z > 0.25 / V + 0.065 || (r.add(e), z < 0.13)) return
     let q = ++m % 2 ? -0.14 : 0.14
     ;(h('swing', b ? 0.65 : F === 'boot' ? 0.21 : 0.48, V, b ? 0 : q),
       b && M - n > 4 && M - s > 1.6 && (i(M, 'effort-' + (1 + (g++ % 2)), 0.29, 0.96), (n = M)))
   }
+  /** @param {Hazard} e @param {boolean} M @param {boolean} F */
   function O(e, M, F) {
-    let b = C(e)
+    let b = C(/** @type {Hazard & {swing:boolean}} */ (e))
     if (b === 'fracture') return h('fracture', 0.53)
     if (M) return h('drive', 0.32, 1.06)
     if (b === 'floor') {
       let V = [0.98, 1.04, 0.94, 1][p % 4],
         z = e.key === 'pursuit' && !e.strike ? 0.76 : 0.91
       h('slam-' + (1 + (p++ % 2)), z, V) || k.play('bk_slam', z)
-    } else F && (b === 'boot' ? h('boot', 0.67) : h('drive', 0.65, e.strike % 2 ? 1.06 : 0.94))
+    } else F && (b === 'boot' ? h('boot', 0.67) : h('drive', 0.65, /** @type {number} */ (e.strike) % 2 ? 1.06 : 0.94))
   }
+  /** @param {WardenFrame} e */
   function x(e) {
     let { hero, boss, foe, events, visualTime } = e,
       q = !o && foe.stun > 0 && !e.charging
@@ -148,9 +162,9 @@ function Mt(k) {
         continue
       }
       if (event.actor === hero) (event.kind === 'parry' && (D = !0), event.kind === 'hurt' && (X = !0))
-      else if (!isPrimaryEcho(event.actor)) continue
+      else if (!isPrimaryEcho(/** @type {PoseActor} */ (event.actor))) continue
       !event.impact ||
-        !((event.damage ?? event.impactPower) > 0) ||
+        !(/** @type {number} */ (event.damage ?? event.impactPower) > 0) ||
         (event.kind === 'finish' && (R = !0), (!S || S.weight < event.impact.weight) && (S = event.impact))
     }
     for (let event2 of events) event2.actor === boss && event2.cinder && O(event2.cinder, D, X)
@@ -163,13 +177,14 @@ function Mt(k) {
       vt = S && !e.charging && !S.armored && S.weight >= 0.67 && B >= 0.56 && visualTime - c > 2
     if (L || R || (S && q) || vt) ((c = visualTime), i(visualTime, 'crush-' + (1 + (d++ % 2)), 0.64, 0.97))
     else if (D || (S && !e.charging && B >= (S.armored ? 1.9 : 1.35))) {
-      let u = D ? 0.54 : (S.armored ? 0.36 : 0.46) + S.weight * 0.13
+      let u = D ? 0.54 : (/** @type {WeaponFeedback} */ (S).armored ? 0.36 : 0.46) + /** @type {WeaponFeedback} */ (S).weight * 0.13
       i(visualTime, 'hurt-' + (1 + (a++ % 3)), u, a % 2 ? 0.97 : 1.04)
     }
     for (let danger of e.dangers) y(danger, visualTime)
   }
+  /** @param {CombatEvent} e */
   function P(e) {
-    return isBoss(e.actor) && (!!e.cinder || set2.has(e.kind) || e.kind === 'heavy')
+    return isBoss(/** @type {PoseActor} */ (e.actor)) && (!!e.cinder || set2.has(e.kind) || e.kind === 'heavy')
   }
   return {
     update: x,
@@ -177,7 +192,8 @@ function Mt(k) {
     covers: P,
   }
 }
-var A = class extends CameraRig {
+var A = class extends /** @type {new (...opts:ConstructorParameters<typeof CameraRig>)=>InstanceType<typeof CameraRig> & {lift:number}} */ (CameraRig) {
+  /** @param {{actionMode?:boolean}} [options] */
   constructor({ actionMode = ut() } = {}) {
     ;(super({
       actionMode,
@@ -188,14 +204,17 @@ var A = class extends CameraRig {
   reset() {
     ;(super.reset(), (this.zone = null), (this.lift = 0))
   }
+  /** @param {WardenFrame} t @param {number} r */
   follow(t, r) {
     ;(super.follow(t, r), this.frameCircle(t, r, Math.PI - this.look.yaw))
   }
+  /** @param {WardenFrame} t @param {number} r @param {boolean} [s] */
   update(t, r, s) {
-    ;(this.lift && (this.camera.position.copy(this.normalEye), (this.camera.fov = this.normalFov)),
+    ;(this.lift && (this.camera.position.copy(this.normalEye), (this.camera.fov = /** @type {number} */ (this.normalFov))),
       super.update(t, r, s),
-      this.frameCircle(t, r, this.moveYaw))
+      this.frameCircle(t, r, /** @type {number} */ (this.moveYaw)))
   }
+  /** @param {WardenFrame} t @param {number} r @param {number} angle */
   frameCircle(t, r, angle) {
     let zone = t.foe.cast?.key === 'refuge' && !this.high && t.dangers.find((danger) => danger.key === 'refuge')
     if ((zone && (this.zone || (this.entryYaw = angle), (this.zone = zone)), !this.zone)) return
@@ -206,13 +225,13 @@ var A = class extends CameraRig {
     let { camera, zone: zone2, normalEye, normalRotation } = this,
       { hero } = t,
       fraction = smoothStep(this.lift)
-    ;(!this.actionMode && !this.high && ((angle += angleDelta(angle, this.entryYaw) * fraction), (this.moveYaw = angle)),
+    ;(!this.actionMode && !this.high && ((angle += angleDelta(angle, /** @type {number} */ (this.entryYaw)) * fraction), (this.moveYaw = angle)),
       normalEye.copy(camera.position),
       normalRotation.copy(camera.quaternion),
       (this.normalFov = camera.fov))
     let a = (hero.x + zone2.x) * 0.38,
       d = (hero.z + zone2.z) * 0.38,
-      g = Math.max(Math.hypot(hero.x - a, hero.z - d) + 0.4, Math.hypot(zone2.x - a, zone2.z - d) + zone2.inner),
+      g = Math.max(Math.hypot(hero.x - a, hero.z - d) + 0.4, Math.hypot(zone2.x - a, zone2.z - d) + /** @type {number} */ (zone2.inner)),
       w = Math.max(12, 3.18 * g) * Math.max(1, 0.93 / camera.aspect),
       h = Math.min(w * 0.49, this.arenaLimit - Math.hypot(a, d) - 0.1)
     ;(camera.position.set(a - h * Math.sin(angle), Math.sqrt(w * w - h * h), d - h * Math.cos(angle)),
@@ -225,7 +244,7 @@ var A = class extends CameraRig {
       camera.updateMatrixWorld())
   }
 }
-var St = (k) => k.cinder || k.impact || k.kind === 'hurt' || k.kind === 'parry',
+var /** @type {(event: CombatEvent) => object | boolean} */ St = (k) => k.cinder || k.impact || k.kind === 'hurt' || k.kind === 'parry',
   Ft = 0.013,
   _ = class extends A {
     reset() {
@@ -234,39 +253,50 @@ var St = (k) => k.cinder || k.impact || k.kind === 'hurt' || k.kind === 'parry',
         (this.age = this.duration = this.lastFall = 0),
         this.camera.view?.enabled && this.camera.clearViewOffset())
     }
+    /** @param {Position} t @param {ActiveBoss} r */
     bossVisibility(t, r) {
       if (r.hp <= 0) return 1
       let s = super.bossVisibility(t, r)
       return s + (1 - s) * smoothStep(this.lift)
     }
+    /** @param {CombatEvent[]} t @param {number} r */
     impact(t, r) {
       return (
-        (this.age += r),
-        (this.age >= this.duration || this.high || this.reduced) && (this.strength = 0),
+        (/** @type {number} */ (this.age) += r),
+        (/** @type {number} */ (this.age) >= /** @type {number} */ (this.duration) || this.high || this.reduced) && (this.strength = 0),
         !this.strength && !t.some(St) ? super.impact(t, r) : ((this.kick = 0), 0)
       )
     }
+    /** @param {WardenFrame} t @param {number} r */
     follow(t, r) {
       ;(super.follow(t, r), this.recoil(t))
     }
+    /** @param {WardenFrame} t @param {number} r @param {boolean} [s] */
     update(t, r, s) {
       ;(this.camera.view?.enabled && this.camera.clearViewOffset(), super.update(t, r, s), this.recoil(t))
     }
+    /** @param {number} strength @param {number} duration @param {number} horizontal @param {number} vertical */
     pulse(strength, duration, horizontal, vertical) {
-      ;(this.strength && strength <= this.strength * (1 - this.age / this.duration) ** 2) ||
+      ;(this.strength && strength <= this.strength * (1 - /** @type {number} */ (this.age) / /** @type {number} */ (this.duration)) ** 2) ||
         ((this.strength = strength), (this.duration = duration), (this.age = 0), (this.horizontal = horizontal), (this.vertical = vertical))
     }
+    /** @param {PlanarPoint} position
+     * @param {ActiveBoss} r
+     * @param {CombatEvent|undefined} s
+     * @param {boolean} n
+     * @param {boolean} c
+     * @param {number[]} l */
     incoming(position, r, s, n, c, l) {
       let cinder = s?.cinder,
-        f = cinder && C(cinder),
-        position2 = cinder?.key === 'refuge' || !cinder ? r : s,
+        f = cinder && C(/** @type {Hazard & {swing:boolean}} */ (cinder)),
+        position2 = cinder?.key === 'refuge' || !cinder ? r : /** @type {CombatEvent} */ (s),
         m = position.x - position2.x,
         a = position.z - position2.z,
         magnitude = Math.hypot(m, a),
         g = (m * l[0] + a * l[2]) / Math.max(1, magnitude)
       if (c) return this.pulse(0.66, 0.105, -0.48 * g, -0.86)
       if (f === 'floor' || f === 'fracture') {
-        let v = f === 'fracture' ? 0.34 : cinder.key === 'pursuit' && !cinder.strike ? 0.76 : 1,
+        let v = f === 'fracture' ? 0.34 : /** @type {Hazard} */ (cinder).key === 'pursuit' && !/** @type {Hazard} */ (cinder).strike ? 0.76 : 1,
           i = 1 - smoothStep((magnitude - 1.5) / 13),
           y = Math.max(n ? 0.67 : 0, v * i)
         return this.pulse(y, 0.12 + 0.082 * y, 0.32 * g, 0.96)
@@ -277,8 +307,9 @@ var St = (k) => k.cinder || k.impact || k.kind === 'hurt' || k.kind === 'parry',
       if (!cinder) return this.pulse(0.63, 0.14, 0.46 * g, 0.85)
       let angle = cinder.yaw ?? r.yaw,
         h = Math.cos(angle) * l[0] - Math.sin(angle) * l[2]
-      this.pulse(cinder.swing ? 0.48 : 0.69, 0.13, (cinder.strike % 2 ? -0.8 : 0.8) * h, 0.58)
+      this.pulse(cinder.swing ? 0.48 : 0.69, 0.13, (/** @type {number} */ (cinder.strike) % 2 ? -0.8 : 0.8) * h, 0.58)
     }
+    /** @param {ImpactEvent} event @param {number[]} s */
     outgoing({ actor, impact }, s) {
       let { travel, overhead, side = 1, kick } = impact
       if (!(kick > 0)) return
@@ -293,6 +324,7 @@ var St = (k) => k.cinder || k.impact || k.kind === 'hurt' || k.kind === 'parry',
         h = Math.max(Math.abs(travel.y), 0.32 * (1 - Math.abs(w)))
       this.pulse(f, 0.09 + 0.09 * f, w, travel.y > 0 ? -h : h)
     }
+    /** @param {WardenFrame} frame */
     recoil({ hero, boss, events, foe, result }) {
       if (this.high || this.reduced) return
       let { camera } = this,
@@ -303,33 +335,39 @@ var St = (k) => k.cinder || k.impact || k.kind === 'hurt' || k.kind === 'parry',
       for (let event of events)
         (event.actor === boss && event.cinder && (m = event),
           event.actor === hero && (event.kind === 'hurt' && (f = !0), event.kind === 'parry' && (p = !0)),
-          event.impact && (event.actor === hero || isPrimaryEcho(event.actor)) && this.outgoing(event, elements))
+          event.impact && (event.actor === hero || isPrimaryEcho(/** @type {PoseActor} */ (event.actor))) && this.outgoing(/** @type {ImpactEvent} */ (event), elements))
       if (((m || f || p) && this.incoming(hero, boss, m, f, p, elements), result === '胜利')) {
         let lastFall = rt(foe)
-        ;(lastFall >= W && this.lastFall < W
+        ;(lastFall >= W && /** @type {number} */ (this.lastFall) < W
           ? this.pulse(0.39, 0.146, 0, 1)
-          : lastFall >= I && this.lastFall < I && this.pulse(0.19, 0.1, 0, 1),
+          : lastFall >= I && /** @type {number} */ (this.lastFall) < I && this.pulse(0.19, 0.1, 0, 1),
           (this.lastFall = lastFall))
       }
       if (!this.strength) return
-      let a = this.age / this.duration,
+      let a = /** @type {number} */ (this.age) / /** @type {number} */ (this.duration),
         d = Ft * this.strength * Math.cos(a * 2.5 * Math.PI) * (1 - a) ** 2 * (1 - this.lift),
         { view, aspect } = camera,
         h = view?.enabled ? view.offsetX : 0,
         v = view?.enabled ? view.offsetY : 0
-      camera.setViewOffset(aspect, 1, h + this.horizontal * d, v + this.vertical * d, aspect, 1)
+      camera.setViewOffset(aspect, 1, h + /** @type {number} */ (this.horizontal) * d, v + /** @type {number} */ (this.vertical) * d, aspect, 1)
     }
   }
+/** @param {HTMLCanvasElement} k
+ * @param {EncounterConfig} options
+ * @param {URLSearchParams} s
+ * @param {OutfitCache} [n]
+ * @param {{create?:WardenFactory}} [c]
+ * @param {typeof wt} [l] */
 async function createEncounter(k, { tier, loadout }, s, n, c, l = wt) {
   let [o, f = null] = orderedWeapons(loadout),
     trinityEffects = createTrinityEffects(o, f),
     m = c?.create ?? createWardenSimulation,
-    wardenBattle = new WardenBattle(tier, o, f, (y) =>
+    wardenBattle = /** @type {MountedWarden} */ (new WardenBattle(tier, o, f, (y) =>
       m({
         ...y,
         seed: randomSeed(),
       }),
-    ),
+    )),
     rig = new _(),
     library = new nt(loadout.sets, n?.cast).preloadCombat(),
     audioMixer = new AudioMixer(at(o, tt, ot)),
@@ -342,6 +380,7 @@ async function createEncounter(k, { tier, loadout }, s, n, c, l = wt) {
       body: ct(o, n),
       accents: lt(wardenBattle),
       weaponFX: trinityEffects?.weaponFX,
+      /** @param {Scene} y @param {Wardrobe|undefined} O @param {Promise<import('../animation/library.ts').Body|null>|null|undefined} x @param {import('../animation/library.ts').Finish} [bossFinish] */
       async castFactory(y, O, x, bossFinish) {
         let [e, M] = await Promise.all([mt(O, x, bossFinish, { standaloneBoss: true }), st()])
         return dt(y, {
@@ -350,13 +389,13 @@ async function createEncounter(k, { tier, loadout }, s, n, c, l = wt) {
           bossDeform: M(wardenBattle, rig.reduced),
         })
       },
-      createStage: (y, O, x) => $(y, O, x, it.bind(null, wardenBattle)),
+      createStage: /** @param {Scene} y @param {WebGLRenderer} O @param {boolean} x */ (y, O, x) => $(y, O, x, it.bind(null, wardenBattle)),
     })
   ;((resolutionController.readTargets = i.readTargets), (resolutionController.disposeTargets = i.dispose))
   try {
     await Promise.all([library.loadTechniques(), library.load()])
   } catch (y) {
-    throw (disposeGraphics(resolutionController), y)
+    throw (disposeGraphics(/** @type {typeof resolutionController & DisposableScene} */ (resolutionController)), y)
   }
   return {
     rig,
@@ -370,10 +409,11 @@ async function createEncounter(k, { tier, loadout }, s, n, c, l = wt) {
     reset() {
       ;(wardenBattle.reset(tier, o, f), h.reset(), rig.reset(), i.reset())
     },
-    step: (y, O) => wardenBattle.step(y, O),
+    step: /** @param {number} y @param {PlanarPoint} O */ (y, O) => wardenBattle.step(y, O),
+    /** @param {number} y @param {boolean} O */
     draw(y, O) {
       ;(h.update(wardenBattle), trinityEffects?.update(wardenBattle), i.render(wardenBattle, y, O))
-      let readout = wardenBattle.readout
+      let /** @type {WardenReadout} */ readout = wardenBattle.readout
       return (
         (readout.tag = '阶段 ' + readout.phase),
         (readout.cast = readout.staggered ? 'Staggered' : readout.threat?.name),

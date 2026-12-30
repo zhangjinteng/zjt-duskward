@@ -1,3 +1,5 @@
+/** @import * as C from 'cannon-es' */
+/** @typedef {(a:C.Shape,b:C.Shape,pa:C.Vec3,pb:C.Vec3,qa:C.Quaternion,qb:C.Quaternion,ba:C.Body,bb:C.Body,sa:C.Shape,sb:C.Shape,test:number)=>boolean|void} CollisionHandler */
 // 碰撞接触、物理世界和事件调度。
 import { p, ft, ArrayCollisionMatrix, Xe, PhysicsQuaternion, PhysicsShape } from './physics-math.js'
 import { U, H, NaiveBroadphase, RaycastResult, yt, ContactEquation, RotationalEquation } from './physics-body.js'
@@ -5,7 +7,7 @@ import { HingeConstraint, FrictionEquation, ContactMaterial, nn, GSSolver } from
 
 var Hn = class {
     constructor() {
-      ;((this.objects = []), (this.type = Object))
+      ;((this.objects = /** @type {C.Vec3[]} */ ([])), (this.type = /** @type {new()=>object} */ (Object)))
     }
     release() {
       let t = arguments.length
@@ -13,11 +15,13 @@ var Hn = class {
       return this
     }
     get() {
-      return this.objects.length === 0 ? this.constructObject() : this.objects.pop()
+      return this.objects.length === 0 ? this.constructObject() : /** @type {C.Vec3} */ (this.objects.pop())
     }
+    /** @returns {C.Vec3} */
     constructObject() {
       throw new Error('constructObject() not implemented in this Pool subclass yet!')
     }
+    /** @param {number} t */
     resize(t) {
       let objects = this.objects
       for (; objects.length > t;) objects.pop()
@@ -27,7 +31,7 @@ var Hn = class {
   },
   Gn = class extends Hn {
     constructor() {
-      ;(super(...arguments), (this.type = p))
+      ;(super(.../** @type {[]} */ (/** @type {ArrayLike<object>} */ (arguments))), (this.type = p))
     }
     constructObject() {
       return new p()
@@ -35,31 +39,32 @@ var Hn = class {
   },
   Z = {
     sphereSphere: PhysicsShape.types.SPHERE,
-    spherePlane: PhysicsShape.types.SPHERE | PhysicsShape.types.PLANE,
-    boxBox: PhysicsShape.types.BOX | PhysicsShape.types.BOX,
-    sphereBox: PhysicsShape.types.SPHERE | PhysicsShape.types.BOX,
-    planeBox: PhysicsShape.types.PLANE | PhysicsShape.types.BOX,
+    spherePlane: /** @type {3} */ (PhysicsShape.types.SPHERE | PhysicsShape.types.PLANE),
+    boxBox: /** @type {4} */ (PhysicsShape.types.BOX | PhysicsShape.types.BOX),
+    sphereBox: /** @type {5} */ (PhysicsShape.types.SPHERE | PhysicsShape.types.BOX),
+    planeBox: /** @type {6} */ (PhysicsShape.types.PLANE | PhysicsShape.types.BOX),
     convexConvex: PhysicsShape.types.CONVEXPOLYHEDRON,
-    sphereConvex: PhysicsShape.types.SPHERE | PhysicsShape.types.CONVEXPOLYHEDRON,
-    planeConvex: PhysicsShape.types.PLANE | PhysicsShape.types.CONVEXPOLYHEDRON,
-    boxConvex: PhysicsShape.types.BOX | PhysicsShape.types.CONVEXPOLYHEDRON,
-    sphereHeightfield: PhysicsShape.types.SPHERE | PhysicsShape.types.HEIGHTFIELD,
-    boxHeightfield: PhysicsShape.types.BOX | PhysicsShape.types.HEIGHTFIELD,
-    convexHeightfield: PhysicsShape.types.CONVEXPOLYHEDRON | PhysicsShape.types.HEIGHTFIELD,
-    sphereParticle: PhysicsShape.types.PARTICLE | PhysicsShape.types.SPHERE,
-    planeParticle: PhysicsShape.types.PLANE | PhysicsShape.types.PARTICLE,
-    boxParticle: PhysicsShape.types.BOX | PhysicsShape.types.PARTICLE,
-    convexParticle: PhysicsShape.types.PARTICLE | PhysicsShape.types.CONVEXPOLYHEDRON,
+    sphereConvex: /** @type {17} */ (PhysicsShape.types.SPHERE | PhysicsShape.types.CONVEXPOLYHEDRON),
+    planeConvex: /** @type {18} */ (PhysicsShape.types.PLANE | PhysicsShape.types.CONVEXPOLYHEDRON),
+    boxConvex: /** @type {20} */ (PhysicsShape.types.BOX | PhysicsShape.types.CONVEXPOLYHEDRON),
+    sphereHeightfield: /** @type {33} */ (PhysicsShape.types.SPHERE | PhysicsShape.types.HEIGHTFIELD),
+    boxHeightfield: /** @type {36} */ (PhysicsShape.types.BOX | PhysicsShape.types.HEIGHTFIELD),
+    convexHeightfield: /** @type {48} */ (PhysicsShape.types.CONVEXPOLYHEDRON | PhysicsShape.types.HEIGHTFIELD),
+    sphereParticle: /** @type {65} */ (PhysicsShape.types.PARTICLE | PhysicsShape.types.SPHERE),
+    planeParticle: /** @type {66} */ (PhysicsShape.types.PLANE | PhysicsShape.types.PARTICLE),
+    boxParticle: /** @type {68} */ (PhysicsShape.types.BOX | PhysicsShape.types.PARTICLE),
+    convexParticle: /** @type {80} */ (PhysicsShape.types.PARTICLE | PhysicsShape.types.CONVEXPOLYHEDRON),
     cylinderCylinder: PhysicsShape.types.CYLINDER,
-    sphereCylinder: PhysicsShape.types.SPHERE | PhysicsShape.types.CYLINDER,
-    planeCylinder: PhysicsShape.types.PLANE | PhysicsShape.types.CYLINDER,
-    boxCylinder: PhysicsShape.types.BOX | PhysicsShape.types.CYLINDER,
-    convexCylinder: PhysicsShape.types.CONVEXPOLYHEDRON | PhysicsShape.types.CYLINDER,
-    heightfieldCylinder: PhysicsShape.types.HEIGHTFIELD | PhysicsShape.types.CYLINDER,
-    particleCylinder: PhysicsShape.types.PARTICLE | PhysicsShape.types.CYLINDER,
-    sphereTrimesh: PhysicsShape.types.SPHERE | PhysicsShape.types.TRIMESH,
-    planeTrimesh: PhysicsShape.types.PLANE | PhysicsShape.types.TRIMESH,
+    sphereCylinder: /** @type {129} */ (PhysicsShape.types.SPHERE | PhysicsShape.types.CYLINDER),
+    planeCylinder: /** @type {130} */ (PhysicsShape.types.PLANE | PhysicsShape.types.CYLINDER),
+    boxCylinder: /** @type {132} */ (PhysicsShape.types.BOX | PhysicsShape.types.CYLINDER),
+    convexCylinder: /** @type {144} */ (PhysicsShape.types.CONVEXPOLYHEDRON | PhysicsShape.types.CYLINDER),
+    heightfieldCylinder: /** @type {160} */ (PhysicsShape.types.HEIGHTFIELD | PhysicsShape.types.CYLINDER),
+    particleCylinder: /** @type {192} */ (PhysicsShape.types.PARTICLE | PhysicsShape.types.CYLINDER),
+    sphereTrimesh: /** @type {257} */ (PhysicsShape.types.SPHERE | PhysicsShape.types.TRIMESH),
+    planeTrimesh: /** @type {258} */ (PhysicsShape.types.PLANE | PhysicsShape.types.TRIMESH),
   },
+  /** @type {new (world:C.World)=>C.Narrowphase} */
   Dn = class {
     get [Z.sphereSphere]() {
       return this.sphereSphere
@@ -136,20 +141,27 @@ var Hn = class {
     get [Z.planeTrimesh]() {
       return this.planeTrimesh
     }
+    /** @param {C.World} world */
     constructor(world) {
-      ;((this.contactPointPool = []),
-        (this.frictionEquationPool = []),
-        (this.result = []),
-        (this.frictionResult = []),
+      ;((this.contactPointPool = /** @type {C.ContactEquation[]} */ ([])),
+        (this.frictionEquationPool = /** @type {C.FrictionEquation[]} */ ([])),
+        (this.result = /** @type {C.ContactEquation[]} */ ([])),
+        (this.frictionResult = /** @type {C.FrictionEquation[]} */ ([])),
         (this.v3pool = new Gn()),
         (this.world = world),
         (this.currentContactMaterial = world.defaultContactMaterial),
         (this.enableFrictionReduction = !1))
     }
+    /** @param {C.Body} t
+     * @param {C.Body} n
+     * @param {C.Shape} e
+     * @param {C.Shape} i
+     * @param {C.Shape|null} [o]
+     * @param {C.Shape|null} [r] */
     createContactEquation(t, n, e, i, o, r) {
       let a
       ;(this.contactPointPool.length
-        ? ((a = this.contactPointPool.pop()), (a.bi = t), (a.bj = n))
+        ? ((a = /** @type {C.ContactEquation} */ (this.contactPointPool.pop())), (a.bi = t), (a.bj = n))
         : (a = new ContactEquation(t, n)),
         (a.enabled =
           t.collisionResponse && n.collisionResponse && e.collisionResponse && i.collisionResponse))
@@ -165,6 +177,7 @@ var Hn = class {
         a
       )
     }
+    /** @param {C.ContactEquation} t @param {C.FrictionEquation[]} n */
     createFrictionEquationsFromContact(t, n) {
       let e = t.bi,
         i = t.bj,
@@ -180,8 +193,8 @@ var Hn = class {
           f = e.invMass + i.invMass
         f > 0 && (f = 1 / f)
         let frictionEquationPool = this.frictionEquationPool,
-          g = frictionEquationPool.length ? frictionEquationPool.pop() : new FrictionEquation(e, i, u * f),
-          y = frictionEquationPool.length ? frictionEquationPool.pop() : new FrictionEquation(e, i, u * f)
+          g = frictionEquationPool.length ? /** @type {C.FrictionEquation} */ (frictionEquationPool.pop()) : new FrictionEquation(e, i, u * f),
+          y = frictionEquationPool.length ? /** @type {C.FrictionEquation} */ (frictionEquationPool.pop()) : new FrictionEquation(e, i, u * f)
         return (
           (g.bi = y.bi = e),
           (g.bj = y.bj = i),
@@ -201,6 +214,7 @@ var Hn = class {
       }
       return !1
     }
+    /** @param {number} t */
     createFrictionFromAverage(t) {
       let n = this.result[this.result.length - 1]
       if (!this.createFrictionEquationsFromContact(n, this.frictionResult) || t === 1) return
@@ -222,6 +236,13 @@ var Hn = class {
         Dt.normalize(),
         Dt.tangents(e.t, i.t))
     }
+    /** @param {C.Body[]} t
+     * @param {C.Body[]} n
+     * @param {C.World} e
+     * @param {C.ContactEquation[]} i
+     * @param {C.ContactEquation[]} contactPointPool
+     * @param {C.FrictionEquation[]} frictionResult
+     * @param {C.FrictionEquation[]} frictionEquationPool */
     getContacts(t, n, e, i, contactPointPool, frictionResult, frictionEquationPool) {
       ;((this.contactPointPool = contactPointPool),
         (this.frictionEquationPool = frictionEquationPool),
@@ -262,8 +283,9 @@ var Hn = class {
             ;(shape.material && shape2.material && (A = e.getContactMaterial(shape.material, shape2.material) || null),
               (this.currentContactMaterial = A || y || e.defaultContactMaterial))
             let x = shape.type | shape2.type,
-              C = this[x]
+              C = /** @type {this & Partial<Record<number, CollisionHandler>>} */ (this)[x]
             if (C) {
+              /** @type {boolean|void} */
               let B = !1
               ;(shape.type < shape2.type
                 ? (B = C.call(this, shape, shape2, h, d, c, l, m, g, shape, shape2, w))
@@ -274,6 +296,17 @@ var Hn = class {
         }
       }
     }
+    /** @param {C.Sphere} t
+     * @param {C.Sphere} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     sphereSphere(t, n, e, i, o, r, a, c, l, h, d) {
       if (d) return e.distanceSquared(i) < (t.radius + n.radius) ** 2
       let contactEquation = this.createContactEquation(a, c, t, n, l, h)
@@ -290,6 +323,17 @@ var Hn = class {
         this.result.push(contactEquation),
         this.createFrictionEquationsFromContact(contactEquation, this.frictionResult))
     }
+    /** @param {C.Sphere} t
+     * @param {C.Plane} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     spherePlane(t, n, e, i, o, r, a, c, l, h, d) {
       let contactEquation = this.createContactEquation(a, c, t, n, l, h)
       if (
@@ -314,6 +358,17 @@ var Hn = class {
           this.createFrictionEquationsFromContact(contactEquation, this.frictionResult))
       }
     }
+    /** @param {C.Box} t
+     * @param {C.Box} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     boxBox(t, n, e, i, o, r, a, c, l, h, d) {
       return (
         (t.convexPolyhedronRepresentation.material = t.material),
@@ -335,6 +390,17 @@ var Hn = class {
         )
       )
     }
+    /** @param {C.Sphere} t
+     * @param {C.Box} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     sphereBox(t, n, e, i, o, r, a, c, l, h, d) {
       let v3pool = this.v3pool,
         f = Za
@@ -380,7 +446,7 @@ var Hn = class {
         ;(y.scale(-radius, contactEquation.ri),
           contactEquation.ni.copy(y),
           contactEquation.ni.negate(contactEquation.ni),
-          y.scale(b, y),
+          y.scale(/** @type {number} */ (b), y),
           w.scale(z, w),
           y.vadd(w, y),
           v.scale(A, v),
@@ -392,6 +458,7 @@ var Hn = class {
           this.result.push(contactEquation),
           this.createFrictionEquationsFromContact(contactEquation, this.frictionResult))
       }
+      /** @type {C.Vec3|null} */
       let C = v3pool.get(),
         B = Ka
       for (let index2 = 0; index2 !== 2 && !g; index2++)
@@ -408,6 +475,7 @@ var Hn = class {
             ) {
               if (d) return !0
               g = !0
+              /** @type {C.ContactEquation} */
               let contactEquation2 = this.createContactEquation(a, c, t, n, l, h)
               ;(contactEquation2.ri.copy(B),
                 contactEquation2.ri.normalize(),
@@ -462,6 +530,17 @@ var Hn = class {
           }
       v3pool.release(S, k, P, E, F)
     }
+    /** @param {C.Plane} t
+     * @param {C.Box} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     planeBox(t, n, e, i, o, r, a, c, l, h, d) {
       return (
         (n.convexPolyhedronRepresentation.material = n.material),
@@ -470,12 +549,26 @@ var Hn = class {
         this.planeConvex(t, n.convexPolyhedronRepresentation, e, i, o, r, a, c, t, n, d)
       )
     }
+    /** @param {C.ConvexPolyhedron} t
+     * @param {C.ConvexPolyhedron} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d]
+     * @param {number[]|null} [u]
+     * @param {number[]|null} [f] */
     convexConvex(t, n, e, i, o, r, a, c, l, h, d, u, f) {
       let m = mc
       if (
         !(e.distanceTo(i) > t.boundingSphereRadius + n.boundingSphereRadius) &&
         t.findSeparatingAxis(n, e, o, i, r, m, u, f)
       ) {
+        /** @type {C.ConvexPolyhedronContactPoint[]} */
         let g = [],
           y = yc
         t.clipAgainstHull(e, o, n, i, r, m, -100, 100, g)
@@ -503,6 +596,17 @@ var Hn = class {
         this.enableFrictionReduction && w && this.createFrictionFromAverage(w)
       }
     }
+    /** @param {C.Sphere} t
+     * @param {C.ConvexPolyhedron} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     sphereConvex(t, n, e, i, o, r, a, c, l, h, d) {
       let v3pool = this.v3pool
       e.vsub(i, ec)
@@ -616,6 +720,17 @@ var Hn = class {
         }
       }
     }
+    /** @param {C.Plane} t
+     * @param {C.ConvexPolyhedron} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape} [l]
+     * @param {C.Shape} [h]
+     * @param {boolean} [d] */
     planeConvex(t, n, e, i, o, r, a, c, l, h, d) {
       let u = uc,
         f = dc
@@ -642,6 +757,17 @@ var Hn = class {
         }
       this.enableFrictionReduction && m && this.createFrictionFromAverage(m)
     }
+    /** @param {C.Box} t
+     * @param {C.ConvexPolyhedron} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     boxConvex(t, n, e, i, o, r, a, c, l, h, d) {
       return (
         (t.convexPolyhedronRepresentation.material = t.material),
@@ -649,6 +775,17 @@ var Hn = class {
         this.convexConvex(t.convexPolyhedronRepresentation, n, e, i, o, r, a, c, t, n, d)
       )
     }
+    /** @param {C.Sphere} t
+     * @param {C.Heightfield} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     sphereHeightfield(t, n, e, i, o, r, a, c, l, h, d) {
       let data = n.data,
         radius = t.radius,
@@ -669,6 +806,7 @@ var Hn = class {
         v >= data.length && (v = data.length - 1),
         M >= data[0].length && (M = data[0].length - 1),
         b >= data[0].length && (b = data[0].length - 1))
+      /** @type {number[]} */
       let z = []
       n.getRectMinMax(w, b, v, M, z)
       let A = z[0],
@@ -678,6 +816,7 @@ var Hn = class {
       for (let index = w; index < v; index++)
         for (let index2 = b; index2 < M; index2++) {
           let k = C.length,
+            /** @type {boolean|void} */
             P = !1
           if (
             (n.getConvexTrianglePillar(index, index2, !1),
@@ -695,6 +834,17 @@ var Hn = class {
           if (C.length - k > 2) return
         }
     }
+    /** @param {C.Box} t
+     * @param {C.Heightfield} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     boxHeightfield(t, n, e, i, o, r, a, c, l, h, d) {
       return (
         (t.convexPolyhedronRepresentation.material = t.material),
@@ -702,6 +852,17 @@ var Hn = class {
         this.convexHeightfield(t.convexPolyhedronRepresentation, n, e, i, o, r, a, c, t, n, d)
       )
     }
+    /** @param {C.ConvexPolyhedron} t
+     * @param {C.Heightfield} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     convexHeightfield(t, n, e, i, o, r, a, c, l, h, d) {
       let data = n.data,
         elementSize = n.elementSize,
@@ -723,6 +884,7 @@ var Hn = class {
         b >= data.length && (b = data.length - 1),
         z >= data[0].length && (z = data[0].length - 1),
         M >= data[0].length && (M = data[0].length - 1))
+      /** @type {number[]} */
       let A = []
       n.getRectMinMax(v, M, b, z, A)
       let x = A[0],
@@ -730,6 +892,7 @@ var Hn = class {
       if (!(position2.z - boundingSphereRadius > C || position2.z + boundingSphereRadius < x))
         for (let index = v; index < b; index++)
           for (let index2 = M; index2 < z; index2++) {
+            /** @type {boolean|void} */
             let k = !1
             if (
               (n.getConvexTrianglePillar(index, index2, !1),
@@ -746,6 +909,17 @@ var Hn = class {
               return !0
           }
     }
+    /** @param {C.Sphere} t
+     * @param {C.Particle} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     sphereParticle(t, n, e, i, o, r, a, c, l, h, d) {
       let u = xc
       if ((u.set(0, 0, 1), i.vsub(e, u), u.lengthSquared() <= t.radius * t.radius)) {
@@ -761,6 +935,17 @@ var Hn = class {
           this.createFrictionEquationsFromContact(contactEquation, this.frictionResult))
       }
     }
+    /** @param {C.Plane} t
+     * @param {C.Particle} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     planeParticle(t, n, e, i, o, r, a, c, l, h, d) {
       let u = vc
       ;(u.set(0, 0, 1), a.quaternion.vmult(u, u))
@@ -777,6 +962,17 @@ var Hn = class {
           this.createFrictionEquationsFromContact(contactEquation, this.frictionResult))
       }
     }
+    /** @param {C.Box} t
+     * @param {C.Particle} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     boxParticle(t, n, e, i, o, r, a, c, l, h, d) {
       return (
         (t.convexPolyhedronRepresentation.material = t.material),
@@ -784,6 +980,17 @@ var Hn = class {
         this.convexParticle(t.convexPolyhedronRepresentation, n, e, i, o, r, a, c, t, n, d)
       )
     }
+    /** @param {C.ConvexPolyhedron} t
+     * @param {C.Particle} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     convexParticle(t, n, e, i, o, r, a, c, l, h, d) {
       let u = -1,
         f = Mc,
@@ -805,7 +1012,7 @@ var Hn = class {
         }
         if (u !== -1) {
           let contactEquation = this.createContactEquation(c, a, n, t, l, h)
-          ;(f.scale(g, m), m.vadd(i, m), m.vsub(e, m), contactEquation.rj.copy(m), f.negate(contactEquation.ni), contactEquation.ri.set(0, 0, 0))
+          ;(f.scale(/** @type {number} */ (g), m), m.vadd(i, m), m.vsub(e, m), contactEquation.rj.copy(m), f.negate(contactEquation.ni), contactEquation.ri.set(0, 0, 0))
           let v = contactEquation.ri,
             b = contactEquation.rj
           ;(v.vadd(i, v),
@@ -817,12 +1024,45 @@ var Hn = class {
         } else console.warn('Point found inside convex, but did not find penetrating face!')
       }
     }
+    /** @param {C.Heightfield} t
+     * @param {C.Cylinder} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     heightfieldCylinder(t, n, e, i, o, r, a, c, l, h, d) {
       return this.convexHeightfield(n, t, i, e, r, o, c, a, l, h, d)
     }
+    /** @param {C.Particle} t
+     * @param {C.Cylinder} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     particleCylinder(t, n, e, i, o, r, a, c, l, h, d) {
       return this.convexParticle(n, t, i, e, r, o, c, a, l, h, d)
     }
+    /** @param {C.Sphere} t
+     * @param {C.Trimesh} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     sphereTrimesh(t, n, e, i, o, r, a, c, l, h, d) {
       let u = Ta,
         f = Pa,
@@ -919,6 +1159,17 @@ var Hn = class {
       }
       z.length = 0
     }
+    /** @param {C.Plane} t
+     * @param {C.Trimesh} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Quaternion} o
+     * @param {C.Quaternion} r
+     * @param {C.Body} a
+     * @param {C.Body} c
+     * @param {C.Shape|null} [l]
+     * @param {C.Shape|null} [h]
+     * @param {boolean} [d] */
     planeTrimesh(t, n, e, i, o, r, a, c, l, h, d) {
       let u = new p(),
         f = ka
@@ -970,12 +1221,14 @@ var Ia = new p(),
   Wa = new p(),
   Va = new p(),
   ja = new ft(),
+  /** @type {number[]} */
   Oa = [],
   De = new p(),
   Gi = new p(),
   Ha = new p(),
   Ga = new p(),
   Da = new p()
+/** @param {C.Vec3[]} s @param {C.Vec3} t @param {C.Vec3} n */
 function Ya(s, t, n) {
   let e = null,
     i = s.length
@@ -1039,8 +1292,9 @@ var Mc = new p(),
   Sc = new p(),
   rn = class {
     constructor() {
-      ;((this.current = []), (this.previous = []))
+      ;((this.current = /** @type {number[]} */ ([])), (this.previous = /** @type {number[]} */ ([])))
     }
+    /** @param {number} t @param {number} n */
     getKey(t, n) {
       if (n < t) {
         let e = n
@@ -1048,6 +1302,7 @@ var Mc = new p(),
       }
       return (t << 16) | n
     }
+    /** @param {number} t @param {number} n */
     set(t, n) {
       let key = this.getKey(t, n),
         i = this.current,
@@ -1062,6 +1317,7 @@ var Mc = new p(),
       let previous = this.current
       ;((this.current = this.previous), (this.previous = previous), (this.current.length = 0))
     }
+    /** @param {number[]} t @param {number[]} n */
     getDiff(t, n) {
       let e = this.current,
         previous = this.previous,
@@ -1083,24 +1339,29 @@ var Mc = new p(),
       }
     }
   }
+/** @param {number[]} s @param {number} t */
 function Ui(s, t) {
   s.push((t & 4294901760) >> 16, t & 65535)
 }
+/** @type {(a:number,b:number)=>`${number}-${number}`} */
 var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
   Yn = class {
     constructor() {
-      this.data = {
+      this.data = /** @type {{ keys: (`${number}-${number}`)[]; [k:`${number}-${number}`]: C.ContactMaterial }} */ ({
         keys: [],
-      }
+      })
     }
+    /** @param {number} t @param {number} n */
     get(t, n) {
       let e = _n(t, n)
       return this.data[e]
     }
+    /** @param {number} t @param {number} n @param {C.ContactMaterial} e */
     set(t, n, e) {
       let i = _n(t, n)
       ;(this.get(t, n) || this.data.keys.push(i), (this.data[i] = e))
     }
+    /** @param {number} t @param {number} n */
     delete(t, n) {
       let e = _n(t, n),
         i = this.data.keys.indexOf(e)
@@ -1110,19 +1371,20 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
       let data = this.data,
         n = data.keys
       for (; n.length > 0;) {
-        let e = n.pop()
+        let e = /** @type {`${number}-${number}`} */ (n.pop())
         delete data[e]
       }
     }
   },
-  /** @type {typeof import('cannon-es').World} */ PhysicsWorld = class extends Xe {
+  /** @type {typeof import('cannon-es').World} */ PhysicsWorld = class extends /** @type {typeof C.EventTarget} */ (Xe) {
+    /** @param {C.WorldOptions} [t] */
     constructor(t) {
       ;(t === void 0 && (t = {}),
         super(),
         (this.dt = -1),
         (this.allowSleep = !!t.allowSleep),
-        (this.contacts = []),
-        (this.frictionEquations = []),
+        (this.contacts = /** @type {C.ContactEquation[]} */ ([])),
+        (this.frictionEquations = /** @type {C.FrictionEquation[]} */ ([])),
         (this.quatNormalizeSkip = t.quatNormalizeSkip !== void 0 ? t.quatNormalizeSkip : 0),
         (this.quatNormalizeFast = t.quatNormalizeFast !== void 0 ? t.quatNormalizeFast : !1),
         (this.time = 0),
@@ -1133,16 +1395,16 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
         t.gravity && this.gravity.copy(t.gravity),
         t.frictionGravity && ((this.frictionGravity = new p()), this.frictionGravity.copy(t.frictionGravity)),
         (this.broadphase = t.broadphase !== void 0 ? t.broadphase : new NaiveBroadphase()),
-        (this.bodies = []),
+        (this.bodies = /** @type {C.Body[]} */ ([])),
         (this.hasActiveBodies = !1),
         (this.solver = t.solver !== void 0 ? t.solver : new GSSolver()),
-        (this.constraints = []),
-        (this.narrowphase = new Dn(this)),
+        (this.constraints = /** @type {C.Constraint[]} */ ([])),
+        (this.narrowphase = /** @type {C.Narrowphase} */ (new Dn(this))),
         (this.collisionMatrix = new ArrayCollisionMatrix()),
         (this.collisionMatrixPrevious = new ArrayCollisionMatrix()),
         (this.bodyOverlapKeeper = new rn()),
         (this.shapeOverlapKeeper = new rn()),
-        (this.contactmaterials = []),
+        (this.contactmaterials = /** @type {C.ContactMaterial[]} */ ([])),
         (this.contactMaterialTable = new Yn()),
         (this.defaultMaterial = new nn('default')),
         (this.defaultContactMaterial = new ContactMaterial(this.defaultMaterial, this.defaultMaterial, {
@@ -1158,18 +1420,19 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
           narrowphase: 0,
         }),
         (this.accumulator = 0),
-        (this.subsystems = []),
+        (this.subsystems = /** @type {{update():void}[]} */ ([])),
         (this.addBodyEvent = {
-          type: 'addBody',
-          body: null,
+          type: /** @type {'addBody'} */ ('addBody'),
+          body: /** @type {C.Body|null} */ (null),
         }),
         (this.removeBodyEvent = {
-          type: 'removeBody',
-          body: null,
+          type: /** @type {'removeBody'} */ ('removeBody'),
+          body: /** @type {C.Body|null} */ (null),
         }),
-        (this.idToBodyMap = {}),
+        (this.idToBodyMap = /** @type {Record<number,C.Body>} */ ({})),
         this.broadphase.setWorld(this))
     }
+    /** @param {C.Material} t @param {C.Material} n */
     getContactMaterial(t, n) {
       return this.contactMaterialTable.get(t.id, n.id)
     }
@@ -1181,13 +1444,16 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
         this.bodyOverlapKeeper.tick(),
         this.shapeOverlapKeeper.tick())
     }
+    /** @param {C.Constraint} t */
     addConstraint(t) {
       this.constraints.push(t)
     }
+    /** @param {C.Constraint} t */
     removeConstraint(t) {
       let n = this.constraints.indexOf(t)
       n !== -1 && this.constraints.splice(n, 1)
     }
+    /** @param {C.Vec3} t @param {C.Vec3} n @param {C.RaycastResult|C.RaycastCallback} e */
     rayTest(t, n, e) {
       e instanceof RaycastResult
         ? this.raycastClosest(
@@ -1207,6 +1473,7 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
             e,
           )
     }
+    /** @param {C.Vec3} [t] @param {C.Vec3} [n] @param {C.RayOptions} [e] @param {C.RaycastCallback} [callback] */
     raycastAll(t, n, e, callback) {
       return (
         e === void 0 && (e = {}),
@@ -1217,6 +1484,7 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
         Rn.intersectWorld(this, e)
       )
     }
+    /** @param {C.Vec3} [t] @param {C.Vec3} [n] @param {C.RayOptions} [e] @param {C.RaycastResult} [i] */
     raycastAny(t, n, e, i) {
       return (
         e === void 0 && (e = {}),
@@ -1227,6 +1495,7 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
         Rn.intersectWorld(this, e)
       )
     }
+    /** @param {C.Vec3} [t] @param {C.Vec3} [n] @param {C.RayOptions} [e] @param {C.RaycastResult} [i] */
     raycastClosest(t, n, e, i) {
       return (
         e === void 0 && (e = {}),
@@ -1237,6 +1506,7 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
         Rn.intersectWorld(this, e)
       )
     }
+    /** @param {C.Body} body */
     addBody(body) {
       this.bodies.includes(body) ||
         ((body.index = this.bodies.length),
@@ -1252,6 +1522,7 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
         (this.idToBodyMap[body.id] = body),
         this.dispatchEvent(this.addBodyEvent))
     }
+    /** @param {C.Body} body */
     removeBody(body) {
       body.world = null
       let n = this.bodies.length - 1,
@@ -1266,9 +1537,11 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
           this.dispatchEvent(this.removeBodyEvent))
       }
     }
+    /** @param {number} t */
     getBodyById(t) {
       return this.idToBodyMap[t]
     }
+    /** @param {number} t */
     getShapeById(t) {
       let bodies = this.bodies
       for (let index = 0; index < bodies.length; index++) {
@@ -1280,15 +1553,18 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
       }
       return null
     }
+    /** @param {C.ContactMaterial} t */
     addContactMaterial(t) {
       ;(this.contactmaterials.push(t), this.contactMaterialTable.set(t.materials[0].id, t.materials[1].id, t))
     }
+    /** @param {C.ContactMaterial} t */
     removeContactMaterial(t) {
       let n = this.contactmaterials.indexOf(t)
       n !== -1 &&
         (this.contactmaterials.splice(n, 1),
         this.contactMaterialTable.delete(t.materials[0].id, t.materials[1].id))
     }
+    /** @param {number} [t] @param {number} [n] */
     fixedStep(t, n) {
       ;(t === void 0 && (t = 1 / 60), n === void 0 && (n = 10))
       let lastCallTime = nt.now() / 1e3
@@ -1299,6 +1575,7 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
       }
       this.lastCallTime = lastCallTime
     }
+    /** @param {number} delta @param {number} [n] @param {number} [e] */
     step(delta, n, e) {
       if ((e === void 0 && (e = 10), n === void 0)) (this.internalStep(delta), (this.time += delta))
       else {
@@ -1322,6 +1599,7 @@ var _n = (s, t) => (s < t ? `${s}-${t}` : `${t}-${s}`),
         this.time += n
       }
     }
+    /** @param {number} t */
     internalStep(t) {
       this.dt = t
       let contacts = this.contacts,
@@ -1549,38 +1827,44 @@ var Cc = {
   },
   we = {
     type: H.COLLIDE_EVENT_NAME,
-    body: null,
-    contact: null,
+    body: /** @type {C.Body|null} */ (null),
+    contact: /** @type {C.ContactEquation|null} */ (null),
   },
+  /** @type {C.ContactEquation[]} */
   Fc = [],
+  /** @type {C.FrictionEquation[]} */
   Tc = [],
+  /** @type {C.Body[]} */
   Pc = [],
+  /** @type {C.Body[]} */
   _c = [],
+  /** @type {number[]} */
   Et = [],
+  /** @type {number[]} */
   St = [],
   xe = {
     type: 'beginContact',
-    bodyA: null,
-    bodyB: null,
+    bodyA: /** @type {C.Body|null} */ (null),
+    bodyB: /** @type {C.Body|null} */ (null),
   },
   be = {
     type: 'endContact',
-    bodyA: null,
-    bodyB: null,
+    bodyA: /** @type {C.Body|null} */ (null),
+    bodyB: /** @type {C.Body|null} */ (null),
   },
   Ct = {
     type: 'beginShapeContact',
-    bodyA: null,
-    bodyB: null,
-    shapeA: null,
-    shapeB: null,
+    bodyA: /** @type {C.Body|null} */ (null),
+    bodyB: /** @type {C.Body|null} */ (null),
+    shapeA: /** @type {C.Shape|null} */ (null),
+    shapeB: /** @type {C.Shape|null} */ (null),
   },
   It = {
     type: 'endShapeContact',
-    bodyA: null,
-    bodyB: null,
-    shapeA: null,
-    shapeB: null,
+    bodyA: /** @type {C.Body|null} */ (null),
+    bodyB: /** @type {C.Body|null} */ (null),
+    shapeA: /** @type {C.Shape|null} */ (null),
+    shapeB: /** @type {C.Shape|null} */ (null),
   }
 var j = (s = 0, t = 0, n = 0) => new p(s, t, n),
   xt = j(1),

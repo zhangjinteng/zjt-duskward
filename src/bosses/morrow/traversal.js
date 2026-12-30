@@ -1,8 +1,10 @@
 // 楼梯、跨越、浮空与坠落的逐帧推进。
+/** @import * as CrossingTypes from './crossing.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
 import { seededRandom } from '../../core/random.ts'
 import { boundTraversalValue, easeTraversalRange, setTraversalClip, mr, Hn, Di, $a, distanceToCrossingEnd, Ii, vr, onCrossingPath, createEchoRecorder } from './traversal-math.js'
 
-function createNightmareCrossing(fighter, e, n, a) {
+function createNightmareCrossing(/** @type {CrossingTypes.Traverse} */ fighter, /** @type {string | null | undefined} */ e, /** @type {CrossingTypes.Cue} */ n, /** @type {number} */ a) {
   let { player, traversal } = fighter,
     o = {
       ...player,
@@ -10,23 +12,23 @@ function createNightmareCrossing(fighter, e, n, a) {
     },
     s = seededRandom(a),
     set = new Set(),
-    l = {
+    /** @type {Record<string, number>} */ l = {
       record: 1,
       stairs: 2,
       seal: 3,
       suspend: 4,
       return: 5,
     },
-    u,
-    f,
-    d,
-    p,
-    h,
-    m,
-    checkpoint = null,
-    x = null
-  function g(A) {
-    ;(l[checkpoint] ?? 0) >= (l[A] ?? 0) ||
+    /** @type {ReturnType<typeof createEchoRecorder>} */ u,
+    /** @type {number} */ f,
+    /** @type {number} */ d,
+    /** @type {number} */ p,
+    /** @type {number} */ h,
+    /** @type {boolean} */ m,
+    /** @type {string | null} */ checkpoint = null,
+    /** @type {CrossingTypes.Steps | null} */ x = null
+  function g(/** @type {string} */ A) {
+    ;(l[/** @type {string} */ (checkpoint)] ?? 0) >= (l[A] ?? 0) ||
       ((checkpoint = A),
       (x = fighter.approach
         ? {
@@ -35,7 +37,7 @@ function createNightmareCrossing(fighter, e, n, a) {
         : null),
       (fighter.checkpoint = checkpoint))
   }
-  function y(beat, stage = 'run') {
+  function y(/** @type {string} */ beat, stage = 'run') {
     ;((fighter.beat = beat),
       (fighter.stage = stage),
       (fighter.t = 0),
@@ -43,7 +45,7 @@ function createNightmareCrossing(fighter, e, n, a) {
       (beat === 'record' || beat === 'stairs' || beat === 'return') && g(beat),
       (beat === 'rise' || beat === 'suspend') && fighter.deaths > 0 && set.add(beat))
   }
-  function w(A) {
+  function w(/** @type {string} */ A) {
     A === 'crossing' || A === 'record'
       ? (y('record'), P(0))
       : A === 'stairs'
@@ -58,12 +60,12 @@ function createNightmareCrossing(fighter, e, n, a) {
             z(traversal.jump, 3),
             y(A === 'suspend' ? 'suspend' : 'return', A === 'suspend' ? 'suspend' : 'fall'))
   }
-  function M(A = checkpoint) {
+  function M(/** @type {string | null} */ A = checkpoint) {
     Object.assign(player, o)
     let R = s() < 0.5 ? -1 : 1
     ;(Object.assign(fighter, {
       step: L,
-      reset: (F) => {
+      reset: (/** @type {boolean | undefined} */ F) => {
         F ? ((checkpoint = null), (x = null), set.clear(), M(null)) : M(checkpoint)
       },
       clock: 0,
@@ -139,13 +141,13 @@ function createNightmareCrossing(fighter, e, n, a) {
       (fighter.wind = 0),
       n('miss'))
   }
-  function z(A, R, F = !0) {
+  function z(/** @type {string} */ A, /** @type {number} */ R, F = !0) {
     setTraversalClip(player, traversal, A, R, F)
   }
-  function P(A) {
+  function P(/** @type {number} */ A) {
     ;((fighter.d = A), (player.z = 194 - A))
   }
-  function b(A, R) {
+  function b(/** @type {number} */ A, /** @type {boolean} */ R) {
     let F = fighter.t
     if ((fighter.deaths > 0 || set.has('rise')) && F > 0.35 && ((fighter.action = 'skip'), R)) {
       ;(set.add('rise'),
@@ -171,7 +173,7 @@ function createNightmareCrossing(fighter, e, n, a) {
   function T() {
     ;(y('launch', 'launch'), (d = 0), (fighter.air = null), (player.dashing = !1), (player.yaw = Math.PI), n('lift'))
   }
-  function C(A, R) {
+  function C(/** @type {number} */ A, /** @type {boolean | undefined} */ R) {
     let F = distanceToCrossingEnd(player, fighter.d)
     !fighter.open &&
       !fighter.bait &&
@@ -200,7 +202,7 @@ function createNightmareCrossing(fighter, e, n, a) {
         F <= $a && !fighter.air ? ((fighter.action = 'jump'), R && T()) : (fighter.action = null))
       : (fighter.action = bait && bait.age < 1.65 && Math.hypot(player.x - bait.x, fighter.d - bait.d) < $a ? 'dash' : null)
   }
-  function S(A, R, F, D, I, G) {
+  function S(/** @type {number} */ A, /** @type {number} */ R, /** @type {number} */ F, /** @type {boolean | undefined} */ D, /** @type {boolean | undefined} */ I, /** @type {boolean | undefined} */ G) {
     if (!fighter.active && !(R || F || D || I)) return
     if (((fighter.active = !0), fighter.open && D && !fighter.air && distanceToCrossingEnd(player, fighter.d) <= $a)) return T()
     let H = G ? 7.69 : 4.45,
@@ -268,7 +270,7 @@ function createNightmareCrossing(fighter, e, n, a) {
         fighter.d >= 168 && (y('seal'), n('pass')))
     } else fighter.beat === 'seal' && C(A, D)
   }
-  function _(A, R, F, D) {
+  function _(/** @type {number} */ A, /** @type {number} */ R, /** @type {boolean | undefined} */ F, /** @type {boolean | undefined} */ D) {
     let I = fighter.t
     if (fighter.beat === 'launch')
       ((fighter.launch = Math.min(1, I / 4)),
@@ -312,7 +314,7 @@ function createNightmareCrossing(fighter, e, n, a) {
         n('land'))
     }
   }
-  function L(A, { x: R = 0, z: F = 0, jump, dodge, sprint, attack } = {}) {
+  function L(/** @type {number} */ A, /** @type {CrossingTypes.Input} */ { x: R = 0, z: F = 0, jump, dodge, sprint, attack } = {}) {
     for (; A > 0 && !fighter.done;) {
       let Z = Math.min(A, 0.016666666666666666)
       ;((fighter.clock += Z), fighter.stage !== 'miss' && (fighter.t += Z))
@@ -349,21 +351,21 @@ var Is = [
   fx = [29, 52, 67],
   _l = 11.8,
   Ll = 10.35,
-  Op = (t, e, n) => Math.min(n, Math.max(e, t))
-function Pt(t, e, n) {
+  Op = (/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) => Math.min(n, Math.max(e, t))
+function Pt(/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) {
   let a = Op((t - e) / (n - e), 0, 1)
   return a * a * (3 - 2 * a)
 }
-function Bs(t) {
+function Bs(/** @type {number} */ t) {
   return (2.35 + 3.65 * Pt(t, 0, 12)) * (1 - Pt(t, 76, 88))
 }
-function Rl(t) {
+function Rl(/** @type {number} */ t) {
   return 1.36 + 1.04 * Pt(t, 0, 12)
 }
-function Fl(t) {
+function Fl(/** @type {number} */ t) {
   return t < 0 ? 2.56 + 1.15 * Pt(t, -14, 0) : Math.max(2.56, Math.sqrt(Math.max(0, 100 - (t - 99) ** 2)))
 }
-function qp(t, e) {
+function qp(/** @type {number} */ t, /** @type {number} */ e) {
   return e < -73 || e > 128
     ? !1
     : e < 0 || e >= 88
@@ -372,23 +374,23 @@ function qp(t, e) {
         ? !1
         : Math.abs(Math.abs(t) - Bs(e)) <= Rl(e)
 }
-function Up(fighter, e, n) {
+function Up(/** @type {CrossingTypes.Traverse} */ fighter, /** @type {CrossingTypes.Cue} */ e, /** @type {() => void} */ n) {
   let { player, traversal } = fighter,
     r = () => player.z + fighter.d,
-    o,
-    s,
-    c,
-    l,
-    u,
-    f,
-    d,
-    p,
-    h,
-    m,
-    v,
+    /** @type {number} */ o,
+    /** @type {number} */ s,
+    /** @type {{at:number, counter:boolean, radius:number, side:number} | null} */ c,
+    /** @type {number} */ l,
+    /** @type {number} */ u,
+    /** @type {number} */ f,
+    /** @type {CrossingTypes.AirResponse | null} */ d,
+    /** @type {boolean} */ p,
+    /** @type {boolean} */ h,
+    /** @type {boolean} */ m,
+    /** @type {number} */ v,
     x,
-    position
-  function y(kind, I, side = 1) {
+    /** @type {{at:number, x:number, z:number} | null} */ position
+  function y(/** @type {string} */ kind, /** @type {BoundariesTypes.Position} */ I, side = 1) {
     let { x: H, y: Z, z: N } = I
     fighter.fx = {
       kind,
@@ -399,7 +401,8 @@ function Up(fighter, e, n) {
       side,
     }
   }
-  function w(D, I, G, clip, Z, opacity = 1, yaw = 0, loop = !1) {
+  // w installs the current rival before the following pose and effect reads.
+  function w(/** @type {number} */ D, /** @type {number} */ I, /** @type {number} */ G, /** @type {string} */ clip, /** @type {number} */ Z, opacity = 1, yaw = 0, loop = !1) {
     fighter.rival = {
       x: D,
       y: I,
@@ -414,7 +417,7 @@ function Up(fighter, e, n) {
   function M() {
     ;((fighter.rival = fighter.fx = fighter.threat = null), (fighter.action = null))
   }
-  function k(D, I) {
+  function k(/** @type {string | null | undefined} */ D, /** @type {CrossingTypes.Checkpoint | null | undefined} */ I) {
     ;(M(),
       (fighter.route = I?.route ?? (D === 'towers' || D === 'mirrors' ? D : null)),
       (fighter.approach = I?.approach
@@ -446,7 +449,7 @@ function Up(fighter, e, n) {
       (p = !1),
       (v = fighter.route === 'towers' ? -1 : 1))
   }
-  function z(D, I) {
+  function z(/** @type {number} */ D, /** @type {number} */ I) {
     if (
       (D < 0 &&
         I >= 0 &&
@@ -454,14 +457,14 @@ function Up(fighter, e, n) {
         ((fighter.approach.route = fighter.route = player.x < 0 ? 'towers' : 'mirrors'), (v = player.x < 0 ? -1 : 1), e('pass')),
       fighter.route && D < 88)
     ) {
-      let G = (H) => Bs(Math.max(0, H))
+      let G = (/** @type {number} */ H) => Bs(Math.max(0, H))
       player.x += v * (G(I) - G(D))
     }
   }
   function P() {
     let { d: D, clock } = fighter
     if (
-      ((fighter.rival = null),
+      ((fighter.rival = /** @type {CrossingTypes.Rival | null} */ (null)),
       D < -35
         ? (w(
             -2.35,
@@ -473,7 +476,7 @@ function Up(fighter, e, n) {
             Math.PI,
             !0,
           ),
-          (fighter.rival.inverted = !0))
+          (/** @type {CrossingTypes.Rival} */ (fighter.rival).inverted = !0))
         : m ||
           ((m = !0),
           (fighter.shattered = 0),
@@ -504,11 +507,11 @@ function Up(fighter, e, n) {
         D >= -17 &&
           ((position = {
             at: clock,
-            x: fighter.rival.x,
-            z: fighter.rival.z,
+            x: /** @type {CrossingTypes.Rival} */ (fighter.rival).x,
+            z: /** @type {CrossingTypes.Rival} */ (fighter.rival).z,
           }),
           (h = !0),
-          y('split', fighter.rival, x),
+          y('split', /** @type {CrossingTypes.Rival} */ (fighter.rival), x),
           e('collision')))
     }
     if (position && clock - position.at < 0.86) {
@@ -516,10 +519,10 @@ function Up(fighter, e, n) {
       w(position.x, 0, position.z, 'attack_air_to_floor_02_end', G, 1 - Pt(G, 0.47, 0.86), Math.PI)
     }
   }
-  function b(D) {
+  function b(/** @type {number} */ D) {
     Math.abs(D) > 0.2 && fighter.approach[D < 0 ? 'left' : 'right']++
   }
-  function T(D, I) {
+  function T(/** @type {boolean | undefined} */ D, /** @type {number} */ I) {
     let G = fx[o]
     if (G == null || fighter.d < G - 10) return
     let side = o === 1 ? -1 : 1,
@@ -544,7 +547,7 @@ function Up(fighter, e, n) {
       Y = G - fighter.d,
       J = Pt(fighter.d, G - 10, G - 6)
     if (
-      (cut.parry && !cut.resolved && fighter.clock > cut.guardUntil && (cut.parry = !1),
+      (cut.parry && !cut.resolved && fighter.clock > /** @type {number} */ (cut.guardUntil) && (cut.parry = !1),
       Y <= 0.35 + I * 0.47 &&
         !cut.resolved &&
         ((fighter.action = 'guard'),
@@ -554,12 +557,12 @@ function Up(fighter, e, n) {
         !fighter.air &&
         ((player.upper = 'guard'),
         (player.clip = traversal.guard),
-        (player.time = Math.min(0.22, fighter.clock - cut.guardAt)),
+        (player.time = Math.min(0.22, fighter.clock - /** @type {number} */ (cut.guardAt))),
         (fighter.action = null)),
       Y <= 0.35 && !cut.resolved)
     ) {
       let q = Math.abs(player.x - cut.x) > 1.55,
-        Q = cut.parry && fighter.clock <= cut.guardUntil
+        Q = cut.parry && fighter.clock <= /** @type {number} */ (cut.guardUntil)
       if (!q && !player.dashing && !Q) return (y('hit', player, side), n())
       ;((cut.resolved = !0),
         (cut.hitTime = fighter.clock),
@@ -597,7 +600,7 @@ function Up(fighter, e, n) {
     ),
       (Y < -3 || U === 1) && ((fighter.rival = fighter.cut = null), o++))
   }
-  function C(D, I, G) {
+  function C(/** @type {number} */ D, /** @type {boolean | undefined} */ I, /** @type {number} */ G) {
     ;(P(),
       fighter.route === 'mirrors' && fighter.d < 80 && T(I, G),
       fighter.route === 'towers' && fighter.air?.boost && !fighter.air.spent && fighter.air.time > 0.22 && (fighter.action = 'dash'),
@@ -615,7 +618,7 @@ function Up(fighter, e, n) {
           (fighter.action = null),
           e('gate'))))
   }
-  function S(counter) {
+  function S(/** @type {boolean} */ counter) {
     ;((c = {
       at: fighter.platform,
       counter,
@@ -626,7 +629,7 @@ function Up(fighter, e, n) {
       (fighter.threat = null),
       counter ? (fighter.approach.counters++, y('clash', player), e('through')) : e('rift'))
   }
-  function _(D, I, G, H) {
+  function _(/** @type {number} */ D, /** @type {number} */ I, /** @type {boolean | undefined} */ G, /** @type {boolean | undefined} */ H) {
     let Z = (fighter.platform += D)
     if (((player.clip = null), (player.loop = !1), c)) {
       player.dashing = !1
@@ -648,7 +651,7 @@ function Up(fighter, e, n) {
           !fighter.breach &&
           ((fighter.breach = {
             x: re,
-            d: r() - fighter.rival.z,
+            d: r() - /** @type {CrossingTypes.Rival} */ (fighter.rival).z,
             at: fighter.clock,
           }),
           y(
@@ -656,7 +659,7 @@ function Up(fighter, e, n) {
             {
               x: re,
               y: 0,
-              z: fighter.rival.z,
+              z: /** @type {CrossingTypes.Rival} */ (fighter.rival).z,
             },
             c.side,
           )))
@@ -697,7 +700,7 @@ function Up(fighter, e, n) {
           at: fighter.d,
           side: s === 1 ? -1 : 1,
         }),
-        y('warn', fighter.rival, fighter.threat.side)),
+        y('warn', /** @type {CrossingTypes.Rival} */ (fighter.rival), fighter.threat.side)),
       fighter.threat && (fighter.threat.remaining = remaining))
     let Y = fighter.threat?.x ?? player.x,
       E = 5 - 3.42 * Pt(0.48 - remaining, 0, 0.48),
@@ -723,7 +726,7 @@ function Up(fighter, e, n) {
       if (Math.abs(player.x - Y) < 1.47 && !player.dashing) return (y('hit', player), n())
       ;(b(player.x - Y),
         player.dashing && fighter.approach.dodges++,
-        y('cut', fighter.rival, fighter.threat.side),
+        y('cut', /** @type {CrossingTypes.Rival} */ (fighter.rival), /** @type {{side:number}} */ (fighter.threat).side),
         (fighter.action = fighter.threat = null),
         (f = Z),
         ++s === N.length && S(!1))
@@ -748,7 +751,7 @@ function Up(fighter, e, n) {
       !0,
     )
   }
-  function R(D, I, G, H, Z) {
+  function R(/** @type {number} */ D, /** @type {number} */ I, /** @type {boolean | undefined} */ G, /** @type {boolean | undefined} */ H, /** @type {boolean | undefined} */ Z) {
     if (D >= 7.2) {
       ;((fighter.rival = null),
         D < Ll && Math.abs(player.x) > 1.52 && (fighter.action = player.x > 0 ? 'left' : 'right'),
@@ -785,8 +788,9 @@ function Up(fighter, e, n) {
           y(N ? 'clash' : 'evade', player, Y))
       else if (J < 0) return (y('hit', player, Y), n())
     }
+    // q implies d is the response for this exact beat.
     let q = d?.at === B,
-      Q = q ? D - d.start : 0,
+      Q = q ? D - /** @type {CrossingTypes.AirResponse} */ (d).start : 0,
       he = Pt(Q, 0.1, 1.03),
       ne = q ? 1 : O,
       X = player.x + Y * (3.45 - 2.04 * ne + he * 5),
@@ -805,9 +809,9 @@ function Up(fighter, e, n) {
       ),
       q &&
         Q < 0.61 &&
-        ((player.clip = N ? (d.parry ? traversal.airCounter : traversal.airAttack) : traversal.airDash),
+        ((player.clip = N ? (/** @type {CrossingTypes.AirResponse} */ (d).parry ? traversal.airCounter : traversal.airAttack) : traversal.airDash),
         (player.loop = !1),
-        (player.time = Q + (N && !d.parry ? traversal.airLeadIn : 0)),
+        (player.time = Q + (N && !/** @type {CrossingTypes.AirResponse} */ (d).parry ? traversal.airLeadIn : 0)),
         (player.dashing = !N),
         (player.yaw = Y * 1.57)),
       N && D > 4 && (p = !1),
@@ -815,8 +819,8 @@ function Up(fighter, e, n) {
     ) {
       if (Q < 0.52) {
         let lastKnock = Pt(Q, 0, 0.52),
-          De = (lastKnock - (d.lastKnock ?? 0)) * (-Y * 3.35)
-        ;((d.lastKnock = lastKnock), (player.x = Op(player.x + De, -3.4, 3.4)))
+          De = (lastKnock - (/** @type {CrossingTypes.AirResponse} */ (d).lastKnock ?? 0)) * (-Y * 3.35)
+        ;((/** @type {CrossingTypes.AirResponse} */ (d).lastKnock = lastKnock), (player.x = Op(player.x + De, -3.4, 3.4)))
       }
       Q >= 0.52 && Math.abs(player.x) > 1.52 && (fighter.action = player.x > 0 ? 'left' : 'right')
     }

@@ -4,6 +4,7 @@ import { a as u, f as p } from '../skills/fusion.js'
 import { createKeyboardBindings } from '../input/keyboard.js'
 import { soundPreference, volumePreference } from '../audio/mixer.js'
 import { reserveSkills } from '../config/rules.js'
+/** @type {{id:string, name:string, binding?:import('../../types/index.ts').Binding}[]} */
 var f = Object.entries({
     attack: '普通攻击',
     arc: 'Skill 1',
@@ -18,8 +19,8 @@ var f = Object.entries({
     id: t,
     name: L,
   })),
-  k = f.filter((t) => reserveSkills.includes(t.id)),
-  added = ['swap', ...k.map(({ id: t }) => u(t))]
+  k = f.filter((t) => /** @type {readonly string[]} */ (reserveSkills).includes(t.id)),
+  added = ['swap', ...k.map(({ id: t }) => u(/** @type {Parameters<typeof u>[0]} */ (t)))]
 /**
  * @param {import('../../types/index.ts').Weapon | null} [t]
  * @param {import('../../types/index.ts').Weapon | null} [L]
@@ -37,7 +38,7 @@ function bindingGroups(t, L, o, s) {
     })),
     ...n.map((r) => ({
       ...r,
-      id: u(r.binding ?? r.id),
+      id: u(/** @type {Parameters<typeof u>[0]} */ (r.binding ?? r.id)),
       name: 'II \xB7 ' + r.name,
     })),
   ]
@@ -83,6 +84,7 @@ var g = {
     effects: 0.5,
     voices: 0.5,
   },
+  /** @type {import('../../types/index.ts').AudioChannel[]} */
   v = ['music', 'effects', 'voices']
 /**
  * @param {{ readonly sound: boolean, toggle(): void }} t
@@ -92,7 +94,7 @@ function K(t) {
   let L = Object.fromEntries(v.map((e) => [e, volumePreference(void 0, 'solo.level.' + e, g[e])])),
     o = Object.fromEntries(v.map((e) => [e, soundPreference(e === 'voices' ? e : 'solo.' + e)])),
     s = volumePreference(void 0, 'volume', g.volume),
-    l
+    /** @type {import('../../types/index.ts').MixerOutput | null} */ l
   function n() {
     l &&
       (l.setLevels({
@@ -106,10 +108,15 @@ function K(t) {
           persist: !1,
         }))
   }
+  /** @param {import('../../types/index.ts').MixChannel} e */
   function r(e) {
     if (e === 'volume') return t.toggle()
     ;((o[e] = !o[e]), (!l || e !== 'voices') && soundPreference(e === 'voices' ? e : 'solo.' + e, o[e]), n())
   }
+  /**
+   * @param {import('../../types/index.ts').MixChannel} e
+   * @param {number} b
+   */
   function M(e, b) {
     let i = Math.max(0, Math.min(1, b))
     ;(e === 'volume' ? ((s = i), volumePreference(s)) : ((L[e] = i), volumePreference(i, 'solo.level.' + e)),
@@ -146,7 +153,7 @@ function K(t) {
 function reservedSkills(t, L, o) {
   return t === 'easy'
     ? []
-    : ['bow', 'sword-shield', 'spear', 'scythe', 'greatsword']
+    : /** @type {import('../../types/index.ts').Weapon[]} */ (['bow', 'sword-shield', 'spear', 'scythe', 'greatsword'])
         .filter((s) => s !== L && s !== o)
         .slice(0, t === 'hard' ? 2 : 3)
 }

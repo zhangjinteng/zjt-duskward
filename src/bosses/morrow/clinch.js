@@ -1,4 +1,9 @@
 // 闪避、偏转、推撞与擒抱。
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as CombatTypes from '../../../types/combat.ts' */
+/** @import * as ProgressTypes from '../../core/progress.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
 import { startSkillCooldown } from '../../combat/damage.js'
 import { h as ln } from '../../combat/moves.js'
 import {
@@ -28,7 +33,7 @@ import { Sa, p1, Xn, wa } from './motion-library.js'
 import { Go, At, kt } from './duel-timing.js'
 import { recordTacticalChoice, rt, Qa, $o, ha, Xu, K0, Or, hn, Rn, Pa, Ba, bi, ya, Nw } from './prediction.js'
 
-function Yw(battle2, origin, target, a) {
+function Yw(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {DuelTypes.Finish} */ a) {
   let { ring } = battle2.rules,
     r = Xu * battle2.tick,
     o = Math.max(1, a.prepare - a.frame + 1),
@@ -49,15 +54,16 @@ function Yw(battle2, origin, target, a) {
       ? advanceLoopingClip(origin, 'run_combat_fast_loop', battle2.tick)
       : setAnimationClip(origin, 'parry_l', Math.min(0.24, a.frame * battle2.tick))
 }
-function Pc(actor, e, n, a, time, r, o, s = 1) {
+/** @param {IdleTypes.PlanarPoint} [o] */
+function Pc(/** @type {DuelTypes.Challenger} */ actor, /** @type {IdleTypes.PlanarPoint} */ e, /** @type {number} */ n, /** @type {string} */ a, /** @type {number} */ time, /** @type {number} */ r, /** @type {IdleTypes.PlanarPoint | undefined} */ o, s = 1) {
   let actor2 = Xn(a, time),
     l = Pa(e, n, actor2.forward, actor2.lateral)
   ;(Ba(actor, o ?? l, l, s, r), (actor.yaw = n + actor2.yaw), setAnimationClip(actor, actor2.clip, time))
 }
-function Xw(battle2, enemy, origin, a) {
+function Xw(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ origin, /** @type {DuelTypes.Finish} */ a) {
   let mind = enemy.mind,
     r = Or[battle2.rules.tier],
-    o = distanceXZ(origin, a.mark) <= mind.warning.reach
+    o = distanceXZ(origin, a.mark) <= /** @type {DuelTypes.ActiveWarning} */ (mind.warning).reach
   ;((mind.warning = null), (a.perfect = !1))
   let s =
     o &&
@@ -67,7 +73,7 @@ function Xw(battle2, enemy, origin, a) {
       clearance: 1.12,
     })
   if (s === 'parried') {
-    if ((mind.tactics.reversals++, origin.clock - origin.action.start >= r.perfect * battle2.tick - 1e-9)) {
+    if ((mind.tactics.reversals++, origin.clock - /** @type {DuelTypes.Skill} */ (origin.action).start >= r.perfect * battle2.tick - 1e-9)) {
       executeParry(battle2, origin, enemy)
       return
     }
@@ -113,13 +119,13 @@ function Xw(battle2, enemy, origin, a) {
     Rn(battle2, enemy, a.reversed ? 'turnback' : 'clinch', position),
     bi(a, 'clinch', a.take === 'tackle' ? 6 : a.reversed ? 10 : 12))
 }
-function Kw(battle2, e, n, a) {
+function Kw(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Finish} */ e, /** @type {DuelTypes.Challenger} */ n, /** @type {DuelTypes.Challenger} */ a) {
   let fraction = smoothStep01(e.progress * 1.6),
     release = e.contact + e.frame * battle2.tick
   if (
     (Pc(n, e.base, e.leadYaw, e.take + '_a', release, battle2.rules.ring, e.start, fraction),
     Pc(a, e.socket, e.leadYaw + PI, e.take + '_v', release, battle2.rules.ring, e.caught, fraction),
-    (n.y = e.start.y * (1 - fraction)),
+    (n.y = /** @type {DuelTypes.Sample} */ (e.start).y * (1 - fraction)),
     (a.y = e.caught.y * (1 - fraction)),
     e.progress < 1)
   )
@@ -135,7 +141,7 @@ function Kw(battle2, e, n, a) {
     : clamp(distanceXZ(e.from, e.to) / 30, 0.2, 0.36)
   bi(e, 'launch', Math.round(o / battle2.tick))
 }
-function Zw(actor, e, battle2) {
+function Zw(/** @type {DuelTypes.Challenger} */ actor, /** @type {DuelTypes.Finish} */ e, /** @type {DuelTypes.Duel} */ battle2) {
   let time = (e.sinceRelease += battle2.tick)
   if (e.take === 'tackle') {
     let i = wa('slide', time)
@@ -157,7 +163,7 @@ var Vo = 15 / 30,
   Q0 = 0.08,
   j0 = 1.65,
   X0 = 1.55
-function Jw(battle2, enemy, n, actor) {
+function Jw(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Finish} */ n, /** @type {DuelTypes.Challenger} */ actor) {
   let progress = n.progress
   if (n.stage === 'launch') {
     let time = (n.frame - n.frames) * battle2.tick + 0.23333333333333334
@@ -215,7 +221,7 @@ function Jw(battle2, enemy, n, actor) {
     o && ((o.reversed = !0), (o.damage = damage))
   }
 }
-function Ku(fighter, e, n) {
+function Ku(/** @type {DuelTypes.Challenger} */ fighter, /** @type {DuelTypes.Finish} */ e, /** @type {string} */ n) {
   return (
     !!fighter.held &&
     e?.stage === 'recover' &&
@@ -226,7 +232,7 @@ function Ku(fighter, e, n) {
     cooldownReady(fighter.decks[fighter.weapon].cooldown[n] ?? 0, fighter.clock)
   )
 }
-function ev(t, e, n, a) {
+function ev(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Challenger} */ e, /** @type {DuelTypes.Finish} */ n, /** @type {CombatTypes.FrameInput} */ a) {
   let i = a?.dodge && !e.pressed.dodge
   if (((e.pressed.dodge = !!a?.dodge), n.rise || n.dodge)) return
   let r =
@@ -247,7 +253,7 @@ function ev(t, e, n, a) {
     }
   }
 }
-function Qw(battle2, e, actor, target) {
+function Qw(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Finish} */ e, /** @type {DuelTypes.Challenger} */ actor, /** @type {IdleTypes.PlanarPoint} */ target) {
   let i = e.frame * battle2.tick,
     r = e.reversed ? zc : Sc,
     o = e.reversed ? J0 : e.dodge ? Sc : Sc + Q0
@@ -281,14 +287,14 @@ function Qw(battle2, e, actor, target) {
   let f = e.rise === 'roll' ? 0.57 : 1.05
   actor.yaw += shortestAngleDelta(actor.yaw, yawTo(actor, target)) * smoothStep01((time - f) / (l.end - f))
 }
-function tv(battle2, origin, n) {
+function tv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ n) {
   let mind = origin.mind,
-    execution = mind.execution,
+    execution = /** @type {DuelTypes.Finish} */ (mind.execution),
     { ring } = battle2.rules
   if (((execution.progress = clamp(++execution.frame / execution.frames)), execution.stage === 'windup' || execution.stage === 'rush')) {
     let c = execution.stage === 'windup' ? execution.frame : execution.lead + execution.frame
     if (
-      ((mind.warning.progress = c / (execution.lead + execution.rush)),
+      ((/** @type {DuelTypes.ActiveWarning} */ (mind.warning).progress = c / (execution.lead + execution.rush)),
       execution.locked || Nw(battle2, origin, n, execution, execution.lead + execution.rush - c),
       execution.stage === 'windup')
     )
@@ -307,7 +313,7 @@ function tv(battle2, origin, n) {
       }
       ;(!execution.perfect &&
         l <= Or[battle2.rules.tier].perfect &&
-        ((mind.warning.perfect = execution.perfect = !0), Rn(battle2, origin, 'catch', origin)),
+        ((/** @type {DuelTypes.ActiveWarning} */ (mind.warning).perfect = execution.perfect = !0), Rn(battle2, origin, 'catch', origin)),
         execution.progress === 1 && Xw(battle2, origin, n, execution))
     }
     return
@@ -364,7 +370,7 @@ var av = {
     angle: 2,
   },
 }
-function nv(t) {
+function nv(/** @type {ProgressTypes.Tier} */ t) {
   return {
     charges: av[t].stock,
     next: 0,
@@ -378,7 +384,7 @@ function nv(t) {
     answered: -1,
   }
 }
-function jw(battle2, target, origin, a, press) {
+function jw(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ target, /** @type {DuelTypes.Challenger} */ origin, /** @type {DuelTypes.Threat|null} */ a, /** @type {boolean} */ press) {
   let tactics = target.mind.tactics,
     yaw = yawTo(origin, target),
     yaw2 = yawTo(target, origin),
@@ -386,7 +392,7 @@ function jw(battle2, target, origin, a, press) {
     l = origin.x + tactics.vx * c,
     u = origin.z + tactics.vz * c,
     distance = distanceXZ(origin, target),
-    d,
+    /** @type {DuelTypes.Step|undefined} */ d,
     p = -1 / 0
   for (let index = 0; index < 8; index++) {
     let m = Sa(battle2, target, origin, index)
@@ -409,7 +415,7 @@ function jw(battle2, target, origin, a, press) {
   }
   return (d && ((d.line = yaw2), (d.avoid = a?.start ?? -1), (d.area = !!a?.area), (d.press = press)), d)
 }
-function Cc(enemy, e, n, a) {
+function Cc(/** @type {DuelTypes.Morrow} */ enemy, /** @type {ReturnType<typeof qr>} */ e, /** @type {DuelTypes.Footwork} */ n, /** @type {{start?:number} | null} */ a) {
   let duelist = enemy.mind.duelist
   ;(duelist.charges === e.stock && (duelist.next = enemy.ticks + e.refill),
     duelist.charges--,
@@ -421,23 +427,23 @@ function Cc(enemy, e, n, a) {
     (duelist.close = !1),
     rt(enemy.mind.tactics))
 }
-function qr(battle2, enemy) {
+function qr(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy) {
   let duelist = enemy.mind.duelist,
     a = av[battle2.rules.tier]
   for (; duelist.charges < a.stock && enemy.ticks >= duelist.next;) (duelist.charges++, (duelist.next += a.refill))
   return a
 }
-function ma(t, enemy) {
+function ma(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy) {
   let duelist = enemy.mind.duelist
   return (qr(t, enemy), duelist.charges > 0 && enemy.ticks >= duelist.ready)
 }
-function _c(t, e, n, a) {
+function _c(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Step} */ n, /** @type {string} */ a) {
   return Lc(t, e, n, 'combo', a, null)
 }
-function Ur(t, e, n, a, i = null) {
+function Ur(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Step} */ n, /** @type {string} */ a, /** @type {DuelTypes.Threat|null} */ i = null) {
   return Lc(t, e, n, 'mindgame', a, i)
 }
-function Lc(battle2, origin, n, a, i, target) {
+function Lc(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Step} */ n, /** @type {'arena'|'combo'|'mindgame'|'adapt'} */ a, /** @type {string} */ i, /** @type {DuelTypes.Threat|null} */ target) {
   let duelist = origin.mind.duelist,
     s = qr(battle2, origin)
   if (duelist.charges <= 0 || origin.ticks < duelist.ready || !n) return !1
@@ -455,17 +461,17 @@ function Lc(battle2, origin, n, a, i, target) {
     !0
   )
 }
-function iv(t, e, n) {
+function iv(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Step} */ n) {
   return Lc(t, e, n, 'arena', 'arenaFlank', null)
 }
-function rv(t, e, n, a, i = null) {
+function rv(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Step} */ n, /** @type {string} */ a, /** @type {number|null} */ i = null) {
   return n ? ((n.line = i ?? e.yaw), (n.adaptSlip = !0), (n.area = !1), Lc(t, e, n, 'adapt', a, null)) : !1
 }
-function ov(t, enemy, n, adapt, i = !1) {
+function ov(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy, /** @type {number} */ n, /** @type {string} */ adapt, i = !1) {
   let duelist = enemy.mind.duelist,
     o = qr(t, enemy)
   if (duelist.charges <= 0 || enemy.ticks < duelist.ready) return !1
-  let s = au(
+  let /** @type {DuelTypes.Ward} */ s = au(
     enemy,
     {
       ranged: !1,
@@ -476,7 +482,7 @@ function ov(t, enemy, n, adapt, i = !1) {
   )
   return ((s.adapt = adapt), Cc(enemy, o, s, null), (duelist.previous = 'ward'), Hs(t, enemy, s), !0)
 }
-function sv(battle2, target, origin, a, i) {
+function sv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ target, /** @type {DuelTypes.Challenger} */ origin, /** @type {DuelTypes.SensedThreat|null} */ a, /** @type {{defendOnly?:boolean}} */ i) {
   let mind = target.mind,
     tactics = mind.tactics,
     duelist = mind.duelist,
@@ -507,7 +513,7 @@ function sv(battle2, target, origin, a, i) {
     a.eta <= 22 &&
     (a.ranged || a.eta > 0) &&
     cosAngle(yawTo(target, a) - target.yaw) > 0.2
-  if ((h && a.ranged && distance <= 4.5 && duelist.answered === tactics.exchange) || (duelist.close && f > 0 && h && a.ranged)) return
+  if ((h && /** @type {DuelTypes.SensedThreat} */ (a).ranged && distance <= 4.5 && duelist.answered === tactics.exchange) || (duelist.close && f > 0 && h && /** @type {DuelTypes.SensedThreat} */ (a).ranged)) return
   let v =
       (!mind.spar &&
         !a &&
@@ -539,7 +545,7 @@ function sv(battle2, target, origin, a, i) {
     g =
       v ||
       x ||
-      ((!h || (duelist.close && a.ranged)) &&
+      ((!h || (duelist.close && /** @type {DuelTypes.SensedThreat} */ (a).ranged)) &&
         f <= 0 &&
         distance > 4.5 &&
         (tactics.exchange || mind.spar || duelist.close) &&
@@ -651,18 +657,18 @@ function sv(battle2, target, origin, a, i) {
       )
     }
   }
-  if (!h || w.area || w.eta > (k ? 9 : 16) || (w.eta < 3 && !w.ranged)) return
-  let P = au(target, w, tactics.side, k)
+  if (!h || /** @type {DuelTypes.Threat} */ (w).area || /** @type {DuelTypes.Threat} */ (w).eta > (k ? 9 : 16) || (/** @type {DuelTypes.Threat} */ (w).eta < 3 && !/** @type {DuelTypes.Threat} */ (w).ranged)) return
+  let P = au(target, /** @type {DuelTypes.Threat} */ (w), tactics.side, /** @type {boolean} */ (k))
   return (Cc(target, c, P, w), (duelist.previous = 'ward'), Hs(battle2, target, P), 'ward')
 }
-function cv(battle2, origin, target) {
+function cv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let mind = origin.mind,
     duelist = mind.duelist,
-    r = duelist.active,
+    r = /** @type {DuelTypes.Footwork} */ (duelist.active),
     o = mind.stage === 'footwork'
-  if (!(o ? p1(battle2, origin, target, r) : Hs(battle2, origin, r))) return
+  if (!(o ? p1(battle2, origin, target, /** @type {DuelTypes.Step} */ (r)) : Hs(battle2, origin, /** @type {DuelTypes.Ward} */ (r)))) return
   let distance = distanceXZ(origin, target),
-    met = o ? !r.blocked : r.contacts > 0
+    met = o ? !r.blocked : /** @type {DuelTypes.Ward} */ (r).contacts > 0
   if (((duelist.active = null), r.adapt))
     return (
       met || (duelist.ready = Math.max(duelist.ready, origin.ticks + Math.ceil(0.43 / battle2.tick))),
@@ -672,12 +678,12 @@ function cv(battle2, origin, target) {
         ward: !o,
         met,
         blocked: o ? !met : !1,
-        counter: !o && r.turned && distance <= 3.6 ? nu(r) : null,
+        counter: !o && r.turned && distance <= 3.6 ? nu(/** @type {DuelTypes.Ward} */ (r)) : null,
       }
     )
   if (o && (r.combo || r.mindgame || r.arena)) {
     met || (duelist.ready = Math.max(duelist.ready, origin.ticks + Math.ceil(0.43 / battle2.tick)))
-    let l = r.combo ? 'combo' : r.mindgame ? 'mindgame' : 'arena'
+    let /** @type {'combo' | 'mindgame' | 'arena'} */ l = r.combo ? 'combo' : r.mindgame ? 'mindgame' : 'arena'
     return {
       rest: met ? 0 : 0.43,
       [l]: r[l],
@@ -725,9 +731,9 @@ function cv(battle2, origin, target) {
     }
   if (r.turned && distance <= 3.6)
     return {
-      counter: nu(r),
+      counter: nu(/** @type {DuelTypes.Ward} */ (r)),
     }
-  if (((duelist.close = distance > 4.5 && (r.ranged || r.press) && duelist.charges > 0), duelist.close))
+  if (((duelist.close = distance > 4.5 && (r.ranged || /** @type {boolean} */ (r.press)) && duelist.charges > 0), duelist.close))
     return {
       rest: Math.max(0, duelist.ready - origin.ticks) * battle2.tick,
       pursue: !0,
@@ -761,15 +767,15 @@ function cv(battle2, origin, target) {
     pursue: !!(r.ranged || r.press),
   }
 }
-function lv(battle2, enemy, fighter, a) {
+function lv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ fighter, /** @type {DuelTypes.Marker|null} */ a) {
   let mind = enemy.mind,
-    position = mind.duelist.active
+    position = /** @type {DuelTypes.Footwork|null} */ (mind.duelist.active)
   if (!position || !a) return !1
-  if (mind.stage === 'ward') return u1(battle2, enemy, fighter, a, position)
-  let o = position.adaptSlip ? !a.ranged : position.avoid === (fighter.action ?? fighter).start
-  if (mind.stage !== 'footwork' || position.fullStride || position.area || a.area || !o || position.frame < 6 || position.frame > 19)
+  if (mind.stage === 'ward') return u1(battle2, enemy, fighter, a, /** @type {DuelTypes.Ward} */ (position))
+  let o = position.adaptSlip ? !a.ranged : position.avoid === /** @type {{start?:number}} */ (fighter.action ?? fighter).start
+  if (mind.stage !== 'footwork' || position.fullStride || position.area || a.area || !o || /** @type {DuelTypes.Step} */ (position).frame < 6 || /** @type {DuelTypes.Step} */ (position).frame > 19)
     return !1
-  let s = (enemy.x - position.x) * cosAngle(position.line) - (enemy.z - position.z) * sinAngle(position.line)
+  let s = (enemy.x - /** @type {DuelTypes.Step} */ (position).x) * cosAngle(/** @type {number} */ (position.line)) - (enemy.z - /** @type {DuelTypes.Step} */ (position).z) * sinAngle(/** @type {number} */ (position.line))
   return Math.abs(s) < (a.ranged ? 0.55 : 1.02)
     ? !1
     : (battle2.emit('morrow', enemy, enemy.x, 0.7, enemy.z, {
@@ -800,12 +806,12 @@ var Zu = 3.86955,
     fullLunge: !0,
   },
   Tc = [0, 0.5275, 1.0612, 1.5958, 2.1261, 2.6469, 3.1529, 3.6391, 4.1]
-function Ac(t) {
+function Ac(/** @type {number} */ t) {
   let fraction = clamp(t * 30, 0, Tc.length - 1),
     n = Math.min(Math.floor(fraction), Tc.length - 2)
   return lerp(Tc[n], Tc[n + 1], fraction - n)
 }
-function uv(battle2, unit, target, a, i, r) {
+function uv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Challenger} */ unit, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.Cast} */ a, /** @type {ContractsTypes.WarningArc} */ i, /** @type {number} */ r) {
   if (a.move.fullLunge) {
     if (r <= 0) return
     let c = a.drive ?? Zu,
@@ -834,7 +840,7 @@ function uv(battle2, unit, target, a, i, r) {
   }
   r === 0 && (a.drive = Math.min(2.4, Math.max(0, distanceXZ(unit, target) - 1.62)))
   let o = r > 0 ? Ac(r * battle2.tick) - Ac((r - 1) * battle2.tick) : 0,
-    s = Math.min((a.drive * o) / 3.86955, distanceXZ(target, unit) - unit.radius - target.radius)
+    s = Math.min((/** @type {number} */ (a.drive) * o) / 3.86955, distanceXZ(target, unit) - unit.radius - target.radius)
   s > 0 && moveWithinArena(battle2, unit, i.yaw, s)
 }
 var drawCut = Object.freeze([
@@ -845,7 +851,7 @@ var drawCut = Object.freeze([
     0, 0.0327, 0.5341, 1.0084, 1.4466, 1.8423, 2.197, 2.5121, 2.7891, 3.0295, 3.2347, 3.4062, 3.5454, 3.6539,
     3.7331, 3.7844, 3.8094, 3.8124,
   ])
-function Qu(t, e) {
+function Qu(/** @type {readonly number[]} */ t, /** @type {number} */ e) {
   let fraction = clamp(e * 30, 0, t.length - 1),
     a = Math.min(Math.floor(fraction), t.length - 2)
   return lerp(t[a], t[a + 1], fraction - a)
@@ -902,7 +908,7 @@ var ay = Object.freeze({
     cleaveCut: cleaveCut2,
     moonArc,
   })
-function fv(t, origin, target, a, i, r) {
+function fv(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {DuelTypes.Selection} */ a, /** @type {number} */ i, /** @type {number} */ r) {
   let tactics = origin.mind.tactics,
     distance = distanceXZ(origin, target),
     lastChosenId = tactics.lastChosenId,
@@ -977,7 +983,8 @@ function fv(t, origin, target, a, i, r) {
   }
   return null
 }
-function dv(t, origin, target, a, i, r, o, s, c, l = !1, u = null) {
+/** @returns {{move:DuelTypes.Pattern,warnKind:string,tag:string,useLeadAim:boolean} | null} */
+function dv(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {string} */ a, /** @type {{fast?:DuelTypes.HitOption|null;heavy:DuelTypes.HitOption|null}} */ i, /** @type {DuelTypes.Selection} */ r, /** @type {DuelTypes.Exchange} */ o, /** @type {number} */ s, /** @type {boolean} */ c, l = !1, /** @type {string | null | undefined} */ u = null) {
   let tactics = origin.mind.tactics,
     distance = distanceXZ(origin, target),
     p = o?.seenWeapon ?? origin.mind.combo?.watch?.weapon
@@ -1184,8 +1191,8 @@ function dv(t, origin, target, a, i, r, o, s, c, l = !1, u = null) {
   }
   return null
 }
-function pv(battle2, actor, target, a, position, r) {
-  let { move, hits } = a
+function pv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ actor, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.Cast} */ a, /** @type {ContractsTypes.WarningArc | null} */ position, /** @type {number} */ r) {
+  let { move, hits } = /** @type {DuelTypes.Cast & {move:DuelTypes.Pattern & {id:string; at:number;clip:string}}} */ (a)
   if (!move?.comboRole) return !1
   let hit = hits[0]
   if (r < 0) {
@@ -1202,7 +1209,7 @@ function pv(battle2, actor, target, a, position, r) {
       : !1
   }
   ;(setAnimationClip(actor, move.clip, r * battle2.tick), (actor.trail = Math.abs(r * battle2.tick - move.at) <= 0.14 ? 1 : 0))
-  let l = ay[move.id]
+  let l = ay[/** @type {keyof typeof ay} */ (move.id)]
   if (!l || !move.maxDrive || !position) return !0
   if (r === 0) {
     let u = kt(position.x, position.z, position.yaw, battle2.rules.ring),
@@ -1217,10 +1224,10 @@ function pv(battle2, actor, target, a, position, r) {
     )
   }
   if (r > 0 && r <= hit.frame && (a.comboDrive ?? 0) > 0) {
-    let u = Math.max(0, a.comboDrive - (a.comboDriven ?? 0))
+    let u = Math.max(0, /** @type {number} */ (a.comboDrive) - (a.comboDriven ?? 0))
     if (u <= 0) return !0
     let f = Math.max(0, Qu(l, r * battle2.tick) - Qu(l, (r - 1) * battle2.tick)),
-      d = Math.min(1, a.comboDrive / (a.comboCurveAtHit ?? 1)),
+      d = Math.min(1, /** @type {number} */ (a.comboDrive) / (a.comboCurveAtHit ?? 1)),
       p = Math.min(u, f * d)
     if (p <= 0) return !0
     let h = sinAngle(position.yaw),

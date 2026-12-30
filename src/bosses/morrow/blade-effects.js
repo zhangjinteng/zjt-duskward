@@ -1,4 +1,9 @@
+/** @import * as E from './contracts.ts' */
+/** @import * as Mo from './stage-types.ts' */
 // 刀光、落印与实例更新。
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as DuelTypes from './duel.ts' */
 import { a as ie } from '../../shaders/forge-glsl.js'
 import {
   Be as InstancedBufferGeometry,
@@ -162,7 +167,7 @@ var Fu = 48,
     gl_FragColor = vLight;
     ${ie}
   }`
-function r0(t, e) {
+function r0(/** @type {THREE.Scene} */ t, /** @type {boolean} */ e) {
   let instancedBufferGeometry = new InstancedBufferGeometry(),
     a = e ? Fu : 1,
     i = e
@@ -188,9 +193,9 @@ function r0(t, e) {
     (mesh.frustumCulled = !1),
     t.add(mesh))
   let u = 0
-  function f(position, m, v, x, g, y, w, M, k) {
+  function f(/** @type {Mo.Blade} */ position, /** @type {number} */ m, /** @type {number} */ v, /** @type {number} */ x, /** @type {number} */ g, /** @type {number} */ y, /** @type {number} */ w, /** @type {boolean} */ M, /** @type {number} */ k) {
     ;(r.setXYZW(u, position.x, position.z, v, x),
-      o.setXYZW(u, m < 2 ? position.width : position.radius, g, m, y),
+      o.setXYZW(u, m < 2 ? /** @type {number} */ (position.width) : /** @type {number} */ (position.radius), g, m, y),
       s.setXYZW(u, w - position.lock, w - k, w - (position.until ?? position.at), M ? 1 : 0),
       u++)
   }
@@ -214,10 +219,11 @@ function Du(t) {
   let e = r0(t, !1),
     n = r0(t, !0),
     a = i0(t)
-  function i(position, u, f, d, p) {
+  /** @param {number} [p] */
+  function i(/** @type {Mo.Blade|null} */ position, /** @type {number} */ u, /** @type {number} */ f, /** @type {boolean} */ d, p) {
     if (!position || position.broken || f >= (position.until ?? position.at) + 0.37) return
-    let h = u < 2 ? position.endX - position.x : 0,
-      m = u < 2 ? position.endZ - position.z : 1,
+    let h = u < 2 ? /** @type {number} */ (position.endX) - position.x : 0,
+      m = u < 2 ? /** @type {number} */ (position.endZ) - position.z : 1,
       magnitude = Math.hypot(h, m)
     if (magnitude < 0.001) return
     let x = Math.max(position.lock, p ?? position.lock),
@@ -240,7 +246,7 @@ function Du(t) {
     let blades = l?.foe?.mind?.blades
     if (!blades) return r()
     let { theft, echo, lanes, time } = blades
-    ;(i(theft, 2, time, f), i(echo, 3, time, f), i(lanes[0], 0, time, f), i(lanes[1], 1, time, f, lanes[0]?.at), e.flush(), n.flush())
+    ;(i(theft, 2, time, f), i(/** @type {Mo.Blade|null} */ (echo), 3, time, f), i(/** @type {Required<DuelTypes.Lane>[]} */ (lanes)[0], 0, time, f), i(/** @type {Required<DuelTypes.Lane>[]} */ (lanes)[1], 1, time, f, /** @type {Required<DuelTypes.Lane>[]} */ (lanes)[0]?.at), e.flush(), n.flush())
   }
   function c() {
     ;(e.dispose(), n.dispose(), a.dispose())
@@ -550,7 +556,7 @@ function Tw() {
 /** @param {import('three').Scene} t */
 function Wu(t) {
   let geometry = Tw(),
-    { origin, axis, blade, motion } = geometry.attributes,
+    { origin, axis, blade, motion } = /** @type {Record<"origin"|"axis"|"blade"|"motion", THREE.InstancedBufferAttribute>} */ (geometry.attributes),
     reduced = {
       value: 0,
     },
@@ -586,7 +592,7 @@ function Wu(t) {
   function g() {
     ;((mesh.visible = !1), (geometry.instanceCount = 0), (d = !1), vector33.set(0, 0, 0), (p = 1), (h = 0), (m = 1))
   }
-  function y(position, position2, _, L, A, R = 0) {
+  function y(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {DuelTypes.Actor} */ position2, /** @type {number} */ _, /** @type {number} */ L, /** @type {number} */ A, R = 0) {
     let F = position2.x - position.x,
       D = position2.z - position.z,
       magnitude = Math.hypot(F, D),
@@ -595,7 +601,7 @@ function Wu(t) {
       N = _ === s0 || _ === dc || _ === Iu ? Math.min(magnitude * 0.5, 0.59) : 0
     w(position.x + G * N, A, position.z + H * N, G, H, _, L, R)
   }
-  function w(C, S, _, L, A, R, F, D = 0) {
+  function w(/** @type {number} */ C, /** @type {number} */ S, /** @type {number} */ _, /** @type {number} */ L, /** @type {number} */ A, /** @type {number} */ R, /** @type {number} */ F, D = 0) {
     geometry.instanceCount === l0 &&
       (origin.array.copyWithin(0, 4),
       axis.array.copyWithin(0, 4),
@@ -628,10 +634,10 @@ function Wu(t) {
     let root3 = Math.sqrt(H)
     blade.setXYZW(I, position2.x / root3, position2.y / root3, position2.z / root3, Z)
   }
-  let M = (C) => Number.isFinite(C),
-    k = (C, S) => (Number.isFinite(C) ? C : S),
-    z = (C, S, _) => C.some((position) => Math.hypot(position.x - S, position.z - _) < 0.05)
-  function P(C, S, _) {
+  let M = (/** @type {number|undefined} */ C) => Number.isFinite(C),
+    k = (/** @type {number|undefined} */ C, /** @type {number} */ S) => (Number.isFinite(C) ? /** @type {number} */ (C) : S),
+    z = (/** @type {IdleTypes.PlanarPoint[]} */ C, /** @type {number} */ S, /** @type {number} */ _) => C.some((/** @type {IdleTypes.PlanarPoint} */ position) => Math.hypot(position.x - S, position.z - _) < 0.05)
+  function P(/** @type {DuelTypes.Mind} */ C, /** @type {DuelTypes.Actor} */ S, /** @type {DuelTypes.DuelEvent} */ _) {
     if (_?.mirrorExit || C?.cast?.move?.mirrorExit === !0) return 3
     if (_?.airPursuit || _?.airborne || _?.slam) return 1
     let L = fc(C, S, null)
@@ -647,7 +653,7 @@ function Wu(t) {
               ? h
               : 0
   }
-  /** @param {InstanceType<typeof import('./battle.js').rs>} frame
+  /** @param {Mo.View} frame
    * @param {number} A 帧间隔（秒）
    * @param {boolean} R 减少动态效果 */
   function b({ events, hero, boss: boss2, foe }, A, R) {
@@ -684,8 +690,8 @@ function Wu(t) {
       O >= 1 || (origin.copyAt(instanceCount, origin, index).setW(instanceCount, O), axis.copyAt(instanceCount, axis, index), blade.copyAt(instanceCount, blade, index), motion.copyAt(instanceCount++, motion, index))
     }
     geometry.instanceCount = instanceCount
-    let H = (E) => !E.actor || (E.actor !== boss2 && !E.actor.rival && (!hero || E.actor === hero)),
-      Z = (E) =>
+    let H = (/** @type {DuelTypes.DuelEvent} */ E) => !E.actor || (E.actor !== boss2 && !E.actor.rival && (!hero || E.actor === hero)),
+      Z = (/** @type {DuelTypes.DuelEvent} */ E) =>
         E.kind === 'morrow' &&
         E.cue === 'slam' &&
         !E.reversed &&
@@ -699,7 +705,7 @@ function Wu(t) {
       B = [],
       Y = [],
       J = !1
-    for (let event of events) {
+    for (let event of /** @type {Mo.Hit[]} */ (events)) {
       if (event.kind === 'parry' && H(event)) {
         let O = k(event.x, hero?.x),
           U = k(event.z, hero?.z)
@@ -817,7 +823,7 @@ function Wu(t) {
           let position3 = Number.isInteger(event.pane) && event.pane >= 0 && event.pane < Ye ? mirrorPaneCenter(event.pane) : null,
             U = k(event.x, position3?.x ?? boss2?.x),
             q = k(event.z, position3?.z ?? boss2?.z),
-            Q = M(position3?.yaw) ? position3.yaw : k(event.yaw, k(boss2?.yaw, 0))
+            Q = M(position3?.yaw) ? /** @type {DuelTypes.VisualPose} */ (position3).yaw : k(event.yaw, k(boss2?.yaw, 0))
           M(U) && M(q) && w(U, k(event.y, 0.08), q, Math.sin(Q), Math.cos(Q), m0, 1.35, 3)
         }
       }

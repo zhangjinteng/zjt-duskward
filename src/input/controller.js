@@ -1,5 +1,10 @@
 // 手柄输入先归一化摇杆和按钮状态，再分发给当前界面。焦点切换时区分持续按住与刚刚按下。
+/** @import * as App from '../../types/index.ts' */
 import { modifierMask } from './gamepad-bindings.js'
+/**
+ * @param {string} t
+ * @returns {App.GamepadFamily}
+ */
 function Q(t) {
   return /054c|dualshock|dualsense|playstation|sony|\bPS[345]\b/i.test(t)
     ? 'playstation'
@@ -9,6 +14,11 @@ function Q(t) {
         ? 'xbox'
         : 'standard'
 }
+/**
+ * @param {readonly number[]} t
+ * @param {number} o
+ * @param {number} e
+ */
 function j(t, o, e) {
   let i = t[o] || 0,
     s = t[o + 1] || 0,
@@ -20,6 +30,10 @@ function j(t, o, e) {
     y: s * r,
   }
 }
+/**
+ * @param {Gamepad} t
+ * @param {number} o
+ */
 function Z(t, o) {
   let e = 0
   for (let index = 0; index < 16; index++) {
@@ -30,6 +44,7 @@ function Z(t, o) {
   }
   return e
 }
+/** @param {number} t */
 function B(t) {
   let o = []
   for (let e = 0; t; t >>>= 1, e++) t & 1 && o.push(e)
@@ -53,11 +68,12 @@ function createController({
     m = {
       signal: abortController.signal,
     },
-    map = new Map(),
-    n = null,
-    p = null,
+    /** @type {Map<number, App.PadState>} */ map = new Map(),
+    /** @type {App.PadState | null} */ n = null,
+    /** @type {string | null} */ p = null,
     v = !1,
     w = !1
+  /** @param {App.PadState | null} d */
   function h(d) {
     if (d === n) return
     ;(n && onCancel?.(), (n = d))
@@ -71,6 +87,7 @@ function createController({
   function b() {
     ;(w || M(), (w = !0))
   }
+  /** @param {number} d */
   function l(d) {
     !map.delete(d) || n?.index !== d || (blockReconnect && (p = n.id), h(null), onDisconnect?.())
   }
@@ -100,6 +117,7 @@ function createController({
       },
       m,
     ))
+  /** @param {number} d */
   function z(d) {
     if (document?.hidden || document?.hasFocus?.() === !1) return (b(), null)
     w = !1
@@ -128,7 +146,7 @@ function createController({
           buttons: 0,
           blocked: 0,
         }))
-      let c = map.get(index),
+      let c = /** @type {App.PadState} */ (map.get(index)),
         down = Z(y, c.down),
         R = j(y.axes, 0, layout.deadzone),
         V = j(y.axes, 2, layout.deadzone)
@@ -144,7 +162,7 @@ function createController({
         c !== n && (c.buttons & ~c.previous || (!n && !x && (c.move || c.look))) && (x = c))
     }
     if (((v = !1), x && !(n?.buttons || n?.move || n?.look) && h(x), !n)) return null
-    let { buttons, previous, move, look, family: family2 } = n,
+    let { buttons, previous, move, look, family: family2 } = /** @type {App.PadState & {previous:number}} */ (n),
       N = Math.max(0, Math.min(d, 0.1)),
       I = N * layout.sensitivity,
       O = +!!(buttons & 8192) - +!!(buttons & 4096)
@@ -163,6 +181,7 @@ function createController({
       zoom: O * N * 900,
     }
   }
+  /** @param {GamepadEffectParameters} d */
   function U(d) {
     if (!(!layout.vibration || !n?.actuator?.playEffect))
       try {
@@ -188,6 +207,10 @@ var $ = 'button, a[href], input:not([type="hidden"])',
   T = [0, 1],
   W = [-1, 0],
   X = [1, 0]
+/**
+ * @param {App.GamepadInput} state
+ * @param {number[] | null} i
+ */
 function et({ buttons, x: o, y: e }, i) {
   if (buttons & 4096) return H
   if (buttons & 8192) return T
@@ -207,6 +230,7 @@ function et({ buttons, x: o, y: e }, i) {
         ? T
         : H
 }
+/** @param {Element} t */
 function nt(t) {
   if (t.closest(tt)) return !1
   if (t.checkVisibility)
@@ -217,21 +241,34 @@ function nt(t) {
   let computedStyle = getComputedStyle(t)
   return t.getClientRects().length && computedStyle.visibility === 'visible' && computedStyle.opacity !== '0'
 }
+/**
+ * @param {Document | HTMLElement} t
+ * @param {Element | null} o
+ */
 function ot(t, o) {
   let e = t.ownerDocument ?? t,
     i = o?.closest('dialog[open]') ?? Array.from(e.querySelectorAll('dialog[open]')).at(-1)
   if (i && !t.contains(i) && !i.contains(t)) return []
   let s = i && t.contains(i) ? i : t
-  return Array.from(s.querySelectorAll($)).filter(nt)
+  return /** @type {HTMLElement[]} */ (Array.from(s.querySelectorAll($)).filter(nt))
 }
+/**
+ * @param {HTMLElement} t
+ * @param {number} o
+ */
 function it(t, o) {
   for (let parentElement = t.parentElement; parentElement; parentElement = parentElement.parentElement) {
     if (o ? parentElement.scrollWidth <= parentElement.clientWidth : parentElement.scrollHeight <= parentElement.clientHeight) continue
-    let computedStyle = parentElement.ownerDocument.defaultView.getComputedStyle(parentElement),
+    let computedStyle = /** @type {Window} */ (parentElement.ownerDocument.defaultView).getComputedStyle(parentElement),
       s = o ? computedStyle.overflowX : computedStyle.overflowY
     if (s === 'auto' || s === 'scroll') return parentElement
   }
 }
+/**
+ * @param {HTMLElement[]} t
+ * @param {HTMLElement} o
+ * @param {number[]} direction
+ */
 function st(t, o, [e, i]) {
   let boundingClientRect = o.getBoundingClientRect(),
     a = it(o, e),
@@ -255,6 +292,7 @@ function st(t, o, [e, i]) {
   }
   return r
 }
+/** @param {HTMLElement} t */
 function Y(t) {
   ;(t.focus({
     preventScroll: !0,
@@ -264,6 +302,10 @@ function Y(t) {
       inline: 'nearest',
     }))
 }
+/**
+ * @param {HTMLInputElement} t
+ * @param {number} o
+ */
 function ct(t, o) {
   let e = t.value
   ;(o > 0 ? t.stepUp() : t.stepDown(),
@@ -280,7 +322,7 @@ function ct(t, o) {
       )))
 }
 function createInputBuffer() {
-  let t, o, e, i
+  let /** @type {number[] | null} */ t, /** @type {number} */ o, /** @type {HTMLElement | Document | null} */ e, /** @type {Element | null} */ i
   function s() {
     ;((t = e = i = null), (o = 0))
   }
@@ -289,7 +331,7 @@ function createInputBuffer() {
    * @param {import('../../types/index.ts').ControllerOptions} [options]
    */
   function a(r, { root = document, initial, back } = {}) {
-    let u = root.ownerDocument ?? root,
+    let u = /** @type {Document} */ (root.ownerDocument ?? root),
       activeElement = u.activeElement,
       p = et(r, t),
       v = r.pressed.includes(0),
@@ -304,7 +346,10 @@ function createInputBuffer() {
     if (!M && !v && root === e && activeElement === i) return
     e = root
     let b = ot(root, activeElement),
-      l = b.includes(activeElement) ? activeElement : b.includes(initial) ? initial : b[0]
+      l = /** @type {HTMLElement | undefined} */ (
+        /** @type {readonly (Element | null)[]} */ (b).includes(activeElement)
+          ? activeElement
+          : /** @type {readonly (HTMLElement | undefined)[]} */ (b).includes(initial) ? initial : b[0])
     if (!l) {
       i = activeElement
       return
@@ -314,7 +359,7 @@ function createInputBuffer() {
       return
     }
     let g = l
-    ;(M && (l.type === 'range' && p[0] ? ct(l, p[0]) : (g = st(b, l, p) ?? l)), g !== activeElement && Y(g), (i = g))
+    ;(M && (/** @type {HTMLInputElement} */ (l).type === 'range' && /** @type {number[]} */ (p)[0] ? ct(/** @type {HTMLInputElement} */ (l), /** @type {number[]} */ (p)[0]) : (g = st(b, l, /** @type {number[]} */ (p)) ?? l)), g !== activeElement && Y(g), (i = g))
   }
   return {
     update: a,

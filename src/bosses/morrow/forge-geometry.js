@@ -1,14 +1,19 @@
+/** @import * as Mo from './stage-types.ts' */
+/** @typedef {ReturnType<typeof G4>} Radial */
+/** @typedef {ReturnType<Radial['turn']>} Turn */
+/** @import * as THREE from 'three' */
 // 片面、杆件、棱面和碎片的几何构建。
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
 import { $c as cr, _c as Pd, _d as ShaderMaterial, dd as ce, fd as BufferGeometry, nd as Mesh } from '../../vendor/three-webgl.js'
 import { fa, fn, Ue, groundOffset, root, Pn, qs } from './reflection.js'
 import { Xs, Y1, An, pu, tc, Jn, Ar, da, js, aa, Mt, it, $t, Ra, It, tt, Cr, tm, _r, hu, L4, Ya } from './forge-materials.js'
 
-function R4(t, e, n, a, i) {
+function R4(/** @type {Mo.Facade} */ t, /** @type {number} */ e, /** @type {number} */ n, /** @type {boolean} */ a, /** @type {boolean} */ i) {
   let { shaft, face, cascade } = t
   shaft(0, 0, [
-    ...(i
+    .../** @type {Mo.Profile} */ (i
       ? [
           [-e * 0.93, 0],
           [-e * 0.51, 0.43, Mt],
@@ -49,7 +54,7 @@ function R4(t, e, n, a, i) {
         u * f,
         d,
         [
-          ...(i
+          .../** @type {Mo.Profile} */ (i
             ? [
                 [-3.12 - f * 1.68, 0],
                 [-2.37, p, Mt],
@@ -83,12 +88,12 @@ function R4(t, e, n, a, i) {
       ],
       4,
     ))
-  let c = (u, f, d, p) => {
+  let c = (/** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number[]} */ p) => {
     let h = (e + n) * 0.5
     face(p, [-u, h, d], [0, n + f, d], [u, h, d], [0, e - f, d])
   }
   ;(c(0.28, 0.85, 1.34, It), c(0.19, 1.04, 1.36, aa), c(0.087, 1.32, 1.38, Cr))
-  let l = (u, f, d, p) => {
+  let l = (/** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number[]} */ p) => {
     face(p, [-u, 2.82, d], [0, 2.82 - f, d], [u, 2.82, d], [0, 2.82 + f, d])
   }
   if (
@@ -122,6 +127,7 @@ function R4(t, e, n, a, i) {
       )
   }
 }
+/** @type {Mo.Profile} */
 var ec = [
     [-0.64, -0.63],
     [-0.64, 0.51, Mt],
@@ -138,6 +144,7 @@ var ec = [
     [0.64, -0.58, it],
     [-0.64, -0.63, aa],
   ],
+  /** @type {Mo.Profile} */
   To = [
     [-0.14, 0.01],
     [-0.14, 0.23, aa],
@@ -147,9 +154,10 @@ var ec = [
     [0.16, 0.01, Mt],
     [-0.14, 0.01, Mt],
   ]
-function Zn({ face }, e, n, a, i, r, o = js, s = js) {
+/** @param {Mo.Facade} geometry */
+function Zn({ face }, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ i, /** @type {Mo.Profile} */ r, o = js, s = js) {
   for (let c of da) {
-    let l = function (d) {
+    let l = function (/** @type {number} */ d) {
         return r.map(([p, h]) => [e + c * (a + p) * (1 - d * d), n + (i + p) * d, h])
       },
       u = c === -1 ? o : s,
@@ -158,25 +166,26 @@ function Zn({ face }, e, n, a, i, r, o = js, s = js) {
       let p = l(index / js)
       for (let index2 = 1; index2 < r.length; index2++) {
         let m = r[index2][2]
-        face(m === it && index % 3 === 1 ? $t : m, f[index2 - 1], f[index2], p[index2], p[index2 - 1])
+        face(/** @type {Mo.Palette} */ (m) === it && index % 3 === 1 ? $t : /** @type {Mo.Palette} */ (m), f[index2 - 1], f[index2], p[index2], p[index2 - 1])
       }
       f = p
     }
     if (u < js) for (let index3 = 2; index3 < f.length - 1; index3++) face(aa, f[0], f[index3 - 1], f[index3])
   }
 }
-function am({ face, shaft }, n, a, i = !1) {
-  function r(angle, c, l) {
+/** @param {Mo.Facade} geometry */
+function am({ face, shaft }, /** @type {number} */ n, /** @type {number} */ a, i = !1) {
+  function r(/** @type {number} */ angle, /** @type {number} */ c, /** @type {number} */ l) {
     return [Math.sin(angle) * c * a, n + Math.cos(angle) * c * a, l]
   }
-  function o(s, c) {
+  function o(/** @type {number} */ s, /** @type {Mo.Profile} */ c) {
     for (let index = 0; index < s; index++) {
       let u = (index * An) / s,
         f = ((index + 1) * An) / s
       for (let index2 = 1; index2 < c.length; index2++) {
         let [p, h] = c[index2 - 1],
           [m, v, x] = c[index2]
-        face(x, r(u, p, h), r(f, p, h), r(f, m, v), m ? r(u, m, v) : void 0)
+        face(/** @type {Mo.Palette} */ (x), r(u, p, h), r(f, p, h), r(f, m, v), m ? r(u, m, v) : void 0)
       }
     }
   }
@@ -274,7 +283,7 @@ function am({ face, shaft }, n, a, i = !1) {
     6,
   )
 }
-function Ao(t, e, n, a = 0, i = 0.1) {
+function Ao(/** @type {Mo.Facade} */ t, /** @type {number} */ e, /** @type {number} */ n, a = 0, i = 0.1) {
   t.shaft(
     a,
     i,
@@ -290,17 +299,17 @@ function Ao(t, e, n, a = 0, i = 0.1) {
     6,
   )
 }
-function F4(t, e, n) {
+function F4(/** @type {Mo.Facade} */ t, /** @type {number} */ e, /** @type {number} */ n) {
   let { face, shaft, cascade } = t,
-    o = (u) => (2 * u - 1) * Ar,
-    s = (u) => e + 1.71 + 0.67 * n * (2 * u - 1) - Math.sin(u * Math.PI) * 2.42
+    o = (/** @type {number} */ u) => (2 * u - 1) * Ar,
+    s = (/** @type {number} */ u) => e + 1.71 + 0.67 * n * (2 * u - 1) - Math.sin(u * Math.PI) * 2.42
   for (let index = 0; index < 32; index++) {
     let f = index / 32,
       d = (index + 1) / 32
-    for (let [h, m] of [
+    for (let [h, m] of /** @type {[number,Mo.Palette][]} */ ([
       [0, tt],
       [0.24, It],
-    ])
+    ]))
       face(
         m,
         [o(f), s(f) + h, 0.31],
@@ -338,7 +347,7 @@ function F4(t, e, n) {
     cascade(c, l + 0.02, 0.86, 0.84))
   for (let u of da) Ya(t, c + 0.74 * u, l - 0.18, 0.61, 0.19, 1.15)
 }
-function D4(t, e, n, a, i) {
+function D4(/** @type {Mo.Facade} */ t, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ a, /** @type {boolean} */ i) {
   let r = n === 1 || (n === 3 && a === -1),
     o = [7.9, 8.3, 10.6, 6.9, 7.75][n]
   if (r) {
@@ -381,10 +390,11 @@ function D4(t, e, n, a, i) {
     ])
   }
 }
-function j1({ face, shaft }, n, a, i, r, o) {
+/** @param {Mo.Facade} geometry */
+function j1({ face, shaft }, /** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ r, /** @type {boolean} */ o) {
   let s = i - r * 2.86
   shaft(n, a, [
-    ...(o
+    .../** @type {Mo.Profile} */ (o
       ? [
           [-9.8 - r * 4.81, 0],
           [-8.52, r * 0.48, aa],
@@ -431,7 +441,7 @@ function j1({ face, shaft }, n, a, i, r, o) {
       face(Cr, [u - r * 0.065, i - 0.86, f], [u + r * 0.065, i - 0.86, f], [u, i - 0.53, f]))
   }
 }
-function I4(t, e, n) {
+function I4(/** @type {Mo.Facade} */ t, /** @type {number} */ e, /** @type {boolean} */ n) {
   for (let index = 0; index < 11; index++) {
     if (n && ((index + e) % 3 === 0 || index === 5 || index === 0)) continue
     let i = tc + index * 0.5 * Jn,
@@ -445,7 +455,7 @@ function I4(t, e, n) {
       Zn(t, 0, -2.57, 37.5 * Math.sin(0.25 * Jn), 4.69, To))
   }
 }
-function B4(t, e) {
+function B4(/** @type {Mo.Facade} */ t, /** @type {number} */ e) {
   let { shaft } = t
   for (let index = 0; index < 5; index++) {
     let i = e * (tc + (index + 0.5) * Jn),
@@ -492,7 +502,7 @@ function B4(t, e) {
     for (let o of da) (Ya(t, o * 2.17, -0.89, 1.2, 0.58, -2.1), Ya(t, o * 3.89, 0.13, -0.8, 0.34, -1.87))
   }
 }
-function em(t, e, n, a, i, r) {
+function em(/** @type {Mo.Facade} */ t, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ r) {
   let o = i * 0.52
   t.shaft(
     e,
@@ -539,7 +549,7 @@ function em(t, e, n, a, i, r) {
     }
   }
 }
-function E4(t) {
+function E4(/** @type {Mo.Facade} */ t) {
   for (let e of [0, Math.PI]) {
     ;(t.align(e, 55, 25, 7),
       Zn(t, 0, 5, 13, 15, ec),
@@ -635,10 +645,11 @@ var mu = 2 * Math.PI,
   Lr = [4121805, 5],
   W4 = [16759896, 2]
 function G4() {
+  /** @type {number[]} */
   let t = [],
-    e = [],
-    n = []
-  function a(s, c, [l, u]) {
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = []
+  function a(/** @type {number[][]} */ s, /** @type {number[][]} */ c, /** @type {Mo.Palette} */ [l, u]) {
     let f = t.length / 3
     for (let d of [...s, ...c]) (t.push(...d), e.push(l >> 16, (l >> 8) & 255, l & 255, u))
     for (let index = 0; index < s.length - 1; index++) {
@@ -647,12 +658,12 @@ function G4() {
       ;(s[index] !== s[index + 1] && n.push(p, p + 1, h), c[index] !== c[index + 1] && n.push(h, p + 1, h + 1))
     }
   }
-  function i(s, c, l, angle) {
+  function i(/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ l, /** @type {number} */ angle) {
     return [Math.sin(angle) * l + Math.cos(angle) * s, c, Math.cos(angle) * l - Math.sin(angle) * s]
   }
-  function r(s) {
-    let point = (f, d, p) => i(f, d, p, s)
-    function l(f, d, p) {
+  function r(/** @type {number} */ s) {
+    let point = (/** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p) => i(f, d, p, s)
+    function l(/** @type {number} */ f, /** @type {Mo.Profile} */ d, /** @type {Mo.Sweep} */ p) {
       let h
       for (let [m, v, x, g] of d) {
         let y =
@@ -664,11 +675,11 @@ function G4() {
                 },
                 (w, M) => p((mu * M) / f, m, v, g),
               )
-        ;(h && a(h, y, x), (h = y))
+        ;(h && a(h, y, /** @type {Mo.Palette} */ (x)), (h = y))
       }
     }
-    function u(f, d, p, h) {
-      l(p, h, (angle, v, x) => point(f + Math.sin(angle) * x, v, d + Math.cos(angle) * x))
+    function u(/** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p, /** @type {Mo.Profile} */ h) {
+      l(p, h, (/** @type {number} */ angle, v, /** @type {number} */ x) => point(f + Math.sin(angle) * x, v, d + Math.cos(angle) * x))
     }
     return {
       point,
@@ -693,7 +704,7 @@ function G4() {
     geometry: o,
   }
 }
-function O4(t) {
+function O4(/** @type {Radial} */ t) {
   let { sweep } = t.turn(0)
   sweep(
     192,
@@ -719,13 +730,13 @@ function O4(t) {
       [-0.89, 12.36, Bt],
       [-0.96, 12.07, Fa],
     ],
-    (n, a, i) => {
+    (/** @type {number} */ n, /** @type {number} */ a, i) => {
       let r = n < 0.212 || n > mu - 0.212
       return t.orbit(0, r && a > 0 ? -0.013 : a, i, n)
     },
   )
 }
-function q4(t) {
+function q4(/** @type {Radial} */ t) {
   let { sweep } = t.turn(0)
   sweep(
     192,
@@ -755,10 +766,11 @@ function q4(t) {
       [-11.14, 3.15, Zt],
       [-15.34, 0, pa],
     ],
-    (n, a, i, r = 0) => t.orbit(0, a, i - r * (0.5 + 0.5 * Math.cos(48 * n)), n),
+    (/** @type {number} */ n, a, /** @type {number} */ i, r = 0) => t.orbit(0, a, i - r * (0.5 + 0.5 * Math.cos(48 * n)), n),
   )
 }
-function om({ point, strip }, n, a, i) {
+/** @param {Turn} geometry */
+function om({ point, strip }, /** @type {number} */ n, /** @type {Mo.Profile} */ a, /** @type {(t:number,y:number,r:number)=>[number,number,number]} */ i) {
   let r
   for (let [o, s, c] of a) {
     let l = Array.from(
@@ -767,10 +779,10 @@ function om({ point, strip }, n, a, i) {
       },
       (u, f) => point(...i(f / n, o, s)),
     )
-    ;(r && strip(r, l, c), (r = l))
+    ;(r && strip(r, l, /** @type {Mo.Palette} */ (c)), (r = l))
   }
 }
-function U4(t) {
+function U4(/** @type {Turn} */ t) {
   let e = Co * Math.cos(ac / 2),
     n = Co * Math.sin(ac / 2)
   for (let a of rm)
@@ -787,7 +799,7 @@ function U4(t) {
         [0.19, -0.27, pa],
         [-0.19, -0.27, Fa],
       ],
-      (i, r, o) => [a * (n + r) * (1 - i * i), -3.92 + (3.52 + r) * i, e + o],
+      (/** @type {number} */ i, /** @type {number} */ r, /** @type {number} */ o) => [a * (n + r) * (1 - i * i), -3.92 + (3.52 + r) * i, e + o],
     )
   t.finial(0, e, 6, [
     [-2.64, 0],
@@ -800,7 +812,7 @@ function U4(t) {
     [-0.35, 0, vu],
   ])
 }
-function $4(t, e) {
+function $4(/** @type {Turn} */ t, /** @type {boolean} */ e) {
   let { finial } = t
   finial(0, Co, 8, [
     [e ? -9.81 : -7.54, 0],
@@ -857,7 +869,7 @@ function $4(t, e) {
         [0.21, -0.18, pa],
         [-0.21, -0.18, Zt],
       ],
-      (i, r, o) => [r, -7.13 + 4.55 * i + o, 8.05 + 5.28 * i * i],
+      (/** @type {number} */ i, r, /** @type {number} */ o) => [r, -7.13 + 4.55 * i + o, 8.05 + 5.28 * i * i],
     ))
 }
 /** @param {import('three').Group} t
@@ -877,11 +889,11 @@ function sm(t, e, n) {
 }
 function H4() {
   let t = seededRandom(58713),
-    e = [],
-    n = [],
-    a = [],
-    i = [],
-    r = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = [],
+    /** @type {number[]} */ a = [],
+    /** @type {number[]} */ i = [],
+    /** @type {number[]} */ r = [],
     o = [
       {
         x: 0,
@@ -889,7 +901,7 @@ function H4() {
         t: 0,
       },
     ]
-  function s(u, ring, d, p = 0) {
+  function s(/** @type {number} */ u, /** @type {number} */ ring, /** @type {number} */ d, p = 0) {
     return Array.from(
       {
         length: d + 1,
@@ -908,14 +920,14 @@ function H4() {
       },
     )
   }
-  function c(u, f, position, position2, position3) {
+  function c(/** @type {number} */ u, /** @type {number} */ f, /** @type {Mo.Point} */ position, /** @type {Mo.Point} */ position2, /** @type {Mo.Point} */ position3) {
     let m = (position.x + position2.x + position3.x) / 3,
       v = (position.z + position2.z + position3.z) / 3,
       x = t(),
       g = 0.21 + 0.23 * x,
       y = (position2.z - position.z) * (position3.x - position.x) - (position2.x - position.x) * (position3.z - position.z),
-      w = (position4, _) => y / Math.hypot(_.x - position4.x, _.z - position4.z)
-    function M(S, _) {
+      w = (/** @type {IdleTypes.PlanarPoint} */ position4, /** @type {IdleTypes.PlanarPoint} */ _) => y / Math.hypot(_.x - position4.x, _.z - position4.z)
+    function M(/** @type {Mo.Point} */ S, /** @type {Mo.Point} */ _) {
       return S.ring === fn && _.ring === fn
         ? f === fa
           ? u
@@ -929,7 +941,7 @@ function H4() {
     let k = M(position, position2),
       z = M(position2, position3),
       P = M(position3, position)
-    function b(position4, _, L, A, R, F) {
+    function b(/** @type {IdleTypes.PlanarPoint} */ position4, /** @type {number} */ _, /** @type {number} */ L, /** @type {number} */ A, /** @type {number} */ R, /** @type {number} */ F) {
       let D = _ ? 0.13 + 0.18 * x : 0
       ;(e.push(position4.x + (m - position4.x) * D, _ ? -g : 0, position4.z + (v - position4.z) * D),
         n.push(m, v, x, f),
@@ -939,7 +951,7 @@ function H4() {
     let T = e.length / 3
     for (let S of [0, 1]) (b(position, S, w(position2, position3), 0, 0, S), b(position2, S, 0, w(position3, position), 0, S), b(position3, S, 0, 0, w(position, position2), S))
     r.push(T, T + 1, T + 2, T + 3, T + 5, T + 4)
-    function C(S, _, L) {
+    function C(/** @type {IdleTypes.PlanarPoint} */ S, /** @type {IdleTypes.PlanarPoint} */ _, /** @type {number} */ L) {
       let A = e.length / 3
       ;(b(S, 0, 0, 0, L, 2),
         b(_, 0, 1, 0, L, 2),
@@ -950,7 +962,7 @@ function H4() {
     ;(C(position, position2, k), C(position2, position3, z), C(position3, position, P))
   }
   for (let index = 0; index < 8; index++) {
-    let d = function (p, ...h) {
+    let d = function (/** @type {number} */ p, /** @type {[number,number,number?]} */ ...h) {
         let m = s(index, ...h),
           v = 0,
           x = 0
@@ -1128,8 +1140,8 @@ var cm = `
  * @param {import('three').Texture} n */
 function lm(t, e, n) {
   qs(e)
-  let a = e.uFault.value,
-    i = e.uFractureDepth.value,
+  let a = /** @type {Mo.Broken & import("./contracts.ts").ForgeUniforms} */ (e).uFault.value,
+    i = /** @type {Mo.Broken & import("./contracts.ts").ForgeUniforms} */ (e).uFractureDepth.value,
     shaderMaterial = new ShaderMaterial({
       uniforms: {
         ...e,

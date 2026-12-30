@@ -1,4 +1,5 @@
 // 编辑期间维护独立草稿。更换槽位后重新计算候选技能与终结技，取消时丢弃本次修改。
+/** @import * as App from '../../types/index.ts' */
 import {
   slots,
   choicesFor,
@@ -35,8 +36,9 @@ import '../core/assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
 import '../core/exports.ts'
-var r = (d) => document.getElementById(d),
-  A = (geometry, F) => geometry.setAttribute('aria-pressed', String(F))
+var r = /** @template {import('../../types/platform.ts').ShellId} K @param {K} d */
+  (d) => document.getElementById(d),
+  A = /** @param {Element} geometry @param {boolean} F */ (geometry, F) => geometry.setAttribute('aria-pressed', String(F))
 /**
  * @param {Pick<import('../../types/index.ts').Settings, "bindings" | "layout">} d
  * @param {(draft: import('../../types/index.ts').BuildOrder | null) => void} F
@@ -44,16 +46,17 @@ var r = (d) => document.getElementById(d),
  */
 function createComboEditor(d, F, s) {
   let S = r('comboEditor'),
-    f = r('comboChain'),
-    p = r('comboLibrary'),
+    f = /** @type {App.ComboList} */ (r('comboChain')),
+    p = /** @type {App.ComboList} */ (r('comboLibrary')),
     g = r('comboFinish'),
     L = r('editCombo'),
     geometry = r('previewAir'),
-    weapon,
-    c,
-    a,
-    b,
-    y
+    /** @type {App.Weapon} */ weapon,
+    /** @type {App.BuildOrder} */ c,
+    /** @type {0 | 1 | 2 | 3} */ a,
+    /** @type {App.PreviewSkill[]} */ b,
+    /** @type {string[]} */ y
+  /** @param {App.PreviewSkill} action */
   function q(action) {
     let t = c.order.indexOf(action.id)
     return {
@@ -63,10 +66,10 @@ function createComboEditor(d, F, s) {
   }
   function C() {
     let gamepad = document.documentElement.dataset.gamepad
-    y = slots.map((slot) => bindingLabels(slot, d.bindings, d.layout, gamepad)[0])
+    y = /** @type {readonly App.Binding[]} */ (slots).map((slot) => bindingLabels(slot, d.bindings, d.layout, gamepad)[0])
     let { order } = c
     for (let [n, geometry2] of Array.from(f.children).entries()) {
-      let l = b.find((m) => m.id === order[n])
+      let l = /** @type {App.PreviewSkill} */ (b.find((m) => m.id === order[n]))
       ;(paintEmblem(geometry2.firstElementChild, l),
         (geometry2.lastElementChild.textContent = y[n]),
         geometry2.setAttribute('aria-label', y[n] + ' \xB7 ' + l.name),
@@ -80,7 +83,7 @@ function createComboEditor(d, F, s) {
         (l.lastElementChild.textContent = m !== -1 ? y[m] : ''),
         A(l, m === a))
     })
-    let fighter = b.find((n) => n.id === order[a])
+    let fighter = /** @type {App.PreviewSkill} */ (b.find((n) => n.id === order[a]))
     ;((geometry.hidden = !fighter.airSkill),
       fighter.airSkill && geometry.setAttribute('aria-label', 'Preview ' + fighter.airSkill.name),
       (r('comboMove').textContent = fighter.name),
@@ -90,6 +93,7 @@ function createComboEditor(d, F, s) {
       A(r('mainFinish'), !c.classic),
       A(r('altFinish'), c.classic))
   }
+  /** @param {App.PreviewSkill} e */
   function M(e) {
     let buttonElement = document.createElement('button'),
       element = document.createElement('i'),
@@ -97,17 +101,18 @@ function createComboEditor(d, F, s) {
       element2 = document.createElement('b')
     if ((paintEmblem(element, e), (spanElement.textContent = e.name), e.airSkill)) {
       let smallElement = document.createElement('small')
-      ;((smallElement.textContent = e.airSkill.name), spanElement.append(smallElement))
+      ;((smallElement.textContent = /** @type {string} */ (e.airSkill.name)), spanElement.append(smallElement))
     }
     return (
       buttonElement.append(element, spanElement, element2),
       s.describe(buttonElement, () => q(e)),
       (buttonElement.onclick = () => {
-        ;((c.order = swapSkill(c.order, a, e.id)), C(), s.play(slots[a]))
+        ;((c.order = swapSkill(c.order, a, e.id)), C(), s.play(/** @type {App.Binding} */ (slots[a])))
       }),
       buttonElement
     )
   }
+  /** @param {boolean} e */
   function E(e) {
     ;(s.stop(),
       (S.hidden = !0),
@@ -118,28 +123,28 @@ function createComboEditor(d, F, s) {
       }))
   }
   ;(f.replaceChildren(
-    ...slots.map((slot, index) => {
+    .../** @type {readonly App.Binding[]} */ (slots).map((slot, index) => {
       let buttonElement = document.createElement('button')
       return (
         buttonElement.append(document.createElement('i'), document.createElement('b')),
-        s.describe(buttonElement, () => q(b.find((n) => n.id === c.order[index]))),
+        s.describe(buttonElement, () => q(/** @type {App.PreviewSkill} */ (b.find((n) => n.id === c.order[index])))),
         (buttonElement.onclick = () => {
-          ;((a = index), C(), s.play(slot))
+          ;((a = /** @type {typeof a} */ (index)), C(), s.play(slot))
         }),
         buttonElement
       )
     }),
   ),
     s.describe(geometry, () => {
-      let action = airVariant(b.find((o) => o.id === c.order[a])),
+      let action = /** @type {App.PreviewSkill} */ (airVariant(/** @type {App.PreviewSkill} */ (b.find((o) => o.id === c.order[a])))),
         [t] = bindingLabels('jump', d.bindings, d.layout, document.documentElement.dataset.gamepad)
       return {
         action,
         key: t + ' \u2192 ' + y[a],
       }
     }),
-    (geometry.onclick = () => s.play(slots[a], geometry, !0)),
-    (r('previewMove').onclick = (event) => s.play(slots[a], event.currentTarget)),
+    (geometry.onclick = () => s.play(/** @type {App.Binding} */ (slots[a]), geometry, !0)),
+    (r('previewMove').onclick = (event) => s.play(/** @type {App.Binding} */ (slots[a]), /** @type {HTMLButtonElement} */ (event.currentTarget))),
     (r('resetCombo').onclick = () => {
       ;(s.stop(), (c = resolveBuild(weapon)), C())
     }),
@@ -156,7 +161,7 @@ function createComboEditor(d, F, s) {
           ...t.skills[o],
           index: o,
           weapon,
-          binding: 'ult',
+          binding: /** @type {const} */ ('ult'),
         },
         [i] = bindingLabels('ult', d.bindings, d.layout, document.documentElement.dataset.gamepad)
       return {
@@ -180,9 +185,9 @@ function createComboEditor(d, F, s) {
         ArrowDown: 2,
       }[code]
       if (!n) return !1
-      let parentNode = target.parentNode,
-        l = Array.from(parentNode.children).indexOf(target)
-      if (parentNode === f && code === 'ArrowDown') p.querySelector('[aria-pressed="true"]').focus()
+      let parentNode = /** @type {App.ComboList} */ (/** @type {HTMLElement} */ (target).parentNode),
+        l = Array.from(parentNode.children).indexOf(/** @type {App.ComboButton} */ (target))
+      if (parentNode === f && code === 'ArrowDown') /** @type {HTMLButtonElement} */ (p.querySelector('[aria-pressed="true"]')).focus()
       else if (parentNode === p && l < 2 && code === 'ArrowUp') f.children[a].focus()
       else if (parentNode === p || parentNode === f) {
         let m = parentNode.children[l + n]
@@ -226,7 +231,7 @@ function createComboEditor(d, F, s) {
         !g.hidden)
       ) {
         let [textContent, textContent2] = finisherNames(weapon)
-        ;((r('mainFinish').textContent = textContent), (r('altFinish').textContent = textContent2))
+        ;((r('mainFinish').textContent = textContent), (r('altFinish').textContent = /** @type {string} */ (textContent2)))
       }
       ;(p.replaceChildren(...b.map(M)),
         (p.scrollTop = 0),

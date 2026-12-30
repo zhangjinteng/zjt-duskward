@@ -1,4 +1,6 @@
+/** @import * as E from './contracts.ts' */
 // 骨骼名称映射、关节和锁定点。
+/** @import * as THREE from 'three' */
 import { lionSpine } from '../../animation/lion-rig.ts'
 import { l as ca } from '../../animation/lion.js'
 import {
@@ -13,10 +15,10 @@ import {
 import { isPrimaryEcho, clamp, lerp, yawTowards, smoothStep } from '../../animation/idle.ts'
 import { Ga, Na, $a, Ja, pc, fc, dc, uc, Ka, wo } from './animation-data.js'
 
-function er(n, e) {
+function er(/** @type {E.Joint[]} */ n, /** @type {E.Limb[]} */ e) {
   let [o, , , t, , r, a] = n,
     s = [...n, ...e.flatMap((_) => _.parts)],
-    map = new Map(
+    map = /** @type {E.JointTable<E.Joint,{point:THREE.Vector3;facing:THREE.Quaternion}>} */ (new Map(
       s.map((_) => [
         _,
         {
@@ -24,7 +26,7 @@ function er(n, e) {
           facing: new Quaternion(),
         },
       ]),
-    ),
+    )),
     quaternion4 = new Quaternion(),
     l = new Quaternion(),
     euler2 = new Euler(0, 0, 0, 'YXZ'),
@@ -34,26 +36,33 @@ function er(n, e) {
     vector34 = new Vector3(),
     f = r.base.clone().invert().multiply(a.base),
     matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+    /** @type {E.Impact} */
     v,
+    /** @type {E.Hit['impact']|null} */
+    /** @type {E.Hit['impact']} */
     u,
-    w,
-    b,
-    x,
-    T
-  function S(_, L, battle) {
+    /** @type {number} */
+    /** @type {number} */ w,
+    /** @type {number} */
+    /** @type {number} */ b,
+    /** @type {boolean} */
+    /** @type {boolean} */ x,
+    /** @type {boolean} */ T
+  /** @param {E.Reaction|null} [L] @param {E.Frame['battle']} [battle] */
+  function S(/** @type {E.Impact|undefined} */ _, L, battle) {
     if (!_ || _.age >= 0.46) return
     if (v !== _) {
       v = _
-      let we = battle?.events?.findLast(
+      let we = /** @type {E.Hit[]|undefined} */ (battle?.events)?.findLast(
         ({ actor, impact }) => impact && actor && (actor === battle.hero || isPrimaryEcho(actor)),
       )
       if (
         ((u = we?.impact),
         (x = we?.weapon === 'gunner'),
-        (T = x && we.kind !== 'heavy' && u.weight < 0.58),
+        (T = x && /** @type {E.Hit} */ (we).kind !== 'heavy' && /** @type {NonNullable<E.Hit['impact']>} */ (u).weight < 0.58),
         we && isPrimaryEcho(we.actor))
       ) {
-        let angle = yawTowards(battle.boss, we.actor) - battle.boss.yaw
+        let angle = yawTowards(/** @type {E.Frame['battle']} */ (battle).boss, /** @type {E.Hit} */ (we).actor) - /** @type {E.Frame['battle']} */ (battle).boss.yaw
         ;((w = Math.cos(angle)), (b = Math.sin(angle)))
       } else ((w = _.front), (b = _.side))
     }
@@ -67,20 +76,20 @@ function er(n, e) {
       ne = u && !matches ? 0.015 + 0.013 * K : 0,
       D = T ? age * 2.8 : age,
       N = D + ne * (1 - clamp(D / 0.067)),
-      se = (we, ve) => {
+      se = (/** @type {number} */ we, /** @type {number} */ ve) => {
         let Se = (N - we) / (1 + 0.22 * fraction)
         return oe * (1 + ve * fraction) * (wo(Se, 0.056, 0.205) - 0.21 * wo(Se, 0.217, 0.335))
       },
       $ = se(0.038, 0.42),
       H = se(0.012, 0.64),
       ee = se(0, 0.98),
-      ce = u ? u.side * (0.32 + 0.16 * u.weight) : (serial % 2 ? 1 : -1) * (0.18 + 0.12 * fraction),
+      ce = u ? /** @type {number} */ (u.side) * (0.32 + 0.16 * u.weight) : (serial % 2 ? 1 : -1) * (0.18 + 0.12 * fraction),
       ie = 1 - 0.8 * fraction2,
       pe = (b + ce * (1 - Math.abs(b))) * ie,
       ke = u ? ce * (1 - Math.abs(b)) * ie : 0,
       Le = fraction * (0.58 + 0.42 * w) * (1 - fraction2),
       $e = 0.079 + (x ? 0.105 : 0.025) * fraction2
-    function _e(we, ve, Se, Je, Oe = 0) {
+    function _e(/** @type {E.Joint} */ we, /** @type {number} */ ve, /** @type {number} */ Se, /** @type {number} */ Je, Oe = 0) {
       ;((we.position.x -= ve * (b * 0.22 * ie + ke * 0.126)),
         (we.position.y += ve * (Oe - $e)),
         (we.position.z -= ve * w * 0.19 * ie),
@@ -94,7 +103,7 @@ function er(n, e) {
       _e(t, H * 0.67, 0.12, 0.09),
       _e(n[4], H * 0.85, 0.15 - 0.17 * fraction2, 0.14, 0.11 * Le),
       _e(r, ee, 0.23 - 0.32 * fraction2, 0.27, 0.18 * Le),
-      u && !battle.state?.grab && battle.state?.attack?.kind !== 'bite')
+      u && !/** @type {E.Frame['battle']} */ (battle).state?.grab && /** @type {E.Frame['battle']} */ (battle).state?.attack?.kind !== 'bite')
     ) {
       let we = oe * wo(N - 0.021, 0.076, 0.231) * (0.09 + 0.21 * fraction),
         ve = Math.max(0, 1.04 - a.orientation.angleTo(f))
@@ -105,18 +114,18 @@ function er(n, e) {
       ;(_e(we.parts[0], ve, 0.08, 0.07), _e(we.parts[1], ve * 0.35, 0.05, 0.03))
     }
   }
-  let side, P, V, M, age
-  function F(_, L, R) {
+  let /** @type {number} */ side, /** @type {boolean} */ P, /** @type {number} */ V, /** @type {number} */ M, /** @type {number} */ age
+  function F(/** @type {E.Impact|undefined} */ _, /** @type {number} */ L, /** @type {number} */ R) {
     for (let [G, Y] of map) (Y.point.copy(G.position), Y.facing.copy(G.orientation))
     ;(map.get(a).facing.premultiply(quaternion4.copy(r.orientation).invert()),
       vector32.set(0, 1, 0).applyQuaternion(quaternion4.copy(t.base).invert().premultiply(t.orientation)),
       (P = Math.abs(vector32.x) > 0.84 && t.position.y < 1.12),
-      (side = P ? -Math.sign(vector32.x) || 1 : Math.sign(_?.side) || 1),
+      (side = P ? -Math.sign(vector32.x) || 1 : Math.sign(/** @type {number} */ (_?.side)) || 1),
       (V = Math.max(0, L)),
       (M = P ? 0 : clamp(R / 14) * 0.68),
       (age = 0))
   }
-  function A(_, L, R) {
+  function A(/** @type {number} */ _, /** @type {number} */ L, /** @type {number} */ R) {
     for (let [G, Y] of pc.entries()) {
       let [O, X, Q, J, Z] = Y.crouch,
         [B, K, oe, ne, D] = Y.rest,
@@ -145,7 +154,8 @@ function er(n, e) {
     ;(a.orientation.copy(map.get(a).facing).slerp(f, smoothStep(_ / 0.59)),
       a.orientation.multiply(quaternion4.setFromAxisAngle(uc, 0.04 * wo(_ - 0.73, 0.12, 0.36))))
   }
-  function C({ parts, front }, to2) {
+  /** @param {E.Limb} leg */
+  function C({ parts, front }, /** @type {number} */ to2) {
     let [G, Y, O] = parts,
       X = G.rest.distanceTo(Y.rest),
       Q = Y.rest.distanceTo(O.rest)
@@ -161,7 +171,7 @@ function er(n, e) {
       (vector34.y = Math.max(0.23, vector34.y)),
       Y.position.lerp(vector34, to2))
   }
-  function j(_, L, R, G) {
+  function j(/** @type {E.Limb} */ _, /** @type {number} */ L, /** @type {number} */ R, /** @type {number} */ G) {
     let { front, parts, plant } = _,
       Q = front ? t : o,
       J = Math.sign(parts[0].rest.x),
@@ -203,7 +213,7 @@ function er(n, e) {
     }
     plant()
   }
-  function W(_, L) {
+  function W(/** @type {number} */ _, /** @type {E.Impact|undefined} */ L) {
     age = Math.max(age, _)
     let R = ca(V),
       G = R > 0 ? V * (1 - clamp(age / R) ** 2) : 0,
@@ -236,14 +246,14 @@ function er(n, e) {
     foldJoint: C,
   }
 }
-function tr(n, e) {
+function tr(/** @type {THREE.Object3D} */ n, /** @type {E.Fur} */ e) {
   let o = e.skeleton.bones.filter((bone) => /^bone(?:0[1-9]|1[0-57-9]|2[0-7]|32)_/.test(bone.name)),
     t = o.filter((k) => /^bone0[14]_/.test(k.name)),
-    r = e.skeleton.bones.find((bone) => bone.name.startsWith('bip01_neck_')),
-    a = e.skeleton.bones.find((bone) => bone.name.startsWith('bip01_head_')),
+    r = /** @type {THREE.Bone} */ (e.skeleton.bones.find((bone) => bone.name.startsWith('bip01_neck_'))),
+    a = /** @type {THREE.Bone} */ (e.skeleton.bones.find((bone) => bone.name.startsWith('bip01_head_'))),
     s = e.skeleton.bones.filter((bone) => bone.name.startsWith('bip01_tail')),
-    i = [3, 7, 11, 15].map((k) => n.getObjectByName('Tail_' + String(k).padStart(2, '0'))),
-    objectByName = n.getObjectByName('Tail_17'),
+    i = [3, 7, 11, 15].map((k) => /** @type {THREE.Object3D} */ (n.getObjectByName('Tail_' + String(k).padStart(2, '0')))),
+    objectByName = /** @type {THREE.Object3D} */ (n.getObjectByName('Tail_17')),
     matrix4 = new Matrix4(),
     quaternion4 = new Quaternion(),
     vector3 = new Vector3(),
@@ -285,7 +295,7 @@ function tr(n, e) {
     objectByName.matrixWorldAutoUpdate = !0
     for (let { lock } of T) lock.matrixWorldAutoUpdate = !0
   }
-  function P(k) {
+  function P(/** @type {E.Frame} */ k) {
     let F = k.attack && !k.hunt,
       A = k.spent.length - (F ? 1 : 0)
     if (A <= 0) return
@@ -294,6 +304,7 @@ function tr(n, e) {
       matrix4.makeScale(C, C, C).setPosition(vector3.multiplyScalar(1 - C)))
     for (let j of o) ((j.matrixWorldAutoUpdate = !1), j.matrixWorld.premultiply(matrix4))
   }
+  /** @param {E.Collapse} frame */
   function V({ time }) {
     v.set(1, 0, 0).applyQuaternion(n.quaternion)
     let fraction = smoothStep(time / 0.41)
@@ -302,7 +313,7 @@ function tr(n, e) {
       ;(f.copy(lock.position).lerp(position2, fraction),
         quaternion4.copy(lock.quaternion).slerp(rotation, fraction),
         y.copy(lock.scale).lerp(scale, fraction),
-        lock.matrixWorld.compose(f, quaternion4, y).premultiply(lock.parent.matrixWorld),
+        lock.matrixWorld.compose(f, quaternion4, y).premultiply(/** @type {THREE.Object3D} */ (lock.parent).matrixWorld),
         vector3.setFromMatrixPosition(lock.matrixWorld))
       let fraction2 = smoothStep((0.6 - vector3.y) / 0.38),
         _ = smoothStep((time - 0.36) / 0.38) * fraction2,
@@ -321,7 +332,7 @@ function tr(n, e) {
         lock.updateMatrixWorld(!0))
     }
   }
-  function M(k, to2, A) {
+  function M(/** @type {E.Frame|undefined} */ k, /** @type {number} */ to2, /** @type {E.Collapse|undefined} */ A) {
     let gait = k?.boss.gait
     ;(A || (u = clamp((gait?.forward ?? 0) * 0.057, 0, 0.7) * (1 - to2)),
       v.set(1, 0, 0).applyQuaternion(n.quaternion))
@@ -340,7 +351,7 @@ function tr(n, e) {
     for (let index = 0; index < s.length; index++) w[index].setFromMatrixPosition(s[index].matrixWorld)
     vector3.copy(w[0])
     let j = k?.phase === 'entry' && k.path < 4 && n.position.z > k.arena.upperSpan.end,
-      W = Math.min(n.position.y, j ? k.arena.upperSpan.y : 0) + 0.16
+      W = Math.min(n.position.y, j ? /** @type {E.Frame} */ (k).arena.upperSpan.y : 0) + 0.16
     for (let index2 = 0; index2 < i.length; index2++) {
       let L = s[index2]
       vector33.subVectors(w[index2 + 1], w[index2])
@@ -364,7 +375,7 @@ function tr(n, e) {
         L.matrixWorld.premultiply(matrix4.makeRotationFromQuaternion(quaternion4)).setPosition(vector3),
         vector3.copy(vector32))
     }
-    let I = s.at(-1)
+    let I = /** @type {THREE.Bone} */ (s.at(-1))
     ;((I.matrixWorldAutoUpdate = !1),
       I.matrixWorld.setPosition(vector3),
       (objectByName.matrixWorldAutoUpdate = !1),
@@ -376,14 +387,14 @@ function tr(n, e) {
     capture: S,
   }
 }
-function hc(geometry, e) {
+function hc(/** @type {THREE.BufferGeometry} */ geometry, /** @type {number[]} */ e) {
   let bufferGeometry = new BufferGeometry(),
     t = [...new Set(e)],
     map = new Map(t.map((a, index) => [a, index]))
-  bufferGeometry.setIndex(e.map((a) => map.get(a)))
+  bufferGeometry.setIndex(e.map((a) => /** @type {number} */ (map.get(a))))
   for (let [a, s] of Object.entries(geometry.attributes)) {
     let { array, itemSize, normalized } = s,
-      constructor = new array.constructor(t.length * itemSize)
+      constructor = new (/** @type {THREE.TypedArrayConstructor} */ (array.constructor))(t.length * itemSize)
     for (let index = 0; index < t.length; index++) {
       let g = t[index] * itemSize
       constructor.set(array.subarray(g, g + itemSize), index * itemSize)
@@ -392,9 +403,9 @@ function hc(geometry, e) {
   }
   return bufferGeometry
 }
-function Ln(n, e, o = -1 / 0) {
+function Ln(/** @type {E.Fur} */ n, /** @type {RegExp} */ e, o = -1 / 0) {
   let geometry = n.geometry,
-    array = geometry.index.array,
+    array = /** @type {THREE.BufferAttribute} */ (geometry.index).array,
     skinIndex = geometry.attributes.skinIndex,
     bones = n.skeleton.bones,
     i = []
@@ -402,7 +413,7 @@ function Ln(n, e, o = -1 / 0) {
     geometry.attributes.position.getY(array[p]) > o && e.test(bones[skinIndex.getX(array[p])].name) && i.push(array[p], array[p + 1], array[p + 2])
   return i
 }
-function or(n) {
+function or(/** @type {E.Fur} */ n) {
   let { position: position2 } = n.geometry.attributes,
     vector3 = new Vector3()
   for (let index = 0; index < position2.count; index++) {
@@ -416,8 +427,8 @@ function or(n) {
   }
   n.geometry.computeVertexNormals()
 }
-function nr(n) {
-  for (let mesh of n.getObjectsByProperty('isSkinnedMesh', !0)) {
+function nr(/** @type {THREE.Object3D} */ n) {
+  for (let mesh of /** @type {E.Fur[]} */ (n.getObjectsByProperty('isSkinnedMesh', !0))) {
     let o = mesh.material.name
     if (o === 'Sable') {
       let mesh2 = mesh.clone()
@@ -426,7 +437,7 @@ function nr(n) {
         or(mesh2),
         (mesh2.material = mesh.material.clone()),
         (mesh2.material.name = 'Lids'),
-        mesh.parent.add(mesh2))
+        /** @type {THREE.Object3D} */ (mesh.parent).add(mesh2))
     } else
       o === 'Gold'
         ? (mesh.geometry.setIndex(Ln(mesh, /^Head$/)), mesh.geometry.translate(0, 0.173, 0.106))
@@ -434,7 +445,7 @@ function nr(n) {
           (o !== 'Eye' && mesh.geometry.setIndex(Ln(mesh, /^Head$/, 1.9)), or(mesh))
   }
 }
-function sr(mesh) {
+function sr(/** @type {E.Fur} */ mesh) {
   ;((mesh.frustumCulled = !1), (mesh.castShadow = mesh.receiveShadow = !0))
   let material = mesh.material
   ;((material.transparent = !1),
@@ -488,7 +499,7 @@ var Ie = () => new Vector3(),
   Rn = () => new Quaternion(),
   gc = 2,
   mc = 10.5 / 30
-function ar(n, e) {
+function ar(/** @type {E.Limb} */ n, /** @type {E.Limb} */ e) {
   for (let [o, opposite] of n.parts.entries()) {
     let part = e.parts[o]
     ;((opposite.opposite = part),
@@ -497,7 +508,7 @@ function ar(n, e) {
       (part.inverseRest = part.base.clone().invert()))
   }
 }
-function yc(control, joint, o, t) {
+function yc(/** @type {THREE.Object3D} */ control, /** @type {THREE.Bone} */ joint, /** @type {THREE.Vector3|null|undefined} */ o, /** @type {boolean} */ t) {
   let r = joint.matrixWorld.clone(),
     a = control.matrixWorld.clone()
   o && r.setPosition(Ie().setFromMatrixPosition(a).add(o))
@@ -516,7 +527,7 @@ function yc(control, joint, o, t) {
     base: Rn().setFromRotationMatrix(new Matrix4().extractRotation(joint.matrixWorld)),
   }
 }
-function xc(n, e) {
+function xc(/** @type {E.Fur} */ n, /** @type {E.Joint[]} */ e) {
   let { position: position2, skinIndex, skinWeight } = n.geometry.attributes,
     skeleton = n.skeleton,
     s = e.slice(-3).map((p) => {
@@ -539,7 +550,7 @@ function xc(n, e) {
       let m = s.find((c) => c.index === skinIndex.getComponent(index, index2))
       influences.push({
         w: component,
-        pose: m.height.elements,
+        pose: /** @type {(typeof s)[number]} */ (m).height.elements,
       })
     }
     i.push({
@@ -558,10 +569,10 @@ function xc(n, e) {
     if ((l < 0 && (l = Math.max(-0.09, l) * p), l)) for (let h of s) h.j.position.y += l
   }
 }
-function rr(n, front, o, t) {
+function rr(/** @type {string} */ n, /** @type {boolean} */ front, /** @type {E.Bind} */ o, /** @type {E.Fur} */ t) {
   let r = n.toLowerCase() + '_',
     a = (front ? 'F' : 'H') + n,
-    s = (m, c, f, y) => o(r + m, c + '_' + a, f, y),
+    s = /** @param {boolean} [y] */ (/** @type {string} */ m, /** @type {string} */ c, /** @type {THREE.Vector3} */ f, y) => o(r + m, c + '_' + a, f, y),
     parts = front
       ? [
           s('upperarm', 'Upper', Ie().set(0, 0.19, -0.083)),
@@ -585,7 +596,7 @@ function rr(n, front, o, t) {
         axis,
       }
     }),
-    l = parts.at(-1),
+    l = /** @type {E.Joint} */ (parts.at(-1)),
     h = Ie()
   function d() {
     front && parts[2].position.lerp(l.position, 0.16)
@@ -593,7 +604,7 @@ function rr(n, front, o, t) {
       (h.subVectors(end.position, start.position).normalize(),
         start.orientation.setFromUnitVectors(axis, h).multiply(start.base))
   }
-  function g(m) {
+  function g(/** @type {number} */ m) {
     let c = front ? 0.183 : 0.026,
       fraction = smoothStep((l.position.y - c - 0.068) / 0.37),
       y = m * (1 - fraction)
@@ -614,20 +625,21 @@ function rr(n, front, o, t) {
     plant: xc(t, parts),
   }
 }
-function ir(n, e) {
+function ir(/** @type {THREE.Object3D} */ n, /** @type {E.ModelFile} */ e) {
   nr(n)
   let scene = e.scene,
-    objectByProperty = scene.getObjectByProperty('isSkinnedMesh', !0)
+    objectByProperty = /** @type {E.Fur} */ (scene.getObjectByProperty('isSkinnedMesh', !0))
   ;(sr(objectByProperty),
     scene.rotation.set(Math.PI, -Math.PI / 2, 0, 'YXZ'),
     scene.scale.setScalar(2.29),
     scene.position.set(0, 0.047, 0.085),
     n.add(scene),
     n.updateMatrixWorld(!0))
+  /** @type {E.Joint[]} */
   let r = [],
-    a = (D, N, se, $ = !1) => {
+    /** @type {E.Bind} */ a = (/** @type {string} */ D, /** @type {string} */ N, se, $ = !1) => {
       let H = objectByProperty.skeleton.bones.find((bone) => bone.name.startsWith('bip01_' + D + '_')),
-        ee = yc(n.getObjectByName(N), H, se, $)
+        ee = yc(/** @type {THREE.Object3D} */ (n.getObjectByName(N)), /** @type {THREE.Bone} */ (H), se, $)
       return (r.push(ee), ee)
     }
   ;(a('pelvis', lionSpine[0], null, !0),
@@ -639,9 +651,9 @@ function ir(n, e) {
     i = a('ponytail1', 'Jaw'),
     p = Ie().subVectors(i.rest, s.rest),
     l = s.base.clone().invert(),
-    objectByName = n.getObjectByName('Eclipse'),
+    objectByName = /** @type {THREE.Object3D} */ (n.getObjectByName('Eclipse')),
     d = objectByName.matrix.clone(),
-    material = n.getObjectsByProperty('isSkinnedMesh', !0).find((D) => D.material.name === 'Eye').material,
+    material = /** @type {E.Fur} */ (/** @type {E.Fur[]} */ (n.getObjectsByProperty('isSkinnedMesh', !0)).find((D) => D.material.name === 'Eye')).material,
     m = material.color.clone(),
     translation = new Matrix4().makeTranslation(0, 0.16, 0.11),
     f = s.control.matrixWorld.clone().invert().multiply(translation).multiply(s.control.matrixWorld),
@@ -657,15 +669,16 @@ function ir(n, e) {
     z = !1,
     P = 0,
     V = 0,
+    /** @type {{action:THREE.AnimationAction;weight:number;time:number}[]} */
     M = [],
     k = tr(n, objectByProperty),
     F = new go(scene),
-    map = new Map(
-      e.animations.map((animation) => {
+    map = /** @type {E.Actions} */ (new Map(
+      e.animations.map((/** @type {THREE.AnimationClip} */ animation) => {
         let N = F.clipAction(animation).play()
         return ((N.paused = !0), (N.weight = 0), [animation.name, N])
       }),
-    ),
+    )),
     matrix42 = new Matrix4(),
     matrix43 = new Matrix4(),
     quaternion4 = new Quaternion(),
@@ -687,7 +700,7 @@ function ir(n, e) {
   function Z() {
     ;(J(), u.reset(), (G = Y = O = X = Q = 0), (L.time = R.time = P = V = 0))
   }
-  function B(D, N, se, $) {
+  function B(/** @type {number} */ D, /** @type {E.Frame|undefined} */ N, /** @type {string} */ se, /** @type {number} */ $) {
     let gait = N?.boss.gait,
       attack = N?.attack,
       ce = attack?.flight || se === 'leap' || attack?.kind === 'pounce',
@@ -701,7 +714,7 @@ function ir(n, e) {
       ve = se === 'crouch' ? 1 : $e ? 0.8 * _e : 0,
       Se = 1 - Math.exp(-D * (ce ? 36 : 17))
     ;((G += (pe - G) * Se), (Y += (ke - Y) * Se), (O += (we - O) * Se), (X += (ve - X) * Se), (Q += D))
-    let Je = gait?.lead < 0 && G > 0.001,
+    let Je = /** @type {number} */ (gait?.lead) < 0 && G > 0.001,
       duration = _.getClip().duration,
       We = gait ? gait.phase + (Je ? 0.5 : 0) : 0,
       ye = Math.min(1, G + Y + O + X)
@@ -722,7 +735,7 @@ function ir(n, e) {
       ;(matrix42.multiplyMatrices(matrix43, Rt.joint.matrixWorld).decompose(he.native, he.facing, he.scale),
         Rt !== he &&
           ((he.native.x *= -1),
-          he.facing.multiply(Rt.inverseRest),
+          he.facing.multiply(/** @type {THREE.Quaternion} */ (Rt.inverseRest)),
           (he.facing.y *= -1),
           (he.facing.z *= -1),
           he.facing.multiply(he.base)),
@@ -742,14 +755,14 @@ function ir(n, e) {
     let reaction = N?.boss.reaction,
       impact = N?.boss.impact
     ;(battle.stagger(reaction, attack?.retaliation ? attack : null),
-      reaction?.broken && u.reacquire(D, N),
+      reaction?.broken && u.reacquire(D, /** @type {E.Frame} */ (N)),
       battle.recoil(impact, reaction, N?.battle),
       N?.grab?.grip && x.pose(N.grab),
       (P = n.position.y),
       (V = ie),
       oe(N))
   }
-  function K(D, N) {
+  function K(/** @type {number} */ D, /** @type {E.Frame|undefined} */ N) {
     if (z && (n.updateWorldMatrix(!0, !1), n.matrixWorld.equals(matrix4))) return
     if (!S) {
       ;(battle.capture(N?.boss.impact, P, V), k.capture(), (M.length = 0))
@@ -774,7 +787,8 @@ function ir(n, e) {
       oe(N, se),
       se.time >= 1.3 && (matrix4.copy(n.matrixWorld), (z = !0)))
   }
-  function oe(D, N) {
+  /** @param {E.Collapse} [N] */
+  function oe(/** @type {E.Frame|undefined} */ D, N) {
     ;(quaternion4.multiplyQuaternions(s.orientation, l),
       i.position.copy(p).applyQuaternion(quaternion4).add(s.position),
       i.orientation.premultiply(s.orientation))
@@ -791,7 +805,7 @@ function ir(n, e) {
       x.track())
   }
   function ne() {
-    ;(F.stopAllAction(), F.uncacheRoot(scene), objectByProperty.material.map.dispose(), objectByProperty.material.normalMap.dispose())
+    ;(F.stopAllAction(), F.uncacheRoot(scene), /** @type {THREE.Texture} */ (objectByProperty.material.map).dispose(), /** @type {THREE.Texture} */ (objectByProperty.material.normalMap).dispose())
   }
   return {
     update: B,
@@ -844,8 +858,8 @@ var wc = new Set([
     'last-breath',
     'fracture',
   ]),
-  mt = (n, e, o, t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o)))
-function lr(n, e, o) {
+  mt = (/** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o)))
+function lr(/** @type {E.Boss} */ n, /** @type {E.Attack|null} */ e, /** @type {number} */ o) {
   if (n.motion === 'leap' && !e) return (n.motionTime - 0.57) / (o === 3 ? 1.27 : 0.95)
   if (!(!e || !wc.has(e.key))) {
     if (e.ascent && e.elapsed < e.ascent.peak) return (e.elapsed - e.ascent.takeoff) / e.ascent.climb
@@ -857,7 +871,7 @@ function lr(n, e, o) {
     if (e.key === 'the-long-jump') return 1 + (e.elapsed - e.wind) / e.down
   }
 }
-function pr(n, e, position2, position3) {
+function pr(/** @type {E.Attack|null} */ n, /** @type {number} */ e, /** @type {THREE.Vector3} */ position2, /** @type {THREE.Vector3} */ position3) {
   let r = mt(e, -0.23, 0.05, 0.46),
     a = mt(e, 0.08, 0.39, 0.74),
     s = mt(e, 0.48, 0.87, 1.14),
@@ -873,11 +887,11 @@ function pr(n, e, position2, position3) {
     -0.15 * r + 0.136 * s
   )
 }
-function fr(n, e, o, position2, position3, a) {
+function fr(/** @type {E.Leg} */ n, /** @type {E.Attack|null} */ e, /** @type {number} */ o, /** @type {THREE.Vector3} */ position2, /** @type {THREE.Vector3} */ position3, /** @type {E.Control} */ a) {
   let { front, side, seat } = n,
     l = (e?.side ?? 1) === side,
     h = !!e?.ascent,
-    d = h && e.elapsed < e.ascent.peak,
+    d = h && /** @type {E.Attack} */ (e).elapsed < /** @type {E.Attack} */ (e).ascent.peak,
     g = h && !d,
     m = o - (l ? 0 : front ? 0.068 : 0.052),
     c = g ? 1 : smoothStep((m + (front ? 0.29 : 0.08)) / (front ? 0.24 : 0.23)),
@@ -907,7 +921,7 @@ function fr(n, e, o, position2, position3, a) {
     }
   )
 }
-function dr(n, e, position2, t) {
+function dr(/** @type {E.Leg} */ n, /** @type {E.Attack|null} */ e, /** @type {THREE.Vector3} */ position2, /** @type {number} */ t) {
   if (!e || e.running || e.coursing || e.flight || (!cr.has(e.key) && !vc.has(e.key))) return
   let { front, side, seat } = n,
     p = (e.side ?? (e.id % 2 ? 1 : -1)) === side,

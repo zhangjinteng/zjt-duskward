@@ -34,10 +34,12 @@ function applyEvasion(e, t) {
     : e
 }
 
+/** @param {number} [e] */
 function formatCooldown(e) {
-  return e > 0 ? e + 's' : null
+  return /** @type {number} */ (e) > 0 ? e + 's' : null
 }
 
+/** @param {import('../../types/index.ts').BookSkill} timing */
 function formatPerfectTiming({ perfectStart, perfectEnd, limit }) {
   return perfectStart != null ? perfectStart + '\u2013' + perfectEnd + 's' : formatCooldown(limit)
 }
@@ -54,7 +56,7 @@ function formatPerfectTiming({ perfectStart, perfectEnd, limit }) {
  */
 function skillDetails(e, t, i, n, r, o = !1, l) {
   let a = Be(e, l?.id, r, l?.skills),
-    s = o ? a.map(airVariant).filter(Boolean) : a,
+    s = o ? /** @type {import('../../types/index.ts').DisplaySkill[]} */ (a.map(airVariant).filter(Boolean)) : a,
     c = o ? bindingLabels('jump', t, i, n)[0] + ' \u2192 ' : ''
   return s.map((action) => ({
     action,
@@ -73,7 +75,11 @@ function skillDetails(e, t, i, n, r, o = !1, l) {
  * @returns {(weapon: import('../../types/index.ts').Weapon, partner?: import('../../types/index.ts').Weapon | null) => void}
  */
 function createSkillButtons(e, geometry, i, n) {
-  let r
+  let /** @type {import('../../types/index.ts').Weapon | undefined} */ r
+  /**
+   * @param {import('../../types/index.ts').Weapon} l
+   * @param {import('../../types/index.ts').Weapon} a
+   */
   function o(l, a) {
     let buttonElement = document.createElement('button')
     return (
@@ -84,19 +90,19 @@ function createSkillButtons(e, geometry, i, n) {
       (buttonElement.title = weapons[l] + ' + ' + weapons[a]),
       (buttonElement.onclick = () => {
         let c = buttonElement.getAttribute('aria-pressed') === 'true'
-        i(createLoadout(c ? [l] : [l, a], l, loadoutRules))
+        i(/** @type {import('../../types/index.ts').Equipment} */ (createLoadout(c ? [l] : [l, a], l, loadoutRules)))
       }),
       buttonElement
     )
   }
   return (
-    (geometry.onclick = () => n(geometry.value)),
+    (geometry.onclick = () => n(/** @type {import('../../types/index.ts').Weapon} */ (geometry.value))),
     (l, a) => {
       if (l !== r) {
         let s = availablePartners(l).map((c) => o(l, c))
         ;(e.replaceChildren(...s), (e.hidden = !s.length), (r = l))
       }
-      for (let childrenItem of e.children) childrenItem.setAttribute('aria-pressed', String(childrenItem.value === a))
+      for (let childrenItem of e.children) childrenItem.setAttribute('aria-pressed', String(/** @type {HTMLButtonElement} */ (childrenItem).value === a))
       ;((geometry.hidden = !a),
         a && ((geometry.value = a), (geometry.title = 'Open with ' + weapons[a]), geometry.setAttribute('aria-label', geometry.title)))
     }

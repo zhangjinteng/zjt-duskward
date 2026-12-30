@@ -1,4 +1,11 @@
 // 锤头轨迹同时依赖持锤姿态和出招阶段。检查落点时要连同支点、方向与角色位移一起采样。
+/** @import * as Forge from '../effects/forge.ts' */
+/** @import * as Fx from '../effects/contracts.ts' */
+/** @typedef {ReturnType<typeof se>} Basalt */
+/** @typedef {ReturnType<typeof ee>} Flames */
+/** @typedef {{basalt:Basalt;plumes:Flames;a:THREE.Vector3;b:THREE.Vector3}} Vent */
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from './idle.ts' */
 import {
   vertexSource1,
 } from '../shaders/hammer-sources.ts'
@@ -27,7 +34,7 @@ var W = {
   asset: '/app/motions/hammer-unreal/ors-hammerfall.pack',
   duration: 3.3,
 }
-function Rt(t, n) {
+function Rt(/** @type {Forge.Library} */ t, /** @type {ArrayBuffer} */ n) {
   let float32Array = new Float32Array(n),
     r = Math.round(W.duration * 60)
   if (float32Array.length !== (r + 1) * t.stride) throw new Error('Invalid Ors Hammerfall take')
@@ -38,7 +45,7 @@ function Rt(t, n) {
     offset: 0,
   }
 }
-var E = (t, n, duration, move, gap, l) => ({
+var E = /** @param {Forge.Choice} [l] */ (/** @type {string} */ t, /** @type {string} */ n, /** @type {number} */ duration, /** @type {string} */ move, /** @type {number} */ gap, l) => ({
     id: t,
     name: n,
     group: 'Attacks',
@@ -47,7 +54,7 @@ var E = (t, n, duration, move, gap, l) => ({
     gap,
     ...l,
   }),
-  we = [
+  /** @type {Forge.Move[]} */ we = [
     E('eruption-long', 'Eruption \xB7 Long', 3.5, 'eruption', 10, {
       z: -3.1,
     }),
@@ -76,33 +83,33 @@ var E = (t, n, duration, move, gap, l) => ({
     E('sweep-advance', 'Sweep \xB7 Advancing', 3.2, 'sweep', 4.2, {
       z: -1.1,
     }),
-    E('kick', threatInfo.strike.labels.kick, 2.6, 'kick', 2.5),
-    E('rising', threatInfo.strike.labels.rising, 3.4, 'rising', 5.5, {
+    E('kick', /** @type {Record<string,string>} */ (threatInfo.strike.labels).kick, 2.6, 'kick', 2.5),
+    E('rising', /** @type {Record<string,string>} */ (threatInfo.strike.labels).rising, 3.4, 'rising', 5.5, {
       z: -2,
     }),
-    E('breaker', threatInfo.strike.labels.breaker, 4.3, 'breaker', 7, {
+    E('breaker', /** @type {Record<string,string>} */ (threatInfo.strike.labels).breaker, 4.3, 'breaker', 7, {
       z: -3,
     }),
-    E('charge', threatInfo.strike.labels.charge, 4.3, 'charge', 9.6, {
+    E('charge', /** @type {Record<string,string>} */ (threatInfo.strike.labels).charge, 4.3, 'charge', 9.6, {
       z: -4.2,
     }),
-    E('backstep', threatInfo.strike.labels.backstep, 6.4, 'backstep', 3.5, {
+    E('backstep', /** @type {Record<string,string>} */ (threatInfo.strike.labels).backstep, 6.4, 'backstep', 3.5, {
       z: -2.1,
       phase: 2,
     }),
-    E('rush', threatInfo.strike.labels.rush, 2.7, 'rush', 7.8, {
+    E('rush', /** @type {Record<string,string>} */ (threatInfo.strike.labels).rush, 2.7, 'rush', 7.8, {
       z: -3,
     }),
-    E('spin', threatInfo.strike.labels.spin, 5.5, 'spin', 6, {
+    E('spin', /** @type {Record<string,string>} */ (threatInfo.strike.labels).spin, 5.5, 'spin', 6, {
       z: -2.8,
       phase: 3,
     }),
-    E('whirlwind', threatInfo.strike.labels.whirlwind, 7.8, 'whirlwind', 9, {
+    E('whirlwind', /** @type {Record<string,string>} */ (threatInfo.strike.labels).whirlwind, 7.8, 'whirlwind', 9, {
       z: -5,
       tier: 'nightmare',
       phase: 2,
     }),
-    E('pursuit', threatInfo.strike.labels.pursuit, 5.2, 'pursuit', 10.5, {
+    E('pursuit', /** @type {Record<string,string>} */ (threatInfo.strike.labels).pursuit, 5.2, 'pursuit', 10.5, {
       z: -4.2,
       tier: 'nightmare',
       phase: 3,
@@ -122,7 +129,7 @@ var E = (t, n, duration, move, gap, l) => ({
       z: -4,
       phase: 2,
     }),
-    E('refuge', threatInfo.nova.labels.refuge, 5.4, 'refuge', 9, {
+    E('refuge', /** @type {Record<string,string>} */ (threatInfo.nova.labels).refuge, 5.4, 'refuge', 9, {
       z: -4,
       tier: 'nightmare',
       phase: 2,
@@ -210,7 +217,7 @@ var E = (t, n, duration, move, gap, l) => ({
   })),
   Et = '/app/motions/hammer-unreal/ors-moves.pack',
   xe = ut.filter((t) => t.take !== W.clip)
-function Dt(t, n) {
+function Dt(/** @type {Forge.Library} */ t, /** @type {ArrayBuffer} */ n) {
   let float32Array = new Float32Array(n),
     offset = 0
   for (let { take, duration } of xe) {
@@ -241,13 +248,13 @@ function Dt(t, n) {
       }))
   }
 }
-async function xt(t) {
+async function xt(/** @type {string} */ t) {
   let n = await fetchAsset(t)
   if (!n.ok) throw new Error('Asset unavailable: ' + t)
   return unpackAsset(n, !0)
 }
-function Ht({ bind, centers }, e) {
-  function r(h) {
+function Ht(/** @type {Forge.Rig} */ { bind, centers }, /** @type {string} */ e) {
+  function r(/** @type {string} */ h) {
     let [z, V, k, P] = bind[h + '_' + e],
       local = new Vector3(V, k, P).sub(new Vector3().fromArray(centers, z * 3)),
       bones = [z * 8]
@@ -275,15 +282,15 @@ function Ht({ bind, centers }, e) {
     w = new Vector3(),
     quaternion = new Quaternion(),
     quaternion2 = new Quaternion(),
-    x,
-    y
-  function b(h, { offset, local }, k) {
+    /** @type {number} */ x,
+    /** @type {number} */ y
+  function b(/** @type {Float32Array} */ h, /** @type {{offset:number;local:THREE.Vector3}} */ { offset, local }, /** @type {THREE.Vector3} */ k) {
     k.copy(local)
       .applyQuaternion(quaternion.fromArray(h, offset))
       .multiplyScalar(h[offset + 7])
       .add(f.fromArray(h, offset + 4))
   }
-  function S(h, z, V, k, P, _, j) {
+  function S(/** @type {Float32Array} */ h, /** @type {Float32Array} */ z, /** @type {number[]} */ V, /** @type {THREE.Vector3Like} */ k, /** @type {THREE.Vector3Like} */ P, /** @type {THREE.Vector3Like} */ _, /** @type {THREE.Vector3} */ j) {
     quaternion2.setFromUnitVectors(f.subVectors(P, k).normalize(), w.subVectors(j, _).normalize())
     for (let O of V)
       (quaternion.fromArray(h, O).premultiply(quaternion2).toArray(z, O),
@@ -294,15 +301,15 @@ function Ht({ bind, centers }, e) {
           .add(_)
           .toArray(z, O + 4))
   }
-  function F(h) {
+  function F(/** @type {Float32Array} */ h) {
     ;(b(h, s, vector3), b(h, l, vector32), b(h, a, vector33), (x = vector33.distanceTo(vector32)), (y = vector3.distanceTo(vector32)))
   }
-  function T(h, z) {
+  function T(/** @type {THREE.Vector3Like} */ h, /** @type {THREE.QuaternionLike} */ z) {
     g.copy(vector3).sub(h).applyQuaternion(z).add(h)
     let V = g.distanceTo(vector33)
     return V <= x + y && V >= Math.abs(x - y)
   }
-  function M(h, z, V, k) {
+  function M(/** @type {Float32Array} */ h, /** @type {Float32Array} */ z, /** @type {THREE.Vector3} */ V, /** @type {THREE.Quaternion} */ k) {
     ;(g.copy(vector3).sub(V).applyQuaternion(k).add(V),
       vector34.subVectors(vector3, vector33).normalize(),
       u.subVectors(vector32, vector33).projectOnPlane(vector34),
@@ -322,7 +329,7 @@ function Ht({ bind, centers }, e) {
     apply: M,
   }
 }
-function bt(t, n = !1) {
+function bt(/** @type {Forge.Rig} */ t, n = !1) {
   let { count, stride, centers, keys, bind } = t,
     float32Array = new Float32Array(stride),
     vector3 = new Vector3(),
@@ -330,15 +337,15 @@ function bt(t, n = !1) {
     vector33 = new Vector3(),
     quaternion = new Quaternion(),
     quaternion2 = new Quaternion(),
-    m = (h) => count * 8 + keys.indexOf(h) * 3,
+    m = (/** @type {string} */ h) => count * 8 + keys.indexOf(h) * 3,
     f = m('hips'),
     w = m('neck'),
     v = m('head'),
     d = ['chest', 'neck', 'head', 'leftShoulder', 'rightShoulder'].map(m),
-    x = [],
-    y = [],
-    b = [],
-    S = []
+    /** @type {{offset:number;weight:number}[]} */ x = [],
+    /** @type {number[]} */ y = [],
+    /** @type {ReturnType<typeof Ht>[]} */ b = [],
+    /** @type {number[]} */ S = []
   if (n && bind) {
     for (let [h, , z] of Object.values(bind)) S[h] = z
     bind.hand_l && bind.hand_r && b.push(Ht(t, 'l'), Ht(t, 'r'))
@@ -353,18 +360,18 @@ function bt(t, n = !1) {
       }),
       n && z > 1.6 && y.push(index * 8))
   }
-  function F(h) {
+  function F(/** @type {number} */ h) {
     vector32.fromArray(float32Array, h).sub(vector3).applyQuaternion(quaternion).add(vector3).toArray(float32Array, h)
   }
-  function T(h) {
+  function T(/** @type {number} */ h) {
     ;(quaternion2.fromArray(float32Array, h).premultiply(quaternion).toArray(float32Array, h), F(h + 4))
   }
-  function M(h, z) {
+  function M(/** @type {THREE.Vector3Like} */ h, /** @type {number} */ z) {
     quaternion.setFromAxisAngle(h, z)
     for (let V of b) if (!V.reaches(vector3, quaternion)) return !1
     return !0
   }
-  return (h, z, V, k, P = 0) => {
+  return (/** @type {Float32Array} */ h, /** @type {THREE.Vector3Like} */ z, /** @type {number} */ V, /** @type {THREE.Vector3Like} */ k, P = 0) => {
     ;(float32Array.set(h), vector3.fromArray(h, f), (vector3.z -= P), k && vector33.copy(k))
     for (let _ of b) _.read(h)
     if (b.length && !M(z, V)) {
@@ -390,17 +397,17 @@ function bt(t, n = !1) {
     return float32Array
   }
 }
-function be(t) {
+function be(/** @type {number} */ t) {
   let n = smoothStep(t / 0.19) * (1 - smoothStep((t - 0.21) / 0.46)),
     e = smoothStep((t - 0.54) / 0.18) * (1 - smoothStep((t - 0.72) / 0.28))
   return n - 0.14 * e
 }
-function ze(t, n, e) {
+function ze(/** @type {Forge.Rig} */ t, /** @type {number} */ n, /** @type {typeof Ut|undefined} */ e) {
   let r = bt(t, !0),
     s = e?.pose(t, r) ?? r,
     vector3 = new Vector3(),
     vector32 = new Vector3(),
-    o = Array.from(
+    /** @type {Forge.Impulse[]} */ o = Array.from(
       {
         length: 4,
       },
@@ -413,7 +420,7 @@ function ze(t, n, e) {
     ),
     c = 0,
     i = 0
-  return (p, origin, g, m, f) => {
+  return (/** @type {Forge.MountedWarden} */ p, /** @type {Forge.Actor} */ origin, /** @type {Float32Array} */ g, /** @type {number} */ m, /** @type {number} */ f) => {
     let { hero, foe, events } = p
     if (f <= 0 && i <= 0) return g
     i = Math.max(0, i - m)
@@ -430,7 +437,7 @@ function ze(t, n, e) {
         if (
           ((h.age = Math.min(m, 1 / 60)), (h.duration = 0.15 + 0.24 * weight), (i = Math.max(i, h.duration)), e)
         ) {
-          e.direct(h, origin, event, foe)
+          e.direct(h, origin, /** @type {Forge.Hit} */ (event), foe)
           continue
         }
         let angle = yawTowards(origin, actor) - (origin.displayYaw ?? origin.yaw),
@@ -461,7 +468,7 @@ function ze(t, n, e) {
     return s(g, vector3.normalize(), b, vector32, S, foe)
   }
 }
-function Wt(t, n = !1, e) {
+function Wt(/** @type {Forge.MountedWarden} */ t, n = !1, /** @type {typeof Ut} */ e) {
   let vector3 = new Vector3(),
     vector32 = new Vector3(),
     vector33 = new Vector3(),
@@ -472,16 +479,16 @@ function Wt(t, n = !1, e) {
     p = 1 / 0,
     u = 0,
     g,
-    m,
-    f
-  function w(x) {
+    /** @type {ReturnType<typeof ze>|null|undefined} */ m,
+    /** @type {Forge.Actor["recoil"]|null} */ f
+  function w(/** @type {Forge.CombatEvent} */ x) {
     return x.impact !== void 0
   }
-  function v(origin, target) {
+  function v(/** @type {Forge.Actor} */ origin, /** @type {IdleTypes.PlanarPoint} */ target) {
     let angle = yawTowards(origin, target) - origin.yaw
     return vector3.set(-Math.cos(angle), 0, Math.sin(angle))
   }
-  function d(x, y, b) {
+  function d(/** @type {Forge.Actor} */ x, /** @type {Float32Array} */ y, /** @type {Forge.Rig} */ b) {
     let { foe: foe2, hero, visualTime: visualTime2 } = t,
       M = visualTime2 - visualTime,
       h = health - foe2.health,
@@ -499,8 +506,8 @@ function Wt(t, n = !1, e) {
     if (z || !k || t.result) p = 1 / 0
     else {
       p += M
-      let C = h > 0 && t.events.findLast((q) => q.actor === hero && q.kind === 'finish' && q.impactPower > 0)
-      C && (v(x, hero), (p = Math.min(M, 1 / 60)), (u = (0.12 + 0.16 * smoothStep(C.impactPower / 150)) * a))
+      let C = h > 0 && t.events.findLast((q) => q.actor === hero && q.kind === 'finish' && /** @type {number} */ (q.impactPower) > 0)
+      C && (v(x, hero), (p = Math.min(M, 1 / 60)), (u = (0.12 + 0.16 * smoothStep(/** @type {number} */ (C.impactPower) / 150)) * a))
     }
     let P = x.clip === 'hammer_idle' && x.recoil
     if (z || k || !canStagger(t.combat, foe2) || P) {
@@ -519,7 +526,7 @@ function Wt(t, n = !1, e) {
     let O = vector33.length() * a
     return O < 3e-4 ? y : ((g ??= bt(b)), g(y, vector3.copy(vector33).normalize(), O))
   }
-  return ((d.handlesRecoil = (x) => x.recoil === f || (health > t.foe.health && t.events.some(w))), d)
+  return ((d.handlesRecoil = (/** @type {Forge.Actor} */ x) => x.recoil === f || (health > t.foe.health && t.events.some(w))), d)
 }
 var Yt = [
   'cuirass',
@@ -536,14 +543,14 @@ var Yt = [
   'chainBack',
   'hammer',
 ]
-function Me({ count, keys, bind }) {
+function Me(/** @type {Forge.Rig} */ { count, keys, bind }) {
   let r = count - Yt.length,
     body = []
   for (let index = bind.pelvis[0] + 1; index < Math.min(bind.thigh_l[0], bind.thigh_r[0]); index++) body.push(index * 8)
   Yt.forEach((o, index2) => {
     ;/^(knee|tasset)_/.test(o) || body.push((r + index2) * 8)
   })
-  let l = (o) => count * 8 + keys.indexOf(o) * 3,
+  let l = (/** @type {string} */ o) => count * 8 + keys.indexOf(o) * 3,
     anchors = ['head', 'chest', 'neck', 'leftShoulder', 'rightShoulder', 'base', 'tip'].map(l)
   return {
     body,
@@ -551,25 +558,25 @@ function Me({ count, keys, bind }) {
     hips: l('hips'),
   }
 }
-function pt(t) {
+function pt(/** @type {Forge.Rig} */ t) {
   let { body, anchors, hips } = Me(t),
     vector3 = new Vector3(),
     vector32 = new Vector3(),
     quaternion = new Quaternion(),
     quaternion2 = new Quaternion()
-  function c(i, p) {
+  function c(/** @type {Float32Array} */ i, /** @type {number} */ p) {
     vector32.fromArray(i, p).sub(vector3).applyQuaternion(quaternion).add(vector3).toArray(i, p)
   }
-  return (i, p, u, g = 0) => {
+  return (/** @type {Float32Array} */ i, /** @type {THREE.Vector3} */ p, /** @type {number} */ u, g = 0) => {
     ;(vector3.fromArray(i, hips), (vector3.z -= g), quaternion.setFromAxisAngle(p, u))
     for (let bodyItem of body) (quaternion2.fromArray(i, bodyItem).premultiply(quaternion).toArray(i, bodyItem), c(i, bodyItem + 4))
     for (let anchor of anchors) c(i, anchor)
   }
 }
-function Lt(position, angle) {
+function Lt(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ angle) {
   return Math.cos(angle) * position.x + Math.sin(angle) * position.z
 }
-function Qt(t, { actor, kind, impact }) {
+function Qt(/** @type {Forge.Actor} */ t, /** @type {Forge.Hit} */ { actor, kind, impact }) {
   if (kind === 'finish') return impact.overhead ? 'stagger-air' : 'stagger'
   let { travel, side } = impact
   if (!travel) return kind === 'bolt' ? 'hurt' : side > 0 ? 'hurt-left' : 'hurt-right'
@@ -577,12 +584,12 @@ function Qt(t, { actor, kind, impact }) {
     o = Lt(travel, a)
   return Math.abs(o) < 0.45 || Math.abs(travel.y) > 0.8 ? 'hurt' : o > 0 ? 'hurt-left' : 'hurt-right'
 }
-function ke(t) {
+function ke(/** @type {number} */ t) {
   let n = smoothStep(t / 0.15) * (1 - smoothStep((t - 0.29) / 0.46)),
     e = smoothStep((t - 0.64) / 0.15) * (1 - smoothStep((t - 0.79) / 0.21))
   return n - 0.1 * e
 }
-function Se(t, origin, { actor, impact, kind, finisher, weapon }, o) {
+function Se(/** @type {Forge.Impulse} */ t, /** @type {Forge.Actor} */ origin, /** @type {Forge.Hit} */ { actor, impact, kind, finisher, weapon }, /** @type {Forge.Warden} */ o) {
   let { force } = t,
     { travel, weight, side, armored } = impact
   if (((t.overhead = travel ? travel.y < -0.65 : impact.overhead), travel)) {
@@ -606,10 +613,10 @@ function Se(t, origin, { actor, impact, kind, finisher, weapon }, o) {
     ? ((t.duration = 0.107 + 0.074 * weight), force.setLength((0.057 + 0.13 * weight) * v))
     : force.setLength(w * v * (m ? 0.68 : 1))
 }
-function Ae(t, n) {
+function Ae(/** @type {Forge.Rig} */ t, /** @type {ReturnType<typeof bt>} */ n) {
   let e = pt(t),
     r = -1 / 0
-  return (s, l, a, o, c, i) => {
+  return (/** @type {Float32Array} */ s, /** @type {THREE.Vector3} */ l, /** @type {number} */ a, /** @type {THREE.Vector3} */ o, /** @type {number} */ c, /** @type {Forge.Warden} */ i) => {
     i.cast && (r = i.clock)
     let p = i.cast
         ? smoothStep(((i.clock - i.cast.start) * 60) / 8)
@@ -624,7 +631,7 @@ var Ut = {
   direct: Se,
   pose: Ae,
 }
-function Gt({ key, type, strike = 0, swing }) {
+function Gt(/** @type {Forge.Hazard} */ { key, type, strike = 0, swing }) {
   switch (key) {
     case 'plunge':
       return type === 'lane' ? 'fracture' : 'floor'
@@ -648,10 +655,10 @@ function Gt({ key, type, strike = 0, swing }) {
       return 'floor'
   }
 }
-var dt = (t) => 37 + Math.round(60 * (t.clock - t.finishedAt)),
+var dt = (/** @type {{clock:number;finishedAt:number}} */ t) => 37 + Math.round(60 * (t.clock - t.finishedAt)),
   Xt = 86,
   Zt = 150
-var $t = {
+/** @type {Record<string,number[]>} */ var $t = {
   plunge: [88],
   eruption: [124],
   sweep: [69, 107],
@@ -670,7 +677,7 @@ var $t = {
   whirlwind: [92, 137, 182, 227, 272, 322],
   pursuit: [86, 177],
 }
-function _e(t, n) {
+function _e(/** @type {Forge.Warden&{cast:Forge.ActiveCast}} */ t, /** @type {readonly Forge.Hazard[]} */ n) {
   let { cast, mind } = t
   switch (cast.key) {
     case 'plunge':
@@ -686,7 +693,7 @@ function _e(t, n) {
     case 'eruption': {
       if (cast.long) return 'eruption-long'
       let position = n.find((l) => l.id === cast.mark && l.owner === t.id)
-      return position && t.clock >= cast.lock && Math.hypot(position.x - cast.from.x, position.z - cast.from.z) < position.radius
+      return position && t.clock >= /** @type {number} */ (cast.lock) && Math.hypot(position.x - cast.from.x, position.z - cast.from.z) < position.radius
         ? 'eruption-bait'
         : 'eruption-short'
     }
@@ -694,14 +701,14 @@ function _e(t, n) {
       return cast.key
   }
 }
-function mt(t, n) {
+function mt(/** @type {number} */ t, /** @type {number} */ n) {
   let e = (n - t) * 60
   if (Math.abs(e - Math.round(e)) > 1e-7) return Math.ceil(e)
   let r = 0
   for (let s = t; s < n; s += 1 / 60) r++
   return r
 }
-function Fe(t, n, e, r) {
+function Fe(/** @type {Forge.ActiveCast} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ r) {
   let s = t.key === 'refuge',
     l = Math.min(t.impact - t.start - 0.746, s ? 1.6 : 1 / 0),
     a = mt(t.start, t.start + l * 0.65),
@@ -711,7 +718,7 @@ function Fe(t, n, e, r) {
     i = e - (r - c)
   return n < i ? o + Math.round(((c - o) * (n - a)) / (i - a)) : r + n - e
 }
-function Ve(t, n, e) {
+function Ve(/** @type {Forge.ActiveCast} */ t, /** @type {number} */ n, /** @type {number[]} */ e) {
   let r = mt(t.start, t.impact),
     s = e[0]
   if (n < r)
@@ -719,7 +726,7 @@ function Ve(t, n, e) {
   if (!t.follow || e.length === 1) return s + n - r
   let l = mt(t.start, t.follow)
   if (t.key === 'whirlwind') {
-    if (t.index === t.sweeps && n >= l) return e.at(-1) + n - l
+    if (t.index === t.sweeps && n >= l) return /** @type {number} */ (e.at(-1)) + n - l
     let i = s + n - r
     return t.sweeps === 3 && i >= 160 ? i + 90 : i
   }
@@ -729,21 +736,21 @@ function Ve(t, n, e) {
     c = e[a - 1]
   return c + Math.round(((e[a] - c) * (n - o)) / (l - o))
 }
-function Kt(t, n = []) {
+function Kt(/** @type {Forge.Warden} */ t, /** @type {readonly Forge.Hazard[]} */ n = []) {
   let { cast } = t
   if (!cast || !$t[cast.key]) return null
   let r = Math.round((t.clock - cast.start) * 60)
   return {
-    id: _e(t, n),
+    id: _e(/** @type {Forge.Warden & {cast:Forge.ActiveCast}} */ (t), n),
     frame: Ve(cast, r, $t[cast.key]),
   }
 }
 async function Bn() {
   let [t, n] = await Promise.all([xt(W.asset), xt(Et)])
-  return (e, r) => {
+  return (/** @type {Forge.MountedWarden} */ e, /** @type {boolean} */ r) => {
     let s = Wt(e, r, Ut),
-      l
-    function a(o, c, i) {
+      /** @type {ReturnType<typeof Ie>|undefined} */ l
+    /** @returns {Float32Array} */ function a(/** @type {Forge.Actor} */ o, /** @type {Float32Array|null} */ c, /** @type {Forge.Rig} */ i) {
       if (!l) {
         let p = {
           ...i,
@@ -756,10 +763,10 @@ async function Bn() {
     return ((a.handlesRecoil = () => !0), a)
   }
 }
-var zt = (t) => Math.round(t * 60),
-  Jt = (t, n, e) => t.offset + Math.min(t.frames, Math.max(0, n)) * e,
+var zt = (/** @type {number} */ t) => Math.round(t * 60),
+  Jt = (/** @type {Forge.Take} */ t, /** @type {number} */ n, /** @type {number} */ e) => t.offset + Math.min(t.frames, Math.max(0, n)) * e,
   Pe = new Vector3(1, 0, 0)
-function Nt({ id: t, frame, breath = 0 }) {
+function Nt(/** @type {Forge.Frame} */ { id: t, frame, breath = 0 }) {
   return t === 'stagger'
     ? (0.45 + 0.04 * breath) * smoothStep((frame - 54) / 18) * (1 - smoothStep((frame - 76) / 21))
     : t === 'death'
@@ -767,7 +774,7 @@ function Nt({ id: t, frame, breath = 0 }) {
         (1 - smoothStep((frame - 112) / 19))
       : 0
 }
-function Te(t, n, e, r, contact, l) {
+function Te(/** @type {Forge.MountedWarden} */ t, /** @type {Forge.Actor} */ n, /** @type {Forge.Timed|null|undefined} */ e, /** @type {number} */ r, /** @type {Forge.Hit|false|undefined} */ contact, /** @type {Record<string,Forge.Take>} */ l) {
   if (
     !(t.trinity && t.trinity.target === t.foe.id) &&
     !(e?.caught && (t.foe.stun > 0 || n.clip === 'hammer_dmg_l_big'))
@@ -799,11 +806,11 @@ function Te(t, n, e, r, contact, l) {
     caught: !0,
   }
 }
-function Ie(t, n, e) {
+function Ie(/** @type {Forge.MountedWarden} */ t, /** @type {Forge.Library} */ n, /** @type {ReturnType<typeof Wt>} */ e) {
   let { stride } = n,
     s = Object.fromEntries(ut.map(({ base, take }) => [base.id, n.clips[take]])),
     l = pt(n),
-    { blend, step, adjustFoot } = Bt(n),
+    { blend, step, adjustFoot } = /** @type {{[K in keyof ReturnType<typeof Bt>]:NonNullable<ReturnType<typeof Bt>[K]>}} */ (Bt(n)),
     float32Array = new Float32Array(n.count * 4),
     float32Array2 = new Float32Array(stride),
     clip = {
@@ -811,24 +818,24 @@ function Ie(t, n, e) {
       offset: 0,
       frames: 0,
     },
-    position = {
+    /** @type {Forge.Transition} */ position = {
       current: float32Array2,
       from: clip.samples,
     },
-    m = (M) => n.count * 8 + n.keys.indexOf(M) * 3 + 1,
+    m = (/** @type {string} */ M) => n.count * 8 + n.keys.indexOf(M) * 3 + 1,
     f = m('leftFoot'),
     w = m('rightFoot'),
-    v,
-    position2,
-    x,
-    y,
-    b,
-    S
-  function F(M, h, z, V, k) {
-    let P = (_) => clip.samples[_] * (1 - k) + z[V + _] * k - float32Array2[_]
+    /** @type {Forge.Warden|undefined} */ v,
+    /** @type {Forge.Timed|null|undefined} */ position2,
+    /** @type {{clip:Forge.Take; frame:number; brake?:boolean}|null|undefined} */ x,
+    /** @type {number} */ y,
+    /** @type {number} */ b,
+    /** @type {number|null|undefined} */ S
+  function F(/** @type {number} */ M, /** @type {number} */ h, /** @type {Float32Array} */ z, /** @type {number} */ V, /** @type {number} */ k) {
+    let P = (/** @type {number} */ _) => clip.samples[_] * (1 - k) + z[V + _] * k - float32Array2[_]
     adjustFoot(float32Array2, 0, M, P(h), P(h - 1), P(h + 1))
   }
-  function T(M, fighter, z, V) {
+  /** @returns {Forge.Frame} */ function T(/** @type {Forge.Actor} */ M, /** @type {Forge.Warden} */ fighter, /** @type {number} */ z, /** @type {Forge.Hit|false|undefined} */ V) {
     if (t.result === '胜利')
       return {
         id: 'death',
@@ -905,7 +912,7 @@ function Ie(t, n, e) {
             frame: z % s.idle.frames,
           }
   }
-  return (position3) => {
+  return (/** @type {Forge.Actor} */ position3) => {
     let { foe } = t,
       tick = zt(foe.clock)
     v !== foe && ((v = foe), (position2 = x = S = null))
@@ -914,11 +921,11 @@ function Ie(t, n, e) {
       t.events.findLast(
         (q) =>
           q.impact &&
-          (q.damage ?? q.impactPower) > 0 &&
+          /** @type {number} */ (q.damage ?? q.impactPower) > 0 &&
           (q.actor === t.hero || (q.actor && isPrimaryEcho(q.actor))),
       )
     if (position2?.tick === tick && (!V || position2.contact === V)) return float32Array2
-    let position4 = T(position3, foe, tick, V),
+    let position4 = /** @type {Forge.Timed} */ (T(position3, foe, tick, /** @type {Forge.Hit|false|undefined} */ (V))),
       P = s[position4.id],
       _ = Jt(P, position4.frame, stride),
       j =
@@ -927,27 +934,27 @@ function Ie(t, n, e) {
         (position4.cast && position4.cast !== position2.cast) ||
         position4.contact !== position2.contact ||
         (position4.id === 'hurt' && position4.recoil !== position2.recoil)
-    if (((position4.start = j ? tick : position2.start), (position4.tick = tick), position2 && (j || (position4.id === 'jog' && position4.frame < position2.frame)))) {
+    if (((position4.start = j ? tick : /** @type {Forge.Timed} */ (position2).start), (position4.tick = tick), position2 && (j || (position4.id === 'jog' && position4.frame < position2.frame)))) {
       let q = !j,
-        D = position2.id === 'jog' && j,
-        U = position2.id === 'idle' && (position4.id === 'jog' || position4.id.startsWith('turn-')),
+        D = /** @type {Forge.Timed} */ (position2).id === 'jog' && j,
+        U = /** @type {Forge.Timed} */ (position2).id === 'idle' && (position4.id === 'jog' || position4.id.startsWith('turn-')),
         G = position4.id === 'stagger' || position4.id === 'stagger-air' || position4.id === 'death'
-      ;(x || D || G || position4.caught || position4.id === 'hurt' || Nt(position2)
+      ;(x || D || G || position4.caught || position4.id === 'hurt' || Nt(/** @type {Forge.Timed} */ (position2))
         ? (clip.samples.set(float32Array2),
           (x = {
             clip,
             frame: 0,
           }))
         : (x = {
-            clip: s[position2.id],
-            frame: position2.frame - position2.tick,
+            clip: s[/** @type {Forge.Timed} */ (position2).id],
+            frame: /** @type {Forge.Timed} */ (position2).frame - /** @type {Forge.Timed} */ (position2).tick,
           }),
         D &&
           !G &&
           ((x.brake = !0),
-          (position.x = position2.x),
-          (position.z = position2.z),
-          (position.yaw = position2.yaw),
+          (position.x = /** @type {Forge.Timed} */ (position2).x),
+          (position.z = /** @type {Forge.Timed} */ (position2).z),
+          (position.yaw = /** @type {Forge.Timed} */ (position2).yaw),
           (position.entry = Math.min(float32Array2[f], float32Array2[w]) > 0.21)),
         (y = tick),
         position4.caught
@@ -976,7 +983,7 @@ function Ie(t, n, e) {
       ) {
         position.fade = O / b
         for (let index = 0; index < stride; index++) position.from[stride + index] = P.samples[_ + index]
-        step(position, position3, stride)
+        step(/** @type {import('../effects/rig.ts').FootTransition} */ (position), position3, stride)
       }
     } else if (position4.breath) ((x = null), blend(float32Array2, 0, P.samples, _, P.samples, _ - 3 * stride, position4.breath))
     else {
@@ -992,7 +999,7 @@ function Ie(t, n, e) {
     )
   }
 }
-function ht(t, mesh, e, r) {
+function ht(/** @type {THREE.Object3D} */ t, /** @type {THREE.Mesh<THREE.InstancedBufferGeometry,THREE.ShaderMaterial>} */ mesh, /** @type {number} */ e, /** @type {string[]} */ r) {
   let { geometry } = mesh,
     l = 4 * r.length,
     instancedInterleavedBuffer = new InstancedInterleavedBuffer(new Float32Array(e * l), l)
@@ -1019,7 +1026,7 @@ function ht(t, mesh, e, r) {
     }
   )
 }
-function ee(t, n, e, renderOrder, uNoise, l, a) {
+function ee(/** @type {THREE.Object3D} */ t, /** @type {string} */ n, /** @type {number} */ e, /** @type {number} */ renderOrder, /** @type {Forge.Noise} */ uNoise, /** @type {string} */ l, /** @type {string} */ a) {
   let instancedBufferGeometry = new InstancedBufferGeometry()
   ;(instancedBufferGeometry.setAttribute('position', new st([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)),
     instancedBufferGeometry.setIndex([0, 1, 2, 0, 2, 3]))
@@ -1044,7 +1051,7 @@ function ee(t, n, e, renderOrder, uNoise, l, a) {
     (mesh.renderOrder = renderOrder),
     {
       ...ht(t, mesh, e, ['origin', 'shape', 'state']),
-      put(i, p, u, g, m, f, w, v, d, x, y, b) {
+      put(/** @type {number} */ i, /** @type {number} */ p, /** @type {number} */ u, /** @type {number} */ g, /** @type {number} */ m, /** @type {number} */ f, /** @type {number} */ w, /** @type {number} */ v, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ b) {
         if (instancedBufferGeometry.instanceCount === e) return
         let S = instancedBufferGeometry.instanceCount++
         ;(instancedBufferGeometry.attributes.origin.setXYZW(S, i, p, u, g),
@@ -1151,7 +1158,7 @@ var je = `
     ${nt}
   }
 `
-function ne(t, n) {
+function ne(/** @type {THREE.Object3D} */ t, /** @type {Forge.Noise} */ n) {
   return ee(t, 'Cooling fractures', 32, 16, n, je, Ce)
 }
 var Oe = `
@@ -1204,7 +1211,7 @@ var Oe = `
     ${nt}
   }
 `
-function oe(t, n) {
+function oe(/** @type {THREE.Object3D} */ t, /** @type {Forge.Noise} */ n) {
   return ee(t, 'Flame and ash', 160, 18, n, Oe, qe)
 }
 var re = 320,
@@ -1271,7 +1278,7 @@ function Ee() {
   }
   return (instancedBufferGeometry.setIndex(n), instancedBufferGeometry)
 }
-function se(t) {
+function se(/** @type {THREE.Object3D} */ t) {
   let geometry = Ee(),
     mesh = new Mesh(
       geometry,
@@ -1285,16 +1292,16 @@ function se(t) {
     { fragmentCenter, tumble } = geometry.attributes
   return {
     ...r,
-    shard(a, o, c, i, p, u, g, m = !1) {
+    shard(/** @type {number} */ a, /** @type {number} */ o, /** @type {number} */ c, /** @type {number} */ i, /** @type {number} */ p, /** @type {number} */ u, /** @type {number} */ g, m = !1) {
       if (i <= 0 || u < 0 || geometry.instanceCount === re) return
       let f = geometry.instanceCount++
       ;(fragmentCenter.setXYZW(f, a, o, c, i), tumble.setXYZW(f, A(p), A(p + 163), u, m ? -g : g))
     },
   }
 }
-var ae = [1, 0.09, 0.004],
-  De = [1, 0.36, 0.045]
-function He(t, n, e, r, s, l, a, o, c) {
+var /** @type {Fx.RGB} */ ae = [1, 0.09, 0.004],
+  /** @type {Fx.RGB} */ De = [1, 0.36, 0.045]
+function He(/** @type {Flames} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ r, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ o, /** @type {number} */ c) {
   let i = a * (2.5 + 2.8 * o)
   t.put(e, r + 0.34 * a, s, A(n), 1.54 * a, i * 1.19, 0.24, -0.13, 0, l, 0.72 * c, 0.38)
   for (let index = 0; index < 6; index++) {
@@ -1308,7 +1315,7 @@ function He(t, n, e, r, s, l, a, o, c) {
     t.put(e + sine * w, r - a * 0.44, s + cosine * w, A(u + 4), a * 0.83, d, cosine * v, -sine * v, 1, l * 0.63, 0.92 * c, 0)
   }
 }
-function ie({ basalt, plumes, a: position, b: r }, s, l, a) {
+function ie(/** @type {Vent} */ { basalt, plumes, a: position, b: r }, /** @type {Forge.Volcanic} */ s, /** @type {Forge.Brush} */ l, /** @type {boolean} */ a) {
   let { x: o, z: c, id: i, clock, start, impact, lock = start } = s,
     f = clock - start,
     w = f / (impact - start),
@@ -1345,10 +1352,10 @@ function ie({ basalt, plumes, a: position, b: r }, s, l, a) {
     }
   }
 }
-var ce = [1, 0.086, 0.004],
-  le = [1, 0.45, 0.066],
+var /** @type {Fx.RGB} */ ce = [1, 0.086, 0.004],
+  /** @type {Fx.RGB} */ le = [1, 0.45, 0.066],
   ot = 13
-function Mt(t, n, e, r, s, l, a, o, c, i, p) {
+function Mt(/** @type {Basalt} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ r, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ o, /** @type {number} */ c, /** @type {number} */ i, /** @type {number} */ p) {
   let u = c / ot,
     g = a - u,
     m = g < 0 ? a * (c - ot * a) : Math.max(0, g * (0.31 * c - ot * g)),
@@ -1362,7 +1369,7 @@ function Mt(t, n, e, r, s, l, a, o, c, i, p) {
   let y = m + v * (0.59 - 0.85 * I(0.23, 0.93, g))
   t.shard(d, y, x, v, n, Math.min(a, u * 1.32), p * I(0.85, 0.04, a))
 }
-function rt(t, position, e, r, s, l, a, o, c, i, p, u, g) {
+function rt(/** @type {Forge.Brush} */ t, /** @type {THREE.Vector3} */ position, /** @type {THREE.Vector3} */ e, /** @type {number} */ r, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ o, /** @type {number} */ c, /** @type {number} */ i, /** @type {number} */ p, /** @type {number} */ u, /** @type {number} */ g) {
   let m = l + i * (u - ot * i)
   if (m < 0.01) return
   let f = g * I(0.72, 0.07, i)
@@ -1375,7 +1382,7 @@ function rt(t, position, e, r, s, l, a, o, c, i, p, u, g) {
     t.line(position, e, d, r % 3 ? le : ce, f * 4.7),
     d > 0.013 && t.flare(position, d * 3.6, d * 3.6, ce, f * 0.79))
 }
-function fe(t, n, e, r, s, l, a, o, c, i) {
+function fe(/** @type {Flames} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ r, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ o, /** @type {number} */ c, /** @type {number} */ i) {
   let p = 0.39 + 0.26 * A(n),
     u = a / p
   if (u < 0 || u >= 1) return
@@ -1383,7 +1390,7 @@ function fe(t, n, e, r, s, l, a, o, c, i) {
     m = i * g
   t.put(e, 0.012, r, A(n + 3), o * (0.6 + 0.67 * u), c * g, s * m, l * m, 1, a, I(1, 0.48, u), 0)
 }
-function kt(t, n, e, r, s, l, a, o, c, i) {
+function kt(/** @type {Flames} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ r, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ o, /** @type {number} */ c, /** @type {number} */ i) {
   let p = a / (0.76 + 0.46 * A(n))
   if (p <= 0 || p >= 1) return
   let u = c * (1 - (1 - p) ** 3),
@@ -1405,7 +1412,7 @@ function kt(t, n, e, r, s, l, a, o, c, i) {
     i * I(0.68, 0, p),
   )
 }
-function We(position, n) {
+function We(/** @type {Forge.Eruption} */ position, /** @type {Basalt} */ n) {
   let { field, age, seed, power, spin, point } = position
   if (spin || field.type === 'wave' || point.y > 1.35) return
   let c = field.type === 'nova',
@@ -1433,7 +1440,7 @@ function We(position, n) {
     }
   }
 }
-function Ye(t, n, e) {
+function Ye(/** @type {Forge.Eruption} */ t, /** @type {Vent} */ n, /** @type {Forge.Brush} */ e) {
   let { basalt, plumes, a: l, b: a } = n,
     { field, x: c, z: i, age, power, spin, point, seed } = t,
     { type, key, radius, yaw } = field,
@@ -1477,7 +1484,7 @@ function Ye(t, n, e) {
       rt(e, l, a, P + 8, G, 0.11, K, J, N, D, 6 + yt * 2.7, wt * 0.87, power))
   }
 }
-function ue(t, n, e, r, s, l, a, o, c, i) {
+function ue(/** @type {Forge.Eruption} */ t, /** @type {Vent} */ n, /** @type {Forge.Brush} */ e, /** @type {number} */ r, /** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ a, /** @type {number} */ o, /** @type {number} */ c, /** @type {number} */ i) {
   if (c < 0 || s * s + l * l > 155) return
   let { basalt, plumes, a: g, b: m } = n,
     f = 0.43 + A(r + 3) * 1.45,
@@ -1488,7 +1495,7 @@ function ue(t, n, e, r, s, l, a, o, c, i) {
     rt(e, g, m, r, s, 0.065, l, a, o, c, f * 2.4, w * 1.26, t.power),
     rt(e, g, m, r + 1, s, 0.071, l, -a, -o, c, f * 1.9, w * 0.94, t.power))
 }
-function Le(position, n, e) {
+function Le(/** @type {Forge.Eruption} */ position, /** @type {Vent} */ n, /** @type {Forge.Brush} */ e) {
   for (let lane of position.field.lanes) {
     let sine = Math.sin(lane.yaw),
       cosine = Math.cos(lane.yaw),
@@ -1507,7 +1514,7 @@ function Le(position, n, e) {
     }
   }
 }
-function Qe(position, n, e) {
+function Qe(/** @type {Forge.Eruption} */ position, /** @type {Vent} */ n, /** @type {Forge.Brush} */ e) {
   let { inner, radius, id: l } = position.field
   for (let index = 0; index < 86; index++) {
     let o = l * 977 + index * 41,
@@ -1523,7 +1530,7 @@ function Qe(position, n, e) {
     ue(position, n, e, o, m, f, sine, cosine, w, 2.35 + A(o + 2) * 3.88)
   }
 }
-function Ue(position, n, e) {
+function Ue(/** @type {Forge.Eruption} */ position, /** @type {Vent} */ n, /** @type {Forge.Brush} */ e) {
   let { basalt, plumes, a: l, b: a } = n,
     { front, field } = position,
     i = field.radius / field.duration,
@@ -1546,7 +1553,7 @@ function Ue(position, n, e) {
       rt(e, l, a, f, b, 0.08, S, sine, cosine, v, 4.2, 3.6 + A(f + 2) * 3.1, 0.88))
   }
 }
-function pe(t, n) {
+function pe(/** @type {THREE.Object3D} */ t, /** @type {Forge.Noise} */ n) {
   let basalt = se(t),
     plumes = oe(t, n),
     position = H(),
@@ -1564,10 +1571,10 @@ function pe(t, n) {
     begin() {
       ;(plumes.begin(), basalt.begin())
     },
-    meteor(o, c, i) {
+    meteor(/** @type {Forge.Volcanic} */ o, /** @type {Forge.Brush} */ c, /** @type {boolean} */ i) {
       ie(a, o, c, i)
     },
-    swing(o, c) {
+    swing(/** @type {Forge.Trail} */ o, /** @type {Forge.Brush} */ c) {
       let i = o.get(0)
       for (let index = 1; index < o.size; index++) {
         let u = o.get(index - 1),
@@ -1592,7 +1599,7 @@ function pe(t, n) {
         }
       }
     },
-    draw(o, c) {
+    draw(/** @type {Forge.Eruption} */ o, /** @type {Forge.Brush} */ c) {
       o.age < 2.71 && We(o, basalt)
       let { type } = o.field
       if (type === 'wave') return Ue(o, a, c)
@@ -1606,10 +1613,10 @@ function pe(t, n) {
     },
   }
 }
-var Ge = [1, 0.13, 0.009],
-  Xe = [1, 0.42, 0.063],
-  Ze = [1, 0.77, 0.42],
-  $e = {
+var /** @type {Fx.RGB} */ Ge = [1, 0.13, 0.009],
+  /** @type {Fx.RGB} */ Xe = [1, 0.42, 0.063],
+  /** @type {Fx.RGB} */ Ze = [1, 0.77, 0.42],
+  /** @type {Record<string,number>} */ $e = {
     plunge: 1.17,
     eruption: 1.36,
     counter: 1,
@@ -1621,7 +1628,7 @@ var Ge = [1, 0.13, 0.009],
     rising: 0.91,
   },
   Ke = 4.1
-function Je({ key, strike, type, swing }) {
+function Je(/** @type {Forge.Hazard} */ { key, strike, type, swing }) {
   return key === 'whirlwind'
     ? swing
       ? 0.55
@@ -1631,7 +1638,7 @@ function Je({ key, strike, type, swing }) {
         ? 1
         : 0.79
       : key === 'spin'
-        ? strike < 2
+        ? /** @type {number} */ (strike) < 2
           ? 0.55
           : 1.24
         : key === 'backstep'
@@ -1650,7 +1657,7 @@ function Je({ key, strike, type, swing }) {
                 ? 1.09
                 : ($e[key] ?? 0.84)
 }
-function Ne(t, n) {
+function Ne(/** @type {Flames} */ t, /** @type {Forge.Eruption} */ n) {
   let { x: e, z: r, field, age, power, seed, spin } = n,
     { radius, inner, type, lanes, yaw } = field
   if (type === 'lane')
@@ -1675,23 +1682,23 @@ function Ne(t, n) {
     t.put(point.x, 0, point.z, seed, w, w, 0, 1, 0, age, power, 0)
   }
 }
-function tn(t, n, lastWave) {
+function tn(/** @type {Forge.Eruption} */ t, /** @type {readonly Forge.Hazard[]} */ n, /** @type {number} */ lastWave) {
   let { field } = t,
     s = field.radius / field.duration
   for (let a of n)
     if (a.volcanic && a.id === field.id) {
-      ;((t.front = s * (a.clock - a.impact)), (t.lastWave = lastWave))
+      ;((t.front = s * (/** @type {number} */ (a.clock) - a.impact)), (t.lastWave = lastWave))
       return
     }
   let l = lastWave - t.lastWave
   ;(t.front + s * (l + 1 / 60) < field.radius && (t.cancelled = !0), (t.front += s * l), (t.lastWave = lastWave))
 }
-function de(
-  t,
-  n = {
+/** @param {(brush:Forge.Brush,time:number,reduced:boolean,trail:Forge.Trail|undefined,vent:ReturnType<typeof pe>)=>void} [r] */ function de(
+  /** @type {THREE.Object3D} */ t,
+  /** @type {Forge.Noise} */ n = {
     value: null,
   },
-  e,
+  /** @type {THREE.Vector4} */ e,
   r,
 ) {
   let s = ne(t, n),
@@ -1700,19 +1707,19 @@ function de(
       {
         length: 12,
       },
-      () => ({
+      () => /** @type {Forge.Eruption|{point:THREE.Vector3;field:null}} */ ({
         point: H(),
         field: null,
       }),
     ),
     o = 0
-  function c(f, lastWave, v, d) {
+  function c(/** @type {Fx.Impact} */ f, /** @type {number} */ lastWave, /** @type {THREE.PointLight} */ v, /** @type {boolean} */ d) {
     let { x, z: y, cinder, actor } = f
     if (!cinder) return !1
     let F = a[o]
     o = (o + 1) % a.length
     let power = Je(cinder) * (d ? 0.48 : 1),
-      spin = cinder.swing || (cinder.key === 'spin' && cinder.strike < 2),
+      spin = cinder.swing || (cinder.key === 'spin' && /** @type {number} */ (cinder.strike) < 2),
       h = cinder.key === 'plunge' && cinder.type === 'lane',
       position = F.point.set(x, 0.12, y),
       V = cinder.key === 'kick' ? actor?.leftFoot : actor?.tip
@@ -1739,21 +1746,21 @@ function de(
       !0
     )
   }
-  function i(f, w, v, d, x) {
+  function i(/** @type {Forge.Brush} */ f, /** @type {number} */ w, /** @type {readonly Forge.Hazard[]} */ v, /** @type {boolean} */ d, /** @type {Forge.Trail|undefined} */ x) {
     ;(s.begin(), l.begin())
     for (let y of v)
       y.volcanic &&
         y.type === 'brand' &&
         !y.fired &&
-        y.clock >= y.start &&
-        y.clock < y.impact &&
-        l.meteor(y, f, d)
-    ;(!d && x?.sweep > 0.02 && l.swing(x, f), e && (e.w = 0))
+        /** @type {number} */ (y.clock) >= y.start &&
+        /** @type {number} */ (y.clock) < y.impact &&
+        l.meteor(/** @type {Forge.Volcanic} */ (y), f, d)
+    ;(!d && /** @type {number} */ (x?.sweep) > 0.02 && l.swing(/** @type {Forge.Trail} */ (x), f), e && (e.w = 0))
     for (let position of a) {
       if (!position.field) continue
       let { field, point, power } = position
       if (((position.age = w - position.start), position.age >= Ke)) {
-        position.field = null
+        /** @type {{field:Forge.Volcanic | null}} */ (position).field = null
         continue
       }
       let T = field.type === 'wave'
@@ -1775,13 +1782,13 @@ function de(
     for (let f of a) f.field = null
     ;((o = 0), e && (e.w = 0), s.begin(), s.end(), l.begin(), l.end())
   }
-  function u(f) {
+  function u(/** @type {Forge.Hazard} */ f) {
     return f.volcanic && f.fired && f.type !== 'wave'
   }
   function g() {
     ;(s.dispose(), l.dispose())
   }
-  function m(f) {
+  function m(/** @type {()=>void} */ f) {
     withWarmupVisibility([s.mesh, ...l.meshes], f)
   }
   return {
@@ -1794,9 +1801,9 @@ function de(
     trailBrush: L.molten,
   }
 }
-var en = ['leftShoulder', 'rightShoulder', 'head'],
-  nn = [1, 0.88, 0.74]
-function on(t, n, { actor, impact, kind, y: l }) {
+/** @type {("leftShoulder"|"rightShoulder"|"head")[]} */ var en = ['leftShoulder', 'rightShoulder', 'head'],
+  /** @type {Fx.RGB} */ nn = [1, 0.88, 0.74]
+function on(/** @type {Forge.Flash} */ t, /** @type {Forge.MountedBoss} */ n, /** @type {Forge.Hit} */ { actor, impact, kind, y: l }) {
   let { point, normal, axis, across } = t,
     { hips, chest } = n,
     angle = actor.displayYaw ?? actor.yaw,
@@ -1806,7 +1813,7 @@ function on(t, n, { actor, impact, kind, y: l }) {
     x = travel ? travel.y < -0.65 : overhead,
     tip = actor.tip,
     b = kind !== 'bolt' && tip && chest.distanceToSquared(tip) < 1.8,
-    S = b ? 0.5 * (tip.y + l) : l,
+    S = b ? 0.5 * (/** @type {THREE.Vector3} */ (tip).y + l) : l,
     F = chest.distanceTo(hips),
     fraction = clamp(0.7 + (0.3 * (S - hips.y)) / Math.max(0.2, F) + (x ? 0.25 : 0), 0.6, 1)
   ;(point.lerpVectors(hips, chest, fraction),
@@ -1814,7 +1821,7 @@ function on(t, n, { actor, impact, kind, y: l }) {
     normal.lengthSq() < 0.01 && normal.set(-sine, 0, -cosine),
     normal.normalize(),
     x && normal.setY(0.45).normalize(),
-    b && point.addScaledVector(axis.subVectors(tip, point).projectOnPlane(normal), 0.1))
+    b && point.addScaledVector(axis.subVectors(/** @type {THREE.Vector3} */ (tip), point).projectOnPlane(normal), 0.1))
   let M = F * (0.41 + 0.26 * fraction),
     h
   for (let z of en) {
@@ -1834,12 +1841,12 @@ function on(t, n, { actor, impact, kind, y: l }) {
     axis.normalize(),
     across.crossVectors(normal, axis))
 }
-function me(t) {
+function me(/** @type {Forge.MountedWarden} */ t) {
   let n = Array.from(
       {
         length: 8,
       },
-      () => ({
+      () => /** @type {Forge.Flash} */ ({
         point: H(),
         normal: H(),
         axis: H(),
@@ -1851,13 +1858,13 @@ function me(t) {
     r = H(),
     s = H(),
     l = 0
-  function a(i, p, u, g) {
+  function a(/** @type {Fx.Impact} */ i, /** @type {number} */ p, /** @type {THREE.PointLight} */ u, /** @type {boolean} */ g) {
     let { actor, impact } = i
-    if (!impact || !((i.damage ?? i.impactPower) > 0) || !actor || (actor !== t.hero && !isPrimaryEcho(actor))) return !1
-    let { boss } = t
+    if (!impact || !(/** @type {number} */ (i.damage ?? i.impactPower) > 0) || !actor || (actor !== t.hero && !isPrimaryEcho(actor))) return !1
+    let { boss } = /** @type {Forge.MountedWarden & {boss:Forge.MountedBoss}} */ (t)
     if (!boss?.chest || !boss.hips) return !1
     let v = n[l++ % n.length]
-    ;(on(v, boss, i), (v.start = p), (v.seed = l * 137), (v.weight = impact.weight), (v.authored = !!impact.travel))
+    ;(on(v, boss, /** @type {Forge.Hit} */ (i)), (v.start = p), (v.seed = l * 137), (v.weight = impact.weight), (v.authored = !!impact.travel))
     let intensity = 2 + 10 * v.weight ** 2
     return (
       !g &&
@@ -1869,7 +1876,7 @@ function me(t) {
       v.point
     )
   }
-  function o(i, p, u) {
+  function o(/** @type {Forge.Brush} */ i, /** @type {number} */ p, /** @type {boolean} */ u) {
     for (let g of n) {
       let m = p - g.start
       if (m < 0 || m >= 0.4) continue
@@ -1924,7 +1931,7 @@ function me(t) {
 }
 var gt = 7,
   X = 7
-function rn(t, n, e, r, s, l) {
+function rn(/** @type {Forge.Fracture} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ r, /** @type {number} */ s, /** @type {number} */ l) {
   let { paths } = t
   for (let index = 0; index < gt; index++) {
     let c = l + index * 71,
@@ -1940,7 +1947,7 @@ function rn(t, n, e, r, s, l) {
     }
   }
 }
-function sn(t, n, e, { basalt }, s) {
+function sn(/** @type {Forge.Fracture} */ t, /** @type {number} */ n, /** @type {Forge.Brush} */ e, /** @type {ReturnType<typeof pe>} */ { basalt }, /** @type {THREE.Vector3} */ s) {
   let l = n * 6.5,
     a = I(0.64, 0.09, n)
   for (let index = 0; index < gt; index++) {
@@ -1977,7 +1984,7 @@ function he() {
       {
         length: 4,
       },
-      () => ({
+      () => /** @type {Forge.Fracture} */ ({
         start: -1 / 0,
         paths: t(),
       }),
@@ -1986,7 +1993,7 @@ function he() {
       {
         length: 40,
       },
-      () => ({
+      () => /** @type {Forge.Dust} */ ({
         start: -1 / 0,
       }),
     ),
@@ -1995,15 +2002,15 @@ function he() {
     l = 0,
     a = 0,
     o = -1 / 0
-  function c(position, w, v) {
+  function c(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {Forge.Volcanic} */ w, /** @type {number} */ v) {
     let d = n[s++ % n.length]
     ;((d.seed = w.id * 413), (d.start = v), rn(d, position.x, position.z, w.yaw, Math.min(4.2, w.radius * 1.19), d.seed))
   }
-  function i(f, w, v, d, x, y) {
+  function i(/** @type {number} */ f, /** @type {number} */ w, /** @type {number} */ v, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y) {
     let position = e[l++ % e.length]
     ;((position.x = f), (position.z = w), (position.dx = v), (position.dz = d), (position.start = y), (position.size = x), (position.seed = A(l * 73)))
   }
-  function p(f, w, v) {
+  function p(/** @type {Forge.Trail|undefined} */ f, /** @type {number} */ w, /** @type {Forge.Brush} */ v) {
     if (!f || f.sweep < 0.06 || f.size < 2) return
     let d = f.get(0)
     for (let index = 1; index < f.size; index++) {
@@ -2028,19 +2035,19 @@ function he() {
       }
     }
   }
-  function u(position, w, v) {
+  function u(/** @type {IdleTypes.PlanarPoint|undefined} */ position, /** @type {number} */ w, /** @type {number} */ v) {
     if (position)
       for (let index = 0; index < 7; index++) {
         let angle = (Q * index) / 7
         i(position.x, position.z, Math.sin(angle) * w, Math.cos(angle) * w, w, v)
       }
   }
-  function g(f, w, v, d, x) {
+  function g(/** @type {Forge.MountedWarden} */ f, /** @type {Forge.Brush} */ w, /** @type {number} */ v, /** @type {Forge.Trail|undefined} */ d, /** @type {ReturnType<typeof pe>} */ x) {
     for (let S of n) {
       let F = v - S.start
       F >= 0 && F < 1.48 && sn(S, F, w, x, r)
     }
-    let { boss, foe } = f
+    let { boss, foe } = /** @type {Forge.MountedWarden & {boss:Forge.MountedBoss}} */ (f)
     if (f.result === '胜利') {
       let S = dt(foe)
       ;(S >= Xt && a === 0 && (u(boss.rightKnee, 0.69, v), (a = 1)),
@@ -2083,13 +2090,13 @@ function he() {
     clear: m,
   }
 }
-function bo(t, n, e, r) {
+function bo(/** @type {Forge.MountedWarden} */ t, /** @type {THREE.Object3D} */ n, /** @type {Forge.Noise} */ e, /** @type {THREE.Vector4} */ r) {
   let s = me(t),
     l = he(),
-    a = de(n, e, r, (i, p, u, g, m) => {
+    a = de(n, e, r, (i, /** @type {number} */ p, u, g, m) => {
       ;(s.draw(i, p, u), u || l.draw(t, i, p, g, m))
     })
-  function o(i, p, u, g) {
+  function o(/** @type {Fx.Impact} */ i, /** @type {number} */ p, /** @type {THREE.PointLight} */ u, /** @type {boolean} */ g) {
     let cinder = i.cinder
     if (!cinder) return !1
     let f = Gt(cinder)
@@ -2105,7 +2112,7 @@ function bo(t, n, e, r) {
           x: tip.x,
           z: tip.z,
         }),
-        g || l.slam(i, cinder, p))
+        g || l.slam(i, /** @type {Forge.Volcanic} */ (cinder), p))
     }
     return a.trigger(i, p, u, g)
   }

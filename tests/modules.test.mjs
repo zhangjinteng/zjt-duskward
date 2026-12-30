@@ -54,13 +54,13 @@ if (!process.env.DUSKWARD_DIST && !process.env.DUSKWARD_BASELINE) {
     })
   }
 
-  test('随包图形引擎只新增构造器类型注释', () => {
+  test('随包图形引擎只新增类型注释', () => {
     for (const [name, baseline] of Object.entries({
       webgl: 'f9ec9f76a0303754d02790188de410b2585e2b18557b2e925b099dbba09c189f',
       webgpu: '0023b3eb79dda9dff15f1dcbc3855e426f96dd7464247860737948c45be53a7b',
     })) {
       const code = readFileSync('src/vendor/three-' + name + '.js', 'utf8')
-      const stripped = code.replaceAll(/\/\*\* @type \{typeof import\('three(?:\/webgpu)?'\)\.\w+\} \*\/ /g, '')
+      const stripped = code.replaceAll(/\/\*\* @type \{(?:typeof import\('three(?:\/(?:webgpu|tsl))?'\)\.\w+|import\('\.\.\/\.\.\/types\/platform\.ts'\)\.Wgsl(?:Factory|NodeConstructor)|\d+|"[\w-]+")\} \*\/ /g, '')
       assert.equal(createHash('sha256').update(stripped).digest('hex'), baseline)
     }
   })
@@ -71,8 +71,11 @@ if (!process.env.DUSKWARD_DIST && !process.env.DUSKWARD_BASELINE) {
     for (const file of globSync('src/bosses/lion/physics-*.js')) {
       const runtime = await import('../' + file)
       const code = readFileSync(file, 'utf8')
-      const links = code.matchAll(/@type \{typeof import\('cannon-es'\)\.(\w+)\} \*\/ (\w+) = class/g)
-      for (const [, type, key] of links) {
+      const links = code.matchAll(/@type \{(LocalConstructor<)?typeof import\('cannon-es'\)\.(\w+)(>?)\} \*\/ (\w+) = class/g)
+      for (const [, prefix, type, suffix, key] of links) {
+        const local = ['Ray', 'Equation', 'EventTarget', 'Box'].includes(type)
+        assert.equal(prefix, local ? 'LocalConstructor<' : undefined)
+        assert.equal(suffix, local ? '>' : '')
         const prototype = Class => Object.getOwnPropertyNames(Class.prototype).sort()
         assert.deepEqual(prototype(runtime[key]), prototype(cannon[type]), basename(file) + ' ' + type)
         count++

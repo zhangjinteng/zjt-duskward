@@ -1,4 +1,12 @@
+/** @import * as StageTypes from './stage-types.ts' */
 // 平面反射、战斗镜像与屏幕采样。
+/** @import * as THREE from 'three' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as RuntimeTypes from '../../combat/runtime.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
 import { shaderSource1 } from '../../shaders/morrow-sources.ts'
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
@@ -30,12 +38,12 @@ import { setAnimationClip, a as PI, sinAngle, cosAngle, atan2Angle, lengthXZ, sm
 import { easeTraversalRange, mr, Di, $a, crossingHalfWidth, Ii, vr } from './traversal-math.js'
 
 var wo = class t extends Mesh {
-  constructor(e, n = {}) {
+  constructor(/** @type {THREE.BufferGeometry} */ e, /** @type {StageTypes.ReflectorParams} */ n = {}) {
     ;(super(e),
       (this.isReflector = !0),
       (this.type = 'Reflector'),
       (this.forceUpdate = !1),
-      (this._reflectionCameras = new WeakMap()))
+      (this._reflectionCameras = /** @type {WeakMap<THREE.Camera,StageTypes.MirrorCamera>} */ (new WeakMap())))
     let a = this,
       i = n.color !== void 0 ? new Color(n.color) : new Color(8355711),
       r = n.textureWidth || 512,
@@ -60,7 +68,7 @@ var wo = class t extends Mesh {
       }),
       shaderMaterial = new ShaderMaterial({
         name: material.name !== void 0 ? material.name : 'unspecified',
-        uniforms: Dd.clone(material.uniforms),
+        uniforms: Dd.clone(/** @type {NonNullable<THREE.ShaderMaterialParameters["uniforms"]>} */ (material.uniforms)),
         fragmentShader: material.fragmentShader,
         vertexShader: material.vertexShader,
       })
@@ -68,7 +76,7 @@ var wo = class t extends Mesh {
       (shaderMaterial.uniforms.color.value = i),
       (shaderMaterial.uniforms.textureMatrix.value = matrix42),
       (this.material = shaderMaterial),
-      (this.onBeforeRender = function (battle2, P, camera) {
+      (this.onBeforeRender = /** @this {t} */ function (/** @type {THREE.WebGLRenderer} */ battle2, /** @type {THREE.Scene} */ P, /** @type {StageTypes.MirrorCamera} */ camera) {
         let reflectionCamera = this.getReflectionCamera(camera)
         if (
           (vector32.setFromMatrixPosition(a.matrixWorld),
@@ -110,7 +118,7 @@ var wo = class t extends Mesh {
         ;(reflectionCamera.isOrthographicCamera
           ? ((vector42.x = (Math.sign(vector4.x) + projectionMatrix.elements[8]) / projectionMatrix.elements[0]),
             (vector42.y = (Math.sign(vector4.y) + projectionMatrix.elements[9]) / projectionMatrix.elements[5]),
-            (vector42.z = -camera.far),
+            (vector42.z = -/** @type {number} */ (camera.far)),
             (vector42.w = 1))
           : ((vector42.x = (Math.sign(vector4.x) + projectionMatrix.elements[8]) / projectionMatrix.elements[0]),
             (vector42.y = (Math.sign(vector4.y) + projectionMatrix.elements[9]) / projectionMatrix.elements[5]),
@@ -144,7 +152,7 @@ var wo = class t extends Mesh {
       (this.dispose = function () {
         ;(webGLRenderTarget.dispose(), a.material.dispose())
       }),
-      (this.getReflectionCamera = function (z) {
+      (this.getReflectionCamera = function (/** @type {StageTypes.MirrorCamera} */ z) {
         let _reflectionCamera = this._reflectionCameras.get(z)
         return (_reflectionCamera === void 0 && ((_reflectionCamera = z.clone()), this._reflectionCameras.set(z, _reflectionCamera)), _reflectionCamera)
       }))
@@ -210,11 +218,11 @@ wo.ReflectorShader = {
 
 		}`,
 }
-function wr(t, { shader, uniforms, clock, rate, width: width2, height, clipBias }) {
-  let c,
+function wr(/** @type {StageTypes.HallMap} */ t, /** @type {PresentationTypes.Reflector} */ { shader, uniforms, clock, rate, width: width2, height, clipBias }) {
+  let /** @type {InstanceType<typeof wo>} */ c,
     l = -1 / 0,
     matrix4 = new Matrix4()
-  return (visible) => {
+  return (/** @type {boolean} */ visible) => {
     if (((t.visible = !visible), visible && !c)) {
       ;((c = new wo(t.geometry, {
         shader,
@@ -226,24 +234,24 @@ function wr(t, { shader, uniforms, clock, rate, width: width2, height, clipBias 
         c.position.copy(t.position),
         c.rotation.copy(t.rotation),
         Object.assign(c.material.uniforms, uniforms))
-      let onBeforeRender = c.onBeforeRender
-      ;((c.onBeforeRender = function (p, h, m) {
+      let onBeforeRender = /** @type {(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:StageTypes.MirrorCamera)=>void} */ (c.onBeforeRender)
+      ;((/** @type {THREE.Object3D} */ (c).onBeforeRender = function (p, h, m) {
         ;(clock.value - l < 1 / rate && (clock.value !== l || matrix4.equals(m.matrixWorld))) ||
           ((l = clock.value), matrix4.copy(m.matrixWorld), onBeforeRender.call(this, p, h, m))
       }),
-        t.parent.add(c))
+        /** @type {THREE.Object3D} */ (t.parent).add(c))
     }
     return (c && (c.visible = visible), visible || (l = -1 / 0), visible ? c : t)
   }
 }
-var un = (t) => (t + 8) % 8,
+var un = (/** @type {number} */ t) => (t + 8) % 8,
   fa = 8,
   fn = 3.35,
   yo = 5.32
-function ch({ x: t, z: e }) {
+function ch(/** @type {IdleTypes.PlanarPoint} */ { x: t, z: e }) {
   return t * t + e * e < fn * fn ? fa : un(Math.floor((atan2Angle(t, e) * 4) / PI))
 }
-function oh(t) {
+function oh(/** @type {number} */ t) {
   let angle = ((t + 0.5) * PI) / 4
   return t === fa
     ? {
@@ -259,14 +267,15 @@ function oh(t) {
         yaw: angle + PI,
       }
 }
-function Mx(battle2, enemy, n) {
-  let a = (u) => (ln(battle2.state.seed, 1, 'future-' + u, 2) ? 1 : -1),
+function Mx(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {IdleTypes.PlanarPoint} */ n) {
+  let a = (/** @type {string} */ u) => (ln(battle2.state.seed, 1, 'future-' + u, 2) ? 1 : -1),
     tier = battle2.rules.tier,
     r = a('turn'),
     o = ch(n),
     s = o === fa ? (r === 1 ? 3 : 4) : o,
+    /** @type {StageTypes.Future["steps"]} */
     c = []
-  function l(u, f = null) {
+  function l(/** @type {number} */ u, /** @type {number|null} */ f = null) {
     c.push({
       site: oh(u),
       twin: f === null ? null : oh(f),
@@ -283,7 +292,7 @@ function Mx(battle2, enemy, n) {
   }
   return c
 }
-function vi(battle2, e, n, cue) {
+function vi(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ e, /** @type {StageTypes.Future} */ n, /** @type {string} */ cue) {
   let site = n.steps[n.index].site
   battle2.emit('morrow', e, site.x, 0, site.z, {
     cue,
@@ -292,12 +301,12 @@ function vi(battle2, e, n, cue) {
     site,
   })
 }
-function gi(t, stage, duration) {
+function gi(/** @type {StageTypes.Future} */ t, /** @type {string} */ stage, /** @type {number} */ duration) {
   ;((t.stage = stage), (t.frame = t.progress = 0), (t.duration = duration))
 }
-function lh(battle2, fighter, n) {
+function lh(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ fighter, /** @type {DuelTypes.Challenger} */ n) {
   let mind = fighter.mind,
-    i = (mind.future = {
+    i = (mind.future = /** @type {StageTypes.Future} */ ({
       clock: 0,
       strength: 0,
       tier: battle2.rules.tier,
@@ -305,7 +314,7 @@ function lh(battle2, fighter, n) {
       steps: Mx(battle2, fighter, n),
       depth: Array(9).fill(0),
       off: 0,
-    })
+    }))
   ;((mind.chain = mind.roll = mind.recording = mind.flying = null),
     (mind.routePane = -1),
     (fighter.present = fighter.solid = n.locked = !1),
@@ -314,10 +323,10 @@ function lh(battle2, fighter, n) {
     gi(i, 'lift', 65),
     vi(battle2, fighter, i, 'foresee'))
 }
-function sh(t, e, n) {
+function sh(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ e, /** @type {StageTypes.Future} */ n) {
   ;(gi(n, 'preview', n.tier === 'easy' ? 62 : n.tier === 'hard' ? 49 : 55), vi(t, e, n, 'vision'))
 }
-function Gl(t, e, position, a) {
+function Gl(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Challenger} */ position, /** @type {StageTypes.Future} */ a) {
   let { site } = a.steps[a.index],
     r = a.index
       ? a.tier === 'easy'
@@ -328,7 +337,7 @@ function Gl(t, e, position, a) {
       : Math.max(108, Math.ceil((60 * lengthXZ(site.x - position.x, site.z - position.z)) / 4.45) + 24)
   ;(gi(a, 'run', r), vi(t, e, a, 'toll'))
 }
-function bx(t) {
+function bx(/** @type {StageTypes.Future} */ t) {
   let { stage, index, progress, tier } = t,
     { site, twin } = t.steps[index],
     s = t.steps[index - 1]?.site.id
@@ -348,15 +357,15 @@ function bx(t) {
     t.depth[index2] = u < l ? Math.min(l, u + 0.048) : Math.max(l, u - 0.082)
   }
 }
-function zx(t, e, fighter, a) {
+function zx(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ e, /** @type {DuelTypes.Challenger} */ fighter, /** @type {StageTypes.Future} */ a) {
   ;(gi(a, 'fall', 28),
     (fighter.held = !0),
     (fighter.action = fighter.queue = fighter.airJump = null),
     (a.height = fighter.y),
     vi(t, e, a, 'plunge'))
 }
-function uh(battle2, actor, actor2) {
-  let future = actor.mind.future
+function uh(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ actor, /** @type {DuelTypes.Challenger} */ actor2) {
+  let future = /** @type {StageTypes.Future} */ (actor.mind.future)
   future.clock += battle2.tick
   let progress = (future.progress = ++future.frame / future.duration)
   if (
@@ -416,7 +425,7 @@ var fh = Math.PI * 2,
 function dh() {
   let canvasElement = document.createElement('canvas'),
     e = (canvasElement.width = canvasElement.height = 2048),
-    context = canvasElement.getContext('2d'),
+    context = /** @type {CanvasRenderingContext2D} */ (canvasElement.getContext('2d')),
     a = '#fc0400',
     i = '#10fe00',
     r = '#0000ff'
@@ -425,23 +434,24 @@ function dh() {
     context.translate(e / 2, e / 2),
     context.scale(e / (Ue * 2), e / (Ue * 2)),
     (context.lineJoin = 'round'))
-  function o(d, p, h = 0) {
+  function o(/** @type {number} */ d, /** @type {(i:number)=>void} */ p, h = 0) {
     ;(context.save(), context.rotate(h))
     for (let index = 0; index < d; index++) (p(index), context.rotate(fh / d))
     context.restore()
   }
-  function s(d, lineWidth) {
+  function s(/** @type {string} */ d, /** @type {number|undefined} */ lineWidth) {
     lineWidth ? ((context.lineWidth = lineWidth), (context.strokeStyle = d), context.stroke()) : ((context.fillStyle = d), context.fill())
   }
-  function c(d, p, h) {
+  /** @param {number} [h] */
+  function c(/** @type {number[]} */ d, /** @type {string} */ p, h) {
     context.beginPath()
     for (let m = 0; m < d.length; m += 2) context.lineTo(d[m], d[m + 1])
     s(p, h)
   }
-  function l(d, p, h, m = 0, v = 0) {
+  function l(/** @type {number} */ d, /** @type {string} */ p, /** @type {number} */ h, m = 0, v = 0) {
     ;(context.beginPath(), context.arc(m, v, d, 0, fh), s(p, h))
   }
-  function u(d, p, h, m) {
+  function u(/** @type {number} */ d, /** @type {number} */ p, /** @type {number} */ h, /** @type {string} */ m) {
     ;(c([0, d - p, h, d, 0, d + p, -h, d, 0, d - p], m),
       c([0, d - p, h, d, 0, d + p, 0, d - p], '#04050a'),
       c([0, d - p, h, d, 0, d + p, -h, d, 0, d - p], a, 0.018))
@@ -449,7 +459,7 @@ function dh() {
   for (let d of [1.28, 2.09, 2.32, 4.72, 4.81, 7.32, 7.52, 9.85, 10.69, 10.96, 11.7, 11.85, 12.24, 12.51])
     l(d, a, d > 11 ? 0.039 : 0.018)
   for (let d of [2.22, 7.39, 10.84, 12.15]) l(d, i, 0.015)
-  ;(o(64, (d) => {
+  ;(o(64, (/** @type {number} */ d) => {
     ;(c([0, 11.89, 0, 12.19], a, 0.021),
       d % 2 === 0 && c([0, 7.32, 0, 7.53], i, 0.027),
       d % 8 !== 0 && c([0, 10.02, 0, 10.64], '#751e00', 0.014),
@@ -457,7 +467,7 @@ function dh() {
   }),
     o(
       16,
-      (d) => {
+      (/** @type {number} */ d) => {
         ;(c([0, 2.32, 0, 9.85], '#472900', 0.014),
           c([-0.11, 2.35, 0, 3.94, 0.11, 2.35], i, 0.012),
           d % 2 === 0 && u(2, 0.17, 0.058, i),
@@ -501,7 +511,7 @@ function dh() {
       },
       Math.PI / 8,
     ),
-    o(16, (d) => {
+    o(16, (/** @type {number} */ d) => {
       let p = d % 2 ? 1.11 : 1.94
       ;(c([0, 0.26, 0.096, 0.67, 0, p, -0.096, 0.67, 0, 0.26], a, 0.018),
         c([0, 0.29, 0.064, 0.68, 0, p - 0.106], d % 2 ? a : i))
@@ -645,7 +655,7 @@ var Ol = shaderSource1,
       }
     #endif
   }`
-function gh(t, e, n) {
+function gh(/** @type {THREE.Group} */ t, /** @type {StageTypes.Uniforms} */ e, /** @type {number} */ n) {
   let uDoorSite = (e.uDoorSite = {
       value: new Vector4(),
     }),
@@ -685,25 +695,25 @@ function gh(t, e, n) {
       }),
     )
   ;((mesh.name = 'Silver doorway'), (mesh.visible = !1), t.add(mesh))
-  let o = (s, c) => {
+  let o = (/** @type {DuelTypes.Mind['decision']|undefined} */ s, /** @type {boolean} */ c) => {
     let exit = s?.exit,
       stage = s?.stage,
       f =
         stage === 'leave'
-          ? easeTraversalRange(s.progress, 0.41, 1)
+          ? easeTraversalRange(/** @type {NonNullable<typeof s>} */ (s).progress, 0.41, 1)
           : stage === 'still'
             ? 1
             : stage === 'return'
-              ? 1 - easeTraversalRange(s.progress, 0, 0.64)
+              ? 1 - easeTraversalRange(/** @type {NonNullable<typeof s>} */ (s).progress, 0, 0.64)
               : 0
     if (((mesh.visible = !!exit && f > 0), !mesh.visible)) {
       uDoorLight.value.set(0, 0, 0)
       return
     }
     let d = c ? 1 : f
-    ;(mesh.position.set(exit.x, n + 2.2, exit.z),
-      (mesh.rotation.y = exit.yaw),
-      uDoorSite.value.set(exit.x, exit.z, Math.sin(exit.yaw), Math.cos(exit.yaw)),
+    ;(mesh.position.set(/** @type {NonNullable<typeof exit>} */ (exit).x, n + 2.2, /** @type {NonNullable<typeof exit>} */ (exit).z),
+      (mesh.rotation.y = /** @type {NonNullable<typeof exit>} */ (exit).yaw),
+      uDoorSite.value.set(/** @type {NonNullable<typeof exit>} */ (exit).x, /** @type {NonNullable<typeof exit>} */ (exit).z, Math.sin(/** @type {NonNullable<typeof exit>} */ (exit).yaw), Math.cos(/** @type {NonNullable<typeof exit>} */ (exit).yaw)),
       uDoorLight.value.set(0.014 + 0.42 * easeTraversalRange(d, 0.33, 0.99), 3.15 * easeTraversalRange(d, 0, 0.74), c ? f : easeTraversalRange(f, 0, 0.52)))
   }
   return (
@@ -729,7 +739,7 @@ function xh(t = front) {
   )
 }
 var Pn = 0.2
-function qs(t) {
+function qs(/** @type {StageTypes.Uniforms} */ t) {
   ;((t.uFault ??= {
     value: new Vector4(0, 0, 0, 0),
   }),
@@ -1011,7 +1021,7 @@ var vertexShader = `
     }
     ${ie}
   }`
-function yh(t, uCracks) {
+function yh(/** @type {THREE.Group} */ t, /** @type {PresentationTypes.Cracks} */ uCracks) {
   let geometry = Sx(),
     { target, kind } = geometry.attributes,
     uMotion = {
@@ -1037,7 +1047,7 @@ function yh(t, uCracks) {
     (mesh.frustumCulled = !1),
     (mesh.name = 'Morrow | Footfall echoes'),
     t.add(mesh),
-    (s, c, l) => {
+    (/** @type {CrossingTypes.Traverse} */ s, /** @type {boolean} */ c, /** @type {number} */ l) => {
       uMotion.value = +!c
       let instanceCount = 0
       for (let { x: f, d, age, radius, harmless } of s.hazards) {
@@ -1056,22 +1066,22 @@ function yh(t, uCracks) {
   )
 }
 function Ax() {
-  let t = [],
-    e = [],
-    n = []
-  function a(r, o, s, c) {
-    function l(f, d, p, h, m) {
+  let /** @type {number[]} */ t = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = []
+  function a(/** @type {number} */ r, /** @type {number} */ o, /** @type {number} */ s, /** @type {number[][]} */ c) {
+    function l(/** @type {number[]} */ f, /** @type {number[]} */ d, /** @type {number[]} */ p, /** @type {number[]} */ h, /** @type {number} */ m) {
       let v = t.length / 3
       for (let [x, g, y] of [f, d, p, h]) (t.push(x, g - 194, y), e.push(r, o, s, m))
       n.push(v, v + 1, v + 2, v, v + 2, v + 3)
     }
-    if ((l(...c, 0), !s)) return
-    let u = c.map(([f, d]) => [r + (f - r) * 0.87, o + (d - o) * 0.81, -0.56])
+    if ((l(.../** @type {StageTypes.Quad} */ (c), 0), !s)) return
+    let u = c.map((/** @type {number[]} */ [f, d]) => [r + (f - r) * 0.87, o + (d - o) * 0.81, -0.56])
     for (let index = 0; index < 4; index++) {
       let d = (index + 1) % 4
       l(c[index], c[d], u[d], u[index], 1)
     }
-    l(...u, 1)
+    l(.../** @type {StageTypes.Quad} */ (u), 1)
   }
   for (let r = -6; r < 194;) {
     let o = r + (r >= 112 && r < 120 ? 0.25 : 2)

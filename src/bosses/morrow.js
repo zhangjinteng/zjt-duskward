@@ -1,4 +1,11 @@
 // 莫罗战斗入口，协调资源、输入、逻辑步与渲染帧。
+/** @import * as WardenViewTypes from '../combat/warden-view.ts' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
+/** @import * as PresentationTypes from './morrow/presentation.ts' */
+/** @import * as CombatTypes from '../../types/combat.ts' */
+/** @import * as CrossingTypes from './morrow/crossing.ts' */
+/** @import * as ContractsTypes from './morrow/contracts.ts' */
+/** @import * as DuelTypes from './morrow/duel.ts' */
 import '../shaders/morrow-sources.ts'
 import '../animation/impact-poses.js'
 import '../skills/guard.js'
@@ -98,7 +105,7 @@ import { jg, dangers, silentSteps, createMorrowReadout } from './morrow/readout.
 import { m6, v6 } from './morrow/hud.js'
 import { g6 } from './morrow/view.js'
 
-async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
+async function createEncounter(/** @type {HTMLCanvasElement} */ t, /** @type {WardenViewTypes.EncounterConfig} */ { tier, loadout }, /** @type {URLSearchParams} */ params, /** @type {BoundariesTypes.WardrobeCache | undefined} */ assets, /** @type {{create?:PresentationTypes.StageFactory} | undefined} */ r, /** @type {PresentationTypes.StageFactory | undefined} */ o) {
   let [primary, secondary = null] = orderedWeapons(loadout),
     trinityEffects = createTrinityEffects(primary, secondary),
     cameraRig = createCameraRig()
@@ -122,21 +129,22 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
     soloKeys = createSoloKeys(),
     seed = randomSeed(),
     C = 0,
-    input,
-    _,
+    /** @type {CombatTypes.FrameInput | null} */ input,
+    /** @type {CrossingTypes.ButtonName | null} */ _,
     L = soloKeys,
     route = createJourneyRoute({
       tier,
       primary,
       rig: cameraRig,
       audio,
-      cue(X, re) {
-        if (X === 'answer') return Y.answer(re)
+      cue(/** @type {string} */ X, /** @type {number | undefined} */ re) {
+        if (X === 'answer') return Y.answer(/** @type {number} */ (re))
         if (X === 'stamp') return fractureAudio.step()
         k.cue(X)
       },
     })
   route.reset(seed)
+   /** @param {ContractsTypes.DuelOptions} [X] */
   function R(X) {
     let re = new rs(X?.start, void 0, X?.stage ?? 'arena', {
       tier,
@@ -149,7 +157,7 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
   }
   let battle2 = R(),
     D = uo(battle2),
-    accents = (X, re, we, Te) => D(X, re, we, Te),
+    accents = (/** @type {InstanceType<typeof import('../effects/brush-strokes.js').b>} */ X, /** @type {BoundariesTypes.BeamActor} */ re, /** @type {number} */ we, /** @type {boolean | undefined} */ Te) => D(X, re, we, Te),
     weaponFX = trinityEffects?.weaponFX,
     graphics = o
       ? await o(t, {
@@ -214,11 +222,11 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
     ;(!resolutionController.renderer && graphics.renderer && (resolutionController.connect(graphics.renderer, void 0, graphics.backend), graphics.applyTier?.(resolutionController.tier)),
       o && library.hero && (!p || !h) && (await Promise.all([!p && library.loadTechniques(), !h && library.load()])))
   } catch (X) {
-    throw (resolutionController.renderer ? disposeGraphics(resolutionController) : (q(), graphics.renderer?.dispose?.()), X)
+    throw (resolutionController.renderer ? disposeGraphics(/** @type {BoundariesTypes.ResolutionController & BoundariesTypes.DisposableScene} */ (resolutionController)) : (q(), graphics.renderer?.dispose?.()), X)
   }
   let phase = battle2.foe.mind.phase,
     he = !1,
-    ne = null
+    /** @type {DuelTypes.Decoy | null} */ ne = null
   return {
     rig: cameraRig,
     graphics: resolutionController,
@@ -244,10 +252,10 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
     get presenting() {
       return battle2.result === '胜利' && !N.frame?.done
     },
-    relabel(X) {
+    relabel(/** @type {BoundariesTypes.KeyBindings} */ X) {
       ;((L = X), O.relabel(X))
     },
-    controllerChanged(X, re) {
+    controllerChanged(/** @type {PresentationTypes.Family} */ X, /** @type {PresentationTypes.Bindings} */ re) {
       ;((_ = X && re ? (we) => re.labelFor(we, X) : null), O.controllerChanged(X, re))
     },
     reset({ retry = !1 } = {}) {
@@ -277,10 +285,10 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
         graphics.reset?.(battle2),
         O.reset())
     },
-    audible(X) {
+    audible(/** @type {boolean} */ X) {
       X || (route.silence(), N.silence(), J?.pause(), P.silence(), B.reset(), k.reset(), z.reset())
     },
-    step(delta, re) {
+    step(/** @type {number} */ delta, /** @type {CombatTypes.FrameInput} */ re) {
       if (((C += delta * 1e3), (input = re), route.journey)) {
         let we = route.step(delta, re)
         ;(route.journey?.stage === 'miss' &&
@@ -297,7 +305,7 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
       }
       ;(battle2.result === '胜利' && re?.jump && N.skip(), battle2.step(delta, battle2.result ? void 0 : re))
     },
-    draw(X, re) {
+    draw(/** @type {number} */ X, /** @type {boolean} */ re) {
       let journey2 = route.journey
       if (journey2) {
         ;(audio.hall?.listen(journey2.player),
@@ -380,10 +388,10 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
             continue
           }
           ;(cue === 'slam' || cue === 'airLand' || cue === 'airCrash' || cue === 'step') && fractureAudio.step()
-          let xe = event.pane >= 0,
-            ye = event.site ?? (xe ? mirrorPaneCenter(event.pane) : event),
+          let xe = /** @type {number} */ (event.pane) >= 0,
+            ye = event.site ?? (xe ? mirrorPaneCenter(/** @type {number} */ (event.pane)) : event),
             Ae = xe ? cameraRelativePan(hero, elements, ye) : event.pan
-          z.cue(cue === 'decoy' ? 'perfectGap' : cue, Ae, event.note, ye) && P.accent(cue)
+          z.cue(cue === 'decoy' ? 'perfectGap' : /** @type {string} */ (cue), Ae, event.note, ye) && P.accent(/** @type {string} */ (cue))
           continue
         }
         if (kind === 'footstep' && event.actor === battle2.boss) {
@@ -394,7 +402,7 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
           kind !== 'death' &&
             (event.stolen &&
               kind === 'skillAudio' &&
-              (event.actor = {
+              (/** @type {DuelTypes.DuelEvent | PresentationTypes.StolenVoice} */ (event).actor = {
                 id: 102,
                 weapon: event.weapon ?? battle2.boss.weapon,
               }),
@@ -420,7 +428,7 @@ async function createEncounter(t, { tier, loadout }, params, assets, r, o) {
       )
     },
     dispose() {
-      resolutionController.renderer ? disposeGraphics(resolutionController) : q()
+      resolutionController.renderer ? disposeGraphics(/** @type {BoundariesTypes.ResolutionController & BoundariesTypes.DisposableScene} */ (resolutionController)) : q()
     },
   }
 }

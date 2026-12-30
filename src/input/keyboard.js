@@ -1,4 +1,6 @@
 // 按键码用于查找动作，显示名称单独生成。改键时同步更新反向索引，取消时恢复上次保存的绑定。
+/** @import * as App from '../../types/index.ts' */
+/** @type {App.KeyMap} */
 var u = {
     forward: ['KeyW', 'ArrowUp'],
     left: ['KeyA', 'ArrowLeft'],
@@ -31,6 +33,7 @@ var u = {
     other_lastLight: ['KeyB', null],
     other_undertow: ['KeyN', null],
   },
+  /** @type {Map<string, string>} */
   map = new Map()
 for (let [n, c] of [
   ['drawcut', 'lastLight'],
@@ -102,14 +105,24 @@ var keyName = (n) => map.get(n) ?? n,
 for (let n of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') map2.set('Key' + n, n)
 for (let index = 0; index <= 9; index++) (map2.set('Digit' + index, String(index)), map2.set('Numpad' + index, 'Num ' + index))
 for (let index2 = 1; index2 <= 24; index2++) map2.set('F' + index2, 'F' + index2)
-/** @param {string} n */
+/** @param {string | null | undefined} n */
 function keyLabel(n) {
-  return map2.get(n) ?? ''
+  return /** @type {ReadonlyMap<string | null | undefined,string>} */ (map2).get(n) ?? ''
 }
+/** @type {App.KeyPair} */
 var M = Object.freeze([null, null])
+/**
+ * @param {NonNullable<App.BindingsOptions["browser"]>} browser
+ * @param {string} c
+ * @param {readonly string[]} i
+ * @param {string} y
+ * @param {Iterable<string>} [g]
+ * @returns {App.KeyMap | undefined}
+ */
 function A(browser, c, i, y, g) {
   try {
-    let localStorage = browser.localStorage,
+    // The surrounding try/catch also handles a disabled storage API.
+    let localStorage = /** @type {Pick<Storage, 'getItem'>} */ (browser.localStorage),
       m = localStorage.getItem(c) ?? (c !== y && localStorage.getItem(y))
     if (!m) return
     let e = JSON.parse(m)
@@ -138,6 +151,7 @@ function A(browser, c, i, y, g) {
       ;((e[t] = [o ?? null, null]), set4.add(o))
     }
     let h = new Set(),
+      /** @type {App.KeyMap} */
       r = {}
     for (let t of i) {
       let o =
@@ -148,7 +162,7 @@ function A(browser, c, i, y, g) {
           if (h.has(l) || !map2.has(l)) return
           h.add(l)
         }
-      r[t] = Object.freeze(o)
+      r[t] = /** @type {App.KeyPair} */ (Object.freeze(o))
     }
     return r
   } catch {}
@@ -160,11 +174,13 @@ function A(browser, c, i, y, g) {
 function createKeyboardBindings({ benchmark = !0, browser = globalThis, profile } = {}) {
   let y = benchmark ? 'duskward.benchmark.keys.v1' : 'duskward.keys.v1',
     g = profile?.storageKey ?? y,
-    f = Object.keys(u).filter((r) => (benchmark || r !== 'perspective') && (!profile || profile.actions.includes(r))),
+    f = /** @type {App.KeyAction[]} */ (Object.keys(u)).filter((r) => (benchmark || r !== 'perspective') && (!profile || profile.actions.includes(r))),
     m = Object.fromEntries(f.map((r) => [r, Object.freeze(u[r])])),
     e = A(browser, g, f, y, profile?.added) ?? m,
-    s,
+    /** @type {App.KeyMap} */ s,
+    /** @type {Map<string | null, App.KeyAction>} */
     map3 = new Map()
+  /** @param {App.KeyMap} r */
   function h(r) {
     ;((s = r), map3.clear(), map3.set('Escape', 'menu'))
     for (let t of f) for (let o of s[t]) o && map3.set(o, t)
@@ -186,8 +202,13 @@ function createKeyboardBindings({ benchmark = !0, browser = globalThis, profile 
         let w = {
           ...s,
         }
+        /**
+         * @param {string} k
+         * @param {number} N
+         * @param {string | null} L
+         */
         function K(k, N, L) {
-          let j = [...w[k]]
+          let j = /** @type {[string | null, string | null]} */ ([...w[k]])
           ;((j[N] = L), (w[k] = Object.freeze(j)))
         }
         let b = map3.get(o)
@@ -198,7 +219,7 @@ function createKeyboardBindings({ benchmark = !0, browser = globalThis, profile 
       save() {
         e = s
         try {
-          browser.localStorage.setItem(g, JSON.stringify(e))
+          /** @type {Pick<Storage, 'setItem'>} */ (browser.localStorage).setItem(g, JSON.stringify(e))
         } catch {}
       },
     }

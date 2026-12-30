@@ -1,4 +1,8 @@
+/** @import * as E from './contracts.ts' */
+/** @typedef {ReturnType<typeof P0>} Tracks */
+/** @typedef {Tracks['paws'][number]} Paw */
 // 跟踪爪部落点、刮痕和冲击。
+/** @import * as THREE from 'three' */
 import { vertexSource6 } from '../../shaders/environment-sources.ts'
 import {
   Be as InstancedBufferGeometry,
@@ -74,6 +78,7 @@ var $n = {
     width: 0.32,
     throw: 0.56,
   },
+  /** @type {Map<string,typeof vo & {impact?:number}>} */
   map4 = new Map([
     ['gold-claw', $n],
     ['hunt-swipe', Jn],
@@ -105,17 +110,19 @@ for (let n of [
   'pinwheel',
 ])
   map4.set(n, Kn)
-function Qr(n) {
+function Qr(/** @type {ReturnType<typeof Nr>} */ n) {
   let e = un(),
     vector3 = new Vector3(),
     t = [new Vector3(), new Vector3()],
+    /** @type {E.Attack|null} */
     r,
+    /** @type {typeof vo & {impact?:number}} */
     a,
-    angle,
-    i,
-    p,
-    l
-  function h(c, f, y) {
+    /** @type {number} */ angle,
+    /** @type {number} */ i,
+    /** @type {number} */ p,
+    /** @type {boolean} */ l
+  function h(/** @type {E.Attack} */ c, /** @type {Tracks} */ f, /** @type {number} */ y) {
     let v = c.elapsed - c.wind,
       u = map4.get(c.key)
     if (!u) return
@@ -133,7 +140,7 @@ function Qr(n) {
           t[index].set(0, 0.345, -0.018).applyMatrix4(paw.toes[1].matrixWorld)
         }
   }
-  function d(position2, f, y, v) {
+  function d(/** @type {THREE.Vector3} */ position2, /** @type {number} */ f, /** @type {number} */ y, /** @type {number} */ v) {
     let { span, fall, curl, bow, width } = a,
       S = a === $n || a === Jn,
       z = a === Io,
@@ -177,7 +184,7 @@ function Qr(n) {
     }
     n.write(e, Jt, 2, v)
   }
-  function g(c, f, y, v) {
+  function g(/** @type {number} */ c, /** @type {E.Attack|null} */ f, /** @type {Tracks} */ y, /** @type {number} */ v) {
     if ((r && (p += c), f && h(f, y, v), !!r)) {
       if (p > 0.39 || (r !== f && p + (a.impact ?? 0) < -0.075)) return m()
       if (a === Jn || a === $n) {
@@ -205,26 +212,27 @@ var T0 = new Set(['pounce', 'hunt-pounce', 'bank-shot', 'black-noon', 'the-long-
   Zr = 8,
   Hr = 10,
   S0 = 4,
+  /** @type {()=>E.Trail} */
   $r = () => ({
-    data: un().map((n) => ({
+    data: un().map((n) => /** @type {E.TrailSample} */ ({
       ...n,
-      anchor: new Vector3(),
+      anchor: /** @type {THREE.Vector3} */ (new Vector3()),
     })),
     length: 0,
   })
-function Jr(n, e, power, yaw, life) {
+function Jr(/** @type {E.Trail} */ n, /** @type {THREE.Vector3} */ e, /** @type {number} */ power, /** @type {number} */ yaw, /** @type {number} */ life) {
   let { data, length } = n
   if (length && e.distanceToSquared(data[0].anchor) < 15e-6) return
-  ;(length < 2 || data[1].age - data[0].age >= 0.016) && (data.unshift(data.pop()), (n.length = Math.min(length + 1, Jt)))
+  ;(length < 2 || data[1].age - data[0].age >= 0.016) && (data.unshift(/** @type {E.TrailSample} */ (data.pop())), (n.length = Math.min(length + 1, Jt)))
   let i = data[0]
   ;(i.anchor.copy(e), (i.age = 0), (i.power = power), (i.yaw = yaw), (i.life = life))
 }
-function Kr(n, e) {
+function Kr(/** @type {E.Trail} */ n, /** @type {number} */ e) {
   let { data } = n
   for (let index = 0; index < n.length; index++) data[index].age += e
   for (; n.length && data[n.length - 1].age >= data[n.length - 1].life;) n.length--
 }
-function ei(n) {
+function ei(/** @type {THREE.Scene} */ n) {
   let e = Nr(n, Zr + Hr + S0),
     o = Qr(e),
     t = Array.from(
@@ -241,14 +249,14 @@ function ei(n) {
     ),
     vector3 = new Vector3(),
     s = 0
-  function i(g, m, c, f, tail = !1) {
+  function i(/** @type {number} */ g, /** @type {THREE.Object3D} */ m, /** @type {number} */ c, /** @type {number} */ f, tail = !1) {
     let v = t[g]
     ;(vector3.set(0, c, -0.018).applyMatrix4(m.matrixWorld),
       (vector3.y = Math.max(vector3.y, 0.055)),
       Jr(v, vector3, f, 0, tail ? 0.27 : 0.176),
       (v.tail = tail))
   }
-  function p(g, m, c, f) {
+  function p(/** @type {number} */ g, /** @type {E.Attack|null} */ m, /** @type {Tracks} */ c, /** @type {number} */ f) {
     for (let y of t) Kr(y, g)
     if (m) {
       let { key, wind, elapsed } = m,
@@ -279,17 +287,17 @@ function ei(n) {
       e.write(data, length, tail ? 2 : 0, index3)
     }
   }
-  function l(g, m, c, f) {
+  function l(/** @type {number} */ g, /** @type {Tracks} */ m, /** @type {number} */ c, /** @type {E.Attack|null} */ f) {
     let flight = f?.flight,
       v = f?.key === 'headlong' || f?.key === 'hunt-rush' || f?.key === 'cutoff',
       u = Math.max(smoothStep((c - 2.4) / 5.7), flight ? 0.89 : 0, v ? 0.69 * smoothStep((c - 0.8) / 3) : 0)
     for (let index = 0; index < r.length; index++) {
       let b = r[index]
       Kr(b, g)
-      let x = m.mane[index],
+      let x = /** @type {Tracks["mane"][number]|undefined} */ (m.mane[index]),
         T = x ? null : m.paws[index - m.mane.length],
         S = index % 2 ? -1 : 1,
-        bone = T ? T.ankle : x(),
+        bone = T ? T.ankle : /** @type {Tracks["mane"][number]} */ (x)(),
         P = Math.floor(index / 2)
       if (u > 0.035 && bone) {
         b.bone !== bone && ((b.length = 0), (b.bone = bone))
@@ -321,7 +329,7 @@ function ei(n) {
       e.write(data, length, 1, index)
     }
   }
-  function h(g, m, c, f, y) {
+  function h(/** @type {number} */ g, /** @type {E.Frame} */ m, /** @type {Tracks} */ c, /** @type {number} */ f, /** @type {number} */ y) {
     if (m.hunt && !m.integrated) return d()
     ;((s += g), l(g, c, y, m.attack), o.update(g, m.attack, c, f), p(g, m.attack, c, f), e.finish(g))
   }
@@ -336,12 +344,12 @@ function ei(n) {
   }
 }
 var smoothstep3 = ze.smoothstep
-function oi(n, e) {
-  let o, t, r, a, s, i, p
+function oi(/** @type {ReturnType<typeof Yr>} */ n, /** @type {ReturnType<typeof Xr>} */ e) {
+  let /** @type {boolean} */ o, /** @type {boolean} */ t, /** @type {number} */ r, /** @type {number} */ a, /** @type {boolean} */ s, /** @type {number} */ i, /** @type {number} */ p
   function l() {
     ;((o = t = s = !1), (a = r = i = p = 0))
   }
-  function h(m, c, f) {
+  function h(/** @type {E.Frame} */ m, /** @type {number} */ c, /** @type {number} */ f) {
     let { boss, battle, attack, phase } = m,
       b = boss.gait?.turning ?? 0
     if (
@@ -360,7 +368,7 @@ function oi(n, e) {
     let T = -Math.sign(b)
     a !== T && ((a = T), (s = !1))
   }
-  function d(battle, c, f, y) {
+  function d(/** @type {E.Frame} */ battle, /** @type {Paw} */ c, /** @type {boolean} */ f, /** @type {number} */ y) {
     if (!o || !c.front) return !1
     let { boss } = battle,
       { reaction, yaw } = boss,
@@ -395,7 +403,7 @@ function oi(n, e) {
       !0
     )
   }
-  function g(m, c, f) {
+  function g(/** @type {Paw} */ m, /** @type {number} */ c, /** @type {boolean} */ f) {
     if (m.dragTime <= 0 || t) return
     if (!o || !f) {
       m.dragTime = 0
@@ -424,8 +432,8 @@ function oi(n, e) {
 }
 var Ue = () => new Vector3(),
   smoothstep4 = ze.smoothstep
-function P0(root) {
-  let e = (p) => root.getObjectByName(p),
+function P0(/** @type {THREE.Object3D} */ root) {
+  let e = (/** @type {string} */ p) => /** @type {THREE.Object3D} */ (root.getObjectByName(p)),
     paws2 = ['FL', 'FR', 'HL', 'HR'].map((p, index) => ({
       ankle: e('Paw_' + p),
       toes: [1, 2, 3, 4].map((h) => e('Toe' + h + '_' + p)),
@@ -434,7 +442,7 @@ function P0(root) {
       drag: Ue(),
       dragTime: 0,
       dragForce: 0,
-      braced: null,
+      braced: /** @type {E.Frame['boss']['reaction']} */ (null),
       point: Ue(),
       last: Ue(),
       sole: Ue(),
@@ -449,7 +457,7 @@ function P0(root) {
     chest = e('Chest'),
     jaw = e('Jaw') ?? chest,
     head = e('Head') ?? chest
-  function s(p, l) {
+  function s(/** @type {string} */ p, /** @type {string} */ l) {
     let h = e('Thread_' + p),
       d = e('Lock_' + p),
       g = e('Wave_' + l)
@@ -465,7 +473,7 @@ function P0(root) {
   ]
   return {
     root,
-    paws: paws2,
+    paws: /** @type {(typeof paws2[number] & {drop:number})[]} */ (paws2),
     tail: e('Tail_17'),
     chest,
     hips: e('Pelvis'),
@@ -475,22 +483,23 @@ function P0(root) {
     place: A0(root),
   }
 }
-function A0(n) {
-  let objectByName = n.getObjectByName('Chest'),
-    o = n
-      .getObjectsByProperty('isSkinnedMesh', !0)
+function A0(/** @type {THREE.Object3D} */ n) {
+  let objectByName = /** @type {THREE.Object3D} */ (n.getObjectByName('Chest')),
+    o = /** @type {E.Fur[]} */ (n
+      .getObjectsByProperty('isSkinnedMesh', !0))
       .filter((d) => d.visible && ['Coat', 'Porcelain'].includes(d.material.name)),
+    /** @type {[THREE.Object3D,number][]} */
     t = [
       [n.getObjectByName('Head') ?? objectByName, 0.77],
       [objectByName, 1.05],
-      [n.getObjectByName('Pelvis'), 0.78],
+      [/** @type {THREE.Object3D} */ (n.getObjectByName('Pelvis')), 0.78],
     ],
     position2 = Ue(),
     a = Ue(),
     position3 = Ue(),
     i = Ue(),
     position4 = Ue()
-  function l(d, g, m) {
+  function l(/** @type {E.Hit} */ d, /** @type {E.Actor} */ g, /** @type {E.Frame['profile']} */ m) {
     g.chest ? i.copy(g.chest) : i.set(g.x, g.y + 1.3, g.z)
     let c = 1 / 0,
       joint
@@ -526,8 +535,9 @@ function A0(n) {
     }
     return y
   }
+  /** @type {E.Hit[]} */
   let h = []
-  return function (g, m) {
+  return function (/** @type {E.Frame} */ g, /** @type {E.Slash} */ m) {
     let { boss, player, battle } = g
     ;(boss.chest?.setFromMatrixPosition(objectByName.matrixWorld), (h.length = 0))
     for (let event of battle.events)
@@ -567,7 +577,7 @@ function A0(n) {
     return h
   }
 }
-function ni(n, e, o) {
+function ni(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {()=>number} */ o) {
   let { floorAt } = e,
     r = Yr(n, e),
     a = Xr(n, e, o),
@@ -585,18 +595,19 @@ function ni(n, e, o) {
       tip: Ue(),
       velocity: Ue(),
     },
+    /** @type {Tracks} */
     v,
     u = !1,
     w = !1,
     b = 0
-  function x(A, C, j, W, I, _) {
+  function x(/** @type {E.Position} */ A, /** @type {number} */ C, /** @type {number} */ j, /** @type {number} */ W, /** @type {number} */ I, /** @type {number} */ _) {
     let L = floorAt(A.x, A.z)
     if (L === null) return
     let R = Math.max(0, A.y - L - _),
       G = 1 + R * 0.19
     r.draw(A.x, A.z, L, C, j * G, W * G, I / (1 + R * R * 1.45))
   }
-  function T(A, C) {
+  function T(/** @type {E.Frame['player']} */ A, /** @type {E.Frame['grab']} */ C) {
     if (!C) return x(A, A.yaw, 1.88, 1.48, 0.69, 0)
     let { point, age, release, land } = C,
       L = smoothstep4(age, release, land - 0.1),
@@ -606,7 +617,7 @@ function ni(n, e, o) {
       O = 1.18 - 0.85 * R - 0.43 * Y
     x(point, G, 1.88 - 0.22 * R, 1.48 + 1.41 * R, 0.69 + 0.16 * R, O)
   }
-  function S(A, battle, j, W, I, _) {
+  function S(/** @type {Paw} */ A, /** @type {E.Frame} */ battle, /** @type {number} */ j, /** @type {number} */ W, /** @type {boolean} */ I, /** @type {number} */ _) {
     let { front, sole } = A,
       G = smoothstep4(j, 1, 10),
       Y = smoothstep4(W, 0.7, 7.7),
@@ -628,7 +639,7 @@ function ni(n, e, o) {
     let magnitude = Math.hypot(sole.x - battle.player.x, sole.z - battle.player.z)
     return (front ? 0.072 : 0.026) * X * (1 - smoothstep4(magnitude, 4, 19))
   }
-  function z(A, battle, j, W, I) {
+  function z(/** @type {Paw} */ A, /** @type {E.Frame} */ battle, /** @type {number} */ j, /** @type {number} */ W, /** @type {boolean} */ I) {
     let { front, toes, ankle, last, sole } = A
     ;(position4.set(0, 0.054, front ? 0.15 : 0.14).applyMatrix4(ankle.matrixWorld),
       m.set(0, 0.18, 0.065).applyMatrix4(toes[1].matrixWorld),
@@ -658,7 +669,7 @@ function ni(n, e, o) {
     if (
       ((A.plantAge += j),
       (A.braking = Math.max(0, A.braking - j)),
-      planted && sole.set(O.x, X, O.z),
+      planted && sole.set(O.x, /** @type {number} */ (X), O.z),
       $ && (A.drop = drop),
       u && j > 0 && magnitude < 3 && battle.boss.y > -0.32)
     ) {
@@ -691,7 +702,7 @@ function ni(n, e, o) {
       Le = X === null ? (ke ? O.y : 0) : Q
     return ((A.descent = planted ? 0 : drop), (A.swing = planted ? 0 : Math.max(ce, Le)), last.copy(O), pe)
   }
-  function P(A, C) {
+  function P(/** @type {number} */ A, /** @type {E.Attack|null} */ C) {
     let j = C?.key === 'tail-scythe' && C.elapsed > C.wind * 0.6,
       W = h.set(0, 0.326, 0).applyMatrix4(v.tail.matrixWorld),
       I = W.x - position3.x,
@@ -709,7 +720,7 @@ function ni(n, e, o) {
       position3.copy(W),
       (w = j))
   }
-  function V(A, C, j) {
+  function V(/** @type {number} */ A, /** @type {E.Frame} */ C, /** @type {E.Model|undefined} */ j) {
     let { player, boss, attack } = C
     T(player, C.grab)
     let L = 0
@@ -743,11 +754,11 @@ function ni(n, e, o) {
   function M() {
     return u ? y : null
   }
-  function k(A) {
+  function k(/** @type {E.Frame} */ A) {
     return u ? v.place(A, y) : A.battle.events
   }
   function F() {
-    ;(s.reset(), i.reset(), r.reset(), a.reset(), (u = w = !1), (v = null), (b = 0))
+    ;(s.reset(), i.reset(), r.reset(), a.reset(), (u = w = !1), (/** @type {Tracks|null} */ (v) = null), (b = 0))
   }
   return {
     update: V,
@@ -863,7 +874,7 @@ var V0 = vertexSource6,
     gl_FragColor=vec4(color,clamp(alpha,0.,1.)*state.w);
     #include <colorspace_fragment>
   }`
-function si(n, e, o) {
+function si(/** @type {THREE.Scene} */ n, /** @type {number} */ e, /** @type {boolean} */ o) {
   let t = o ? 14 : 54,
     instancedBufferGeometry = new InstancedBufferGeometry(),
     geometry = new ge(2, 2)
@@ -891,7 +902,7 @@ function si(n, e, o) {
     (mesh.name = 'Contact flares'),
     (mesh.renderOrder = 9),
     n.add(mesh),
-    (m) => {
+    (/** @type {E.Flash[]} */ m) => {
       let c = 0
       for (let { at: position2, start, dir, seed, age, profile } of m)
         age > 0.63 ||

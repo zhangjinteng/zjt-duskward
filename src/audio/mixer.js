@@ -3,6 +3,9 @@ import { cueCounts, voiceClips, voiceFiles } from '../skills/labels.js'
 import { isHero, isBoss, isRival, isAlly } from '../animation/idle.ts'
 import { assetRoot } from '../core/assets.ts'
 import { weaponRegistry, weaponLook, supportsScore } from '../config/rules.js'
+/** @overload @param {string} o @returns {boolean} */
+/** @overload @param {string} o @param {boolean} t @returns {void | true} */
+/** @param {string} o @param {boolean} [t] */
 function soundPreference(o, t) {
   try {
     if (t === void 0) return globalThis.localStorage?.getItem('duskward.' + o) !== 'off'
@@ -11,6 +14,9 @@ function soundPreference(o, t) {
     return !0
   }
 }
+/** @overload @param {undefined} [o] @param {string} [t] @param {number} [s] @returns {number} */
+/** @overload @param {number} o @param {string} [t] @param {number} [s] @returns {void | number} */
+/** @param {number} [o] @param {string} [t] @param {number} [s] */
 function volumePreference(o, t = 'volume', s = 1) {
   try {
     if (o !== void 0) return globalThis.localStorage?.setItem('duskward.' + t, String(o))
@@ -20,26 +26,46 @@ function volumePreference(o, t = 'volume', s = 1) {
     return s
   }
 }
+/**
+ * @param {AudioBufferSourceNode} o
+ * @param {AudioParam} t
+ * @param {number} s
+ * @param {number} i
+ * @param {number} [e]
+ */
 function q(o, t, s, i, e = 0) {
-  if ((o.buffer.duration - e) / o.playbackRate.value <= i + 0.12) return
+  if ((/** @type {AudioBuffer} */ (o.buffer).duration - e) / o.playbackRate.value <= i + 0.12) return
   let a = s + i
   ;(t.setTargetAtTime(0, a, 0.023), o.stop(a + 0.12))
 }
+/** @type {Record<string, number>} */
 var H = {
     hero_atk: 1,
     hero_kiai_heavy: 2,
     hero_hurt: 3,
   },
   SamplePicker = class {
+    /** @param {string} bank */
     constructor(bank) {
-      ;((this.bank = bank), (this.previous = new Map()), (this.active = null))
+      ;((this.bank = bank), (this.previous = /** @type {Map<string, number>} */ (new Map())), (this.active = null))
     }
+    /**
+     * @param {string} t
+     * @param {readonly AudioBuffer[]} s
+     * @param {number} i
+     */
     take(t, s, i) {
       if (this.active && i < this.active.until && H[t] <= this.active.priority) return
       let previou = this.previous.get(t),
         n = Math.floor(Math.random() * s.length)
       return (n === previou && (n = (n + 1) % s.length), this.previous.set(t, n), s[n])
     }
+    /**
+     * @param {string} t
+     * @param {AudioBufferSourceNode} source
+     * @param {AudioParam} level
+     * @param {number} e
+     */
     start(t, source, level, e) {
       this.stop(e)
       let n = t === 'hero_hurt' ? 0.48 : 0.74
@@ -50,6 +76,7 @@ var H = {
         priority: H[t],
       }
     }
+    /** @param {number} t */
     stop(t) {
       if (!this.active) return
       let { source, level } = this.active
@@ -67,6 +94,7 @@ var N = Math.PI * 2,
     link: 0.49,
     nova: 1.1,
   },
+  /** @type {Record<string, number>} */
   Q = {
     pulse: 3,
     break: 2,
@@ -89,10 +117,22 @@ var N = Math.PI * 2,
       latch: 0.049,
     },
   }
+/**
+ * @param {number} o
+ * @param {number} t
+ */
 function G(o, t) {
   let s = o / t
   return s > 0 ? s * exp(1 - s) : 0
 }
+/**
+ * @param {{hz: number, decay: number, latch: number}} o
+ * @param {number} t
+ * @param {number} s
+ * @param {number} i
+ * @param {number} e
+ * @param {number} n
+ */
 function tt(o, t, s, i, e, n) {
   let { hz: a, decay, latch } = o,
     r = N * a * s * t,
@@ -104,6 +144,14 @@ function tt(o, t, s, i, e, n) {
     v = (0.29 * i + 0.52 * e + 0.09 * c) * exp(-0.46 * decay * t)
   return m + g + h + v
 }
+/**
+ * @param {keyof typeof U} o
+ * @param {number} t
+ * @param {number} s
+ * @param {number} i
+ * @param {number} e
+ * @param {number} n
+ */
 function st(o, t, s, i, e, n) {
   if (o === 'link') {
     let a = N * 146.83 * t,
@@ -119,6 +167,11 @@ function st(o, t, s, i, e, n) {
   }
   return tt($[o], t, s, i, e, n)
 }
+/**
+ * @param {BaseAudioContext} o
+ * @param {keyof typeof U} t
+ * @param {number} [s]
+ */
 function et(o, t, s = 0) {
   let i = Math.ceil(P * U[t]),
     buffer = o.createBuffer(2, i, P),
@@ -143,6 +196,7 @@ function et(o, t, s = 0) {
   }
   return buffer
 }
+/** @type {import('../../types/index.ts').MixLayers} */
 var it = {
     dash: [
       ['wind', 0.53, 1.08],
@@ -184,6 +238,7 @@ var it = {
       ['link', 0.24, 0.75],
     ],
   },
+  /** @type {import('../../types/index.ts').MixLayers} */
   J = {
     gunner: [
       ['wind', 0.34, 1.23, -0.19],
@@ -199,6 +254,7 @@ var it = {
       ['break', 0.19, 1.05, 0.18],
     ],
   },
+  /** @type {Record<string, number>} */
   nt = {
     attack: 1,
     arc: 1.05,
@@ -207,8 +263,18 @@ var it = {
     ult: 0.99,
   },
   ot = [1, 1, 1, 1.125, 1.189, 1.335, 1.498]
+/**
+ * @param {import('../../types/index.ts').CueOutput} o
+ * @param {import('../../types/index.ts').MixEvent} t
+ */
 function X(o, t) {
   let { kind, hand, skill, finisher, index = 0, count = 1 } = t
+  /**
+   * @param {string} r
+   * @param {number} f
+   * @param {number} [m]
+   * @param {number} [g]
+   */
   function u(r, f, m = 1, g = 0) {
     if (Object.hasOwn(U, r) && !o.clips.has(r)) {
       let p = Q[r] ?? 1
@@ -218,7 +284,7 @@ function X(o, t) {
           {
             length: p,
           },
-          (c, h) => et(o.ctx, r, h),
+          (c, h) => et(/** @type {AudioContext} */ (o.ctx), /** @type {keyof typeof U} */ (r), h),
         ),
       )
     }
@@ -226,13 +292,13 @@ function X(o, t) {
   }
   if (kind === 'bolt') {
     let r = skill === 'ult',
-      f = (nt[skill] ?? 1) * [1, 0.974, 1.024, 0.95, 1.012][index % 5],
+      f = (nt[/** @type {string} */ (skill)] ?? 1) * [1, 0.974, 1.024, 0.95, 1.012][index % 5],
       m = r ? 0.38 : skill === 'attack' || finisher ? 0.65 : 0.48,
       g = r ? [0, -0.33, 0.33][index % 3] : hand === 'left' ? -0.19 : 0.19
     ;(u(finisher ? 'break' : 'pulse', m, f, g), finisher && (!r || index === 17) && u('hit_boss_heavy', 0.32, 0.94))
   } else if (kind === 'swap')
     (u('wind', 0.31, 1.31, weaponLook(t.weapon).cold ? 0.24 : -0.24), u('block', 0.17, 1.03))
-  else if (kind === 'mark') u('link', 0.23, [1, 0.75, 0.89, 1][t.marks])
+  else if (kind === 'mark') u('link', 0.23, [1, 0.75, 0.89, 1][/** @type {number} */ (t.marks)])
   else if (kind === 'link') u('link', 0.41, ot[Math.min(count, 6)])
   else {
     let r = kind === 'airjump' ? (J[t.style ?? t.actor?.weapon] ?? J.nodachi) : it[kind]
@@ -241,9 +307,10 @@ function X(o, t) {
   }
   return !0
 }
-var foleyUrl = (o) => '/app/haven/foley/' + o + '.mp3',
+var foleyUrl = /** @param {string} o */ (o) => '/app/haven/foley/' + o + '.mp3',
   stoneSamples = ['stone-a', 'stone-b'].map(foleyUrl),
   files = ['water-a', 'water-b', 'water-c'].map(foleyUrl),
+  /** @type {Record<string, import('../../types/index.ts').FoleyKit>} */
   x = {
     stone: {
       files: stoneSamples,
@@ -263,17 +330,28 @@ var foleyUrl = (o) => '/app/haven/foley/' + o + '.mp3',
     },
   },
   kt = Object.values(x).flatMap((o) => o.files.concat(o.landing?.files ?? []))
+/**
+ * @param {AudioContext} battle
+ * @param {AudioNode} t
+ * @param {Set<AudioBufferSourceNode>} s
+ * @param {(path: string) => Promise<AudioBuffer | void>} [i]
+ */
 function Y(battle, t, s, i) {
   let e = i ?? u,
+    /** @type {Map<import('../../types/index.ts').FoleyKit, import('../../types/index.ts').FoleyBank>} */
     map = new Map(),
+    /** @type {Set<AudioBufferSourceNode>} */
     set = new Set(),
     l = 0
+  /** @param {string} c */
   async function u(c) {
     let h = await fetch(c)
     if (h.ok) return battle.decodeAudioData(await h.arrayBuffer())
   }
+  /** @param {import('../../types/index.ts').FoleyKit} c */
   function r(c) {
-    if (map.has(c)) return map.get(c).ready
+    if (map.has(c)) return /** @type {import('../../types/index.ts').FoleyBank} */ (map.get(c)).ready
+    /** @type {import('../../types/index.ts').FoleyBank} */
     let h = {
       clips: [],
       last: null,
@@ -341,9 +419,11 @@ function Y(battle, t, s, i) {
 var set2 = new Set([...voiceClips, 'boss_atk', 'boss_roar_5', 'boss_death_3']),
   ht = 0.78,
   lt = Object.keys(cueCounts)
+/** @param {string} o */
 function audioUrl(o) {
   return o.startsWith('/') ? o : assetRoot + 'audio/' + o
 }
+/** @type {Record<string, [string, number, number?][]>} */
 var ft = {
   dash: [['dash', 0.68]],
   roll: [['evade', 0.53]],
@@ -386,13 +466,20 @@ var ft = {
   finish: [['sk_trinity_slam', 0.9]],
   rage: [['boss_roar_5', 0.55]],
 }
+/** @param {string} o */
 function Z(o) {
   return (o.startsWith('music_') && o !== 'music_victory') || o === 'ambience_arena'
 }
+/**
+ * @param {import('../../types/index.ts').Weapon} o
+ * @param {import('../../types/index.ts').CueOutput} t
+ * @param {import('../../types/index.ts').MixEvent} s
+ */
 function pt(o, t, s) {
   return weaponRegistry.get(o)?.score?.(t, s)
 }
 var AudioMixer = class {
+  /** @param {import('../../types/index.ts').MixerConfig} [options] */
   constructor({
     loadLoops = !0,
     fighterVoice,
@@ -423,18 +510,19 @@ var AudioMixer = class {
       (this.enabled = soundPreference('sound')),
       (this.speech = soundPreference('voices')),
       (this.volume = volumePreference()),
-      (this.clips = new Map()),
-      (this.samples = new Map()),
-      (this.loops = new Map()),
-      (this.theme = 'music_combat'),
+      (this.clips = /** @type {Map<string, AudioBuffer[]>} */ (new Map())),
+      (this.samples = /** @type {import('../../types/index.ts').SampleMap} */ (new Map())),
+      (this.loops = /** @type {Map<string, AudioParam>} */ (new Map())),
+      (this.theme = /** @type {string | null} */ ('music_combat')),
       (this.running = !0),
       (this.preview = !1),
-      (this.voices = new Set()),
-      (this.activeSignals = new Set()))
+      (this.voices = /** @type {Set<AudioBufferSourceNode>} */ (new Set())),
+      (this.activeSignals = /** @type {Set<AudioBufferSourceNode>} */ (new Set())))
   }
   get audible() {
     return this.enabled && this.running && this.volume > 0 && this.ctx?.state === 'running'
   }
+  /** @param {string} t */
   loadsClip(t) {
     return this.streams?.handles(t) ||
       (!this.attackVoices && t === 'hero_atk') ||
@@ -442,20 +530,22 @@ var AudioMixer = class {
       ? !1
       : this.loadLoops || !Z(t)
   }
+  // connectContext 创建并连通所有音频节点后才允许解码或播放。
   unlock() {
     if (!(!this.enabled || !this.running || !window.AudioContext)) {
       if (!this.ctx) {
         ;(this.connectContext(new AudioContext()),
-          (this.streams = this.createMusic?.(this.ctx, this.music, window)))
+          (this.streams = this.createMusic?.(/** @type {this & { ctx: AudioContext }} */ (this).ctx, /** @type {GainNode} */ (this.music), window)))
         for (let t of Object.keys(this.signals)) this.load(t)
-        this.footsteps.prepare(this.floor)
+        ;/** @type {ReturnType<typeof Y>} */ (this.footsteps).prepare(this.floor)
         for (let preloadItem of this.preload) this.loadsClip(preloadItem) && this.load(preloadItem)
       }
-      ;((this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') &&
-        this.ctx.resume().catch(() => {}),
+      ;((/** @type {AudioContext} */ (this.ctx).state === 'suspended' || /** @type {AudioContextState | 'interrupted'} */ (/** @type {AudioContext} */ (this.ctx).state) === 'interrupted') &&
+        /** @type {AudioContext} */ (this.ctx).resume().catch(() => {}),
         this.syncMusic())
     }
   }
+  /** @param {AudioContext} ctx */
   connectContext(ctx) {
     ;((this.ctx = ctx),
       (this.limiter = ctx.createDynamicsCompressor()),
@@ -468,13 +558,15 @@ var AudioMixer = class {
       (this.dialogue = this.channel()),
       this.applyLevels(!0))
   }
+  /** @param {AudioNode} t */
   connectOutput(t) {
-    ;((this.output = this.ctx.createGain()), this.output.connect(t), this.applyVolume(!0))
+    ;((this.output = /** @type {AudioContext} */ (this.ctx).createGain()), this.output.connect(t), this.applyVolume(!0))
   }
   channel() {
-    let gain = this.ctx.createGain()
-    return (gain.connect(this.output), gain)
+    let gain = /** @type {AudioContext} */ (this.ctx).createGain()
+    return (gain.connect(/** @type {GainNode} */ (this.output)), gain)
   }
+  /** @param {Record<import('../../types/index.ts').AudioChannel, number>} t */
   setLevels(t) {
     ;((this.levels = {
       ...t,
@@ -483,26 +575,35 @@ var AudioMixer = class {
       this.applyLevels(),
       this.syncMusic())
   }
+  /**
+   * @param {GainNode | undefined} t
+   * @param {number} s
+   * @param {boolean} i
+   */
   setGain(t, s, i) {
     if (!t) return
     let { gain } = t
-    if (!this.smoothLevels || i || this.ctx.state !== 'running') {
+    if (!this.smoothLevels || i || /** @type {AudioContext} */ (this.ctx).state !== 'running') {
       ;(this.smoothLevels && !i && gain.cancelScheduledValues(0), (gain.value = s))
       return
     }
-    let currentTime = this.ctx.currentTime
+    let currentTime = /** @type {AudioContext} */ (this.ctx).currentTime
     ;(gain.cancelScheduledValues(currentTime), gain.setTargetAtTime(s, currentTime, 0.005), gain.setValueAtTime?.(s, currentTime + 0.05))
   }
   applyLevels(t = !1) {
     ;(this.setGain(this.music, this.levels.music, t),
       this.setGain(this.effects, this.levels.effects, t),
       this.setGain(this.dialogue, this.speech ? this.levels.voices : 0, t),
-      (!this.speech || !this.levels.voices) && this.fighter?.stop(this.ctx?.currentTime))
+      (!this.speech || !this.levels.voices) && this.fighter?.stop(/** @type {number} */ (this.ctx?.currentTime)))
   }
+  /**
+   * @param {string} t
+   * @param {AbortSignal} [signal]
+   */
   sampleFile(t, signal) {
     let i = audioUrl(t),
       samples = this.samples
-    if (samples.has(i)) return samples.get(i)
+    if (samples.has(i)) return /** @type {Promise<void | AudioBuffer>} */ (samples.get(i))
     let n = () => {
         samples.get(i) === a && samples.delete(i)
       },
@@ -512,7 +613,7 @@ var AudioMixer = class {
         .then(async (l) => {
           if (!l.ok) throw new Error('Missing audio ' + t)
           let u = await l.arrayBuffer()
-          return (signal?.throwIfAborted(), this.ctx.decodeAudioData(u))
+          return (signal?.throwIfAborted(), /** @type {AudioContext} */ (this.ctx).decodeAudioData(u))
         })
         .catch(n)
         .finally(() => signal?.removeEventListener('abort', n))
@@ -524,10 +625,13 @@ var AudioMixer = class {
       a
     )
   }
+  /** @param {string} t */
   filesFor(t) {
     return this.effectMix?.[t]?.files ?? voiceFiles(t, this.fighter?.bank)
   }
+  /** @param {string} t */
   async load(t) {
+    /** @type {AudioBuffer[]} */
     let s = []
     this.clips.set(t, s)
     let i = Object.hasOwn(this.signals, t) ? [this.signals[t]] : this.filesFor(t)
@@ -535,10 +639,19 @@ var AudioMixer = class {
       let n = await this.sampleFile(e)
       if (n && (s.push(n), Z(t))) {
         let a = this.play(t, 0, 1, !0)
-        ;(this.loops.set(t, a), this.mix())
+        ;(this.loops.set(t, /** @type {AudioParam} */ (a)), this.mix())
       }
     }
   }
+  /**
+   * @param {string} t
+   * @param {number} s
+   * @param {number} [i]
+   * @param {boolean} [loop]
+   * @param {number} [n]
+   * @param {import('../../types/index.ts').MixPlayOptions} [a]
+   * @returns {AudioParam | undefined}
+   */
   play(t, s, i = 1, loop = !1, n = 0, a) {
     let clip = this.clips.get(t)
     if (!clip?.length || (!loop && !this.audible)) return
@@ -553,16 +666,17 @@ var AudioMixer = class {
     )
       return
     let g = voiceClips.has(t) && this.fighter,
-      buffer = g ? g.take(t, clip, this.ctx.currentTime) : clip[a?.take ?? Math.floor(Math.random() * clip.length)]
+      buffer = g ? g.take(t, clip, /** @type {AudioContext} */ (this.ctx).currentTime) : clip[a?.take ?? Math.floor(Math.random() * clip.length)]
     if (!buffer) return
-    let bufferSource = this.ctx.createBufferSource()
+    let bufferSource = /** @type {AudioContext} */ (this.ctx).createBufferSource()
     ;((bufferSource.buffer = buffer), (bufferSource.loop = loop), (bufferSource.playbackRate.value = i))
-    let gain = this.ctx.createGain(),
+    let gain = /** @type {AudioContext} */ (this.ctx).createGain(),
       v = !a && !loop ? this.effectMix?.[t] : null
     gain.gain.value = s * (v?.gain ?? 1)
+    /** @type {AudioNode} */
     let y = bufferSource.connect(gain)
-    if (a?.position && this.ctx.createPanner) {
-      let panner = this.ctx.createPanner()
+    if (a?.position && /** @type {AudioContext} */ (this.ctx).createPanner) {
+      let panner = /** @type {AudioContext} */ (this.ctx).createPanner()
       ;((panner.panningModel = 'HRTF'),
         (panner.refDistance = 4),
         (panner.rolloffFactor = 0.22),
@@ -570,17 +684,17 @@ var AudioMixer = class {
         (panner.positionY.value = a.position.y),
         (panner.positionZ.value = a.position.z),
         (y = y.connect(panner)))
-    } else if (n && this.ctx.createStereoPanner) {
-      let stereoPanner = this.ctx.createStereoPanner()
+    } else if (n && /** @type {AudioContext} */ (this.ctx).createStereoPanner) {
+      let stereoPanner = /** @type {AudioContext} */ (this.ctx).createStereoPanner()
       ;((stereoPanner.pan.value = n), (y = y.connect(stereoPanner)))
     }
     let b = f ? this.dialogue : m ? this.music : this.effects
     return (
-      y.connect(b ?? this.output),
-      g && g.start(t, bufferSource, gain.gain, this.ctx.currentTime),
+      y.connect(b ?? /** @type {GainNode} */ (this.output)),
+      g && g.start(t, bufferSource, gain.gain, /** @type {AudioContext} */ (this.ctx).currentTime),
       loop || (r.add(bufferSource), (bufferSource.onended = () => r.delete(bufferSource))),
       a ? bufferSource.start(0, a.offset, a.gate) : bufferSource.start(),
-      v?.tail && q(bufferSource, gain.gain, this.ctx.currentTime, v.tail),
+      v?.tail && q(bufferSource, gain.gain, /** @type {AudioContext} */ (this.ctx).currentTime, v.tail),
       gain.gain
     )
   }
@@ -590,6 +704,10 @@ var AudioMixer = class {
         ? this.streams.silence()
         : this.streams.select(this.theme))
   }
+  /**
+   * @param {boolean} t
+   * @param {() => void} [s]
+   */
   finishMusic(t, s) {
     ;((this.theme = null), this.streams?.finish(t, s), this.mix())
   }
@@ -602,9 +720,10 @@ var AudioMixer = class {
         i.value = 0
         continue
       }
-      i.setTargetAtTime(e, this.ctx.currentTime, 0.39)
+      i.setTargetAtTime(e, /** @type {AudioContext} */ (this.ctx).currentTime, 0.39)
     }
   }
+  /** @param {boolean} running */
   run(running) {
     ;((this.running = running),
       !running || !this.enabled
@@ -617,6 +736,7 @@ var AudioMixer = class {
   toggle() {
     ;((this.enabled = !this.enabled), soundPreference('sound', this.enabled), this.run(this.running))
   }
+  /** @param {number} t */
   setVolume(t, { persist = !0 } = {}) {
     ;((this.volume = Math.min(1, Math.max(0, t))),
       this.volume || this.footsteps?.reset(),
@@ -631,7 +751,7 @@ var AudioMixer = class {
     ;((this.speech = !this.speech), soundPreference('voices', this.speech), this.applyLevels())
   }
   stopShots() {
-    ;(this.footsteps?.reset(), this.fighter?.stop(this.ctx?.currentTime))
+    ;(this.footsteps?.reset(), this.fighter?.stop(/** @type {number} */ (this.ctx?.currentTime)))
     for (let voice of this.voices) voice.stop()
     this.voices.clear()
     for (let activeSignal of this.activeSignals) activeSignal.stop()
@@ -643,6 +763,11 @@ var AudioMixer = class {
   footstep(floor = this.floor, s = !1) {
     this.audible && this.levels.effects && this.voices.size < 22 && this.footsteps?.play(floor, s)
   }
+  /**
+   * @template {import('../../types/index.ts').MixEvent} E
+   * @param {readonly E[]} t
+   * @param {import('../../types/index.ts').MixScore<E>} [s]
+   */
   update(t, s = pt) {
     for (let i of t) {
       let { kind, actor } = i

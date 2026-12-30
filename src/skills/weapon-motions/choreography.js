@@ -7,13 +7,14 @@ import { easeOutCubic } from '../../animation/idle.ts'
 /** @type {(kit: Wm.Kit, motions: readonly Wm.SourceMotion[]) => Wm.Motion[]} */
 function Ut(t, o) {
   return o.map((s, index) => {
-    let n = {
+    let n = /** @type {Wm.Kit & Wm.Palette & {cuts:readonly string[]}} */ ({
         ...t,
         offhand: s.offhand,
         tint: s.tint ?? t.tint,
         accent: s.accent ?? t.accent,
-      },
-      { style, hits, charge } = s,
+      }),
+      { style, hits, charge } = /** @type {Wm.SourceMotion & {style:string}} */ (s),
+      /** @type {(track: Wm.Track, index: number) => 1 | -1} */
       handAt = (_, g) => (Mr(n, _.sample(hits[g] - 0.047), _.sample(hits[g] + 0.047), g) ? -1 : 1),
       i = n.fists
         ? {
@@ -24,7 +25,7 @@ function Ut(t, o) {
       return Object.freeze({
         tint: n.tint,
         accent: n.accent,
-        ...s,
+        .../** @type {Wm.SourceMotion & {draw:Wm.Motion["draw"]}} */ (s),
         ...i,
         order: index,
       })
@@ -33,12 +34,13 @@ function Ut(t, o) {
         if (!((!n.source && !s.shots?.includes(index2)) || style === 'rally' || style === 'ward'))
           return index2 === hits.length - 1 ? style : index2 % 2 && hits[index2 + 1] - hit >= 0.27 ? 'flare' : 'barrage'
       }),
-      contacts = s.contacts ?? hits.map((hit, index2) => hit + (Gs[d[index2]] ?? 0)),
+      contacts = s.contacts ?? hits.map((hit, index2) => hit + (Gs[/** @type {keyof typeof Gs} */ (d[index2])] ?? 0)),
       beats = hits.map(
         (hit, index2) =>
           d[index2] ?? (index2 === hits.length - 1 || style === 'ward' || style === 'rally' ? style : n.cuts[index2 % n.cuts.length]),
       ),
       u = beats.map((beat, index2) => d[index2] ?? s.strikes?.[index2] ?? beat),
+      /** @type {Wm.AimedMotion} */
       m = {
         ...s,
         order: index,
@@ -99,7 +101,7 @@ function Us(t, o) {
       return {
         finisher: !1,
         strikes: beats.map((beat, index) =>
-          index === beats.length - 1 && ['lance', 'ward', 'rally'].includes(e.style) ? e.style : 'contact',
+          index === beats.length - 1 && ['lance', 'ward', 'rally'].includes(/** @type {string} */ (e.style)) ? /** @type {string} */ (e.style) : 'contact',
         ),
         ...e,
         tint,
@@ -112,6 +114,7 @@ function Us(t, o) {
             power = (0.58 + 0.42 * progress) * (i.reduced ? 0.36 : 1),
             y = u === beats.length - 1,
             hit = e.hits[u],
+            /** @type {Wm.Socket} */
             hand =
               (t.dual || t.shielded) && point.distanceToSquared(frame.shield) < point.distanceToSquared(frame.tip)
                 ? 'shield'
@@ -123,6 +126,7 @@ function Us(t, o) {
           swing.lengthSq() || swing.copy(forward)
           let windup = k(age, -l[u], 0),
             charge = windup * k(age, 0.062, -0.055),
+            /** @type {Wm.Slash} */
             j = {
               fx: i,
               point,
@@ -149,13 +153,13 @@ function Us(t, o) {
     }),
   )
 }
-/** @type {(...draw: Wm.DrawSlash[]) => Wm.DrawSlash} */
+/** @template T @param {((contact:T)=>void)[]} t @returns {(contact:T)=>void} */
 function at(...t) {
   return (o) => {
     for (let s of t) s(o)
   }
 }
-/** @type {(delay: number, draw: Wm.DrawSlash) => Wm.DrawSlash} */
+/** @template {{age:number}} T @param {number} t @param {(contact:T)=>void} o @returns {(contact:T)=>void} */
 function kt(t, o) {
   return (s) =>
     o({
@@ -167,8 +171,8 @@ function kt(t, o) {
 function Jt({ fx: t, side }, angle) {
   return t.v().copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(vector33, Math.sin(angle))
 }
-/** @type {(contact: Wm.Brush, opacity: number, segments: number, sample: Wm.Ribbon, tint?: Wm.RGB, accent?: Wm.RGB | null) => void} */
-function bt(t, o, s, e, tint = t.tint, accent = t.accent) {
+/** @type {(contact: Pick<Wm.Brush,'fx'|'power'> & Partial<Wm.Palette>, opacity: number, segments: number, sample: Wm.Ribbon, tint?: Wm.RGB, accent?: Wm.RGB | null) => void} */
+function bt(t, o, s, e, tint = /** @type {Wm.RGB} */ (t.tint), accent = t.accent) {
   let { fx: c, power } = t
   if (o * power < 0.002) return
   let l = c.v(),

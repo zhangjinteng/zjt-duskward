@@ -21,7 +21,7 @@
 
 [类型入口](../types/README.md) 包含跨模块接口。与首领、武器编排、衣装直接相关的结构在对应子目录的 `contracts.ts`。例如莫罗的 `DuelOptions` 约束阶段和开局选择，奥瑞尔的 `FallState` 定义抛出方向、速度和抬升量。Three.js 与 cannon-es 的类型只供开发使用，运行时保留随包实现。
 
-`npm run verify:types` 验证示例和真实调用，`npm run types:emit` 再以独立消费端检查声明和逐文件的 `any` 数量。这些检查也在 `npm run verify` 内执行。对于无法证实的变量名和类型，保留当前标识与推断结果。查找短名时按模块限定范围，例如莫罗的 `rs` 位于 `battle.js`，`br` 位于 `motion-library.js`，衣装的 `Ho` 位于 `wardrobe.js`。
+`npm run verify:types` 验证示例和真实调用。`npm run verify:js` 对全部业务 JavaScript 启用严格检查。`npm run types:emit` 再以独立消费端检查声明，业务声明不允许出现 `any`。这些检查也在 `npm run verify` 内执行。对于无法证实的变量名和类型，保留当前标识与推断结果。查找短名时按模块限定范围，例如莫罗的 `rs` 位于 `battle.js`，`br` 位于 `motion-library.js`，衣装的 `Ho` 位于 `wardrobe.js`。
 
 ## 三、编辑模型和动作
 

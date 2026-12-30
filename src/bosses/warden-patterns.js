@@ -1,3 +1,6 @@
+/** @import { LiveUnit, PlanarPoint } from '../../types/index.ts' */
+/** @import { Battle, Fighter } from '../combat/runtime.ts' */
+/** @import { Warden, WardenCast, WardenPattern, WardenAttack, TravelCast, RingBattle, Sample, Travel } from '../combat/warden.ts' */
 // 招式先检查移动轨迹能否容纳于场地，再按时间采样位移和打击点。攻击预警与实际判定共用这些数据。
 import { createHazard } from '../combat/hazards.js'
 import { n as E } from '../combat/moves.js'
@@ -12,6 +15,8 @@ import {
   smoothStep01,
   yawTo,
 } from '../combat/unit.js'
+/** @template {WardenCast} C
+ * @param {WardenAttack<C>} options */
 function createWardenAttack({
   id: e,
   clip,
@@ -25,10 +30,11 @@ function createWardenAttack({
   return validateMove({
     id: e,
     clip,
+    /** @param {RingBattle} battle @param {Warden} origin @param {{prey:Fighter}} context */
     begin(battle, origin, { prey }) {
       origin.yaw = yawTo(origin, prey)
       let clock = origin.clock,
-        cast = {
+        cast = /** @type {C} */ ({
           key: e,
           start: clock,
           impact: clock + wind * origin.mind.wind,
@@ -37,9 +43,10 @@ function createWardenAttack({
             z: origin.z,
           },
           yaw: origin.yaw,
-        }
+        })
       ;((origin.cast = cast), prepare(battle, origin, cast, prey), (cast.end = cast.impact + recovery), battle.emit(sound, origin, origin.x, 1, origin.z))
     },
+    /** @param {RingBattle} n @param {Warden} actor @param {C} t */
     step(n, actor, t) {
       let i = actor.clock - t.impact,
         fraction = clamp((actor.clock - t.start) / (t.impact - t.start)),
@@ -54,6 +61,11 @@ function createWardenAttack({
 }
 var j = 30,
   _ = (1.65 * 1.25) / 100
+/** @param {number[]} e
+ * @param {PlanarPoint} position
+ * @param {number} angle
+ * @param {number} o
+ * @param {number} [l] */
 function travelFitsArena(e, position, angle, o, l = 0) {
   let p = cosAngle(angle) * _,
     u = sinAngle(angle) * _
@@ -64,6 +76,7 @@ function travelFitsArena(e, position, angle, o, l = 0) {
   }
   return !0
 }
+/** @param {Battle} e @param {Sample} position @param {Travel} a @param {number[]} o @param {number} l */
 function sampleWardenTravel(e, position, a, o, l) {
   let p = o.length / 3 - 1,
     fraction = clamp(l * j, 0, p),
@@ -77,8 +90,9 @@ function sampleWardenTravel(e, position, a, o, l) {
   ;((position.x = a.from.x + c * t + d * i),
     (position.z = a.from.z + c * i - d * t),
     (position.y = lerp(o[r + 1], o[r + 4], fraction2) * _),
-    e.arena?.(e, position))
+    e.arena?.(e, /** @type {LiveUnit} */ (position)))
 }
+/** @param {PlanarPoint} position @param {PlanarPoint} position2 @param {number} angle */
 function G(position, position2, angle) {
   let o = position.x - position2.x,
     l = position.z - position2.z
@@ -87,11 +101,18 @@ function G(position, position2, angle) {
     z: position2.z + cosAngle(angle) * l - sinAngle(angle) * o,
   }
 }
+/** @param {Battle} e
+ * @param {Warden} m
+ * @param {TravelCast} a
+ * @param {number[]} o
+ * @param {number} time
+ * @param {PlanarPoint} target
+ * @param {number} u */
 function b(e, m, a, o, time, target, u) {
-  let target2 = e.unit(m.target),
-    origin = {
+  let target2 = /** @type {LiveUnit} */ (e.unit(/** @type {string} */ (m.target))),
+    origin = /** @type {Sample} */ ({
       solid: !0,
-    }
+    })
   sampleWardenTravel(e, origin, a, o, time)
   let r = (target2.x - origin.x) * cosAngle(a.yaw) - (target2.z - origin.z) * sinAngle(a.yaw)
   if (Math.abs(r) < 0.5) return target
@@ -108,14 +129,16 @@ function b(e, m, a, o, time, target, u) {
       G(target, origin, fraction))
     : target
 }
+/** @param {WardenPattern} pattern */
 function I({ id: e, clip, travel, strikes, wind = strikes[0].at }) {
   let p = strikes[0].at,
     u = (travel.length / 3 - 1) / j
+  /** @param {Battle} n @param {Warden} r @param {TravelCast} t @param {number} strike */
   function s(n, r, t, strike) {
     let { at: c, x: d, z: g, radius, power, pivot } = strikes[strike],
-      position = {
+      position = /** @type {Sample} */ ({
         solid: !0,
-      }
+      })
     sampleWardenTravel(n, position, t, travel, c)
     let B = cosAngle(t.yaw),
       H = sinAngle(t.yaw)
@@ -129,7 +152,7 @@ function I({ id: e, clip, travel, strikes, wind = strikes[0].at }) {
       (t.last = t.follow ?? follow),
       (t.follow = follow))
   }
-  return createWardenAttack({
+  return createWardenAttack(/** @type {WardenAttack<TravelCast>} */ ({
     id: e,
     clip,
     wind,
@@ -147,7 +170,7 @@ function I({ id: e, clip, travel, strikes, wind = strikes[0].at }) {
       let g = Math.min(Math.abs(t.follow - actor.clock), Math.abs(actor.clock - t.last))
       actor.trail = e === 'kick' ? 0 : clamp(1 - g * 3.5)
     },
-  })
+  }))
 }
 var travel2 = [
     0, 0, 0, -2, 0, -3, -3, 0, -6, -4, 0, -8, -5, 0, -10, -6, 0, -12, -6, 0, -13, -6, 0, -14, -6, 0, -14, -5,
@@ -433,7 +456,7 @@ var v = {
       },
     ],
   },
-  wardenPatterns = [v, r0, t0, n0, a0, o0, V, e0],
+  /** @type {WardenPattern[]} */ wardenPatterns = [v, r0, t0, n0, a0, o0, V, e0],
   wardenPatternsWithoutSpin = wardenPatterns.filter((wardenPattern) => wardenPattern !== V),
   wardenAttacks = wardenPatterns.map(I),
   y0 = wardenAttacks.map(({ clip }) => clip)

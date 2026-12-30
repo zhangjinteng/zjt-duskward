@@ -1,4 +1,6 @@
 // 按角色的动作阶段、位移和武器选择姿态，受控、滞空与连携状态会改变行走动作的选择。
+/** @import * as CombatTypes from '../skills/combat.ts' */
+/** @import * as MotionTypes from './motions.ts' */
 import {
   A as _,
   B as tt,
@@ -58,7 +60,7 @@ import {
   weaponRegistry,
 } from '../config/rules.js'
 var ht = ['f_0', 'l_90', 'b_180', 'r_90'],
-  wt = (t, r) =>
+  wt = (/** @type {string} */ t, /** @type {number} */ r) =>
     Array.from(
       {
         length: r,
@@ -106,7 +108,7 @@ var gait = mt({
     plant: 0.179,
   },
 })
-function Gt(t, r, o) {
+function Gt(/** @type {CombatTypes.Attack & Partial<CombatTypes.Cut>} */ t, /** @type {number} */ r, /** @type {number} */ o) {
   if (t.id === 'arc' && (t.phase === 'cut' || t.phase === 'shot') && !t.pending && t.fired && o > 0.96)
     return 'arc'
   if (t.id === 'sky' && !t.follow && r - t.start > 0.24) return 'sky'
@@ -119,24 +121,24 @@ var tactics = Object.freeze({
   crosses: 'arc',
   follow: Gt,
 })
-var m = Object.fromEntries(skills.map((skill) => [skill.id, skill])),
+var m = /** @type {Record<string,import("../../types/index.ts").Skill>} */ (Object.fromEntries(skills.map((skill) => [skill.id, skill]))),
   Lt = ['attack', 'arc', 'sky']
-function C(t, r = !1) {
-  return (o, a, e, n, l) => {
+/** @template {CombatTypes.Attack} T */ function C(/** @type {MotionTypes.Cast<T>} */ t, r = !1) {
+  return (/** @type {CombatTypes.Battle} */ o, /** @type {CombatTypes.Fighter} */ a, /** @type {T} */ e, /** @type {number} */ n, /** @type {CombatTypes.PlanarPoint} */ l) => {
     ;(turnTowards(a, aimPoint(o, a), n * 26), (a.stride = null))
     let s = a.clock - e.start
     ;(!r && e.y && ((e.lift ??= Math.max(0, e.y - a.y)), (a.y += e.lift * (1 - smoothStep01(s / 0.24)))),
       t(o, a, e, s, n, l))
   }
 }
-function It(t) {
-  return (r, o, a, e, n, l) =>
+/** @template {CombatTypes.Attack} T @param {MotionTypes.Opens<T>} [t] */ function It(t) {
+  return (/** @type {CombatTypes.Battle} */ r, /** @type {CombatTypes.Fighter} */ o, /** @type {T} */ a, /** @type {string} */ e, /** @type {string} */ n, /** @type {number} */ l) =>
     n === o.weapon || !a.connected || l >= a.length ? 1 : e === 'ult' || t?.(a, e, l) ? z(a) : 1
 }
-function p({ start, cast, aloft, opens, combo = !1, ...n }) {
+/** @template {CombatTypes.Attack} T @param {MotionTypes.Play<T>} move */ function p({ start, cast, aloft, opens, combo = !1, ...n }) {
   return validateMove({
     ...n,
-    begin(l, origin, I) {
+    begin(/** @type {CombatTypes.Battle} */ l, /** @type {CombatTypes.Fighter} */ origin, /** @type {import("../combat/runtime.ts").Trigger} */ I) {
       let action = {
         id: n.id,
         start: origin.clock,
@@ -146,13 +148,13 @@ function p({ start, cast, aloft, opens, combo = !1, ...n }) {
         last: 0,
         next: 0,
       }
-      ;((origin.action = action), (origin.stride = null), combo || (origin.combo = 0), start(l, origin, action, I))
+      ;((origin.action = action), (origin.stride = null), combo || (origin.combo = 0), start(l, origin, /** @type {T} */ (action), I))
     },
     step: C(cast, aloft),
     link: It(opens),
   })
 }
-function St(t, cast, timing) {
+/** @template {CombatTypes.Charging} T */ function St(/** @type {{id:string;limit:number}} */ t, /** @type {MotionTypes.Cast<T>} */ cast, /** @type {MotionTypes.Timing<T>} */ timing) {
   return p({
     ...t,
     timing,
@@ -166,11 +168,11 @@ function St(t, cast, timing) {
     cast,
   })
 }
-var Ct = (t, r) =>
+var Ct = (/** @type {{id:string}} */ t, /** @type {Parameters<typeof $>[0] & Parameters<typeof S>[0]} */ r) =>
     p({
       ...t,
-      start: (o, a, e, { input }) => $(r, o, a, e, input),
-      cast: (o, a, e, n) => S(r, o, a, e, n),
+      start: (/** @type {CombatTypes.Battle} */ o, /** @type {CombatTypes.Fighter} */ a, /** @type {CombatTypes.Attack} */ e, /** @type {{input:CombatTypes.PlanarPoint}} */ { input }) => $(r, o, a, e, input),
+      cast: (/** @type {CombatTypes.Battle} */ o, /** @type {CombatTypes.Fighter} */ a, /** @type {CombatTypes.Attack} */ e, /** @type {number} */ n) => S(r, o, a, e, n),
     }),
   jt = p({
     ...m.attack,
@@ -183,11 +185,11 @@ var Ct = (t, r) =>
     ...m.arc,
     start: H,
     cast: P,
-    opens: (t, r) => Lt.includes(r) && !t.pending && t.fired,
-    again(t, r, o) {
+    opens: (/** @type {CombatTypes.Cut} */ t, /** @type {string} */ r) => Lt.includes(r) && !t.pending && t.fired,
+    again(/** @type {CombatTypes.Battle} */ t, /** @type {CombatTypes.Fighter} */ r, /** @type {CombatTypes.PlanarPoint} */ o) {
       return (D(t, r, o), !0)
     },
-    timing(t, r) {
+    timing(/** @type {CombatTypes.Cut} */ t, /** @type {number} */ r) {
       let progress = q(t, r)
       return progress
         ? {
@@ -200,15 +202,15 @@ var Ct = (t, r) =>
   zt = p({
     ...m.sky,
     aloft: !0,
-    start(t, fighter, o, { cross }) {
+    start(/** @type {CombatTypes.Battle} */ t, /** @type {CombatTypes.Fighter} */ fighter, /** @type {CombatTypes.Attack} */ o, /** @type {{cross:boolean}} */ { cross }) {
       ;((fighter.air = 0), (fighter.airJump = null), cross && (fighter.immune = fighter.clock), et(t, fighter, o, cross))
     },
     cast: ct,
-    opens: (t, r, o) => r === 'arc' && !t.follow && o >= 0.32 && o <= 0.82,
-    again(t, r) {
-      return (it(r), !0)
+    opens: (/** @type {CombatTypes.Attack} */ t, /** @type {string} */ r, /** @type {number} */ o) => r === 'arc' && !t.follow && o >= 0.32 && o <= 0.82,
+    again(/** @type {CombatTypes.Battle} */ t, /** @type {CombatTypes.Fighter} */ r) {
+      return (it(/** @type {CombatTypes.Fighter & {action:CombatTypes.Attack}} */ (r)), !0)
     },
-    timing(t, r) {
+    timing(/** @type {CombatTypes.Attack} */ t, /** @type {number} */ r) {
       let progress = nt(t, r)
       return progress
         ? {
@@ -221,15 +223,15 @@ var Ct = (t, r) =>
   Ft = p({
     ...m.guard,
     start: Y,
-    cast(t, r, o, a, e, n) {
+    cast(/** @type {CombatTypes.Battle} */ t, /** @type {CombatTypes.Fighter} */ r, /** @type {CombatTypes.Attack} */ o, /** @type {number} */ a, /** @type {number} */ e, /** @type {CombatTypes.PlanarPoint} */ n) {
       ;((o.retreat = U(t, r, n)), ot(t, r, o, a))
     },
   }),
   Ot = validateMove({
     id: 'counter',
     reaction: !0,
-    begin: (t, r, { perfect }) => tt(t, r, perfect),
-    step: C((t, r, o, a) => S(_.roll, t, r, o, a)),
+    begin: (/** @type {CombatTypes.Battle} */ t, /** @type {CombatTypes.Fighter} */ r, /** @type {{perfect:boolean}} */ { perfect }) => tt(t, r, perfect),
+    step: C((/** @type {CombatTypes.Battle} */ t, /** @type {CombatTypes.Fighter} */ r, /** @type {CombatTypes.Attack} */ o, /** @type {number} */ a) => S(_.roll, t, r, o, a)),
     land: at,
     link: It(),
   }),
@@ -247,7 +249,7 @@ var Ct = (t, r) =>
     Ct(m.roll, _.roll),
     validateMove(m.ult),
     St(lastLight, K, O(lastLight, R)),
-    St(undertow, N, (t, r) => {
+    St(undertow, N, (/** @type {CombatTypes.Attack} */ t, /** @type {number} */ r) => {
       if (!F(t)) return null
       let o = r - t.start
       return {
@@ -258,7 +260,7 @@ var Ct = (t, r) =>
     Ot,
     Zt,
   ],
-  { id: Et, name } = weaponRegistry.get('gun-sword'),
+  { id: Et, name } = /** @type {{id:"gun-sword";name:string}} */ (weaponRegistry.get('gun-sword')),
   /** @type {import('../../types/index.ts').WeaponPlan} */
   Wt = st({
     id: Et,
@@ -373,11 +375,11 @@ var Ct = (t, r) =>
         },
       },
     },
-    roam: (t, r, o, a, e) => {
+    roam: (/** @type {CombatTypes.Battle} */ t, r, /** @type {number} */ o, a, e) => {
       ;(turnTowards(r, aimPoint(t, r), o * 26), V(t, r, a, o, e))
     },
     airPose: X,
-    victory: (actor, time) => setAnimationClip(actor, idle2, time, !0),
+    victory: (actor, /** @type {number} */ time) => setAnimationClip(actor, idle2, time, !0),
   })
 var Tt = 4,
   Ut = 0.32,
@@ -388,10 +390,10 @@ var Tt = 4,
       near: !1,
       rage: !1,
     }),
-    cancel(battle, enemy) {
+    cancel(/** @type {CombatTypes.Battle} */ battle, /** @type {MotionTypes.Sparring} */ enemy) {
       ;(enemy.cast && battle.emit('cancel', enemy, enemy.x, 0, enemy.z), (enemy.mind.near = !1))
     },
-    step(battle, unit, delta) {
+    step(/** @type {CombatTypes.Battle} */ battle, /** @type {MotionTypes.Sparring} */ unit, /** @type {number} */ delta) {
       let target = acquireTarget(battle, unit)
       if (!target) return advanceLoopingClip(unit, c.idle, delta)
       let { mind } = unit,
@@ -426,7 +428,7 @@ var At = ut({
   caught: c.caught,
   rest: c.rest,
 })
-var d = lt([pt, dt, Wt], {
+var d = lt(/** @type {import("../../types/index.ts").WeaponPlan[]} */ ([pt, dt, Wt]), {
   ultimate: h,
   duos: pairedCombos,
   marks: {
@@ -455,7 +457,7 @@ var Fr = (t) => d.motions.get(t) ?? null
 /** @type {import('../../types/index.ts').CombatRegistry} */
 var Or = Object.freeze({
   weapons: d.weapons,
-  pairing: d.pairing,
+  pairing: /** @type {NonNullable<typeof d.pairing>} */ (d.pairing),
   bosses: _t([c, At]),
 })
 export { Wt as a, zr as b, Fr as c, Or as d }

@@ -1,4 +1,6 @@
 // 动作混合、骨架加载与片段缓存。
+/** @import * as THREE from 'three' */
+/** @import * as ContractsTypes from './contracts.ts' */
 import { b as Sn, c as An } from '../../animation/motion-rig.js'
 import { Bb as un, Fc as R, Hc as Quaternion, He as xn, Ic as Vector3, Yc as Box3, yb as fn } from '../../vendor/three-webgl.js'
 import { Hn } from './materials.js'
@@ -13,19 +15,21 @@ var Ne = Object.freeze({
   lifetime: 2.2,
 })
 var Ee = 0.223
-function $n(n, o, r) {
+/** @returns {'l'|'r'|undefined} */
+function $n(/** @type {number} */ n, /** @type {number} */ o, /** @type {number} */ r) {
   let a = Math.floor(o * 2)
   if (r > 0.55 && a !== Math.floor(n * 2)) return a % 2 ? 'r' : 'l'
 }
-function $(n, o) {
+function $(/** @type {THREE.AnimationAction} */ n, /** @type {number} */ o) {
   ;((n.enabled = o > 0), n.setEffectiveWeight(o))
 }
-function ge(n, o) {
+function ge(/** @type {readonly THREE.AnimationClip[]} */ n, /** @type {string} */ o) {
   let r = n.find((a) => a.name === o)
   if (!r?.tracks.length || !(r.duration > 0)) throw new Error('Missing movement clip ' + o)
   return r
 }
-function ar(n, o, r, a, t) {
+/** @param {readonly THREE.AnimationClip[]} r */
+function ar(/** @type {THREE.AnimationMixer} */ n, /** @type {THREE.AnimationAction} */ o, r, /** @type {string} */ a, /** @type {number} */ t) {
   let e = n.clipAction(ge(r, 'walk')),
     c = n.clipAction(ge(r, 'sprint')),
     i = ['wave', 'cheer', 'bow'].map((x) => n.clipAction(ge(r, x), void 0, un)),
@@ -42,7 +46,7 @@ function ar(n, o, r, a, t) {
   function w() {
     ;((m = 0.78), (g = 0))
   }
-  function y(x, fighter, M) {
+  function y(/** @type {number} */ x, /** @type {Wardrobe.Travel} */ fighter, /** @type {number} */ M) {
     for (let _ of i) {
       let clip = _.getClip()
       fighter.action === clip.name
@@ -79,7 +83,8 @@ function ar(n, o, r, a, t) {
     update: y,
   }
 }
-function to(n, o, r, a, t) {
+/** @param {readonly THREE.AnimationClip[]} r @param {readonly THREE.AnimationClip[] | undefined} t */
+function to(/** @type {THREE.AnimationMixer} */ n, /** @type {THREE.AnimationAction} */ o, r, /** @type {string} */ a, t) {
   let e = ['run', 'jump', 'dash', 'double', 'tide'].map((b) => n.clipAction(ge(r, b))),
     [c, i, s, l, f] = e,
     u = c.getClip().duration / 3,
@@ -97,7 +102,7 @@ function to(n, o, r, a, t) {
     for (let b of e) ($(b, 0), (b.time = 0))
     n.update(0)
   }
-  function x(b, fighter) {
+  function x(/** @type {number} */ b, /** @type {Wardrobe.Travel} */ fighter) {
     let v = fighter.action === 'dash',
       k = fighter.action === 'jump' || fighter.action === 'double',
       fraction = R.clamp(fighter.speed / h, 0, 1.25),
@@ -109,13 +114,13 @@ function to(n, o, r, a, t) {
         ? ((g = Math.min(1, g + b / 0.042)), (s.time = Math.min(fighter.time, s.getClip().duration)))
         : (g = Math.max(0, g - b / 0.09)),
       k
-        ? ((m = Math.min(1, m + b / 0.08)), (i.time = 0.08 + 0.64 * fighter.flightProgress))
+        ? ((m = Math.min(1, m + b / 0.08)), (i.time = 0.08 + 0.64 * /** @type {number} */ (fighter.flightProgress)))
         : m > 0 && ((i.time = Math.min(i.getClip().duration, i.time + b)), (m = Math.max(0, m - b / 0.12))))
     let time = fighter.doubleTime ?? -1,
       A = R.smoothstep(time, 0, 0.07) * (1 - R.smoothstep(time, 0.54, 0.7))
     ;(A > 0 && (l.time = time),
       fighter.casting
-        ? ((f.time = Math.min(fighter.tideTime, f.getClip().duration)),
+        ? ((f.time = Math.min(/** @type {number} */ (fighter.tideTime), f.getClip().duration)),
           (w = R.smoothstep(f.time, 0, 0.095) * (1 - R.smoothstep(f.time, Ne.stride, Ne.recovery))))
         : (w = Math.max(0, w - b / 0.06)))
     let S = (1 - A) * (1 - g) * (1 - w),
@@ -134,10 +139,10 @@ function to(n, o, r, a, t) {
   }
 }
 var De = new Sn(),
-  map2 = new Map(),
+  /** @type {Map<string, Promise<THREE.AnimationClip[]>>} */ map2 = new Map(),
   vector32 = new Vector3(0, 0, 1),
   quaternion2 = new Quaternion()
-function eo(n) {
+function eo(/** @type {string} */ n) {
   if (!map2.has(n)) {
     let o = De.loadAsync('/wardrobe/rigs/' + n + '.glb')
       .then(({ animations }) => animations)
@@ -146,14 +151,15 @@ function eo(n) {
       })
     map2.set(n, o)
   }
-  return map2.get(n)
+  return /** @type {Promise<THREE.AnimationClip[]>} */ (map2.get(n))
 }
-function no(n, o) {
-  let r = [],
-    map = new Map()
+/** @param {ReadonlySet<string>} o */
+function no(/** @type {THREE.Object3D} */ n, o) {
+  let /** @type {Wardrobe.HairJoint[]} */ r = [],
+    /** @type {Map<THREE.Object3D | null, number>} */ map = new Map()
   return (
     n.traverse((node) => {
-      if (!node.isBone || o.has(node.name) || !/hair|ponytail|braid|bangs|bun/i.test(node.name)) return
+      if (!/** @type {Partial<THREE.Bone>} */ (node).isBone || o.has(node.name) || !/hair|ponytail|braid|bangs|bun/i.test(node.name)) return
       let e = (map.get(node.parent) ?? 0) + 1
       map.set(node, e)
       let c = node.getWorldQuaternion(new Quaternion()).invert(),
@@ -173,28 +179,29 @@ function no(n, o) {
     r
   )
 }
-function cr(n, o, r) {
+function cr(/** @type {THREE.Object3D} */ n, /** @type {THREE.AnimationClip} */ o, /** @type {ContractsTypes.Appearance} */ r) {
   let a = new xn(n),
     t = a.clipAction(o).play()
   ;(a.update(0), n.updateMatrixWorld(!0))
   let set = new Set(o.tracks.map((track) => track.name.split('.')[0])),
     c = no(n, set),
     i = createClothUpdate(n, set, r),
-    s = []
-  n.traverse((m) => {
+    /** @type {Array<{weights: number[]; index:number}>} */ s = []
+  n.traverse(/** @param {THREE.Object3D & {morphTargetDictionary?: Record<string, number>; morphTargetInfluences?: number[]}} m */ (m) => {
     if (m.morphTargetDictionary)
       for (let [g, w] of Object.entries(m.morphTargetDictionary))
         /eyeBlink(Left|Right)$/i.test(g) &&
           s.push({
-            weights: m.morphTargetInfluences,
+            weights: /** @type {number[]} */ (m.morphTargetInfluences),
             index: w,
           })
   })
   let l = 0,
     f = 0,
     u = 0,
-    p,
+    /** @type {ReturnType<typeof to> | undefined} */ p,
     h = 0
+  /** @type {Wardrobe.ClothUpdate} */
   function d(m, g = 0, w) {
     if (
       (Number.isFinite(g) || (g = 0), i(m, g, w), !(m > 0) || !Number.isFinite(m) || (!s.length && !c.length))
@@ -209,7 +216,7 @@ function cr(n, o, r) {
       (f -= 100 * l * m),
       (f *= Math.exp(-12 * m)),
       (l = R.clamp(l + f * m, -1.4, 1.4)))
-    let y = w ? Math.min(2.8, w.speed * 0.22 + Math.abs(w.verticalSpeed) * 0.07) : 0
+    let y = w ? Math.min(2.8, /** @type {number} */ (w.speed) * 0.22 + Math.abs(/** @type {number} */ (w.verticalSpeed)) * 0.07) : 0
     u = R.damp(u, y, 12, m)
     for (let { node, axis, back, gain, phase, rest } of c) {
       let P = 0.47 * Math.sin(h * 1.76 + phase) + 0.19 * Math.sin(h * 3.4 + phase)
@@ -220,7 +227,7 @@ function cr(n, o, r) {
   }
   return {
     updateDetails: d,
-    async prepareMovement(m, { travel = !1 } = {}) {
+    async prepareMovement(/** @type {string} */ m, { travel = !1 } = {}) {
       if (!p) {
         let [w, y] = await Promise.all([eo('motion-' + m), travel ? eo('travel-' + m) : void 0])
         p = to(a, t, w, m.split('-')[0], y)
@@ -230,9 +237,10 @@ function cr(n, o, r) {
     resetMovement() {
       ;(p?.reset(), (l = f = u = 0))
     },
-    setHair(m) {
+    setHair(/** @type {THREE.Object3D | undefined} */ m) {
       c = m ? no(m, set) : []
     },
+    /** @param {number} m @param {Wardrobe.Travel} [w] */
     update(m, g = 0, w) {
       if (!(m > 0) || !Number.isFinite(m)) return
       let y = w && p?.update(m, w)
@@ -243,7 +251,7 @@ function cr(n, o, r) {
     },
   }
 }
-function lr(n) {
+function lr(/** @type {THREE.Object3D} */ n) {
   n.updateMatrixWorld(!0)
   let o = new Box3().setFromObject(n, !0),
     height = o.max.y - o.min.y
@@ -256,15 +264,16 @@ function lr(n) {
     eyeHeight,
   }
 }
-async function Oe(n, o, r) {
+/** @param {Wardrobe.SurfaceResources} r */
+async function Oe(/** @type {string} */ n, /** @type {ContractsTypes.SurfacePreset} */ o, r) {
   let a = 'wardrobe/rigs/' + n,
     { scene, animations } = await (r.loadRig ? r.loadRig(a, De) : An(a, De, r.readRig)),
-    set = new Set(),
-    set2 = new Set()
-  scene.traverse((mesh) => {
+    /** @type {Set<THREE.Material>} */ set = new Set(),
+    /** @type {Set<THREE.BufferGeometry | THREE.Skeleton>} */ set2 = new Set()
+  scene.traverse(/** @param {Wardrobe.ModelNode} mesh */ (mesh) => {
     mesh.isMesh && (set.add(mesh.material), set2.add(mesh.geometry), mesh.skeleton && set2.add(mesh.skeleton))
   })
-  let surfaces
+  let /** @type {ContractsTypes.SurfaceSet} */ surfaces
   function l() {
     ;(scene.removeFromParent(), surfaces?.dispose())
     for (let set2Item of set2) set2Item.dispose()
@@ -290,17 +299,17 @@ async function Oe(n, o, r) {
 /** @type {(appearance: Wardrobe.Appearance, resources: ReturnType<typeof import('./materials.js').de>) => Promise<Wardrobe.DressedRig>} */
 async function ye(n, o) {
   let [r, a] = await Promise.allSettled([Oe(n.id, n.preset, o), n.hair ? Oe(n.hair, n.preset, o) : null]),
-    t = r.value,
-    e = a.value,
-    c
+    t = /** @type {PromiseFulfilledResult<Awaited<ReturnType<typeof Oe>>>} */ (r).value,
+    e = /** @type {PromiseFulfilledResult<Awaited<ReturnType<typeof Oe>> | null>} */ (a).value,
+    /** @type {ReturnType<typeof cr>} */ c
   function i() {
     ;(c?.dispose(), e?.dispose(), t?.dispose())
   }
   try {
     let p = function () {
-        ;(e && (objectByName.add(e.root), e.root.updateWorldMatrix(!0, !0)), c.setHair(e?.root))
+        ;(e && (/** @type {THREE.Object3D} */ (objectByName).add(e.root), e.root.updateWorldMatrix(!0, !0)), c.setHair(e?.root))
       },
-      h = function (g) {
+      h = function (/** @type {ContractsTypes.Appearance} */ g) {
         ;(e?.surfaces.style(g), t.surfaces.style(g))
       }
     if (r.status === 'rejected') throw r.reason
@@ -312,7 +321,7 @@ async function ye(n, o) {
     let u = lr(root)
     ;(p(), h(n))
     let materials = n.materials
-    async function m(g) {
+    async function m(/** @type {ContractsTypes.Appearance} */ g) {
       if (
         (materials !== g.materials && (await t.surfaces.refresh(g.preset), (materials = g.materials)),
         (e?.id ?? null) !== g.hair)

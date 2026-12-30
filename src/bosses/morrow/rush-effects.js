@@ -1,4 +1,10 @@
+/** @import * as Mo from './stage-types.ts' */
 // 冲刺、突进和碎片飞溅。
+/** @import * as THREE from 'three' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
 import { a as ie, b as Kt, c as Ms } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
 import {
@@ -204,7 +210,7 @@ var Am = `
     }
     ${ie}
   }`
-function x5(t, uniforms) {
+function x5(/** @type {THREE.InstancedMesh} */ t, /** @type {PresentationTypes.Reflector['uniforms']} */ uniforms) {
   let n = [],
     a = [],
     i = seededRandom(673)
@@ -239,7 +245,7 @@ function x5(t, uniforms) {
   )
   return ((mesh.name = 'Morrow \xB7 Mirror passage'), (mesh.visible = !1), (mesh.frustumCulled = !1), t.add(mesh), mesh)
 }
-function _m(t) {
+function _m(/** @type {Mo.Glass} */ t) {
   let { uDoors, uTime, uExecution } = t.material.uniforms,
     vector4 = new Vector4(),
     vector42 = new Vector4(),
@@ -257,12 +263,12 @@ function _m(t) {
       },
       uFlight,
     })
-  function c(f, d, fraction, h) {
+  function c(/** @type {number} */ f, /** @type {THREE.Vector4} */ d, /** @type {number} */ fraction, /** @type {number} */ h) {
     let { x: m, z: v } = mirrorPaneCenter(f),
       x = K.lerp(1, to2 / Math.hypot(m, v), fraction)
     ;(uDoors.value[f].set(fraction, h), d.set(m * x, 2, v * x, Math.abs(h)))
   }
-  function l({ stage, progress, entry, exit, perfect, reversed }) {
+  function l(/** @type {DuelTypes.Finish} */ { stage, progress, entry, exit, perfect, reversed }) {
     let smoothstep = K.smoothstep,
       g = stage === 'windup',
       y = stage === 'miss',
@@ -281,7 +287,7 @@ function _m(t) {
       (uFlight.value = w ? progress : M || k ? 1 : 0),
       !P && !b && (mesh.visible = !1))
   }
-  let u = (f, d, p) => {
+  let u = (/** @type {DuelTypes.Transit|null|undefined} */ f, /** @type {boolean} */ d, /** @type {DuelTypes.Finish|null|undefined} */ p) => {
     for (let b of uDoors.value) b.set(0, 0)
     if ((uExecution.value.set(0, 0), (mesh.visible = !!(f || p) && !d), p)) return l(p)
     if (!f) return
@@ -458,7 +464,7 @@ function z5() {
   }
   return new ce(t, 3)
 }
-function Rm(t) {
+function Rm(/** @type {Mo.Glass} */ t) {
   let instancedBufferGeometry = new InstancedBufferGeometry()
   instancedBufferGeometry.setAttribute('position', z5())
   let n = seededRandom(4296),
@@ -519,7 +525,7 @@ function Rm(t) {
     (mesh.visible = mesh.frustumCulled = !1),
     (mesh.renderOrder = 4),
     t.add(mesh))
-  let c = (l, u) => {
+  let c = (/** @type {DuelTypes.Finish|null|undefined} */ l, /** @type {boolean} */ u) => {
     let stage = l?.stage,
       d = stage === 'rush',
       p = d || stage === 'windup',
@@ -527,14 +533,14 @@ function Rm(t) {
       m = stage === 'recover',
       v = stage === 'launch' || stage === 'exit'
     if (((mesh.visible = p || (!u && (h || v || m))), !mesh.visible)) return
-    let { mark, progress, reversed, ghost } = l,
+    let { mark, progress, reversed, ghost } = /** @type {DuelTypes.Finish} */ (l),
       { uPressure, uImpact, uWake, uFloor, uFlash, uFade, uColor, uForward } = uniforms,
       smoothstep = K.smoothstep
     ;((uPressure.value = p ? (u ? 0.55 : d ? 0.56 + 0.44 * progress : 0.56 * progress) : -1),
       (uImpact.value = h ? progress : -1),
       (uWake.value = v ? progress : -1),
       (uFloor.value = m ? progress * 2.8 : -1))
-    let L = d && l.perfect
+    let L = d && /** @type {DuelTypes.Finish} */ (l).perfect
     if (
       ((uFlash.value = L ? 1 : h ? 0.71 * (1 - smoothstep(progress, 0.04, 0.45)) : 0),
       (uFade.value = p
@@ -553,14 +559,14 @@ function Rm(t) {
     }
     ;((instancedBufferGeometry.instanceCount = p && !ghost ? Cu : Au),
       uniforms.uGhost.value.set(ghost?.x ?? 0, ghost?.y ?? 0, ghost?.z ?? 0),
-      (uniforms.uLock.value = p && l.locked ? 1 : 0),
+      (uniforms.uLock.value = p && /** @type {DuelTypes.Finish} */ (l).locked ? 1 : 0),
       uniforms.uMark.value.set(mark.x, mark.y ?? 0, mark.z),
       reversed || L
         ? uColor.value.set(2.7, 1.02, 0.096)
         : p || h
           ? uColor.value.set(1.98, 0.064, 0.031)
           : uColor.value.set(0.23, 0.68, 1.64))
-    let angle = p ? l.yaw : h ? l.leadYaw : stage === 'launch' ? l.launchYaw : l.outYaw
+    let angle = p ? /** @type {DuelTypes.Finish} */ (l).yaw : h ? /** @type {DuelTypes.Finish} */ (l).leadYaw : stage === 'launch' ? /** @type {DuelTypes.Finish} */ (l).launchYaw : /** @type {DuelTypes.Finish} */ (l).outYaw
     uForward.value.set(Math.sin(angle), Math.cos(angle))
   }
   return (
@@ -586,9 +592,9 @@ var oc = `
   }
 `
 function S5() {
-  let t = [],
-    e = [],
-    n = [],
+  let /** @type {number[]} */ t = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = [],
     a = seededRandom(1879),
     i = [-0.48, -2.65],
     r = [0.48, -2.65],
@@ -598,8 +604,9 @@ function S5() {
     l = [1.22, 1.85],
     u = [-0.15, 2.65],
     f = [0.15, 2.65],
-    d = ([g, y], [w, M], k) => [g + k * (w - g), y + k * (M - y)],
+    d = (/** @type {number[]} */ [g, y], /** @type {number[]} */ [w, M], /** @type {number} */ k) => [g + k * (w - g), y + k * (M - y)],
     p = [-0.24, 0.27],
+    /** @type {[number[],number,...number[][]][]} */
     h = [
       [d(i, r, 0.76), 0.36, r, s],
       [d(s, l, 0.16), 0.72],
@@ -613,11 +620,11 @@ function S5() {
       [d(c, o, 0.76), 0.17, o, i],
     ],
     m = h.map(([g, y]) => d(p, g, y))
-  function v(g, y) {
+  function v(/** @type {number[][]} */ g, /** @type {boolean} */ y) {
     let w = a(),
       M = [0, 1].map((k) => g.reduce((z, P) => z + P[k], 0) / g.length)
     for (let index = 0; index < g.length; index++) {
-      let L = function (A, R, F, D) {
+      let L = function (/** @type {number[]} */ A, /** @type {number} */ R, /** @type {number} */ F, /** @type {number} */ D) {
           ;(t.push(...A, R * 0.052), e.push(...M, w), n.push(F, D, T / magnitude, -b / magnitude))
         },
         z = g[index],
@@ -890,16 +897,18 @@ var Dm = `
     gl_FragColor = vec4(c*(1.-uTransit.z),1.);
     ${ie}
   }`
-function Fm(position, e, n, angle) {
+function Fm(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ angle) {
   let sine = Math.sin(angle),
     cosine = Math.cos(angle)
   return Math.atan2((position.x - e) * cosine - (position.z - n) * sine, Math.max(0.2, (position.x - e) * sine + (position.z - n) * cosine))
 }
-function Im(t, e, n) {
+function Im(/** @type {THREE.Scene} */ t, /** @type {Mo.Uniforms} */ e, /** @type {THREE.CubeTexture} */ n) {
   let float32Array = new Float32Array(Ye),
-    material = Pm(t),
+    material = /** @type {(scene:THREE.Scene)=>ReturnType<typeof Pm>} */ (Pm)(t),
     vector2 = new Vector2(-1, 0),
+    /** @type {Mo.Pane|undefined} */
     position,
+    /** @type {Mo.ActiveBlades|null|undefined} */
     s,
     c = Array.from(
       {
@@ -953,7 +962,8 @@ function Im(t, e, n) {
     f = _m(instancedMesh),
     d = Rm(instancedMesh),
     matrix4 = new Matrix4()
-  function h(w, M, position2, z) {
+  /** @param {IdleTypes.PlanarPoint} [position2] @param {THREE.Camera} [z] */
+  function h(/** @type {number} */ w, /** @type {number} */ M, position2, z) {
     let P = K.smoothstep(M, 0.24, 0.91)
     for (let index = 0; index < Ye; index++) {
       if (float32Array[index] > 0) continue
@@ -973,7 +983,7 @@ function Im(t, e, n) {
         let angle = w * 0.42 + index * 2.39
         from += 0.058 * Math.sin(angle) + 0.081 * Math.sin(index * 4.14) + P * 0.091
         let G = position2 && Math.hypot(position2.x, position2.z) < 38,
-          to3 = G ? 0.5 * (Fm(position2, L, A, yaw) + Fm(z.position, L, A, yaw)) : 0,
+          to3 = G ? 0.5 * (Fm(/** @type {IdleTypes.PlanarPoint} */ (position2), L, A, yaw) + Fm(z.position, L, A, yaw)) : 0,
           Z = K.smoothstep(M, 0.12 + index * 0.067, 0.48 + index * 0.067),
           fraction = (G && (index === 3 || index === 4) ? 1 : Z) * (1 - K.smoothstep(M, 1.19, 1.53)),
           Y = 0.23 * Math.sin(Math.PI * Z) * (index % 2 ? 1 : -1)
@@ -983,7 +993,7 @@ function Im(t, e, n) {
       let D = s?.lanes.find((lane) => lane.pane === index && !lane.broken)
       if (D) {
         let angle2 = D.yaw - yaw,
-          G = shaderMaterial.uniforms.uReduced.value || K.smoothstep(s.time, 0, 0.45)
+          G = shaderMaterial.uniforms.uReduced.value || K.smoothstep(/** @type {Mo.ActiveBlades} */ (s).time, 0, 0.45)
         yaw += Math.atan2(Math.sin(angle2), Math.cos(angle2)) * G
       }
       ;(matrix4.makeRotationY(yaw), matrix4.setPosition(L, from, A), instancedMesh.setMatrixAt(index, matrix4))
@@ -991,43 +1001,44 @@ function Im(t, e, n) {
     instancedMesh.instanceMatrix.needsUpdate = !0
   }
   ;(h(0, 0), (instancedMesh.name = 'Morrow \xB7 Eight mirrors'), (instancedMesh.frustumCulled = !1), t.add(instancedMesh))
-  function m(w, M) {
+  function m(/** @type {THREE.Camera} */ w, /** @type {number} */ M) {
     if (M === void 0) {
       let k = shaderMaterial.uniforms.uMemory.value.x
       M = k >= 0 && !float32Array[k] ? k : Pu(instancedMesh, w)
     }
     return !Number.isInteger(M) || M < 0 || M >= Ye || float32Array[M] > 0 ? !1 : ((float32Array[M] = 0.001), !0)
   }
-  function v(w, M) {
+  function v(/** @type {number} */ w, /** @type {boolean} */ M) {
     for (let index = 0; index < Ye; index++) float32Array[index] > 0 && float32Array[index] < 1 && (float32Array[index] = M ? 1 : Math.min(1, float32Array[index] + w / 0.88))
   }
-  function x(w, M = !1, k) {
+  /** @param {PresentationTypes.Reply|null} [k] */
+  function x(/** @type {DuelTypes.Mind|null} */ w, M = !1, k) {
     let decoy = w?.arena?.decoy
     ;((k?.pane ?? -1) < 0 && decoy && !decoy.aborted && !M
-      ? shaderMaterial.uniforms.uReply.value.set(decoy.pane, decoy.frame / 60)
+      ? shaderMaterial.uniforms.uReply.value.set(/** @type {typeof decoy & {frame:number}} */ (decoy).pane, /** @type {typeof decoy & {frame:number}} */ (decoy).frame / 60)
       : shaderMaterial.uniforms.uReply.value.set(k?.pane ?? -1, k?.age ?? 0),
       (shaderMaterial.uniforms.uReduced.value = +M),
-      (s = w?.blades))
+      (s = /** @type {Mo.ActiveBlades|null|undefined} */ (w?.blades)))
     let theft = s?.theft
-    position = theft && !theft.broken ? theft.site : w?.cast?.site
+    position = /** @type {Mo.Pane|undefined} */ (theft && !theft.broken ? theft.site : w?.cast?.site)
     let b = shaderMaterial.uniforms.uBlades.value
     if (s) {
       let [_, L] = s.lanes,
-        A = (R) => (R && !R.broken && s.time < (R.until ?? R.at) + 0.15 ? R.pane : -1)
+        A = (/** @type {(Pick<Mo.Blade,"at"|"broken"|"pane"|"until">)|null|undefined} */ R) => (R && !R.broken && /** @type {Mo.ActiveBlades} */ (s).time < (R.until ?? R.at) + 0.15 ? R.pane : -1)
       b.set(A(_), A(L), A(theft), Math.min(1, s.time))
     } else b.set(-1, -1, -1, 0)
     vector2.set(
       position?.pane ?? -1,
       M || !position
         ? 1
-        : K.smoothstep(theft ? s.time / 0.32 : w.fragment ? w.cast.index / 12 : w.warning.progress / 0.18, 0, 1),
+        : K.smoothstep(theft ? /** @type {Mo.ActiveBlades} */ (s).time / 0.32 : /** @type {DuelTypes.Mind & {cast:DuelTypes.Cast;warning:NonNullable<DuelTypes.Mind["warning"]>}} */ (w).fragment ? /** @type {DuelTypes.Mind & {cast:DuelTypes.Cast;warning:NonNullable<DuelTypes.Mind["warning"]>}} */ (w).cast.index / 12 : /** @type {DuelTypes.Mind & {cast:DuelTypes.Cast;warning:NonNullable<DuelTypes.Mind["warning"]>}} */ (w).warning.progress / 0.18, 0, 1),
     )
     let future = w?.future,
       C = future?.stage === 'preview' && future.steps[future.index]
     ;(shaderMaterial.uniforms.uVision.value.set(
-      C?.site?.id ?? -1,
-      C?.twin?.id ?? -1,
-      C ? Math.min(1, future.progress * 8, 8 * (1 - future.progress)) : 0,
+      /** @type {Exclude<typeof C,false>} */ (C)?.site?.id ?? -1,
+      /** @type {Exclude<typeof C,false>} */ (C)?.twin?.id ?? -1,
+      C ? Math.min(1, /** @type {NonNullable<typeof future>} */ (future).progress * 8, 8 * (1 - /** @type {NonNullable<typeof future>} */ (future).progress)) : 0,
     ),
       material.update(w))
     let S = w?.stage === 'end' ? null : w
@@ -1088,16 +1099,17 @@ var Ro = 2 * Math.PI,
     gl_FragColor=vec4(lit,alpha);
     ${ie}
   }`
-function C5(t) {
+function C5(/** @type {number} */ t) {
+  /** @type {number[]} */
   let e = [],
-    n = []
-  function a(angle, f, d = 0) {
+    /** @type {number[]} */ n = []
+  function a(/** @type {number} */ angle, /** @type {number} */ f, d = 0) {
     return [Math.cos(angle) * f, Math.sin(angle) * f, d]
   }
-  function i(u, f, d, p) {
+  function i(/** @type {number[]} */ u, /** @type {number[]} */ f, /** @type {number[]} */ d, /** @type {number} */ p) {
     ;(e.push(...u, ...f, ...d), n.push(p, p, p))
   }
-  function r(u, f, d, p, h, m, v) {
+  function r(/** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p, /** @type {number} */ h, /** @type {number} */ m, /** @type {number} */ v) {
     let x = a(p, u - f, d),
       g = a(p, u + f, d)
     for (let index = 1; index <= v; index++) {
@@ -1107,7 +1119,7 @@ function C5(t) {
       ;(i(x, g, M, m), i(g, k, M, m), (x = M), (g = k))
     }
   }
-  function o(u, f, d, p, h) {
+  function o(/** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p, /** @type {number} */ h) {
     let m = a(u, f - p * 0.34, h),
       v = a(u, f + p, h),
       x = a(u + d / f, f, h),
@@ -1139,8 +1151,8 @@ function C5(t) {
       for (let index3 = 0; index3 < 10; index3++) {
         let x = index3 * 0.1,
           g = x + 0.1,
-          y = (b) => f + m * (0.061 + 0.16 * b),
-          w = (b) => s + 0.45 + 0.64 * (1 - b) * (1 - b),
+          y = (/** @type {number} */ b) => f + m * (0.061 + 0.16 * b),
+          w = (/** @type {number} */ b) => s + 0.45 + 0.64 * (1 - b) * (1 - b),
           M = a(y(x), w(x), 0.06),
           k = a(y(g), w(g), 0.06),
           z = a(y(x), w(x) - 0.047, 0.06),
@@ -1152,7 +1164,7 @@ function C5(t) {
   let bufferGeometry = new BufferGeometry()
   return (bufferGeometry.setAttribute('position', new ce(e, 3)), bufferGeometry.setAttribute('coat', new ce(n, 1)), bufferGeometry)
 }
-function Bm(t, uniforms) {
+function Bm(/** @type {THREE.Group} */ t, /** @type {Mo.Uniforms} */ uniforms) {
   let group = new Group()
   ;(group.position.set(0, 7.15, -32), t.add(group))
   let mesh = new Mesh(
@@ -1201,7 +1213,7 @@ function Bm(t, uniforms) {
     r = [0, 1, 2].map((o) => new Mesh(C5(o), shaderMaterial))
   return (
     group.add(...r),
-    (o, s) => {
+    (/** @type {number} */ o, /** @type {number} */ s) => {
       ;(r[0].rotation.set(0.19 + 0.11 * s, 0.2 * Math.sin(o * 0.12), o * 0.043 + s * 0.45),
         r[1].rotation.set(-0.19 - 0.21 * s, 0.42 * Math.cos(o * 0.11), -o * 0.021 - s * 0.52),
         r[2].rotation.set(0, 0.035 * Math.sin(o * 0.087), 0.019 * Math.sin(o * 0.24)),
@@ -1252,7 +1264,7 @@ var _5 = `
     gl_FragColor=vec4(c,1.);
     ${ie}
   }`
-function Em(t, uniforms) {
+function Em(/** @type {THREE.Group} */ t, /** @type {Mo.Uniforms} */ uniforms) {
   let mesh = new Mesh(
     new ur(2, 2, 2),
     new ShaderMaterial({
@@ -1274,23 +1286,25 @@ var Qn = [-1, 1],
   ki = 4,
   Fr = 5,
   L5 = 6
-function R5(t, e) {
+function R5(/** @type {(builder:PresentationTypes.GeometryBuilder) => void} */ t, /** @type {number[]} */ e) {
+  /** @type {number[]} */
   let n = [],
-    a = [],
-    i = []
-  function r(u, f, d, p, h, m = 1) {
+    /** @type {number[]} */ a = [],
+    /** @type {number[]} */ i = []
+  /** @param {number[]|null} [h] */
+  function r(/** @type {number} */ u, /** @type {number[]} */ f, /** @type {number[]} */ d, /** @type {number[]} */ p, h, m = 1) {
     let v = n.length / 3
     ;(n.push(...f, ...d, ...p),
       a.push(-1, 0, u, m, 1, 0, u, m, h ? 1 : 0, 1, u, m),
       i.push(v, v + 1, v + 2),
       h && (n.push(...h), a.push(-1, 1, u, m), i.push(v, v + 2, v + 3)))
   }
-  function o(u, f, d, p) {
-    function h(v) {
+  function o(/** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number[][]} */ p) {
+    function h(/** @type {number} */ v) {
       let angle = (Wm * (v + 0.5)) / d,
         cosine = Math.cos(angle),
         sine = Math.sin(angle)
-      return p.map(([w, M]) => [u + M * cosine, w, f + M * sine])
+      return p.map((/** @type {number[]} */ [w, M]) => [u + M * cosine, w, f + M * sine])
     }
     let m = h(0)
     for (let index = 1; index <= d; index++) {
@@ -1306,7 +1320,7 @@ function R5(t, e) {
       m = x
     }
   }
-  function s(u, f, d) {
+  function s(/** @type {number} */ u, /** @type {number} */ f, /** @type {(t:number) => number[][]} */ d) {
     let p = d(0)
     for (let index = 1; index <= f; index++) {
       let m = d(index / f)
@@ -1317,10 +1331,10 @@ function R5(t, e) {
       p = m
     }
   }
-  function c(u, f, d, p, h, m, v, x = 0) {
-    s(u, v, (g) => {
+  function c(/** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p, /** @type {number} */ h, /** @type {number} */ m, /** @type {number} */ v, x = 0) {
+    s(u, v, (/** @type {number} */ g) => {
       let angle = Wm * g,
-        w = (k, z) => [f + k * Math.cos(angle), d + k * Math.sin(angle), p + z],
+        w = (/** @type {number} */ k, /** @type {number} */ z) => [f + k * Math.cos(angle), d + k * Math.sin(angle), p + z],
         M = h + x * Math.cos(6 * angle)
       return [w(M - m, 0), w(M + m, 0), w(M, 1.7 * m)]
     })
@@ -1341,7 +1355,7 @@ function R5(t, e) {
     instancedBufferGeometry
   )
 }
-function F5({ shaft, rib }) {
+function F5(/** @type {PresentationTypes.GeometryBuilder} */ { shaft, rib }) {
   shaft(0, 0, 8, [
     [-42, 0],
     [-30, 0.66, Da],
@@ -1374,7 +1388,7 @@ function F5({ shaft, rib }) {
       [7.15, 0, ki],
     ])
     for (let a of Qn)
-      (rib(Da, 6, (i) => {
+      (rib(Da, 6, (/** @type {number} */ i) => {
         let r = n * (1.39 + i * i * 2.28),
           o = -10 + 8.4 * i,
           s = a * (1.1 - 0.88 * i)
@@ -1391,7 +1405,7 @@ function F5({ shaft, rib }) {
           [-2.2, 0.52, Ka],
           [-0.37, 0.69, _t],
         ]),
-        rib(_t, 6, (i) => {
+        rib(_t, 6, (/** @type {number} */ i) => {
           let r = -5.2 + 4.7 * i,
             o = a * (0.6 + 1.38 * i * i)
           return [
@@ -1402,7 +1416,7 @@ function F5({ shaft, rib }) {
         }))
   }
 }
-function D5({ shaft, rib, ring }) {
+function D5(/** @type {PresentationTypes.GeometryBuilder} */ { shaft, rib, ring }) {
   for (let a of Qn) {
     for (let r of Qn) {
       for (let [o, s, c, l, u] of [
@@ -1411,16 +1425,16 @@ function D5({ shaft, rib, ring }) {
         [Fr, 6.06, 4.42, 0.049, 0.26],
         [_t, 5.69, 4.13, 0.067, 0.1],
       ])
-        rib(o, 13, (f) => {
+        rib(o, 13, (/** @type {number} */ f) => {
           let d = a * c * (1 - f * f),
             p = r * s * f,
-            h = (m, v) => [d + a * m * (1 - f), p + r * m * f, u + v]
+            h = (/** @type {number} */ m, /** @type {number} */ v) => [d + a * m * (1 - f), p + r * m * f, u + v]
           return [h(l, -l), h(-l, -l), h(0, l)]
         })
       for (let o of [0.2, 0.37, 0.54, 0.71]) {
         let s = 4.39 * (1 - o * o),
           c = 6.03 * o
-        rib(Et, 1, (l) => {
+        rib(Et, 1, (/** @type {number} */ l) => {
           let u = 1 + 0.19 * l
           return [
             [a * s * u, r * c * u, 0.19],
@@ -1448,7 +1462,7 @@ function D5({ shaft, rib, ring }) {
       ]))
   }
 }
-function I5({ face, shaft, rib, ring }) {
+function I5(/** @type {PresentationTypes.GeometryBuilder} */ { face, shaft, rib, ring }) {
   face(L5, [-1.18, -2.69, 0], [1.18, -2.69, 0], [1.18, 2.69, 0], [-1.18, 2.69, 0])
   for (let i of Qn) {
     for (let [r, o, s, c] of [
@@ -1456,13 +1470,13 @@ function I5({ face, shaft, rib, ring }) {
       [Et, 1.24, 0.058, 0.04],
       [Fr, 1.15, 0.026, 0.065],
     ]) {
-      rib(r, 1, (l) => [
+      rib(r, 1, (/** @type {number} */ l) => [
         [i * (o - s), l * 3.4 - 1.7, c],
         [i * (o + s), l * 3.4 - 1.7, c],
         [i * o, l * 3.4 - 1.7, c + s * 2],
       ])
       for (let l of Qn)
-        rib(r, 8, (u) => {
+        rib(r, 8, (/** @type {number} */ u) => {
           let f = 1.7 + o * u * 0.84,
             d = i * o * (1 - u * u)
           return [
@@ -1485,7 +1499,7 @@ function I5({ face, shaft, rib, ring }) {
       ring(Fr, 0, i * 2.94, 0.03, 0.19, 0.048, 16))
   }
 }
-function B5({ shaft, rib, ring }) {
+function B5(/** @type {PresentationTypes.GeometryBuilder} */ { shaft, rib, ring }) {
   shaft(0, 0, 24, [
     [-59, 0],
     [-38, 2.7, Et],
@@ -1527,7 +1541,7 @@ function B5({ shaft, rib, ring }) {
         [9.4, 0.29, Da],
         [12.64, 0, _t],
       ]),
-        rib(Et, 9, (r) => {
+        rib(Et, 9, (/** @type {number} */ r) => {
           let o = a * (4.62 + 7.81 * r * r),
             s = -29 + 25 * r
           return [
@@ -1536,7 +1550,7 @@ function B5({ shaft, rib, ring }) {
             [o + a * 1.55, s - 1, i * 1.94],
           ]
         }),
-        rib(i < 0 ? _t : Da, 12, (r) => {
+        rib(i < 0 ? _t : Da, 12, (/** @type {number} */ r) => {
           let o = a * 12.8 * (1 - r * r),
             s = 6.4 + (14.14 + i * 1.25) * r
           return [

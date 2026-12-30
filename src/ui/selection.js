@@ -6,9 +6,19 @@ import { bosses, difficulties, padTime, formatTime } from '../config/roster.js'
 import { classImage, createPanorama, bindSwipe } from './encounter-card.js'
 import { bindMenuGamepad } from '../input/menu-gamepad.js'
 
-var B = (e) => document.getElementById(e),
-  wrapIndex = (e, t) => (e + t) % t
+var B = /** @template {import('../../types/platform.ts').ShellId} K @param {K} e */
+  (e) => document.getElementById(e),
+  wrapIndex = /** @param {number} e @param {number} t */ (e, t) => (e + t) % t
 
+/**
+ * @template {string} K
+ * @template V
+ * @param {import('../../types/index.ts').ShellId} e
+ * @param {[K, V][]} t
+ * @param {(value: K, description: V, index: number) => string} i
+ * @param {(value: K, index: number) => void} n
+ * @returns {(value: K) => HTMLButtonElement}
+ */
 function createChoices(e, t, i, n) {
   let r = B(e),
     o = t.map(([l, a], index) => {
@@ -44,12 +54,12 @@ function showSelection({
 }) {
   let s = B('changeClass'),
     c = B('selection'),
-    u = Object.keys(difficulties),
+    u = /** @type {import('../../types/index.ts').Tier[]} */ (Object.keys(difficulties)),
     f = bosses.indexOf(choice.boss),
     h = f,
     choices = createChoices(
       'tiers',
-      Object.entries(difficulties),
+      /** @type {[import('../../types/index.ts').Tier, string][]} */ (Object.entries(difficulties)),
       (S, L) => tierIcon(S) + '<span>' + L + '</span>',
       F,
     ),
@@ -67,15 +77,18 @@ function showSelection({
         block: 'nearest',
         inline: 'nearest',
       })
+  /** @param {boolean} hidden */
   function E(hidden) {
     ;(geometry.setAttribute('aria-expanded', String(hidden)),
       (B('tactics').hidden = !hidden && !geometry.hidden),
       (B('quote').hidden = hidden))
   }
   ;((geometry.onclick = () => E(B('tactics').hidden)), bindSwipe(c, (S) => x(f + S)))
+  /** @param {import('../../types/index.ts').Tier} S */
   function P(S) {
     return choice.boss.id !== 'morrow' || canChallengeMorrow(records, S)
   }
+  /** @param {import('../../types/index.ts').Tier} tier */
   function F(tier) {
     if (!P(tier)) return
     ;((choice.tier = tier),
@@ -88,6 +101,7 @@ function showSelection({
     let L = records.best(choice)
     B('best').textContent = formatTime(L?.time) + (L?.flawless ? ' \u2727' : '')
   }
+  /** @param {number} S */
   function x(S) {
     f = wrapIndex(S, bosses.length)
     let bosse = bosses[f]
@@ -127,18 +141,19 @@ function showSelection({
         ...choice,
       })
     h = f
-    for (let childrenItem of B('tiers').children)
+    for (let childrenItem of /** @type {HTMLCollectionOf<HTMLButtonElement & {value: import('../../types/index.ts').Tier}>} */ (B('tiers').children))
       ((childrenItem.disabled = !P(childrenItem.value)),
         (childrenItem.title = childrenItem.disabled ? 'Pass ' + difficulties[childrenItem.value === 'hard' ? 'easy' : 'hard'] : ''))
-    F(P(choice.tier) ? choice.tier : u.filter(P).at(-1))
+    F(P(choice.tier) ? choice.tier : /** @type {import('../../types/index.ts').Tier} */ (u.filter(P).at(-1)))
   }
   function T() {
     let opener = records.choice?.loadout?.opener
     ;((s.hidden = !opener),
       opener &&
         ((B('classIcon').innerHTML = tierIcon(opener)),
-        (B('equippedClass').textContent = loadoutName(records.choice.loadout))))
+        (B('equippedClass').textContent = loadoutName(/** @type {import('../../types/index.ts').Equipment} */ (/** @type {import('../../types/index.ts').Choice} */ (records.choice).loadout)))))
   }
+  /** @param {import('../../types/index.ts').WardrobeCache} [S] */
   function M(S) {
     if (!choice.boss.load || c.hidden) return
     let fight = createFight(choice, records.choice?.loadout, records)
@@ -147,7 +162,7 @@ function showSelection({
       window.removeEventListener('resize', v),
       j(),
       records.rememberFight(fight),
-      launch(fight, S))
+      launch(/** @type {import('../../types/index.ts').RosterFight} */ (fight), S))
   }
   function W() {
     let loadout2 = records.choice?.loadout
@@ -156,6 +171,7 @@ function showSelection({
     let L = clearFightParams(location.href)
     ;(L.href !== location.href && history.replaceState(history.state, '', L), T())
   }
+  /** @param {import('../../types/index.ts').Equipment} S */
   function k(S) {
     ;(records.equip(
       {
@@ -166,6 +182,7 @@ function showSelection({
     ),
       W())
   }
+  /** @param {import('../../types/index.ts').Equipment} [S] */
   function C(S) {
     ;(S ? k(S) : W(),
       predict?.({
@@ -191,6 +208,7 @@ function showSelection({
     (B('challenge').onclick = () => M()),
     (B('prev').onclick = () => x(f - 1)),
     (B('next').onclick = () => x(f + 1)))
+  /** @param {KeyboardEvent} event */
   function G(event) {
     if (armory.active || settings.active || event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
     let L = {

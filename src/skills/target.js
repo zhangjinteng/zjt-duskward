@@ -1,5 +1,5 @@
 // 新增技能插到已有输入之前。清理目标时复制输入并清空技能队列，保留其他操作状态。
-var emptySkills = Object.freeze([]),
+var /** @type {readonly import("../../types/index.ts").SkillEdge[]} */ emptySkills = Object.freeze([]),
   prependSkills = /**
    * @param {import('../../types/index.ts').FrameInput} input
    * @param {readonly import('../../types/index.ts').SkillEdge[]} skills

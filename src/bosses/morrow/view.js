@@ -1,4 +1,10 @@
+/** @import * as Mo from './stage-types.ts' */
+/** @import * as THREE from 'three' */
 // 连接画布、场景和分辨率控制器。
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
 import { createTrinityEffects } from '../../combat/damage.js'
 import { k as wl } from '../../effects/particles.js'
 import { a as dl } from '../../skills/projectiles.js'
@@ -17,8 +23,8 @@ import { createDuelCamera } from './camera.js'
 import { effectQuality } from './readout.js'
 
 async function g6(
-  canvas,
-  {
+  /** @type {HTMLCanvasElement} */ canvas,
+  /** @type {PresentationTypes.ViewOptions} */ {
     assets,
     graphics,
     rig,
@@ -50,30 +56,32 @@ async function g6(
     camera = rig.camera,
     x = !!rig.reduced,
     g = createDuelCamera(rig, !0),
-    y,
-    w
-  function M(U) {
+    /** @type {ReturnType<typeof Kh> | undefined} */ y,
+    /** @type {ReturnType<typeof e1> | undefined} */ w
+  function M(/** @type {PresentationTypes.Frame|Mo.TimedEnding | null | undefined} */ U) {
     ;(U?.tier && !U.done && (y ??= Kh(scene)), y?.update(U))
   }
-  let material,
-    z,
-    figures,
-    b,
-    T,
-    C,
-    S,
-    _,
-    L,
-    A,
-    R,
-    F,
-    D,
-    I,
-    G,
+  let /** @type {ReturnType<typeof e0>} */ material,
+    /** @type {ReturnType<typeof observeViewport>} */ z,
+    /** @type {Awaited<ReturnType<typeof _1>>} */ figures,
+    /** @type {ReturnType<typeof ff>} */ b,
+    /** @type {ReturnType<typeof Jf>} */ T,
+    /** @type {ReturnType<typeof td>} */ C,
+    /** @type {ReturnType<typeof ad>} */ S,
+    /** @type {ReturnType<typeof Du>} */ _,
+    /** @type {ReturnType<typeof su>} */ L,
+    /** @type {ReturnType<typeof Zf>} */ A,
+    /** @type {ReturnType<typeof fu>} */ R,
+    /** @type {ReturnType<typeof Wu>} */ F,
+    /** @type {ReturnType<typeof wl>} */ D,
+    /** @type {ReturnType<typeof dl>} */ I,
+    /** @type {ReturnType<typeof createTrinityEffects>} */ G,
+    /** @type {Mo.Model|null} */
     H = null,
+    /** @type {DuelTypes.Decoy|null} */
     Z = null,
-    N = null,
-    events = [],
+    /** @type {PresentationTypes.Reply | null | undefined} */ N = null,
+    /** @type {DuelTypes.DuelEvent[]} */ events = [],
     Y = () => material?.restoreReflections?.()
   function J() {
     ;(canvas.removeEventListener('webglcontextrestored', Y),
@@ -95,7 +103,7 @@ async function g6(
       figures?.dispose?.(),
       material?.dispose?.())
   }
-  function E(U) {
+  function E(/** @type {BoundariesTypes.ResolutionController['tier'] | undefined} */ U) {
     return U ? (z?.setPixelLimit(U.pixels), material?.setQuality?.(effectQuality(U)), !0) : !1
   }
   try {
@@ -149,18 +157,18 @@ async function g6(
       g.select(
         'walk',
         {
-          x: battle2.hero.x,
-          z: battle2.hero.z,
-          yaw: battle2.hero.yaw,
+          x: /** @type {NonNullable<DuelTypes.BattleView["hero"]>} */ (battle2.hero).x,
+          z: /** @type {NonNullable<DuelTypes.BattleView["hero"]>} */ (battle2.hero).z,
+          yaw: /** @type {NonNullable<DuelTypes.BattleView["hero"]>} */ (battle2.hero).yaw,
         },
         !1,
       ))
   } catch (U) {
     throw (J(), graphics.renderer && graphics.dispose(), webGLRenderer.dispose(), U)
   }
-  function O(U, q, Q) {
+  function O(/** @type {Mo.CastView} */ U, /** @type {DuelTypes.Mind} */ q, /** @type {number} */ Q) {
     let { hero } = U,
-      hero2 = q.fragment ? U.copies[0] : U.boss
+      hero2 = /** @type {Mo.Model} */ (q.fragment ? U.copies[0] : U.boss)
     ;(H && H !== hero2 && ((H.aimPoint = null), I?.clear()), (H = hero2))
     let theft = q.blades?.theft,
       re = theft?.broken ? null : (theft ?? q.cast),
@@ -202,7 +210,7 @@ async function g6(
           z: theft.z,
         }
       else {
-        let reach = re.hits.at(-1).reach,
+        let reach = /** @type {DuelTypes.Contact} */ (/** @type {DuelTypes.Cast} */ (re).hits.at(-1)).reach,
           De = Math.min(reach, Math.hypot(hero.x - hero2.x, hero.z - hero2.z)),
           position = q.fragment ?? hero2,
           ue = q.fragment?.travel ?? De
@@ -221,10 +229,10 @@ async function g6(
     backend: void 0,
     steps: material.steps,
     figures,
-    enter(U) {
+    enter(/** @type {Partial<DuelTypes.VisualPose>} */ U) {
       ;(g.select('walk', U, !0), w?.(null, x), M(null))
     },
-    travel(U) {
+    travel(/** @type {number} */ U) {
       let journey2 = route.journey
       ;(route.follow(U),
         figures.journey(journey2, U, route.opening),
@@ -236,7 +244,7 @@ async function g6(
         material.reflect?.(webGLRenderer, camera),
         webGLRenderer.render(scene, camera))
     },
-    setReply(U) {
+    setReply(/** @type {PresentationTypes.Reply | null | undefined} */ U) {
       N = U
     },
     readTargets() {
@@ -262,7 +270,7 @@ async function g6(
     async prepare() {
       webGLRenderer.compileAsync && (await webGLRenderer.compileAsync(scene, camera))
     },
-    reset(U) {
+    reset(/** @type {DuelTypes.BattleView} */ U) {
       ;(M(null),
         material.resetPanes(),
         route.journey.tier === 'nightmare' && material.prepareNightmare(camera),
@@ -284,23 +292,24 @@ async function g6(
         g.select(
           'walk',
           {
-            x: U.hero.x,
-            z: U.hero.z,
-            yaw: U.hero.yaw,
+            x: /** @type {NonNullable<DuelTypes.BattleView["hero"]>} */ (U.hero).x,
+            z: /** @type {NonNullable<DuelTypes.BattleView["hero"]>} */ (U.hero).z,
+            yaw: /** @type {NonNullable<DuelTypes.BattleView["hero"]>} */ (U.hero).yaw,
           },
           !1,
         ))
     },
-    render(U, q, Q, he) {
+    /** @param {Mo.Closing|null} [he] */
+    render(/** @type {DuelTypes.BattleView} */ U, /** @type {number} */ q, /** @type {boolean} */ Q, he) {
       let mind = U.foe.mind,
         X = x ? mind.targetPhase : mind.phase
-      he || (U.boss.opacity = mind.split ? 1 : U.foe.opacity * rig.bossVisibility(U.hero, U.boss))
-      let re = figures.fight(U, q, X, camera, x, he),
+      he || (U.boss.opacity = mind.split ? 1 : U.foe.opacity * rig.bossVisibility(/** @type {Mo.Model} */ (U.hero), U.boss))
+      let re = figures.fight(/** @type {Mo.CastView} */ (U), q, X, camera, x, he),
         { player, image } = g.follow(U, q, x, he)
-      ;(U.placeGuards(), R.update(U, q, x), F.update(U, q, x))
+      ;(/** @type {Mo.CastView} */ (U).placeGuards(), R.update(/** @type {Mo.CastView} */ (U), q, x), F.update(/** @type {Mo.CastView} */ (U), q, x))
       let position = !U.result && mind.arena?.decoy
       position && position.tell === 'fracture' && Z !== position && ((Z = position), C.burst(position.x, position.z, 'fracture'))
-      let { hero, events: events2 } = U
+      let { hero, events: events2 } = /** @type {DuelTypes.BattleView & {hero:Mo.Model;events:Mo.RenderEvent[]}} */ (U)
       for (let events2Item of events2) {
         let { kind, x: $e, z: me, cue } = events2Item
         if (kind === 'morrow') {
@@ -323,7 +332,7 @@ async function g6(
           continue
         }
         if (kind === 'footstep' && events2Item.actor === hero) {
-          let Le = Math.round(hero.footwork?.phase * 2) % 2 === 1
+          let Le = Math.round(/** @type {number} */ (hero.footwork?.phase) * 2) % 2 === 1
           material.steps?.step((Le ? hero.rightFoot : hero.leftFoot) ?? events2Item)
         }
         ;((!mind.aerial || hero.y < 0.1) && (kind === 'parry' || kind === 'hurt') && b.burst($e, me, kind),
@@ -337,10 +346,10 @@ async function g6(
         A.update(U, x),
         material.duelPanes?.(mind, x, N),
         b.update(q, mind.warning, x),
-        D.update(U.actors, events2, q, camera, U.combat.clock),
-        O(U, mind, q),
+        D.update(/** @type {DuelTypes.BattleView["actors"] & Mo.Model[]} */ (U.actors), events2, q, camera, U.combat.clock),
+        O(/** @type {Mo.CastView} */ (U), mind, q),
         material.finalDuel(
-          he?.dark ?? (ea(mind) ? mind.final.fade : 0) ?? 0,
+          he?.dark ?? (ea(mind) ? /** @type {NonNullable<typeof mind.final>} */ (mind.final).fade : 0) ?? 0,
           x,
           U.result ? null : mind.decision,
           he?.horizon,

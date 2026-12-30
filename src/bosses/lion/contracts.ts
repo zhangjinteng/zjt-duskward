@@ -29,9 +29,7 @@ export interface Ragdoll {
   step(dt: number, heldAt?: Position | null): FloorHit | null
 }
 
-export interface AttackContext {
-  battle: { combat: { unit(id: 'lion'): object } }
-}
+export type AttackContext = import('../../combat/lion.ts').LionContext
 // The AI simulates escape before committing to the attack.
 // stop is a scalar. A timed roll and a simulated route have different results.
 export interface EscapeRoute {

@@ -1,4 +1,6 @@
 // 饰品和武器细部造型。
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as THREE from 'three' */
 import { outfits } from '../../config/outfits.js'
 import {
   Ma as ln,
@@ -15,12 +17,15 @@ import {
 } from '../../vendor/three-webgl.js'
 import { Q, basis, G, Ye, ve, ht, abs3, cos3, sin3, N } from './armor.js'
 
+/** @typedef {readonly [number, number, number]} Point */
+/** @typedef {ReturnType<ReturnType<typeof vo>['panel']>} PatternPen */
 function Nr() {
-  let n = [],
-    o = [],
-    r = [],
+  let /** @type {number[]} */ n = [],
+    /** @type {number[]} */ o = [],
+    /** @type {number[]} */ r = [],
     color = new Color()
-  function t(s, l, f, u, p = () => 1) {
+  /** @param {(u:number, v:number) => THREE.Vector3} f @param {(u:number, v:number) => number} [p] */
+  function t(/** @type {number} */ s, /** @type {number} */ l, f, /** @type {number} */ u, p = () => 1) {
     let h = n.length / 3
     for (let index = 0; index <= l; index++)
       for (let index2 = 0; index2 <= s; index2++) {
@@ -34,33 +39,34 @@ function Nr() {
         r.push(x, x + 1, b, b, x + 1, b + 1)
       }
   }
-  function e(s, l, f, u, p, h = 5) {
+  /** @param {Point} s @param {Point} l @param {Point} f @param {Point} u */
+  function e(s, l, f, u, /** @type {number} */ p, h = 5) {
     let quadraticBezierCurve3 = new QuadraticBezierCurve3(Q(...s), Q(...l), Q(...f)),
       m = Q(...u),
       g = quadraticBezierCurve3.getTangent(0.5).cross(m).multiplyScalar(0.28)
     t(
       2,
       h,
-      (w, y) => {
+      (/** @type {number} */ w, /** @type {number} */ y) => {
         let x = 0.008 + (1 - y) * (0.26 + 3.1 * y),
           b = w === 0.5 ? g : m
         return quadraticBezierCurve3.getPoint(y).addScaledVector(b, x * (w === 0 ? -1 : 1))
       },
       p,
-      (w, y) => (w === 0.5 ? 1.55 : 0.55) * (0.6 + y),
+      (/** @type {number} */ w, /** @type {number} */ y) => (w === 0.5 ? 1.55 : 0.55) * (0.6 + y),
     )
   }
-  function c(s, l, f, u) {
+  function c(/** @type {Point} */ s, /** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ u) {
     let [p, h, d] = s
     t(
       4,
       2,
-      (m, g) => {
+      (/** @type {number} */ m, /** @type {number} */ g) => {
         let w = g === 0.5 ? l : 0.02
         return Q(p + w * sin3(m * N * 2), h + f * (2 * g - 1), d + w * cos3(m * N * 2))
       },
       u,
-      (m, g) => (m === 0 ? 2.8 : 0.42) + g * 0.7,
+      (/** @type {number} */ m, /** @type {number} */ g) => (m === 0 ? 2.8 : 0.42) + g * 0.7,
     )
   }
   function i() {
@@ -80,12 +86,13 @@ function Nr() {
     finish: i,
   }
 }
-function Er({ surface, jewel }, r, a) {
+/** @param {ReturnType<typeof Nr>} tools */
+function Er({ surface, jewel }, /** @type {string} */ r, /** @type {ContractsTypes.Livery} */ a) {
   let t = r === 'greatsword' || r === 'fists',
     e = r === 'gunner' || r === 'dual-swords',
     c = 9983781,
     hex = new Color(a.cloth).lerp(new Color(2431276), 0.75).getHex()
-  function s(f, u, p = 0) {
+  function s(/** @type {number} */ f, /** @type {number} */ u, p = 0) {
     let h = abs3(f),
       d = sin3(u * N),
       m = 5.95 + 1.77 * d + 1.44 * u,
@@ -100,18 +107,18 @@ function Er({ surface, jewel }, r, a) {
   surface(
     20,
     12,
-    (f, u) => s(2 * f - 1, u),
+    (/** @type {number} */ f, /** @type {number} */ u) => s(2 * f - 1, u),
     Ye,
-    (f, u) => (1 - 0.4 * (2 * f - 1) ** 4) * (0.72 + 0.24 * u),
+    (/** @type {number} */ f, /** @type {number} */ u) => (1 - 0.4 * (2 * f - 1) ** 4) * (0.72 + 0.24 * u),
   )
   for (let f of ht) {
-    let u = function (h, d, m, g, w, y, x = 6) {
+    let u = function (/** @type {[number,number]} */ h, /** @type {[number,number]} */ d, /** @type {[number,number]} */ m, /** @type {number} */ g, /** @type {number} */ w, /** @type {number} */ y, x = 6) {
       let quadraticBezierCurve3 = new QuadraticBezierCurve3(Q(...h, 0), Q(...d, 0), Q(...m, 0)),
         M = g >= 0.04
       surface(
         M ? 2 : 1,
         x,
-        (v, k) => {
+        (/** @type {number} */ v, /** @type {number} */ k) => {
           let { x: z, y: P } = quadraticBezierCurve3.getPoint(k),
             tangent = quadraticBezierCurve3.getTangent(k),
             A = 0.03 + sin3(N * k),
@@ -120,13 +127,13 @@ function Er({ surface, jewel }, r, a) {
           return s(f * (z - tangent.y * S), P + tangent.x * S * 0.6, y + _)
         },
         w,
-        (v) => (v === 0.5 ? 1.4 : v ? 0.87 : 0.38),
+        (/** @type {number} */ v) => (v === 0.5 ? 1.4 : v ? 0.87 : 0.38),
       )
     }
     if (
-      (surface(20, 1, (h, d) => s(2 * h - 1, f > 0 ? 1 : 0, -2.1 * d), 4401700),
-      surface(20, 1, (h, d) => s(2 * h - 1, f > 0 ? 1 - 0.02 * d : 0.016 * d, 0.16), G),
-      surface(1, 12, (h, d) => s(f * (1 - 0.04 * h), d, 0.2), G),
+      (surface(20, 1, (/** @type {number} */ h, /** @type {number} */ d) => s(2 * h - 1, f > 0 ? 1 : 0, -2.1 * d), 4401700),
+      surface(20, 1, (/** @type {number} */ h, /** @type {number} */ d) => s(2 * h - 1, f > 0 ? 1 - 0.02 * d : 0.016 * d, 0.16), G),
+      surface(1, 12, (/** @type {number} */ h, /** @type {number} */ d) => s(f * (1 - 0.04 * h), d, 0.2), G),
       t)
     ) {
       ;(u([0.015, 0.87], [0.25, 0.61], [0.82, 0.94], 0.042, G, 0.34),
@@ -138,23 +145,23 @@ function Er({ surface, jewel }, r, a) {
         u([0.42, 0.41], [0.67, 0.42], [0.86, 0.32], 0.016, G, 0.18))
       continue
     }
-    let p = (h) => 0.27 + 0.69 * h + 0.09 * sin3(2 * N * h)
+    let p = (/** @type {number} */ h) => 0.27 + 0.69 * h + 0.09 * sin3(2 * N * h)
     ;(surface(
       3,
       9,
-      (h, d) => {
+      (/** @type {number} */ h, /** @type {number} */ d) => {
         let m = p(d)
         return s(f * (m + (0.98 - m) * h), 0.02 + 0.81 * d, 0.11 + 0.13 * sin3(N * h))
       },
       hex,
-      (h, d) => 0.42 + h + d * 0.4,
+      (/** @type {number} */ h, /** @type {number} */ d) => 0.42 + h + d * 0.4,
     ),
       surface(
         2,
         9,
-        (h, d) => s(f * (p(d) + 0.043 * h), 0.02 + 0.81 * d, h === 0.5 ? 0.34 : 0.2),
+        (/** @type {number} */ h, /** @type {number} */ d) => s(f * (p(d) + 0.043 * h), 0.02 + 0.81 * d, h === 0.5 ? 0.34 : 0.2),
         G,
-        (h) => (h === 0.5 ? 1.5 : 0.46),
+        (/** @type {number} */ h) => (h === 0.5 ? 1.5 : 0.46),
       ),
       u([0.52, 0.14], [0.83, 0.24], [0.91, 0.59], 0.039, a.trim, 0.3),
       u([0.15, 0.08], [0.23, 0.32], [0.67, 0.51], 0.021, c, 0.19),
@@ -169,7 +176,8 @@ function Er({ surface, jewel }, r, a) {
   let l = s(0, 0.618, 0.27)
   ;(jewel(l.toArray(), 1.04, 2.31, c), (l.z += 0.54), jewel(l.toArray(), 0.78, 1.65, a.glow))
 }
-function Lr({ plume, jewel }, r) {
+/** @param {ReturnType<typeof Nr>} tools */
+function Lr({ plume, jewel }, /** @type {ContractsTypes.Livery} */ r) {
   for (let a of ht) {
     for (let index = 0; index < 6; index++)
       plume(
@@ -186,14 +194,15 @@ function Lr({ plume, jewel }, r) {
   }
   ;(jewel([0, 11, 11.5], 2.3, 6.2, G), jewel([0, 11, 13.2], 1.1, 2.5, 16774320))
 }
-function Or({ surface, plume, jewel }, a) {
-  function t(e, c) {
+/** @param {ReturnType<typeof Nr>} tools */
+function Or({ surface, plume, jewel }, /** @type {ContractsTypes.Livery} */ a) {
+  function t(/** @type {number} */ e, /** @type {number} */ c) {
     return Q(c * sin3(e), 7 + c * cos3(e), -12 - 0.28 * c * cos3(e))
   }
-  for (let e of [16.5, 17.7]) surface(48, 1, (c, i) => t(2 * N * c, e + 0.52 * i), e < 17 ? G : ve)
+  for (let e of [16.5, 17.7]) surface(48, 1, (/** @type {number} */ c, /** @type {number} */ i) => t(2 * N * c, e + 0.52 * i), e < 17 ? G : ve)
   for (let index = 0; index < 16; index++) {
     let c = (index * N) / 8,
-      i = (s) => t(c, s).toArray()
+      i = (/** @type {number} */ s) => t(c, s).toArray()
     ;(plume(i(14), i(17), i(index % 2 ? 19 : 21), [cos3(c), -sin3(c), 0], ve, 3),
       index % 4 === 0 && jewel(i(18), 0.84, 1.7, a.glow))
   }
@@ -215,8 +224,9 @@ function Or({ surface, plume, jewel }, a) {
   }
   jewel([0, 8, 11.55], 1, 2.5, a.glow)
 }
-function Dr({ surface, plume, jewel }, a, t) {
-  function e(i, s, l = 0) {
+/** @param {ReturnType<typeof Nr>} tools */
+function Dr({ surface, plume, jewel }, /** @type {ContractsTypes.Livery} */ a, /** @type {boolean} */ t) {
+  function e(/** @type {number} */ i, /** @type {number} */ s, l = 0) {
     let f = abs3(i),
       u = 1.45 * f,
       p = 0.69 * cos3(i * N * 5 + s * 3) + 0.42 * sin3(i * 22 - 4 * s),
@@ -228,12 +238,12 @@ function Dr({ surface, plume, jewel }, a, t) {
   ;(surface(
     24,
     12,
-    (i, s) => e(2 * i - 1, s),
+    (/** @type {number} */ i, /** @type {number} */ s) => e(2 * i - 1, s),
     a.cloth,
-    (i, s) => 0.84 + 0.46 * cos3(10 * N * i + s * 3),
+    (/** @type {number} */ i, /** @type {number} */ s) => 0.84 + 0.46 * cos3(10 * N * i + s * 3),
   ),
-    surface(24, 1, (i, s) => e(2 * i - 1, 0, -1.8 * s), 1380638))
-  for (let i of [0, 0.042]) surface(24, 1, (s, l) => e(2 * s - 1, i + 0.017 * l, 0.24), a.trim)
+    surface(24, 1, (/** @type {number} */ i, /** @type {number} */ s) => e(2 * i - 1, 0, -1.8 * s), 1380638))
+  for (let i of [0, 0.042]) surface(24, 1, (/** @type {number} */ s, /** @type {number} */ l) => e(2 * s - 1, i + 0.017 * l, 0.24), a.trim)
   let position = e(0, 0.79, 0.45)
   ;(jewel(position.toArray(), 1.9, 3.3, a.trim), jewel([position.x, position.y, position.z - 1.2], 1.2, 2.2, a.glow))
   for (let i of ht) {
@@ -241,7 +251,7 @@ function Dr({ surface, plume, jewel }, a, t) {
       surface(
         12,
         1,
-        (l, f) => {
+        (/** @type {number} */ l, /** @type {number} */ f) => {
           let u = t ? 1 - (1 - l) ** 2 : l ** 1.8
           return e(i * l * 0.67, s - 0.19 * u + 0.012 * f, 0.62)
         },
@@ -252,12 +262,12 @@ function Dr({ surface, plume, jewel }, a, t) {
         surface(
           2,
           14,
-          (l, f) => {
+          (/** @type {number} */ l, /** @type {number} */ f) => {
             let u = f * 14 + N * index
             return Q(i * (8.3 + 0.72 * cos3(u) + l * 1.7), 4 - 21 * f, 7 + 0.75 * sin3(u) + 2 * f)
           },
           ve,
-          (l) => 0.95 - 0.8 * l,
+          (/** @type {number} */ l) => 0.95 - 0.8 * l,
         )
       jewel([9.2 * i, -16, 9], 1.6, 1.8, G)
     } else
@@ -286,38 +296,39 @@ function Dr({ surface, plume, jewel }, a, t) {
         index3 === 0 ? Ye : index3 % 2 ? 2315947 : 2398414,
       )
     ;(jewel(i.toArray(), 3.1, 3.9, G), jewel(e(0.47, 0.22, 2).toArray(), 1.8, 2.6, a.glow))
-    for (let s of ht) surface(12, 1, (l, f) => e(s * (0.02 + l * 0.62), 0.04 + sin3(N * l) * 0.13 + 0.013 * f, 0.3), G)
+    for (let s of ht) surface(12, 1, (/** @type {number} */ l, /** @type {number} */ f) => e(s * (0.02 + l * 0.62), 0.04 + sin3(N * l) * 0.13 + 0.013 * f, 0.3), G)
   } else
     (surface(
       24,
       2,
-      (i, s) => e((2 * i - 1) * 0.67, 0.12 + 0.058 * s, 0.48),
+      (/** @type {number} */ i, /** @type {number} */ s) => e((2 * i - 1) * 0.67, 0.12 + 0.058 * s, 0.48),
       a.trim,
-      (i, s) => (s === 0.5 ? 1.4 : 0.55),
+      (i, /** @type {number} */ s) => (s === 0.5 ? 1.4 : 0.55),
     ),
       jewel(e(0, 0.145, 0.8).toArray(), 2, 4, a.trim),
       jewel(e(0, 0.145, 2).toArray(), 1.3, 2.4, a.glow))
 }
-function Ur({ surface, plume, jewel }, a, t) {
+/** @param {ReturnType<typeof Nr>} tools */
+function Ur({ surface, plume, jewel }, /** @type {ContractsTypes.Livery} */ a, /** @type {boolean} */ t) {
   let c = t ? 12199477 : G,
     i = t ? 15 : 16
   ;(surface(
     18,
     8,
-    (s, l) => {
+    (/** @type {number} */ s, /** @type {number} */ l) => {
       let f = 2 * N * s + l * 1.5,
         u = (5 + 0.55 * cos3(f * 6)) * (0.01 + sin3(N * l))
       return Q(u * cos3(f), i + (l - 0.5) * 12, -3 - 8 * l + u * sin3(f))
     },
     2563366,
-    (s) => 0.9 + 0.48 * cos3(N * 12 * s),
+    (/** @type {number} */ s) => 0.9 + 0.48 * cos3(N * 12 * s),
   ),
     surface(
       16,
       2,
-      (s, l) => Q(5.3 * cos3(2 * N * s), i - 3 + l * 1.8, -7 + 5.3 * sin3(2 * N * s)),
+      (/** @type {number} */ s, /** @type {number} */ l) => Q(5.3 * cos3(2 * N * s), i - 3 + l * 1.8, -7 + 5.3 * sin3(2 * N * s)),
       c,
-      (s, l) => (l === 0.5 ? 0.6 : 1.25),
+      (s, /** @type {number} */ l) => (l === 0.5 ? 0.6 : 1.25),
     ))
   for (let s of ht)
     (plume([s, 12, 8], [8 * s, 12, 12], [9 * s, -4, 10], [1.4 * s, -0.6, 0.4], 2563366),
@@ -329,21 +340,22 @@ function Ur({ surface, plume, jewel }, a, t) {
           plume([0, 16, -6], [9 * s, 19, -10], [12 * s, 4, -22], [0.6, 1.2, 0.6], G)))
   t || jewel([0, 9, 11.25], 1.15, 3.3, a.glow)
 }
-function Gr({ surface, plume }, r) {
+/** @param {ReturnType<typeof Nr>} tools */
+function Gr({ surface, plume }, /** @type {boolean} */ r) {
   let a = r ? [1445655, 2693922, 4665654] : [6779790, 11055044, 15330808],
     t = a[0]
   surface(
     28,
     9,
-    (c, i) => {
+    (/** @type {number} */ c, /** @type {number} */ i) => {
       let s = 2 * N * c,
         l = (1 - i) * (1.6 - 0.59 * cos3(s))
       return Q(9.7 * sin3(s) * sin3(l), 6 + 11.4 * cos3(l), 10.7 * cos3(s) * sin3(l) - 1.3)
     },
     t,
-    (c, i) => 0.7 + 0.26 * i + 0.18 * sin3(N * 28 * c),
+    (/** @type {number} */ c, /** @type {number} */ i) => 0.7 + 0.26 * i + 0.18 * sin3(N * 28 * c),
   )
-  function e(c, i, s, l, f) {
+  function e(/** @type {Point} */ c, /** @type {Point} */ i, /** @type {Point} */ s, /** @type {Point} */ l, /** @type {number} */ f) {
     let quadraticBezierCurve3 = new QuadraticBezierCurve3(Q(...c), Q(...i), Q(...s)),
       p = Q(...l),
       h = quadraticBezierCurve3.getTangent(0.5).cross(p).multiplyScalar(0.68)
@@ -351,7 +363,7 @@ function Gr({ surface, plume }, r) {
       surface(
         4,
         7,
-        (d, m) => {
+        (/** @type {number} */ d, /** @type {number} */ m) => {
           let g = (1 - m) ** 0.72 * (0.6 + 2.8 * m) + 0.005
           return quadraticBezierCurve3
             .getPoint(m)
@@ -359,7 +371,7 @@ function Gr({ surface, plume }, r) {
             .addScaledVector(h, (0.2 + sin3(d * N)) * g)
         },
         a[f],
-        (d, m) => (0.52 + 0.7 * m) * (0.62 + 0.84 * sin3(N * d) + 0.28 * cos3(d * N * 4)),
+        (/** @type {number} */ d, /** @type {number} */ m) => (0.52 + 0.7 * m) * (0.62 + 0.84 * sin3(N * d) + 0.28 * cos3(d * N * 4)),
       ))
   }
   for (let index = -5; index <= 5; index++) {
@@ -409,29 +421,30 @@ function Gr({ surface, plume }, r) {
   surface(
     40,
     8,
-    (c, i) => {
+    (/** @type {number} */ c, /** @type {number} */ i) => {
       let s = c * 2 * N,
         l = 0.24 * sin3(i * 4 * N + s)
       return Q((10.2 + l) * sin3(s), 8.4 + 5.6 * i - 1.2 * cos3(s) + 0.95 * sin3(s), (12.18 + l) * cos3(s) - 0.34)
     },
     12067850,
-    (c, i) => 0.75 + 0.32 * sin3(4 * N * i + 2 * N * c),
+    (/** @type {number} */ c, /** @type {number} */ i) => 0.75 + 0.32 * sin3(4 * N * i + 2 * N * c),
   )
   for (let c of ht)
     (surface(
       24,
       2,
-      (i, s) => {
+      (/** @type {number} */ i, /** @type {number} */ s) => {
         let l = c * i * 2.25,
           f = 11.1 - 1.2 * cos3(l) + 0.95 * sin3(l) + 1.02 * sin3(6 * l)
         return Q(10.65 * sin3(l), f + (s - 0.5) * 0.64, 12.69 * cos3(l) - 0.33)
       },
       G,
-      (i, s) => (s === 0.5 ? 1.6 : 0.56),
+      (i, /** @type {number} */ s) => (s === 0.5 ? 1.6 : 0.56),
     ),
       plume([0, 11, -11], [c * 11, 15, -23], [c * 15, c * 6, -37], [1.3, 1.51, -0.44], 14629641, 9))
 }
-function Qr({ plume, jewel, surface }, a, t) {
+/** @param {ReturnType<typeof Nr>} tools */
+function Qr({ plume, jewel, surface }, /** @type {ContractsTypes.Livery} */ a, /** @type {string} */ t) {
   let e = t === 'hammer',
     c = t === 'spear' ? 9901360 : a.cloth
   if (e)
@@ -439,23 +452,23 @@ function Qr({ plume, jewel, surface }, a, t) {
       surface(
         10,
         14,
-        (s, l) => {
+        (/** @type {number} */ s, /** @type {number} */ l) => {
           let f = 2 * N * s,
             u = (1 - l) * (3 + 0.33 * cos3(N * 14 * l))
           return Q(i * (7 + 6 * sin3(l * N * 0.8) + u * cos3(f)), 6 + 14 * l, 7 + u * sin3(f) - 9 * l * l)
         },
         a.trim,
-        (s, l) => 0.63 + 0.4 * cos3(N * 14 * l) + 0.32 * cos3(2 * N * s),
+        (/** @type {number} */ s, /** @type {number} */ l) => 0.63 + 0.4 * cos3(N * 14 * l) + 0.32 * cos3(2 * N * s),
       )
   surface(
     32,
     4,
-    (i, s) => {
+    (/** @type {number} */ i, /** @type {number} */ s) => {
       let l = i * 2 * N
       return Q(10.7 * sin3(l), 9 + s * 1.7 - 2 * cos3(l), 11.8 * cos3(l))
     },
     a.trim,
-    (i, s) => 0.82 + 0.35 * cos3(4 * N * s),
+    (i, /** @type {number} */ s) => 0.82 + 0.35 * cos3(4 * N * s),
   )
   for (let i of ht)
     (jewel([i * 9, 7, 6], 1.6, 2.9, a.trim),
@@ -469,7 +482,7 @@ function Qr({ plume, jewel, surface }, a, t) {
 /** @type {(root: Wardrobe.Root, weapon: Wardrobe.Weapon, colors: Wardrobe.Livery) => { dispose(): void }} */
 function Mo(n, o, r) {
   let objectByName = n.getObjectByName('head'),
-    hood = outfits[o].hood,
+    hood = /** @type {{hood?: boolean}} */ (outfits[o]).hood,
     e = outfits[o].body === 'male',
     c = Nr()
   ;(Er(c, o, r),
@@ -495,14 +508,14 @@ function Mo(n, o, r) {
     (mesh.castShadow = mesh.receiveShadow = !0),
     mesh.quaternion.setFromRotationMatrix(basis),
     e && mesh.scale.set(1.055, 1.055, 1.09))
-  let l = []
+  let /** @type {THREE.Object3D[]} */ l = []
   return (
-    n.traverse((f) => {
+    n.traverse(/** @param {THREE.Object3D & {isGroup?:boolean;isMesh?:boolean}} f */ (f) => {
       !f.visible ||
         (!(hood && f.parent === objectByName && f.isGroup) && !(f.isMesh && /_(CORNEA|EYES|LASHES)$/.test(f.name))) ||
         (l.push(f), (f.visible = !1))
     }),
-    objectByName.add(mesh),
+    /** @type {THREE.Object3D} */ (objectByName).add(mesh),
     {
       dispose() {
         ;(mesh.removeFromParent(), mesh.geometry.dispose(), meshStandardMaterial.dispose())
@@ -513,13 +526,14 @@ function Mo(n, o, r) {
 }
 var { PI: Kt, cos: cos4, sin: sin4, min, max, sqrt } = Math,
   zo = Kt * 2
-function vo(n, o) {
+/** @param {Uint8Array} [o] */
+function vo(/** @type {number} */ n, o) {
   let r = n / 256,
     a = n * 2,
     mask = o ? o.slice() : new Uint8Array(a * n)
-  function e(c) {
+  function e(/** @type {number} */ c) {
     let i = n * c
-    function s([p, h, d], [m, g, w = d]) {
+    function s(/** @type {readonly [number, number, number]} */ [p, h, d], /** @type {readonly [number, number, number?]} */ [m, g, w = d]) {
       let y = (128 + p) * r,
         x = h * r,
         b = (m - p) * r,
@@ -544,24 +558,24 @@ function vo(n, o) {
         }
       }
     }
-    function l(p, h, d) {
+    function l(/** @type {Point} */ p, /** @type {Point} */ h, /** @type {Point} */ d) {
       let m = p
       for (let index = 1; index <= 10; index++) {
         let w = index / 10,
           y = 1 - w,
-          x = p.map((b, index2) => y * y * b + 2 * y * w * h[index2] + w * w * d[index2])
+          x = /** @type {[number, number, number]} */ (p.map((/** @type {number} */ b, index2) => y * y * b + 2 * y * w * h[index2] + w * w * d[index2]))
         ;(s(m, x), (m = x))
       }
     }
-    function f(p, h, d, m, g) {
-      let w = [p, h - m, g]
+    function f(/** @type {number} */ p, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ m, /** @type {number} */ g) {
+      let /** @type {Point} */ w = [p, h - m, g]
       for (let index = 1; index <= 52; index++) {
         let x = (index * zo) / 52,
-          b = [p + sin4(x) * d, h - cos4(x) * m, g]
+          /** @type {Point} */ b = [p + sin4(x) * d, h - cos4(x) * m, g]
         ;(s(w, b), (w = b))
       }
     }
-    function u(p, h, d, m) {
+    function u(/** @type {number} */ p, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ m) {
       ;(s([p, h - m, 0], [p, h, d]), s([p, h, d], [p, h + m, 0]))
     }
     return {
@@ -576,9 +590,10 @@ function vo(n, o) {
     panel: e,
   }
 }
-function _o({ thread, curl, gem }, a) {
+/** @param {PatternPen} pen */
+function _o({ thread, curl, gem }, /** @type {boolean} */ a) {
   for (let t of [-1, 1]) {
-    let e = (c) => c * t
+    let e = (/** @type {number} */ c) => c * t
     ;(thread([e(124), 0, 2.8], [e(124), 188]), thread([e(117), 0, 0.76], [e(117), 183]))
     for (let c = 4; c < 160; c += 26)
       (curl([e(117), c, 0.3], [e(96), c + 7, 3.1], [e(117), c + 18, 0.3]),
@@ -621,7 +636,8 @@ function _o({ thread, curl, gem }, a) {
   for (let t = -120; t <= 120; t += 12) gem(t, 177, 1.1, 2.4)
   if (a) for (let t = 52; t < 160; t += 32) gem(0, t, 4, 13)
 }
-function Xr({ curl, gem }, r) {
+/** @param {PatternPen} pen */
+function Xr({ curl, gem }, /** @type {string} */ r) {
   for (let a of [-1, 1])
     if (r === 'thorn' || r === 'feather')
       for (let index = 0; index < 4; index++) {
@@ -641,14 +657,15 @@ function Xr({ curl, gem }, r) {
         curl([a * 27, 97, 0.7], [a * 69, 97, 8], [a * 82, 56, 0]),
         curl([a * 28, 78, 0.6], [a * 26, 66, 5], [a * 53, 55, 0]))
 }
-function Yr({ thread, ring, gem }, a) {
+/** @param {PatternPen} pen */
+function Yr({ thread, ring, gem }, /** @type {string} */ a) {
   let t = a === 'eclipse',
     e = a === 'star',
     c = e ? 8 : t ? 12 : 16
   ;(ring(0, 102, 48, 20, 1.2), ring(0, 102, 56, 24, e ? 0.6 : 1.7))
   for (let index = 0; index < c; index++) {
     let s = (zo * index) / c,
-      l = (u, p) => [sin4(s) * u, 102 - cos4(s) * u * 0.45, p],
+      l = /** @returns {Point} */ (/** @type {number} */ u, /** @type {number} */ p) => [sin4(s) * u, 102 - cos4(s) * u * 0.45, p],
       f = index % 2 ? 83 : 101
     ;(thread(l(51, 0.2), l(64, e ? 5.6 : 3.75)),
       thread(l(64, e ? 5.6 : 3.75), l(f, 0)),
@@ -656,12 +673,13 @@ function Yr({ thread, ring, gem }, a) {
   }
   if (t) {
     for (let index2 = 0; index2 < 40; index2++) {
-      let s = (l) => [34 * sin4(Kt * (l - 0.72)), 102 + 13 * cos4(Kt * (l - 0.72)), 8 * sin4(Kt * l)]
+      let s = /** @returns {Point} */ (/** @type {number} */ l) => [34 * sin4(Kt * (l - 0.72)), 102 + 13 * cos4(Kt * (l - 0.72)), 8 * sin4(Kt * l)]
       thread(s(index2 / 40), s((index2 + 1) / 40))
     }
     ;(gem(11, 98, 3.9, 10), thread([-4, 98, 0], [11, 98, 2.7]), thread([11, 98, 2.7], [27, 98, 0]))
   } else e ? gem(0, 102, 9, 57) : ring(0, 102, 11, 4.4, 3.3)
 }
+/** @param {PatternPen} pen */
 function Zr({ curl, gem }) {
   for (let r of [-1, 1])
     (curl([0, 137, 1], [r * 74, 126, 13], [r * 39, 90, 0]),
@@ -674,7 +692,8 @@ function Zr({ curl, gem }) {
     curl([0, 124, 0], [32, 104, 10], [8, 91, 0]),
     gem(1, 108, 4, 12))
 }
-function Kr({ curl, gem, thread }, a) {
+/** @param {PatternPen} pen */
+function Kr({ curl, gem, thread }, /** @type {boolean} */ a) {
   for (let t of [-1, 1]) {
     if (a)
       (curl([0, 151, 0.3], [t * 93, 114, 15], [t * 32, 64, 0]),
@@ -697,6 +716,7 @@ function Kr({ curl, gem, thread }, a) {
   }
   ;(gem(0, 74, 5.2, 17), gem(0, 120, 6.8, a ? 18 : 36))
 }
+/** @type {Partial<Record<Wardrobe.MantlePalette['motif'], (pen: PatternPen) => void>>} */
 var Jr = {
   lotus({ curl, gem }) {
     ;(gem(0, -2, 2.6, 11), curl([0, 9, 0.5], [13, 4, 4.8], [9, -10, 0]), curl([0, 11, 1], [14, 12, 3.1], [18, -3, 0]))
@@ -737,31 +757,33 @@ var Jr = {
       gem(6, -11, 1.4, 3))
   },
 }
-function ko(n, o, r) {
+/** @param {PatternPen} n @param {(pen:PatternPen) => void} o */
+function ko(n, o, /** @type {boolean} */ r) {
   let a = r ? 1 : 5.4,
     t = r ? 1 : 3.7,
     e = r ? 226 : 102
   for (let c of [-1, 1]) {
-    let i = (l) => c * (r ? 128 - l : a * l),
-      s = ([l, f, u]) => [i(l), e + t * f, u * t]
+    let i = (/** @type {number} */ l) => c * (r ? 128 - l : a * l),
+      s = /** @returns {Point} */ (/** @type {readonly [number, number, number]} */ [l, f, u]) => [i(l), e + t * f, u * t]
     o({
-      thread: (l, f) => n.thread(s(l), s(f)),
+      thread: (l, f) => n.thread(s(l), s(/** @type {Point} */ (f))),
       curl: (l, f, u) => n.curl(s(l), s(f), s(u)),
-      ring: (l, f, u, p, h) => n.ring(i(l), e + t * f, u * a, p * t, h * t),
-      gem: (l, f, u, p) => n.gem(i(l), e + t * f, u * a, p * t),
+      ring: (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ u, /** @type {number} */ p, /** @type {number} */ h) => n.ring(i(l), e + t * f, u * a, p * t, h * t),
+      gem: (/** @type {number} */ l, /** @type {number} */ f, /** @type {number} */ u, /** @type {number} */ p) => n.gem(i(l), e + t * f, u * a, p * t),
     })
   }
 }
-function $r({ thread, ring, gem, curl }, t) {
+/** @param {PatternPen} pen */
+function $r({ thread, ring, gem, curl }, /** @type {string} */ t) {
   for (let e of [-1, 1]) {
-    let c = (s) => (128 - s) * e,
-      i = (s, l, f) => [c(s), 226 + l, f]
+    let c = (/** @type {number} */ s) => (128 - s) * e,
+      i = /** @returns {Point} */ (/** @type {number} */ s, /** @type {number} */ l, /** @type {number} */ f) => [c(s), 226 + l, f]
     if (t === 'sun' || t === 'star') {
       t === 'sun' && ring(c(0), 226, 8.4, 6.8, 1.4)
       let s = t === 'sun' ? 8 : 4
       for (let index = 0; index <= s; index++) {
         let f = (index * Kt) / s,
-          u = (p, h) => i(sin4(f) * 1.4 * p, cos4(f) * p, h)
+          u = (/** @type {number} */ p, /** @type {number} */ h) => i(sin4(f) * 1.4 * p, cos4(f) * p, h)
         thread(u(s === 8 ? 8 : 0, s === 8 ? 1.6 : 2.6), u(index % 2 ? 10 : 14, 0))
       }
       gem(c(0), 226, 3.6, 5.8)
@@ -775,8 +797,9 @@ function $r({ thread, ring, gem, curl }, t) {
     } else (gem(c(0), 227, 3, 11), curl(i(0, 9, 0.6), i(15, 3, 4.1), i(18, -8, 0)), thread(i(11, 0, 2), i(7, -9, 0)))
   }
 }
+/** @type {Uint8Array | undefined} */
 var Ze
-function So(n, o) {
+function So(/** @type {number} */ n, /** @type {Wardrobe.MantlePalette['motif']} */ o) {
   if (Ze?.length !== n * n * 2) {
     let c = vo(n)
     ;(_o(c.panel(0), !1), _o(c.panel(1), !0), (Ze = c.mask))

@@ -1,4 +1,10 @@
+/** @import { LionStart,FightOptions,LionPlayer,LionUnit,LionContext,Lens,Attack,Grab,CaptureRoute,Capture,Team,RecoilEvent } from '../../combat/lion.ts' */
+/** @import { Ultimate } from '../../combat/runtime.ts' */
+/** @import { LionEffects } from '../../../types/platform.ts' */
 // 战斗初始化和场地攻击。
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
 import { e as position, f as Ot, h as ri } from '../../scenes/environment.js'
 import { createPlayerRead, updatePlayerRead, lionAttacks, meetsAttackNeeds } from '../../combat/ai.js'
 import { g as ai, h as ci, q as pt } from '../../animation/lion.js'
@@ -65,16 +71,17 @@ var pl = {
     respite: 1.4,
     rules: _e(difficultyRules.nightmare),
   }
-function To(s, t) {
+function To(/** @type {boolean} */ s, /** @type {boolean} */ t) {
   return t ? ml : s ? fl : pl
 }
 var yl = Object.freeze({
   ...de,
   bosses: Ds([...de.bosses.values(), fn]),
 })
-function vl(s, t, n) {
+function vl(/** @type {boolean} */ s, /** @type {boolean} */ t, /** @type {boolean} */ n) {
   return s ? (n ? (t ? 4150 : 3800) : 2750) : 2300
 }
+/** @param {FightOptions} [options] @returns {LionContext} */
 function createLionFight({
   hard = !1,
   nightmare = !1,
@@ -98,7 +105,7 @@ function createLionFight({
     integrated = !y && !hunt,
     v = y ? null : co(),
     profile = solo && integrated ? To(hard, nightmare) : null,
-    battle2 = {
+    battle2 = /** @type {LionContext} */ (/** @type {LionStart} */ (/** @satisfies {LionStart} */ ({
       arena,
       hard,
       nightmare,
@@ -131,12 +138,12 @@ function createLionFight({
       cool: y ? 1.15 : 0,
       thinkAt: 0,
       reposition: 0,
-    },
+    }))),
     z = (battle2.battle = new LionPresentation(battle2, primary, secondary, yl, {
       entrance: go,
       escape: Fo,
     })),
-    enemy = z.combat.unit(fn.id)
+    enemy = /** @type {LionUnit} */ (z.combat.unit(fn.id))
   battle2.mind = enemy.mind
   let x = Zs(seed, fn.id)
   ;((battle2.random = random ?? (() => x(enemy.mind.rolls++))),
@@ -147,7 +154,7 @@ function createLionFight({
         enemy.cast = cast
       },
     }))
-  let C = (battle2.player = z.hero)
+  let C = (battle2.player = /** @type {LionPlayer} */ (z.hero))
   ;((C.z = y ? 3.55 : bridge ? Ot : 17.5 + 2.3), y && (C.movementRadius = 12), (battle2.nearest = C.z))
   let B = (battle2.boss = z.boss)
   ;((B.gait = ai()), (B.speed = 0))
@@ -173,6 +180,7 @@ function createLionFight({
     battle2
   )
 }
+/** @param {LionContext} s */
 function readLionStatus(s) {
   let t = !s.hunt || s.integrated
   return {
@@ -187,7 +195,7 @@ function readLionStatus(s) {
     cast: s.attack?.name ?? '',
   }
 }
-function stepLionFight(battle2, position2, n) {
+function stepLionFight(/** @type {ContractsTypes.AttackContext} */ battle2, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ n) {
   let { battle: battle3, player, boss } = battle2,
     grab = battle2.grab,
     a = player.x,
@@ -230,7 +238,8 @@ function stepLionFight(battle2, position2, n) {
   ;((battle2.velocity.x += (clamp((player.x - a) / n, -7, 7) - battle2.velocity.x) * g),
     (battle2.velocity.z += (clamp((player.z - c) / n, -7, 7) - battle2.velocity.z) * g))
 }
-function No(s, t, angle, angle2, i) {
+/** @param {Lens} s @param {LionContext} t */
+function No(s, t, /** @type {number} */ angle, /** @type {number} */ angle2, /** @type {boolean} */ i) {
   let { camera, chase } = s,
     { boss, player, attack: attack2, battle: battle2 } = t,
     sine = Math.sin(angle),
@@ -239,7 +248,7 @@ function No(s, t, angle, angle2, i) {
     cosine2 = Math.cos(angle2),
     g = Math.tan((camera.fov * Math.PI) / 360),
     y = g * camera.aspect
-  function w(x, C, B, S, k) {
+  function w(/** @type {number} */ x, /** @type {number} */ C, /** @type {number} */ B, /** @type {number} */ S, /** @type {number} */ k) {
     let P = x - chase.x,
       E = C - chase.z,
       F = P * sine + E * cosine,
@@ -268,7 +277,8 @@ function No(s, t, angle, angle2, i) {
   let position2 = attack2?.focus ?? t.sun
   return (position2 && (M = Math.max(M, w(position2.x, position2.z, 0.92, 0, 2.1))), M)
 }
-function qo(s, t, n, e) {
+/** @param {Lens} s @param {LionContext} t */
+function qo(s, t, /** @type {number} */ n, /** @type {boolean} */ e) {
   let { camera, chase } = s,
     { boss, player } = t,
     distance = distanceBetween(boss, player),
@@ -295,7 +305,8 @@ function qo(s, t, n, e) {
   ;((camera.fov = Math.min(92, (Math.atan(M * Math.max(1, 1.35 / camera.aspect)) * 360) / Math.PI)),
     Lo(s, t, n, d, b, e ? 10.45 : 8.17, e))
 }
-function Lo(s, t, n, e, angle, o, r = !1) {
+/** @param {Lens} s @param {LionContext} t */
+function Lo(s, t, /** @type {number} */ n, /** @type {boolean} */ e, /** @type {number} */ angle, /** @type {number} */ o, r = !1) {
   let { camera, chase } = s,
     l = t.integrated && !r,
     h = Math.max(o, No(s, t, s.yaw, angle, r)),
@@ -324,7 +335,8 @@ function Lo(s, t, n, e, angle, o, r = !1) {
     (s.moveYaw = Math.PI - s.look.yaw),
     camera.lookAt(origin))
 }
-function gl(s, { player, boss }, position2) {
+/** @param {Lens} s @param {LionContext} context */
+function gl(s, { player, boss }, /** @type {BoundariesTypes.Position} */ position2) {
   let { camera } = s,
     position3 = camera.position,
     fraction = smoothStep((s.lift / s.boom) * 3),
@@ -339,6 +351,7 @@ function gl(s, { player, boss }, position2) {
   camera.fov = Math.min(107, lerpRef(camera.fov, Math.max(camera.fov + 11, (d * 180) / Math.PI + 19), fraction))
 }
 var set = new Set(['flood', 'scatter', 'cage', 'ring', 'rays', 'wall', 'pincer', 'burst', 'spiral'])
+/** @param {Attack|null} s */
 function Ae(s) {
   return !s || s.hunting || s.ascent || s.shape === 'rush'
     ? 0
@@ -348,7 +361,8 @@ function Ae(s) {
         ? 0.24
         : 0.58
 }
-function vs(s, t, n, e) {
+/** @param {Lens} s @param {LionContext} t */
+function vs(s, t, /** @type {number} */ n, /** @type {boolean} */ e) {
   let { battle: battle2, time, showcase } = t
   ;(e && ((s.cross = 0), (s.ramp = -1)), (s.cross *= Math.exp(-n * 3.65)))
   for (let event of battle2.events)
@@ -366,8 +380,9 @@ function vs(s, t, n, e) {
     s.impact(battle2.events, n)
   )
 }
-function xl({ boss, player }, n) {
-  let e = Math.sign(boss.impact?.side) || 1,
+/** @param {LionContext} context */
+function xl({ boss, player }, /** @type {number} */ n) {
+  let e = Math.sign(/** @type {number} */ (boss.impact?.side)) || 1,
     sine = Math.sin(boss.yaw),
     cosine = Math.cos(boss.yaw),
     r = player.x - boss.x,
@@ -389,7 +404,8 @@ function xl({ boss, player }, n) {
   }
   return yaw
 }
-function bl(s, t, n, e, i, o) {
+/** @param {Lens} s @param {LionContext} t */
+function bl(s, t, /** @type {number} */ n, /** @type {boolean} */ e, /** @type {number} */ i, /** @type {number} */ o) {
   let { battle: battle2, endAge } = t
   ;(e && ((s.sweep = null), (s.shoulder = -1), (s.pan = 0), (s.yaw = i - lerpRef(1.22, 0.31, o))),
     (e || !battle2.result) && (s.finale = null))
@@ -398,7 +414,7 @@ function bl(s, t, n, e, i, o) {
   let l = lerpRef(1.22 + 0.27 * s.cross, battle2.kit.ranged ? 0.31 : 0.45, o),
     h = i + s.shoulder * l
   if (battle2.charging) {
-    let fraction = smoothStep(battle2.trinity.t / 1.77)
+    let fraction = smoothStep(/** @type {Ultimate} */ (battle2.trinity).t / 1.77)
     ;(s.sweep ||
       (s.sweep = {
         yaw: s.yaw,
@@ -414,7 +430,8 @@ function bl(s, t, n, e, i, o) {
     u = clampRef(angleDelta(s.yaw, h) * 4.65, -d, d)
   ;((s.pan = lerpRef(s.pan, u, 1 - Math.exp(-n * 9))), (s.yaw += s.pan * n))
 }
-function Wo(s, t, n) {
+/** @param {Lens} s @param {LionContext} t */
+function Wo(s, t, /** @type {number} */ n) {
   let { boss, player, attack: attack2, battle: battle2 } = t,
     { camera, chase } = s,
     l = s.yaw === null,
@@ -453,18 +470,19 @@ var Ml = 180 / Math.PI,
   yn = 0.14,
   ke = 1.54,
   Vo = 1.8
-function zl(s, t, shot, e, i) {
+/** @param {Lens} s @param {LionContext} t @param {Ultimate} shot */
+function zl(s, t, shot, /** @type {number} */ e, /** @type {number} */ i) {
   let { camera, yaw } = s,
     { t: a, center } = shot,
     { boss } = t,
-    { party: party2 } = t.battle,
+    { party: party2 } = /** @type {{party:Team}} */ (t.battle),
     d = s.wraith?.shot !== shot,
     u = d
       ? (s.wraith = {
           shot,
           pan: 0,
         })
-      : s.wraith,
+      : /** @type {NonNullable<Lens["wraith"]>} */ (s.wraith),
     position2 = camera.position,
     sine = Math.sin(yaw),
     cosine = Math.cos(yaw),
@@ -472,7 +490,7 @@ function zl(s, t, shot, e, i) {
     w = -1 / 0,
     v = 1 / 0,
     b = -1 / 0
-  function M(I, W, q, N, G) {
+  function M(/** @type {number} */ I, /** @type {number} */ W, /** @type {number} */ q, /** @type {number} */ N, /** @type {number} */ G) {
     let Y = I - center.x,
       L = W - center.z,
       ut = Y * cosine - L * sine,
@@ -502,9 +520,10 @@ function zl(s, t, shot, e, i) {
   let T = yaw - u.pan
   ;((s.look.yaw = -T), (s.moveYaw = Math.PI + T), camera.rotation.set(-s.elevation, T, i, 'YXZ'))
 }
-function jo(s, t, n, e) {
+/** @param {Lens} s @param {LionContext} t */
+function jo(s, t, /** @type {number} */ n, /** @type {number} */ e) {
   let trinity = t.battle.trinity,
-    { party: party2 } = t.battle
+    { party: party2 } = /** @type {{party:Team}} */ (t.battle)
   if (!t.showcase || !trinity?.fusion || party2.length !== 3 || !weaponRegistry.get(party2[0].weapon)?.ranged)
     return ((s.wraith = null), !1)
   let { t: r, center } = trinity,
@@ -531,6 +550,7 @@ function jo(s, t, n, e) {
   return (zl(s, t, trinity, n, A), !0)
 }
 var vn = 180 / Math.PI
+/** @param {Lens} s @param {LionContext & {intro:number}} context */
 function Oo(s, { intro, boss }) {
   let { camera } = s,
     fraction = smoothStep((intro - 0.48) / 0.45),
@@ -545,7 +565,8 @@ function Oo(s, { intro, boss }) {
     ),
     (camera.fov = 2 * vn * Math.atan(0.361 * Math.max(1, 1.24 / camera.aspect))))
 }
-function Al(s, t, n, e, i) {
+/** @param {Lens} s */
+function Al(s, /** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {boolean} */ i) {
   let o = lerpRef(0.82, 0.35, smoothStep((n - 2.2) / 6)) + 0.2 * s.cross
   i && ((s.yaw = t + o), (s.pan = 0), (s.shoulder = 1))
   let r = angleDelta(t, s.yaw)
@@ -555,7 +576,8 @@ function Al(s, t, n, e, i) {
     l = clampRef(4.9 * a, -c, c)
   ;((s.pan = lerpRef(s.pan, l, 1 - Math.exp(-e * 10))), (s.yaw += s.pan * e))
 }
-function Ho(s, t, n) {
+/** @param {Lens} s @param {LionContext} t */
+function Ho(s, t, /** @type {number} */ n) {
   let { camera, chase } = s,
     { boss, player, attack: attack2 } = t,
     c = s.yaw === null,
@@ -604,7 +626,8 @@ function Ho(s, t, n) {
     (s.moveYaw = Math.PI + k),
     camera.rotation.set(-s.elevation, k, -s.pan * 0.008 + 0.011 * l * Math.sin(t.time * 91), 'YXZ'))
 }
-function kl(target, t) {
+/** @param {Grab} t */
+function kl(/** @type {IdleTypes.PlanarPoint} */ target, t) {
   let yaw = yawTowards(t.point, target),
     e
   for (let i of [-1, 1]) {
@@ -625,10 +648,11 @@ function kl(target, t) {
         })
     }
   }
-  return e
+  return /** @type {CaptureRoute} */ (e)
 }
-function Bl(s, t, n, e, to2, o) {
-  let { camera, eye, capture } = s,
+/** @param {Lens} s */
+function Bl(s, /** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ to2, /** @type {number} */ o) {
+  let { camera, eye, capture } = /** @type {Lens & {capture:Capture}} */ (s),
     { focus } = capture,
     position2 = camera.position,
     d = focus.distanceTo(position2)
@@ -653,7 +677,8 @@ function Bl(s, t, n, e, to2, o) {
     S = Math.max(0.4, Math.min(w * Math.cos(B), v - x))
   ;(position2.set(eye.x + S * Math.sin(angle2), eye.y + w * Math.sin(B), eye.z + S * Math.cos(angle2)), camera.lookAt(eye))
 }
-function Go(s, t, n) {
+/** @param {Lens} s @param {LionContext} t */
+function Go(s, t, /** @type {number} */ n) {
   let { camera, eye } = s,
     { grab, boss } = t
   if (!grab || s.high || s.reduced || s.shot === 'hunt-profile') {
@@ -704,14 +729,16 @@ function Go(s, t, n) {
     s.playbackRate = 1 - 0.58 * Math.max(0.86 * N, G, Y)
   }
 }
+/** @param {Lens} s */
 function Do(s) {
-  let t, n, e, i, o
+  let /** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ i, /** @type {number} */ o
   function r() {
     ;((t = n = e = i = 0), (o = 1))
   }
-  function a(l, h, d, u) {
+  function a(/** @type {number} */ l, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ u) {
     l <= e * (1 - i / o) ** 2 || ((t = h), (n = d), (e = l), (i = 0), (o = u))
   }
+  /** @param {LionContext} l @param {number} h @param {readonly RecoilEvent[]} d @param {LionEffects} u */
   function c(l, h, d, u) {
     if (s.reduced || s.high || l.grab) return r()
     ;((i += h), i >= o && (e = 0))
@@ -728,9 +755,9 @@ function Do(s) {
           E = l.attack?.kind === 'swipe' || l.attack?.key === 'gold-claw',
           F = E && P ? clampRef(P.velocity.x * elements[0] + P.velocity.z * elements[2], -1, 1) : b
         a(0.71, F * 0.84, E ? 0.43 : 0.82, 0.145)
-      } else if (k.impact?.kick > 0 && k.joint) {
-        let { kick, side = 1, overhead, travel } = k.impact,
-          angle = k.actor.displayYaw ?? k.actor.yaw ?? 0,
+      } else if (/** @type {number} */ (k.impact?.kick) > 0 && k.joint) {
+        let { kick, side = 1, overhead, travel } = /** @type {NonNullable<RecoilEvent["impact"]>} */ (k.impact),
+          angle = /** @type {NonNullable<RecoilEvent["actor"]>} */ (k.actor).displayYaw ?? /** @type {NonNullable<RecoilEvent["actor"]>} */ (k.actor).yaw ?? 0,
           W = Math.cos(angle) * elements[0] - Math.sin(angle) * elements[2],
           q = overhead ? 0 : W * (travel?.x ?? 0.63 * side),
           N = overhead ? 1 : travel ? -travel.y : 0.61,

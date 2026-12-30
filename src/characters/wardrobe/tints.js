@@ -1,4 +1,6 @@
 // 着色、材质收集和骨骼定位。
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { Fc as R, Ic as Vector3, Qc as Matrix4, Vc as Color, ae as MeshStandardMaterial, j as ut } from '../../vendor/three-webgl.js'
 import { ts, rs } from './ornaments.js'
 
@@ -48,23 +50,23 @@ uniform vec3 filigree;
     meshStandardMaterial
   )
 }
-function is(n) {
+function is(/** @type {number} */ n) {
   return Math.sign(n) * R.smoothstep(Math.abs(n), 0.08, 0.23)
 }
 function Fo() {
   let vector3 = new Vector3(),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
-    a,
-    t
-  function e(i, s, l) {
+    /** @type {number} */ a,
+    /** @type {number} */ t
+  function e(/** @type {THREE.Vector3} */ i, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ l) {
     ;(vector34.copy(i),
       vector3.subVectors(s, i),
       (t = vector3.dot(l)),
       vector3.addScaledVector(l, -t),
       (a = Math.max(1e-7, vector3.lengthSq())))
   }
-  function c(i, s, l) {
+  function c(/** @type {THREE.Vector3} */ i, /** @type {THREE.Vector3} */ s, /** @type {number} */ l) {
     vector33.subVectors(i, vector34)
     let f = vector33.dot(s)
     vector33.addScaledVector(s, -f)
@@ -113,7 +115,8 @@ function Co({ panels, rest }) {
   }
 }
 var cs = 0.125
-function ls({ points, radiusSq, matrix }, a) {
+/** @param {Wardrobe.HemContact} contact */
+function ls({ points, radiusSq, matrix }, /** @type {number} */ a) {
   let elements = matrix.elements,
     e = elements[13] - a
   if (e > 0 && e * e > radiusSq * (elements[1] ** 2 + elements[5] ** 2 + elements[9] ** 2)) return elements[13]
@@ -121,10 +124,12 @@ function ls({ points, radiusSq, matrix }, a) {
   for (let i = 0; i < points.length; i += 3) c = Math.min(c, points[i] * elements[1] + points[i + 1] * elements[5] + points[i + 2] * elements[9])
   return Math.max(elements[13], a - c)
 }
-function To(n, o) {
-  let map = new Map(),
+/** @param {(bone: THREE.Object3D) => THREE.Matrix4} o */
+function To(/** @type {THREE.Object3D} */ n, o) {
+  let /** @type {Map<THREE.Object3D | null, Wardrobe.HemContact>} */ map = new Map(),
     vector3 = new Vector3()
-  function t(f, u, p, h) {
+  /** @param {THREE.SkinnedMesh} f @param {number} u @param {boolean[]} p */
+  function t(f, u, p, /** @type {THREE.Vector3Like} */ h) {
     let { bones, boneInverses } = f.skeleton,
       { skinIndex, skinWeight } = f.geometry.attributes
     for (let index = 0; index < 4; index++) {
@@ -133,8 +138,8 @@ function To(n, o) {
       let bone = bones[component]
       if (!map.has(bone)) {
         let matrix = o(bone),
-          parent = o(bone.parent),
-          z = bone.position.length() * bone.parent.getWorldScale(vector3).x
+          parent = o(/** @type {THREE.Object3D} */ (bone.parent)),
+          z = bone.position.length() * /** @type {THREE.Object3D} */ (bone.parent).getWorldScale(vector3).x
         map.set(bone, {
           bone,
           matrix,
@@ -145,13 +150,13 @@ function To(n, o) {
           radiusSq: 0,
         })
       }
-      let M = map.get(bone)
+      let M = /** @type {Wardrobe.HemContact & {points:number[]}} */ (map.get(bone))
       ;(vector3.copy(h).applyMatrix4(boneInverses[component]),
         M.points.push(vector3.x, vector3.y, vector3.z),
         (M.radiusSq = Math.max(M.radiusSq, vector3.lengthSq())))
     }
   }
-  let e = []
+  let /** @type {Wardrobe.HemContact[]} */ e = []
   function c() {
     ;(n.traverse((f) => {
       let u = map.get(f)
@@ -160,15 +165,15 @@ function To(n, o) {
       map.clear())
   }
   let matrix4 = new Matrix4()
-  function s(f, position) {
+  function s(/** @type {number} */ f, /** @type {IdleTypes.PlanarPoint} */ position) {
     let p = !1
     for (let h of e) ((h.height = ls(h, f)), h.height > h.matrix.elements[13] && (p = !0))
     if (p) {
       for (let index = e.length - 1; index >= 0; index--) {
-        let { prior, height, length } = e[index]
+        let { prior, height, length } = /** @type {Wardrobe.ResolvedHem} */ (e[index])
         prior && (prior.height = Math.max(prior.height, height - length))
       }
-      for (let h of e) {
+      for (let h of /** @type {Wardrobe.ResolvedHem[]} */ (e)) {
         let { matrix, parent, bone, height: height2, length: length2 } = h,
           elements = matrix.elements,
           elements2 = parent.elements
@@ -207,26 +212,27 @@ function To(n, o) {
 var $t = 24,
   ke = 12,
   fs = /_(skirt|cloth|jacket)_/
-function us(n, o) {
-  let map = new Map(),
+/** @param {ReturnType<typeof To>} o */
+function us(/** @type {THREE.Object3D} */ n, o) {
+  let /** @type {Map<number, Wardrobe.ClothSample>} */ map = new Map(),
     vector3 = new Vector3()
   return (
     n.traverseVisible((t) => {
-      if (!t.isSkinnedMesh) return
-      let { bones, boneInverses } = t.skeleton,
+      if (!/** @type {Partial<THREE.SkinnedMesh>} */ (t).isSkinnedMesh) return
+      let { bones, boneInverses } = /** @type {THREE.SkinnedMesh} */ (t).skeleton,
         i = bones.map((bone) => fs.test(bone.name))
       if (!i.includes(!0)) return
-      let { position, skinWeight, skinIndex } = t.geometry.attributes
+      let { position, skinWeight, skinIndex } = /** @type {THREE.SkinnedMesh} */ (t).geometry.attributes
       for (let index = 0; index < skinIndex.count; index++) {
         if (
           !i[skinIndex.getX(index)] ||
-          (vector3.fromBufferAttribute(position, index).applyMatrix4(t.bindMatrix),
-          o.add(t, index, i, vector3),
+          (vector3.fromBufferAttribute(position, index).applyMatrix4(/** @type {THREE.SkinnedMesh} */ (t).bindMatrix),
+          o.add(/** @type {THREE.SkinnedMesh} */ (t), index, i, vector3),
           vector3.z > -0.045 || vector3.y > 1.22)
         )
           continue
         let p = Math.round(vector3.y * ke) * 64 + Math.round(vector3.x * ke)
-        if (map.get(p)?.z <= vector3.z) continue
+        if (/** @type {number} */ (map.get(p)?.z) <= vector3.z) continue
         let influences = []
         for (let index2 = 0; index2 < 4; index2++) {
           let component = skinWeight.getComponent(index, index2)
@@ -250,10 +256,11 @@ function us(n, o) {
 }
 /** @type {(root: Wardrobe.Root) => { update(frame: Wardrobe.TorsoFrame, floor: number, pelvis: Wardrobe.Vector): void; clearance(depth: number): number; dispose(): void } | undefined} */
 function Po(n) {
-  let map = new Map()
+  let /** @type {Map<THREE.Object3D,{bone: THREE.Object3D; matrix: THREE.Matrix4; parent: THREE.Matrix4 | null}>} */ map = new Map()
+  /** @param {THREE.Object3D} bone @returns {THREE.Matrix4} */
   function r(bone) {
-    if (map.has(bone)) return map.get(bone).matrix
-    let parent = bone !== n && bone.parent ? r(bone.parent) : null,
+    if (map.has(bone)) return /** @type {{matrix:THREE.Matrix4}} */ (map.get(bone)).matrix
+    let /** @type {THREE.Matrix4 | null} */ parent = bone !== n && bone.parent ? r(bone.parent) : null,
       matrix4 = new Matrix4()
     return (
       map.set(bone, {
@@ -273,14 +280,15 @@ function Po(n) {
     float32Array = new Float32Array($t),
     vector3 = new Vector3(),
     vector33 = new Vector3()
-  function l({ neck, back, up: h }, d, m) {
+  /** @param {Wardrobe.TorsoFrame} frame */
+  function l({ neck, back, up: h }, /** @type {number} */ d, /** @type {IdleTypes.PlanarPoint} */ m) {
     a.reset()
     for (let { bone, parent, matrix } of e)
       (matrix.compose(bone.position, bone.quaternion, bone.scale), parent && matrix.premultiply(parent))
     ;(a.settle(d, m), float32Array.fill(0))
     for (let { influences: influences2 } of t) {
       vector33.set(0, 0, 0)
-      for (let { local, matrix: matrix2, weight } of influences2) vector33.addScaledVector(vector3.copy(local).applyMatrix4(matrix2), weight)
+      for (let { local, matrix: matrix2, weight } of influences2) vector33.addScaledVector(vector3.copy(local).applyMatrix4(/** @type {THREE.Matrix4} */ (matrix2)), weight)
       vector33.sub(neck)
       let w = vector33.dot(back)
       if (w < 0.08) continue
@@ -295,7 +303,7 @@ function Po(n) {
     for (let index = $t - 2; index > 1; index--) float32Array[index] = Math.max(float32Array[index], float32Array[index + 1] - 0.095)
     for (let index2 = 2; index2 < $t; index2++) float32Array[index2] = Math.max(float32Array[index2], float32Array[index2 - 1] - 0.095)
   }
-  function f(u) {
+  function f(/** @type {number} */ u) {
     let p = u * ke
     if (p < 0 || p >= $t - 1) return 0
     let h = Math.floor(p)
@@ -307,7 +315,8 @@ function Po(n) {
     dispose: a.reset,
   }
 }
-function ps(geometry, o) {
+/** @param {readonly THREE.Bone[]} o */
+function ps(/** @type {THREE.BufferGeometry} */ geometry, o) {
   let { skinIndex } = geometry.attributes,
     a = o.map(({ name }) => name.includes('_champ_cloak_'))
   if (!a.includes(!0)) return
@@ -320,11 +329,11 @@ function ps(geometry, o) {
     },
     (f, u) => u,
   )
-  function c(f) {
+  function c(/** @type {number} */ f) {
     for (; f !== e[f];) ((e[f] = e[e[f]]), (f = e[f]))
     return f
   }
-  let array = geometry.index.array
+  let array = /** @type {THREE.BufferAttribute} */ (geometry.index).array
   for (let f = 0; f < array.length; f += 3) {
     let u = c(array[f])
     ;((e[c(array[f + 1])] = u), (e[c(array[f + 2])] = u))
@@ -341,9 +350,9 @@ function ps(geometry, o) {
 }
 /** @type {(root: Wardrobe.Root) => () => void} */
 function Io(n) {
-  let o = []
+  let /** @type {Array<() => void>} */ o = []
   return (
-    n.traverse(({ isSkinnedMesh, geometry, skeleton }) => {
+    n.traverse(/** @param {Wardrobe.ModelNode} node */ ({ isSkinnedMesh, geometry, skeleton }) => {
       if (!isSkinnedMesh || !geometry.index || geometry.groups.length) return
       let e = ps(geometry, skeleton.bones)
       if (!e) return

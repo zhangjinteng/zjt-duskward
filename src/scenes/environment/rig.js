@@ -1,4 +1,6 @@
+/** @import * as E from './contracts.ts' */
 // 绑定四肢、鬃毛、尾巴和动作约束。
+/** @import * as THREE from 'three' */
 import { lionSpine } from '../../animation/lion-rig.ts'
 import { a as aa } from '../../animation/lion.js'
 import { Fc as ze, Hc as Quaternion, Ic as Vector3, Qc as Matrix4, Rc as Euler } from '../../vendor/three-webgl.js'
@@ -6,15 +8,16 @@ import { clamp, lerp, distanceBetween, angleDelta, smoothStep } from '../../anim
 import { rn, qn, Xa } from './animation-data.js'
 import { it, ur, bc, hr } from './bone-map.js'
 
-function gr(n) {
-  let e = [],
+function gr(/** @type {THREE.Object3D} */ n) {
+  let /** @type {E.Control[]} */ e = [],
+    /** @type {Map<THREE.Object3D|null,E.Control>} */
     map = new Map(),
     matrix4 = new Matrix4(),
     quaternion4 = new Quaternion(),
     euler2 = new Euler(),
     matrix42 = new Matrix4()
-  function i(d) {
-    let objectByName = n.getObjectByName(d),
+  function i(/** @type {string} */ d) {
+    let objectByName = /** @type {THREE.Object3D} */ (n.getObjectByName(d)),
       m = map.get(objectByName.parent),
       raw = it(),
       f = new Quaternion(),
@@ -48,7 +51,7 @@ function gr(n) {
         matrix4.decompose(objectByName.position, objectByName.quaternion, objectByName.scale),
         objectByName.quaternion.normalize())
     }
-    function M(F, A, C, j = 0, W = 0, I = 0) {
+    function M(/** @type {number} */ F, /** @type {number} */ A, /** @type {number} */ C, j = 0, W = 0, I = 0) {
       ;(target.set(F, A, C).add(raw), u.premultiply(quaternion4.setFromEuler(euler2.set(j, W, I, 'YXZ'))), V())
     }
     z()
@@ -86,7 +89,7 @@ function gr(n) {
     },
   }
 }
-function Mc(n, e) {
+function Mc(/** @type {string} */ n, /** @type {(name:string)=>E.Control} */ e) {
   let [upper, shin, hock, paw] = ['Upper', 'Shin', 'Hock', 'Paw'].map((V) => e(V + '_' + n)),
     front = n[0] === 'F',
     side = n[1] === 'L' ? 1 : -1,
@@ -105,6 +108,7 @@ function Mc(n, e) {
     b = new Quaternion(),
     origin = front ? 1.193 : -1.383,
     anchor = it(),
+    /** @type {E.Leg} */
     S = {
       id: n,
       upper,
@@ -119,7 +123,7 @@ function Mc(n, e) {
       grounded: !1,
       solve: P,
     }
-  function z(V, M, to2) {
+  function z(/** @type {E.Control} */ V, /** @type {E.Control} */ M, /** @type {number} */ to2) {
     ;(v.subVectors(M.raw, V.raw).normalize(),
       y.subVectors(M.target, V.target).normalize(),
       V.facing.copy(V.orientation).premultiply(quaternion4.setFromUnitVectors(v, y)),
@@ -130,7 +134,7 @@ function Mc(n, e) {
       V.scale.lerp(hr, to2),
       V.apply())
   }
-  function P(position3, to2, k, F, A, C) {
+  function P(/** @type {THREE.Vector3} */ position3, /** @type {number} */ to2, /** @type {number} */ k, /** @type {number} */ F, /** @type {boolean} */ A, /** @type {THREE.Vector3} */ C) {
     let j = position3.z - origin
     ;(paw.target.copy(position3),
       paw.facing.slerp(w.setFromAxisAngle(bc, k).multiply(paw.base).premultiply(b.setFromAxisAngle(ur, F)), to2),
@@ -183,7 +187,7 @@ function Mc(n, e) {
 }
 var Vt = () => new Vector3(),
   mr = new Vector3(0, 1, 0)
-function yr(bone, frequency, drag) {
+function yr(/** @type {THREE.Object3D} */ bone, /** @type {number} */ frequency, /** @type {number} */ drag) {
   return {
     bone,
     frequency,
@@ -193,7 +197,7 @@ function yr(bone, frequency, drag) {
     rate: Vt(),
   }
 }
-function kc(n, e, o, t) {
+function kc(/** @type {THREE.Object3D} */ n, /** @type {THREE.Object3D} */ e, /** @type {number} */ o, /** @type {boolean} */ t) {
   let r = (t ? 16 : 20) + 2.4 * Math.sin(o * 7.1)
   return {
     links: [yr(n, r, t ? 0.036 : 0.045), yr(e, r * 0.74, t ? 0.069 : 0.053)],
@@ -202,10 +206,11 @@ function kc(n, e, o, t) {
     seed: o * 3.74,
   }
 }
-function xr(n) {
+function xr(/** @type {THREE.Object3D} */ n) {
+  /** @type {ReturnType<typeof kc>[]} */
   let e = []
   n.traverse((f) => {
-    if (!f.isBone) return
+    if (!/** @type {THREE.Bone} */ (f).isBone) return
     let y = f.name.startsWith('Silk_')
     if (!y && !f.name.startsWith('Mane_')) return
     let v = f.children.find((u) => u.name.startsWith(y ? 'Thread_' : 'Wave_'))
@@ -234,7 +239,7 @@ function xr(n) {
       for (let link of f.links) (link.bend.setScalar(0), link.rate.setScalar(0))
     }
   }
-  function c(f, y) {
+  function c(/** @type {number} */ f, /** @type {E.Frame} */ y) {
     if (f <= 0) return
     let v = Math.ceil(f * 120),
       u = f / v,
@@ -244,7 +249,7 @@ function xr(n) {
       T = 1 + x * 0.92
     for (let S of e) {
       let bone = S.links[0].bone,
-        P = bone.parent.scale.x < 0.03
+        P = /** @type {THREE.Object3D} */ (bone.parent).scale.x < 0.03
       ;(r.setFromMatrixPosition(bone.matrixWorld),
         o && !P
           ? a
@@ -294,6 +299,7 @@ function xr(n) {
   }
 }
 var { clamp: clamp2, smoothstep: smoothstep2, lerp: lerp2, damp } = ze,
+  /** @type {Record<string,number[]>} */
   vr = {
     lock06: [0, 9, 23, 34],
     tail: [0, 10, 33, 45],
@@ -309,16 +315,18 @@ var { clamp: clamp2, smoothstep: smoothstep2, lerp: lerp2, damp } = ze,
   ],
   Bn = 24,
   Gn = new Vector3(0, 1, 0)
-function Tc(n, e) {
+function Tc(/** @type {E.Tail[]} */ n, /** @type {THREE.AnimationClip[]} */ e) {
+  /** @type {Map<string,THREE.Vector3[][]>} */
   let map = new Map(),
-    parent = n[0].bone.parent,
-    r = [parent.parent, parent, ...n.map((i) => i.bone)],
+    parent = /** @type {THREE.Object3D} */ (n[0].bone.parent),
+    r = [/** @type {THREE.Object3D} */ (parent.parent), parent, ...n.map((i) => i.bone)],
     quaternion4 = new Quaternion(),
     s = new Quaternion()
   for (let i of e) {
     if (!vr[i.name]) continue
-    let p = r.map((d) => i.tracks.find((track) => track.name === d.name + '.quaternion')?.createInterpolant()),
+    let p = r.map((d) => /** @type {E.SampleTrack|undefined} */ (i.tracks.find((track) => track.name === d.name + '.quaternion'))?.createInterpolant()),
       l = Math.round(i.duration * Bn) + 1,
+      /** @type {THREE.Vector3[][]} */
       h = Array.from(
         {
           length: l,
@@ -337,14 +345,14 @@ function Tc(n, e) {
   }
   return map
 }
-function Sc(n, e) {
+function Sc(/** @type {string} */ n, /** @type {number} */ e) {
   return n === 'tail'
     ? e - 1.13 * smoothstep2(e, 12, 20) * (1 - smoothstep2(e, 27, 34))
     : n === 'lock16'
       ? e + 4.49 * smoothstep2(e, 14, 22) * (1 - smoothstep2(e, 25, 35))
       : e
 }
-function Pc(n, e, o, t) {
+function Pc(/** @type {THREE.Vector3[][]} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {THREE.Vector3} */ t) {
   let r = clamp2(e, 0, n.length - 1),
     a = Math.floor(r),
     s = r - a
@@ -355,7 +363,7 @@ function Pc(n, e, o, t) {
   }
   return t.normalize()
 }
-function Ac(n, e, o, t, r) {
+function Ac(/** @type {E.Tail} */ n, /** @type {THREE.Vector3} */ e, /** @type {number} */ o, /** @type {number} */ t, /** @type {THREE.Vector3} */ r) {
   let { tangent, velocity } = n,
     i = Math.exp(-o * t)
   ;(r.subVectors(tangent, e),
@@ -369,7 +377,7 @@ function Ac(n, e, o, t, r) {
     tangent.normalize(),
     velocity.addScaledVector(tangent, -tangent.dot(velocity)))
 }
-function Vc(n, e, o) {
+function Vc(/** @type {E.Tail} */ n, /** @type {number} */ e, /** @type {number} */ o) {
   let t = clamp2((o + n.padding - e) / n.length, -1, 1),
     { tangent, velocity } = n
   if (tangent.y >= t) return
@@ -379,18 +387,18 @@ function Vc(n, e, o) {
     (tangent.y = t),
     (velocity.y = Math.max(0, velocity.y)))
 }
-function Cc(n, position2) {
+function Cc(/** @type {E.Frame} */ n, /** @type {E.Position} */ position2) {
   if (n.boss.motion === 'lock12') return Math.min(0, position2.y)
   if (n.phase !== 'entry' || n.path >= 4) return 0
   let { upperSpan } = n.arena
   return n.path === 3 && position2.z < upperSpan.end ? 0 : upperSpan.y
 }
-function br(n, e = []) {
+function br(/** @type {THREE.Object3D} */ n, /** @type {THREE.AnimationClip[]} */ e = []) {
   let o = Array.from(
       {
         length: 18,
       },
-      (P, V) => n.getObjectByName('Tail_' + String(V).padStart(2, '0')),
+      (P, V) => /** @type {THREE.Object3D} */ (n.getObjectByName('Tail_' + String(V).padStart(2, '0'))),
     ),
     t = o.map((bone, index) => ({
       bone,
@@ -429,7 +437,7 @@ function br(n, e = []) {
   function S() {
     ;(T(), (f = !0), (u = w = b = x = v = 0))
   }
-  function z(P, V) {
+  function z(/** @type {number} */ P, /** @type {E.Frame} */ V) {
     let { motion, motionTime } = V.boss,
       F = clamp2(P, 0, 0.08),
       A = Cc(V, n.position),
@@ -448,7 +456,7 @@ function br(n, e = []) {
           : 0
     ;(vector32.setFromMatrixPosition(o[0].matrixWorld),
       n.getWorldQuaternion(i),
-      o[0].parent.getWorldQuaternion(p),
+      /** @type {THREE.Object3D} */ (o[0].parent).getWorldQuaternion(p),
       vector33.subVectors(vector32, vector3).applyQuaternion(l.copy(i).invert()))
     let Q = f || vector33.lengthSq() > 16
     Q || F === 0 ? vector33.set(0, 0, 0) : vector33.multiplyScalar(1 / F)
@@ -495,7 +503,7 @@ function br(n, e = []) {
     update: z,
   }
 }
-function Fc(leg) {
+function Fc(/** @type {E.Leg} */ leg) {
   return {
     leg,
     contact: new Vector3(),
@@ -507,12 +515,12 @@ function Fc(leg) {
     yaw: 0,
   }
 }
-function Dn(n, e, o, angle, r, a, s) {
+function Dn(/** @type {THREE.Vector3} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ angle, /** @type {number} */ r, /** @type {number} */ a, /** @type {number} */ s) {
   let sine = Math.sin(angle),
     cosine = Math.cos(angle)
   n.set(e + cosine * r + sine * s, a, o - sine * r + cosine * s)
 }
-function _c(n, e) {
+function _c(/** @type {E.Frame} */ n, /** @type {number|undefined} */ e) {
   let { boss, attack, phase } = n
   return phase !== 'fight' || boss.y > 0.045 || boss.y < -0.045 || boss.recovery?.interrupted || attack?.flight
     ? !1
@@ -530,10 +538,11 @@ function _c(n, e) {
             attack.wind - attack.elapsed < 0.49)
         )
 }
-function Mr(n) {
+function Mr(/** @type {E.Leg[]} */ n) {
   let e = n.map(Fc),
     map = new Map(e.map((z) => [z.leg, z])),
     vector3 = new Vector3(),
+    /** @type {E.Frame|null} */
     r = null,
     a = 0,
     s = 0,
@@ -560,7 +569,7 @@ function Mr(n) {
       (f = !1),
       (y = 0))
   }
-  function w(position2, P) {
+  function w(/** @type {E.Boss} */ position2, /** @type {number} */ P) {
     return e.some(({ leg, contact }) =>
       (leg.front ? leg.side : -leg.side) !== P
         ? !1
@@ -568,13 +577,13 @@ function Mr(n) {
           vector3.distanceToSquared(contact) > 0.09 ** 2),
     )
   }
-  function b(z, P, V = 0) {
+  function b(/** @type {number} */ z, /** @type {number} */ P, V = 0) {
     ;((g = P), (y = V), (m = 0))
     let magnitude = Math.hypot(from, from2)
     c = V ? 0.18 : clamp(0.506 / Math.max(0.1, Math.max(Math.abs(from3), Math.abs(z)) + magnitude * 0.32), 0.128, 0.245)
     for (let k of e) (k.start.copy(k.contact), (k.from = k.heading))
   }
-  function x(position2, P) {
+  function x(/** @type {E.Boss} */ position2, /** @type {ReturnType<typeof Fc>} */ P) {
     let { leg, start, contact, from: from4 } = P,
       { side, front, origin, seat } = leg,
       I = front ? side === g : side !== g,
@@ -600,7 +609,7 @@ function Mr(n) {
     } else P.angle = 0
     P.yaw = angleDelta(position2.yaw, P.heading)
   }
-  function T(z, P, V) {
+  function T(/** @type {number} */ z, /** @type {E.Frame} */ P, /** @type {number|undefined} */ V) {
     let { boss } = P,
       k = r !== P,
       F = !k && z > 0 ? angleDelta(i, boss.yaw) / z : 0,
@@ -644,9 +653,9 @@ function Mr(n) {
     let G = c > 0 ? Math.sin((Math.PI * m) / c) : 0
     return ((action.bank = action.weight * clamp(from3 / 2.5, -1, 1)), (action.beat = G * action.weight), (action.side = g * action.beat), action)
   }
-  function S(z, position2, V, M) {
+  function S(/** @type {E.Leg} */ z, /** @type {E.Boss} */ position2, /** @type {THREE.Vector3} */ V, /** @type {{yaw:number;angle:number}} */ M) {
     if (!action.weight) return
-    let k = map.get(z),
+    let k = /** @type {ReturnType<typeof Fc>} */ (map.get(z)),
       F = k.contact.x - position2.x,
       A = k.contact.z - position2.z,
       sine = Math.sin(position2.yaw),
@@ -670,15 +679,16 @@ function Mr(n) {
     step: S,
   }
 }
-function jc(n) {
+function jc(/** @type {number} */ n) {
   let e = n % 11.8,
     o = e - (e < 3.96 ? 0.108 : e < 8.41 ? 3.96 : 8.41)
   return smoothStep(o / 0.052) * (1 - smoothStep((o - 0.08) / 0.094))
 }
-function Ic(n, e) {
+function Ic(/** @type {THREE.Object3D} */ n, /** @type {boolean} */ e) {
+  /** @type {E.SavedBone[]} */
   let o = []
-  function t(l, h = 'quaternion') {
-    let objectByName = n.getObjectByName(l),
+  function t(/** @type {string} */ l, /** @type {'quaternion'|'position'} */ h = 'quaternion') {
+    let objectByName = /** @type {THREE.Object3D} */ (n.getObjectByName(l)),
       g = objectByName[h]
     return (
       o.push({
@@ -689,7 +699,7 @@ function Ic(n, e) {
     )
   }
   let r = t('Jaw'),
-    a = ['L', 'R'].map((l) => ({
+    a = ['L', 'R'].map((l) => /** @type {E.Eyelids} */ ({
       side: l === 'L' ? 1 : -1,
       ear: t('Ear_' + l),
       cheek: t('Whiskers_' + l),
@@ -708,10 +718,10 @@ function Ic(n, e) {
   }
   let s = !1
   function i() {
-    if (s) for (let { saved, value } of o) value.copy(saved)
+    if (s) for (let { saved, value } of o) /** @type {(x:THREE.Vector3|THREE.Quaternion)=>void} */ (value.copy)(saved)
     s = !1
   }
-  function p(l, h, d, g) {
+  function p(/** @type {E.Frame} */ l, /** @type {E.Expressions} */ h, /** @type {number} */ d, /** @type {number} */ g) {
     let impact = l.boss.impact,
       c = impact && impact.age < 0.24 && !l.grab ? (impact.strength ?? 0) * (1 - smoothStep((impact.age - 0.04) / 0.2)) : 0,
       f = rn(l)
@@ -721,7 +731,7 @@ function Ic(n, e) {
       b = f ? qn(l) : 0,
       fraction = clamp(d - h.gaze, -0.48, 0.48),
       T = attack ? smoothStep(attack.elapsed / 0.14) : 1 - smoothStep((predator?.sinceStrike ?? 1) / 0.28)
-    for (let { saved, value } of o) saved.copy(value)
+    for (let { saved, value } of o) /** @type {(x:THREE.Vector3|THREE.Quaternion)=>void} */ (saved.copy)(value)
     ;((s = !0), f && Xa(r, l, b, g))
     let S = 0.24 * T + 0.14 * h.crouch + 0.26 * b,
       z = Math.max(0.49 * T, 0.36 * h.crouch, 0.52 * h.brake, 0.57 * b),
@@ -747,15 +757,15 @@ function Ic(n, e) {
     restore: i,
   }
 }
-function kr(n, e) {
+function kr(/** @type {THREE.Object3D} */ n, /** @type {boolean} */ e) {
   let o = Ic(n, e),
-    t = {}
+    t = /** @type {E.Expressions} */ ({})
   function r() {
     for (let i of ['gaze', 'pitch', 'breath', 'crouch', 'drive', 'brake', 'rush', 'brace', 'reach', 'twist'])
-      t[i] = 0
+      t[/** @type {keyof E.Expressions} */ (i)] = 0
   }
   r()
-  function a(i, p, angle) {
+  function a(/** @type {number} */ i, /** @type {E.Frame} */ p, /** @type {number} */ angle) {
     if (!rn(p)) return (r(), o.update(p, t, 0, 0), t)
     let { boss, player, hunt, attack } = p,
       { mode, effort, accel } = hunt,
@@ -771,7 +781,7 @@ function kr(n, e) {
     let to4 = attack?.kind === 'rush' ? 1 : 0
     t.rush = lerp(t.rush, to4, fraction)
     let b = attack ?? hunt.last,
-      x = b && (attack ? attack.elapsed - attack.wind : hunt.sinceStrike + b.active),
+      x = /** @type {number} */ (b && (attack ? attack.elapsed - attack.wind : hunt.sinceStrike + b.active)),
       T = b?.damaged && x >= 0 ? smoothStep(x / 0.08) * (1 - smoothStep((x - 0.08) / 0.39)) : 0,
       S = b && !b.damaged && x > 0 ? smoothStep(x / 0.21) * (1 - smoothStep((x - 0.21) / 0.38)) : 0,
       z = b?.kind === 'swipe' ? b.side : 0,
@@ -797,7 +807,7 @@ function kr(n, e) {
       t
     )
   }
-  function s(i, p, gaze, h, pitch) {
+  function s(/** @type {number} */ i, /** @type {E.Frame} */ p, /** @type {number} */ gaze, /** @type {number} */ h, /** @type {number} */ pitch) {
     ;((t.gaze = gaze), (t.pitch = pitch))
     let g = Math.exp(-i * 15)
     ;((t.crouch *= g),
@@ -813,6 +823,7 @@ function kr(n, e) {
     restore: o.restore,
   }
 }
+/** @type {Record<string,number>} */
 var Wc = {
     HL: 0,
     FL: 0.24,
@@ -832,13 +843,13 @@ var Wc = {
   ]),
   Rc = [0, 0.02, 0.08, 0.177, 0.27, 0.39, 0.59, 0.82, 0.865],
   Bc = [0.865, 0.84, 0.74, 0.59, 0.48, 0.37, 0.315, 0.27, 0.21, 0.153, 0.1, 0.055, 0.021, 0.005, 0],
-  yt = (n, e, o, t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o)))
-function zr(n, e) {
+  yt = (/** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o)))
+function zr(/** @type {number[]} */ n, /** @type {number} */ e) {
   let fraction = clamp(e, 0, n.length - 1),
     t = Math.floor(fraction)
   return lerp(n[t], n[t + 1] ?? n[t], fraction - t)
 }
-function Sr(n, e, o, t) {
+function Sr(/** @type {E.Boss} */ n, /** @type {E.Attack|null} */ e, /** @type {number} */ o, /** @type {E.Actions} */ t) {
   let { motion, motionTime, gait, recovery } = n
   if ((e?.running && (motion = 'run'), motion === 'run' || motion === 'walk')) {
     let duration = t.get(motion).getClip().duration
@@ -868,7 +879,7 @@ function Sr(n, e, o, t) {
     time: motionTime,
   }
 }
-function Tr(n, e, o, fraction) {
+function Tr(/** @type {E.Leg} */ n, /** @type {E.Gait} */ e, /** @type {THREE.Vector3} */ o, /** @type {number} */ fraction) {
   let { front, side, seat, id: i, origin } = n,
     l = e.lead < 0 ? 0.5 : 0,
     to2 = aa(front, side === (e.lead ?? 1)),
@@ -893,7 +904,7 @@ function Tr(n, e, o, fraction) {
     }
   )
 }
-function Gc(n) {
+function Gc(/** @type {number} */ n) {
   return n < 8
     ? -0.085 * smoothStep(n / 8)
     : n < 16

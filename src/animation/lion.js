@@ -1,4 +1,12 @@
 // 奔跑和转向沿步态相位推进，攻击范围还取决于起手朝向与当前阶段。调整动作时要同步检查命中区。
+/** @import * as LionMotionTypes from './lion-motion.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as LionTypes from '../combat/lion.ts' */
+/** @import * as RuntimeTypes from '../combat/runtime.ts' */
+/** @import * as IdleTypes from './idle.ts' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
+/** @import * as ActionsTypes from '../combat/actions.ts' */
+/** @import * as ContractsTypes from '../bosses/lion/contracts.ts' */
 import { circleArea, stripArea, sectorArea, inArea } from '../combat/actions.ts'
 import {
   clampToRing,
@@ -27,13 +35,13 @@ var yt = {
     height: 0.44,
     width: 1.52,
   }
-function it(n, t) {
+function it(/** @type {boolean} */ n, /** @type {boolean} */ t) {
   return n ? (t ? 0.608 : 0.49) : t ? 0 : 0.118
 }
-function st(n, t, r) {
+function st(/** @type {LionMotionTypes.Leg} */ n, /** @type {LionMotionTypes.Gait} */ t, /** @type {THREE.Vector3} */ r) {
   let { seat, front, side, origin } = n,
     i = side === (t.lead ?? 1),
-    l = t.lead < 0 ? 0.5 : 0,
+    l = /** @type {number} */ (t.lead) < 0 ? 0.5 : 0,
     from = front ? (i ? 0.24 : 0.74) : i ? 0 : 0.5,
     to = front ? (i ? 0.5 : 1) : from,
     to2 = it(front, i),
@@ -63,7 +71,7 @@ function st(n, t, r) {
     }
   )
 }
-function ct(n, t) {
+function ct(/** @type {LionTypes.Attack} */ n, /** @type {number} */ t) {
   let fraction = smoothStep01((t + 0.028) / (n.active + 0.056)),
     flex = sinAngle(Math.PI * fraction),
     e = n.damaged ? smoothStep01(t / 0.18) : 0,
@@ -78,13 +86,13 @@ function ct(n, t) {
     flex,
   }
 }
-function X(n) {
+function X(/** @type {{wind:number}} */ n) {
   return Math.min(0.316, n.wind - 0.2)
 }
-function at(n, t) {
+function at(/** @type {{wind:number}} */ n, /** @type {number} */ t) {
   return clamp(1 + (t - X(n)) / 0.13)
 }
-function pt(n, position, r, position2, e, s, c) {
+function pt(/** @type {LionMotionTypes.Leg} */ n, /** @type {THREE.Vector3} */ position, /** @type {ReturnType<typeof st>} */ r, /** @type {LionTypes.LionBoss} */ position2, /** @type {{wind:number}} */ e, /** @type {number} */ s, /** @type {number} */ c) {
   let progress = at(e, s),
     l = sinAngle(Math.PI * progress),
     fraction = smoothStep01(progress) * (1 - c),
@@ -105,7 +113,7 @@ function pt(n, position, r, position2, e, s, c) {
     (r.angle = lerp(r.angle, 0.34 * l, fraction)),
     c || (r.contact = contact))
 }
-function ht(n, position, r, o, e, s) {
+function ht(/** @type {LionMotionTypes.Leg} */ n, /** @type {THREE.Vector3} */ position, /** @type {ReturnType<typeof st>} */ r, /** @type {LionTypes.Attack} */ o, /** @type {number} */ e, /** @type {LionTypes.LionBoss} */ s) {
   let { seat, side } = n
   if (!n.front) return
   let fraction = smoothStep01((e - o.active) / 0.29)
@@ -127,7 +135,7 @@ function ht(n, position, r, o, e, s) {
     (r.angle = lerp(r.angle, 0.46 - 0.69 * flex, fraction2)),
     (r.contact &&= fraction2 < 0.02))
 }
-function ut(n, position, r, o, e, s) {
+function ut(/** @type {LionMotionTypes.Leg} */ n, /** @type {THREE.Vector3} */ position, /** @type {ReturnType<typeof st>} */ r, /** @type {LionTypes.Attack} */ o, /** @type {number} */ e, /** @type {number} */ s) {
   let { front, side, seat } = n,
     h = e + o.airTime,
     fraction = clamp(h / o.airTime),
@@ -153,7 +161,7 @@ function ut(n, position, r, o, e, s) {
     (r.yaw *= 1 - fraction3),
     fraction3 > 0.5 && (r.contact = e >= x || (!front && h <= 0)))
 }
-function bt(n, t, r) {
+function bt(/** @type {LionMotionTypes.Leg} */ n, /** @type {THREE.Vector3} */ t, /** @type {LionTypes.LionContext} */ r) {
   let { boss, attack, hunt } = r,
     c = st(n, boss.gait, t),
     i = attack ?? hunt.last
@@ -164,7 +172,7 @@ function bt(n, t, r) {
       i.kind === 'pounce' && ut(n, t, c, i, l, boss.speed),
       attack?.retaliation && attack.elapsed < 0.129)
     ) {
-      let progress = attack.elapsed / 0.129,
+      let progress = /** @type {LionTypes.Attack} */ (attack).elapsed / 0.129,
         fraction = clamp((n.paw.raw.distanceTo(t) - 0.16) / 0.37)
       ;(t.lerp(n.paw.raw, 1 - smoothStep01(progress)),
         (t.y += 0.11 * fraction * square(sinAngle(Math.PI * progress))),
@@ -173,7 +181,7 @@ function bt(n, t, r) {
   }
   return c
 }
-function St(n) {
+function St(/** @type {Pick<LionTypes.LionAttack,'initial'|'facing'|'wind'|'elapsed'>} */ n) {
   let t = shortestAngleDelta(n.initial, n.facing),
     r = Math.min(n.wind * 0.92, 0.23 + Math.abs(t) * 0.231),
     fraction = clamp(n.elapsed / r),
@@ -181,7 +189,7 @@ function St(n) {
     s = fraction < e ? (0.5 * fraction * fraction) / e : fraction > 1 - e ? 1 - e - (0.5 * square(1 - fraction)) / e : fraction - 0.5 * e
   return n.initial + (t * s) / (1 - e)
 }
-function At(origin, target, yaw, o) {
+function At(/** @type {RuntimeTypes.Heading} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {number} */ yaw, /** @type {number} */ o) {
   if (o <= 0 || distanceXZ(origin, target) < 0.42) {
     origin.yaw = yaw
     return
@@ -189,7 +197,7 @@ function At(origin, target, yaw, o) {
   let e = shortestAngleDelta(yaw, yawTo(origin, target))
   origin.yaw = yaw + clamp(e * (1 - expScalar(-o * 9)), -3.95 * o, 3.95 * o)
 }
-function ft(n) {
+function ft(/** @type {number} */ n) {
   return Math.min(2.65, 0.93 + 0.109 * n)
 }
 function jt() {
@@ -204,7 +212,7 @@ function jt() {
     lean: 0,
   }
 }
-function qt(battle, t, r, o, e) {
+function qt(/** @type {LionTypes.LionContext} */ battle, /** @type {number} */ t, /** @type {number} */ r, /** @type {number} */ o, /** @type {number} */ e) {
   let { boss, attack } = battle,
     gait = boss.gait,
     l = boss.x - t,
@@ -244,32 +252,32 @@ function qt(battle, t, r, o, e) {
       ((gait.step = C),
       (gait.gallop = smoothStep01((y - 2.1) / 3.3)),
       (gait.forward = forward),
-      (gait.phase = Math.ceil(gait.phase) + (gait.lead < 0 ? 0.99 : 0.49))),
+      (gait.phase = Math.ceil(gait.phase) + (/** @type {number} */ (gait.lead) < 0 ? 0.99 : 0.49))),
     (gait.airborne = !!attack?.flight))
   let phase = gait.phase
   ;((gait.step = lerp(gait.step, C, fraction)),
     (gait.phase += gait.step * e * clamp(2.3 * gait.weight)),
     gait.weight > 0.45 && Math.floor(gait.phase * 2) !== Math.floor(phase * 2) && battle.emit('paw', boss))
 }
-function lt(position, position2, position3, o, from, to, c) {
+function lt(/** @type {BoundariesTypes.Position} */ position, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {IdleTypes.PlanarPoint} */ position3, /** @type {number} */ o, /** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ c) {
   let fraction = clamp(o)
   ;((position.x = lerp(position2.x, position3.x, fraction)), (position.z = lerp(position2.z, position3.z, fraction)), (position.y = lerp(from, to, fraction) + 4 * c * fraction * (1 - fraction)))
 }
-function Y(position, position2, fraction) {
+function Y(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ fraction) {
   return {
     x: lerp(position.x, position2.x, fraction),
     z: lerp(position.z, position2.z, fraction),
   }
 }
-function dt(n) {
+function dt(/** @type {number} */ n) {
   let fraction = clamp(n)
   return fraction < 0.26 ? (0.5 * fraction * fraction) / (0.26 * 0.87) : (fraction - 0.13) / 0.87
 }
-function Tt(n) {
+function Tt(/** @type {number} */ n) {
   return Math.min(0.42, Math.sqrt(Math.max(0, n) / 11))
 }
 var xt = 10
-function Ct(n, gate, climb) {
+function Ct(/** @type {LionTypes.LionAttack} */ n, /** @type {IdleTypes.PlanarPoint} */ gate, /** @type {number} */ climb) {
   let distance = distanceXZ(n.origin, gate),
     e = Math.max(0, distance - xt),
     s = 0.21 + Math.abs(shortestAngleDelta(n.initial, n.facing)) * 0.15,
@@ -284,7 +292,7 @@ function Ct(n, gate, climb) {
     sprint: e,
   }
 }
-function Dt(n, t, r, from, to) {
+function Dt(/** @type {LionTypes.LionBoss} */ n, /** @type {LionTypes.LionAttack} */ t, /** @type {number} */ r, /** @type {number} */ from, /** @type {number} */ to) {
   let { start, takeoff, climb, gate, launch, sprint } = t.ascent,
     u = t.elapsed - takeoff,
     fraction = clamp(u / climb)
@@ -300,7 +308,7 @@ var F = {
     z: 0,
   },
   _ = Math.PI / 2
-function E(position, angle, r, o = 0) {
+function E(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ angle, /** @type {number} */ r, o = 0) {
   let e = sinAngle(angle),
     s = cosAngle(angle)
   return {
@@ -308,29 +316,29 @@ function E(position, angle, r, o = 0) {
     z: position.z + s * r - e * o,
   }
 }
-function $(n, unit, r = 1) {
+function $(/** @type {{radius:number}} */ n, /** @type {IdleTypes.PlanarPoint} */ unit, r = 1) {
   return (clampToRing(unit, n.radius - r), unit)
 }
-function G(position, angle, position2) {
+function G(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ angle, /** @type {IdleTypes.PlanarPoint} */ position2) {
   return (position2.x - position.x) * sinAngle(angle) + (position2.z - position.z) * cosAngle(angle)
 }
-function Gt({ radius }, position, r) {
+function Gt(/** @type {{radius:number}} */ { radius }, /** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ r) {
   let o = G(F, r, position),
     e = square(position.x) + square(position.z)
   return Math.max(0, Math.sqrt(Math.max(0, square(radius) - e + square(o))) - o)
 }
-function Jt(position, position2, position3, o, e = 0) {
+function Jt(/** @type {BoundariesTypes.Position} */ position, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {IdleTypes.PlanarPoint} */ position3, /** @type {number} */ o, e = 0) {
   let fraction = clamp(o)
   ;((position.x = lerp(position2.x, position3.x, fraction)), (position.z = lerp(position2.z, position3.z, fraction)), (position.y = 4 * e * fraction * (1 - fraction)))
 }
 var B = 1e-6
-function H({ kind }) {
+function H(/** @type {{kind?: string}} */ { kind }) {
   return kind === 'guide' || kind === 'safe'
 }
-function tt(n, t, kind, o, area) {
-  return ((t.kind = kind), (t.active = o && !H(t)), (t.area = area), n.zones.push(t), t)
+function tt(/** @type {LionMotionTypes.ZoneBuffer} */ n, /** @type {LionMotionTypes.ZoneShape} */ t, /** @type {string} */ kind, /** @type {boolean} */ o, /** @type {ActionsTypes.Area} */ area) {
+  return ((t.kind = kind), (t.active = o && !H(t)), (t.area = area), n.zones.push(/** @type {LionTypes.LionZone} */ (t)), /** @type {LionMotionTypes.ZoneShape & LionTypes.LionZone} */ (t))
 }
-function wt(n, { x: t, z: r }, inner, outer, yaw = 0, arc = Math.PI, i = 'high', live = n.live) {
+function wt(/** @type {LionMotionTypes.ZoneBuffer} */ n, /** @type {LionTypes.Point} */ { x: t, z: r }, /** @type {number} */ inner, /** @type {number} */ outer, yaw = 0, arc = Math.PI, i = 'high', live = n.live) {
   let h = sectorArea(
     {
       x: t,
@@ -357,10 +365,10 @@ function wt(n, { x: t, z: r }, inner, outer, yaw = 0, arc = Math.PI, i = 'high',
     h,
   )
 }
-function Ot(n, t, r, o = 'high', live = n.live) {
+function Ot(/** @type {LionMotionTypes.ZoneBuffer} */ n, /** @type {IdleTypes.PlanarPoint} */ t, /** @type {number} */ r, o = 'high', live = n.live) {
   return wt(n, t, 0, r, 0, Math.PI, o, live)
 }
-function nt(n, { x: t, z: r }, yaw, e, width, c = 'high', live = n.live) {
+function nt(/** @type {LionMotionTypes.ZoneBuffer} */ n, /** @type {LionTypes.Point} */ { x: t, z: r }, /** @type {number} */ yaw, /** @type {number} */ e, /** @type {number} */ width, c = 'high', live = n.live) {
   let l = E(
       {
         x: t,
@@ -393,14 +401,14 @@ function nt(n, { x: t, z: r }, yaw, e, width, c = 'high', live = n.live) {
     g,
   )
 }
-function Bt(n, origin, target, o, e = 'high', live = n.live) {
+function Bt(/** @type {LionMotionTypes.ZoneBuffer} */ n, /** @type {IdleTypes.PlanarPoint} */ origin, /** @type {IdleTypes.PlanarPoint} */ target, /** @type {number} */ o, e = 'high', live = n.live) {
   return nt(n, origin, yawTo(origin, target), distanceXZ(origin, target), o, e, live)
 }
-function Ft(n, { radius }, r, o, e, s = 'high', live = n.live) {
+function Ft(/** @type {LionMotionTypes.ZoneBuffer} */ n, /** @type {{radius:number}} */ { radius }, /** @type {IdleTypes.PlanarPoint} */ r, /** @type {number} */ o, /** @type {number} */ e, s = 'high', live = n.live) {
   let i = E(F, o, G(F, o, r), -radius)
   return nt(n, i, o + _, radius * 2, e, s, live)
 }
-function Ht(n, t, { x: r, z: o }, e, s, direction = n.direction) {
+function Ht(/** @type {{direction:number, objects: {x:number,y:number,z:number,yaw:number,size:number,type:string}[]}} */ n, /** @type {string} */ t, /** @type {LionTypes.Point} */ { x: r, z: o }, /** @type {number} */ e, /** @type {number} */ s, direction = n.direction) {
   n.objects.push({
     x: r,
     y: e,
@@ -410,12 +418,12 @@ function Ht(n, t, { x: r, z: o }, e, s, direction = n.direction) {
     type: t,
   })
 }
-function Kt(n, t) {
+function Kt(/** @type {LionTypes.Shade | null | undefined} */ n, /** @type {LionTypes.Point} */ t) {
   if (!n) return !1
   let r = G(n, n.yaw, t)
   return r >= 0 && Math.abs(G(n, n.yaw + _, t)) <= n.width + r * n.flare
 }
-function Lt({ x: n, z: t }, origin, o) {
+function Lt(/** @type {LionTypes.Point} */ { x: n, z: t }, /** @type {IdleTypes.PlanarPoint} */ origin, /** @type {LionTypes.ShadeSpec} */ o) {
   return {
     x: n,
     z: t,
@@ -426,7 +434,7 @@ function Lt({ x: n, z: t }, origin, o) {
     ...o,
   }
 }
-function et(n, outer, impact, kind, e = 0.21) {
+function et(/** @type {LionTypes.Point} */ n, /** @type {number} */ outer, /** @type {number} */ impact, /** @type {string} */ kind, e = 0.21) {
   let area = circleArea(n, outer)
   return {
     x: area.x,
@@ -438,7 +446,7 @@ function et(n, outer, impact, kind, e = 0.21) {
     kind,
   }
 }
-function Xt(n, t) {
+function Xt(/** @type {ContractsTypes.AttackContext} */ n, /** @type {LionTypes.LionAttack} */ t) {
   if (t.floodsArena || t.focus || t.response === 'guard' || t.wind < 0.8 || t.zones?.some(H)) return
   let sunMarks = [et(n.player, 2.05, t.wind, 'high', Math.min(0.21, t.active))]
   if (n.boss.hp <= 0.66 && t.active >= 0.74) {
@@ -449,7 +457,7 @@ function Xt(n, t) {
   }
   ;(t.roll === 'always' && (t.roll = 'tested'), (t.sunMarks = sunMarks))
 }
-function Yt(n, t) {
+function Yt(/** @type {LionTypes.SunMark} */ n, /** @type {number} */ t) {
   return t > n.end
     ? null
     : {
@@ -461,7 +469,7 @@ function Yt(n, t) {
         active: t >= n.impact,
       }
 }
-function _t(n, t, r, o) {
+function _t(/** @type {{elapsed:number, sunMarks:LionTypes.SunMark[]}} */ n, /** @type {BoundariesTypes.Position} */ t, /** @type {number} */ r, /** @type {number} */ o) {
   for (let sunMark of n.sunMarks)
     if (
       !(n.elapsed < sunMark.impact || n.elapsed > sunMark.end) &&

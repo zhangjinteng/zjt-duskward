@@ -1,4 +1,5 @@
 // 把访客身份、隐私偏好和会话事件转换成平台接口需要的数据。上报时注意时长字段使用毫秒。
+/** @import * as App from '../../types/index.ts' */
 import { createProgress } from './progress.ts'
 import { tierIcon } from '../ui/armory.js'
 import { watchOrientation } from '../rendering/viewport.js'
@@ -21,7 +22,7 @@ async function readGuestInvite(browser, t, i) {
       if (!/^[A-Za-z0-9_-]{24}$/.test(o ?? '')) return
       if (r)
         try {
-          ;(browser.sessionStorage.setItem(guestSessionKey, o),
+          ;(browser.sessionStorage.setItem(guestSessionKey, /** @type {string} */ (o)),
             browser.history.replaceState(browser.history.state, '', '?boss=morrow&mode=nightmare#guest'))
         } catch {}
       let l = {
@@ -54,11 +55,15 @@ var wn = 'duskward.visitor'
 
 var zn = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+/**
+ * @param {App.MetricsHost} browser
+ * @returns {string}
+ */
 function localVisitorId(browser) {
   let t = Date.now()
   try {
-    let n = JSON.parse(browser.localStorage.getItem(wn))
-    if (n?.expires > t && n.expires <= t + 2592e6 && zn.test(n.id)) return n.id
+    let /** @type {{ id: string, expires: number } | null} */ n = JSON.parse(/** @type {string} */ (browser.localStorage.getItem(wn)))
+    if (/** @type {number} */ (n?.expires) > t && /** @type {NonNullable<typeof n>} */ (n).expires <= t + 2592e6 && zn.test(/** @type {NonNullable<typeof n>} */ (n).id)) return /** @type {NonNullable<typeof n>} */ (n).id
   } catch {}
   let i = browser.crypto.randomUUID()
   try {
@@ -73,6 +78,7 @@ function localVisitorId(browser) {
   return i
 }
 
+/** @param {App.MetricsHost} browser */
 function privacyRequested(browser) {
   let navigator = browser.navigator
   return (
@@ -81,6 +87,7 @@ function privacyRequested(browser) {
   )
 }
 
+/** @param {App.MetricsHost} browser */
 function createLocalMetrics(browser) {
   try {
     let c = function () {
@@ -89,27 +96,27 @@ function createLocalMetrics(browser) {
             ;((n = localVisitorId(browser)), s('visit'))
           } catch {}
       },
-      u = function (p) {
+      u = /** @param {App.FightMetric} p */ function (p) {
         let d = a === null ? 0 : browser.performance.now() - a
-        ;(r.seq++,
+        ;(/** @type {App.FightVisit} */ (r).seq++,
           s(p, {
-            ...r,
+            .../** @type {App.FightVisit} */ (r),
             seconds: Math.floor((l + d) / 1e3),
           }))
       },
-      f = function (p) {
+      f = /** @param {"start" | "beat"} p */ function (p) {
         ;((a = browser.performance.now()), (o = browser.setInterval(() => u('beat'), 2e4)), u(p))
       },
-      h = function (p) {
+      h = /** @param {"pause" | "win" | "loss" | "leave"} p */ function (p) {
         r &&
           (a !== null && (browser.clearInterval(o), (l += browser.performance.now() - a), (a = null)),
           u(p),
           p !== 'pause' && (r = null))
       },
-      pause = function (p) {
+      pause = /** @param {boolean} p */ function (p) {
         r && (p && a !== null ? h('pause') : !p && a === null && !document.hidden && f('beat'))
       },
-      begin = function (mode, retry, boss) {
+      begin = /** @param {App.Tier} mode @param {boolean} retry @param {string} boss */ function (mode, retry, boss) {
         if (!n || document.hidden || privacyRequested(browser)) return !1
         try {
           return (
@@ -131,11 +138,15 @@ function createLocalMetrics(browser) {
     if (privacyRequested(browser) || !browser.crypto?.randomUUID || !browser.fetch) return
     let document = browser.document,
       i = browser.crypto.randomUUID(),
-      n,
-      r,
-      o,
-      l,
-      a
+      /** @type {string} */ n,
+      /** @type {App.FightVisit | null} */ r,
+      /** @type {ReturnType<typeof setInterval>} */ o,
+      /** @type {number} */ l,
+      /** @type {number | null} */ a
+    /**
+     * @param {App.FightMetric | "visit" | "click"} p
+     * @param {(App.FightVisit & {seconds:number}) | {placement:string}} [d]
+     */
     async function s(p, d) {
       try {
         if (!n || privacyRequested(browser)) return
@@ -156,11 +167,11 @@ function createLocalMetrics(browser) {
       {
         begin,
         pause,
-        click: (placement) =>
+        click: /** @param {string} placement */ (placement) =>
           s('click', {
             placement,
           }),
-        finish: (p) => h(p ? 'win' : 'loss'),
+        finish: /** @param {boolean} p */ (p) => h(p ? 'win' : 'loss'),
         leave: () => h('leave'),
       }
     )
@@ -178,20 +189,22 @@ function bindSessionMetrics(e, browser = globalThis) {
   e.onOpen(() => {
     waitlistDialogElement.open && localMetrics.click('game')
   })
-  let r,
+  let /** @type {App.Encounter | null} */ r,
     o = !1
+  /** @param {App.Encounter} s */
   function l(s) {
-    ;(localMetrics.leave(), (r = s))
+    ;(/** @type {NonNullable<typeof localMetrics>} */ (localMetrics).leave(), (r = s))
   }
+  /** @param {boolean} s */
   function a(s) {
-    if (!s || !r) return localMetrics.pause(!s)
-    localMetrics.begin(r.tier, o, r.boss.id) && ((o = !0), (r = null))
+    if (!s || !r) return /** @type {NonNullable<typeof localMetrics>} */ (localMetrics).pause(!s)
+    ;/** @type {NonNullable<typeof localMetrics>} */ (localMetrics).begin(r.tier, o, r.boss.id) && ((o = !0), (r = null))
   }
   return {
     reset: l,
     playing: a,
-    finish: localMetrics.finish,
-    leave: localMetrics.leave,
+    finish: /** @type {NonNullable<typeof localMetrics>} */ (localMetrics).finish,
+    leave: /** @type {NonNullable<typeof localMetrics>} */ (localMetrics).leave,
   }
 }
 
@@ -200,7 +213,7 @@ function createPlatform(e = null) {
   let connected = e?.init() ?? Promise.resolve(),
     i = !1,
     n = !1,
-    set = new Set(),
+    set = /** @type {Set<(paused: boolean, sound: boolean) => void>} */ (new Set()),
     o = soundPreference('sound'),
     l = document.querySelectorAll('.sound-settings')
   function a() {
@@ -254,7 +267,7 @@ function createPlatform(e = null) {
       async submit({ boss, tier, weapon }, m) {
         if ((await connected, !e?.capabilities.includes('leaderboards'))) return
         let p = Math.round(m * 1e3),
-          g = await e.leaderboard(boss.id + '_' + tier).submit(p, {
+          g = await /** @type {App.HostPlatform} */ (e).leaderboard(boss.id + '_' + tier).submit(p, {
             character: weapon,
             mode: tier,
             duration_ms: p,

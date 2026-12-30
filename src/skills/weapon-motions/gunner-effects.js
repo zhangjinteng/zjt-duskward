@@ -24,11 +24,12 @@ var set4 = new Set([
   'gun_skill_j_uppercut_a',
   'gun_skill_k_uppercut_b',
 ])
+/** @param {Wm.Flight} t @param {Wm.Trail} o */
 function t2(t, o) {
   let { fx: s, skill, index, flight, age } = t,
-    a = age + flight - o.delay
+    a = age + flight - /** @type {number} */ (o.delay)
   if (a <= 0 || a >= flight + (o.linger ?? 0.2)) return
-  let l = s.at(skill.hits[index] + o.delay),
+  let l = s.at(skill.hits[index] + /** @type {number} */ (o.delay)),
     i = (o.origin ?? t.origin) === t.frame.shield,
     origin = i ? l.shield : l.tip,
     direction = i ? l.normal : s.v().subVectors(l.tip, l.base).normalize()
@@ -43,6 +44,7 @@ function t2(t, o) {
     },
   )
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Frame} s @param {number} e @param {number} n @param {number} r @param {Wm.AimedMotion} c @param {typeof s2} a @param {typeof e2} l */
 function o2(t, o, s, e, n, r, c, a, l) {
   let { hits, contacts, clip, accent } = c,
     u = n === hits.length - 1,
@@ -61,7 +63,7 @@ function o2(t, o, s, e, n, r, c, a, l) {
   let m = clip === 'gun_atk_2combo_all',
     _ = u && clip === 'gun_skill_a_spinner_all',
     g = m ? 0.055 : _ ? 0.026 : clip === 'gun_atk_8combo_all' ? 0.024 : 0,
-    b = m ? c.targetAnchors[n] : n % 2 ? 'tip' : 'shield'
+    /** @type {Wm.Socket} */ b = m ? /** @type {readonly Wm.Socket[]} */ (c.targetAnchors)[n] : n % 2 ? 'tip' : 'shield'
   if (!g) {
     if (!u || !set4.has(clip)) return
     if ((a(t, s, b, t.t - hit, r * 0.87, accent), clip === 'gun_skill_b_all' && t.t >= contacts[n] + 0.089)) {
@@ -88,8 +90,11 @@ function o2(t, o, s, e, n, r, c, a, l) {
 }
 var J1 = 'gun_skill_c_d_merge',
   c1 = 'gun_skill_d_airspinatk_all',
+  /** @type {Wm.RGB} */
   hc = [1, 0.93, 0.78],
+  /** @type {Wm.RGB} */
   n2 = [1, 0.41, 0.067]
+/** @param {Wm.Fx} t @param {Wm.Frame} o @param {Wm.Socket} s @param {number} e @param {number} n @param {Wm.RGB} r */
 function s2(t, o, s, e, n, r) {
   if (e < 0 || e > 0.087) return
   let c = k(e, 0.087, 0.012),
@@ -100,6 +105,7 @@ function s2(t, o, s, e, n, r) {
     t.light.flare(a, 0.19 * n, 0.13 * n, hc, c, vt.star),
     t.illuminate(a, r, 0.82 * n * c))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {Wm.RGB} r @param {number} c */
 function e2(t, o, s, e, n, r, c) {
   if (e < 0 || e > 0.19) return
   let a = o.y < 0.15,
@@ -132,6 +138,7 @@ function e2(t, o, s, e, n, r, c) {
   ;(t.light.disc(g, n * (0.52 + 0.48 * fraction), r, h * (a ? 0.88 : 0.26), vt.flare),
     a && t.wave(g, e, 1.47 * n, 0.19, hc, 0.67))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {Wm.Palette} options */
 function bh(t, o, s, { tint, accent }) {
   let r = t.v(),
     c = t.v()
@@ -145,6 +152,7 @@ function bh(t, o, s, { tint, accent }) {
     c.copy(o).addScaledVector(p, i ? 1.79 : 1.38)
     let u = l - 0.157,
       f = k(l, 0.7, 0.31),
+      /** @type {Wm.Curve} */
       m = (_, g) => {
         let b = u - Math.min(0.196, l) * (1 - g)
         if (b < 0) {
@@ -177,6 +185,7 @@ function bh(t, o, s, { tint, accent }) {
     t.wave(o, s, 2.69, 0.62, accent),
     t.mist(o, s * 1.51, 1.81, tint, 12))
 }
+/** @param {Wm.Track} t @param {Wm.AimedMotion} o */
 function wh(t, o) {
   let s = Tt({
       beats: [0, 1, 2, 3, 4, 5],
@@ -184,13 +193,14 @@ function wh(t, o) {
       push: 1.14,
     })(t, o),
     [e, n] = o.contacts,
-    r = o.contacts.at(-1)
-  return (c, a) => {
+    r = /** @type {number} */ (o.contacts.at(-1))
+  return /** @type {ReturnType<Wm.Spawn>} */ (c, a) => {
     s(c, a)
     let actor = c.actors[1]
     !actor || a || (c.clock < r && (actor.y = 0.54 * M(c.clock, e, n, r - 0.47, r)), (actor.opacity *= 1.18))
   }
 }
+/** @param {Wm.AimedMotion} options @returns {Wm.HitResponse} */
 function vh({ clip, contacts, rounds }) {
   let e = clip === 'gun_atk_8combo_all' ? 0.024 : clip === 'gun_atk_2combo_all' ? 0.055 : 0,
     n = clip === 'gun_atk_4comboshoot_b_all'
@@ -219,6 +229,7 @@ function vh({ clip, contacts, rounds }) {
     ;((actor.displayYaw = actor.yaw + d * ((m ? -0.155 : 0.155) * w + 0.29 * y)), (actor.flash *= 0.44))
   }
 }
+/** @param {Wm.GunMotion} t */
 function r2(t) {
   if (t?.weapon !== 'gunner' || !t.projectile || t.hitResponse) return t
   t = vn(t)
@@ -226,11 +237,12 @@ function r2(t) {
   rounds &&
     (t = {
       ...t,
-      ...ja(t),
+      ...ja(/** @type {Wm.GunMotion & {rounds:Wm.Round[]}} */ (t)),
     })
   let a = clip === J1 || clip === c1,
-    targetAnchors2 = t.targetAnchors ?? hits.map((hit, index) => (index % 2 ? 'shield' : 'tip')),
-    i = contacts.at(-1)
+    /** @type {readonly Wm.Socket[]} */ targetAnchors2 = t.targetAnchors ?? hits.map((hit, index) => (index % 2 ? 'shield' : 'tip')),
+    i = /** @type {number} */ (contacts.at(-1))
+  /** @param {number} h */
   function d(h) {
     let u = 0,
       turn = 0
@@ -266,7 +278,7 @@ function r2(t) {
         spawnTargets: clip === J1 ? wh : t.spawnTargets,
         cast(h, u, f) {
           if (clip !== c1 || h.t < i) return t.cast(h, u, f)
-          h.reduced || bh(h, h.floor(h.target ?? f.aim(h.v(), hits.length - 1), 0.043), h.t - i, f)
+          h.reduced || bh(h, h.floor(h.target ?? /** @type {Wm.GunMotion} */ (f).aim(h.v(), hits.length - 1), 0.043), h.t - i, f)
         },
         impact(h, u, f, m, _, g, b) {
           if (h.reduced) return
@@ -289,7 +301,7 @@ function r2(t) {
 }
 /** @type {(motion: Wm.Motion) => Wm.AimedMotion & {heights: number[]; overhead: boolean}} */
 function c2(t) {
-  let o = r2(t),
+  let o = /** @type {Wm.GunMotion} */ (r2(/** @type {Wm.GunMotion} */ (t))),
     heights = o.contacts.map((contact, index) => o.aim(new Vector3(), index).y)
   return Object.freeze({
     ...o,
@@ -298,27 +310,36 @@ function c2(t) {
     overhead: o.clip === 'gun_skill_d_airspinatk_all',
   })
 }
-var yh = [
+var /** @type {[keyof Wm.Frame, string][]} */ yh = [
   ['base', 'rightHand'],
   ['tip', 'rightTip'],
   ['shield', 'leftTip'],
 ]
+/** @param {Wm.Fx} t */
 function Mh(t) {
   let o = pa(t.group, yh, 64),
     vector3 = new Vector3(),
     vector32 = new Vector3(),
+    /** @type {(Wm.Vector & {confirmed?:boolean})[]} */
     n = [],
+    /** @type {import("../../../types/index.ts").TrailActor["previewClip"]} */
     r,
+    /** @type {number | undefined} */
     c,
+    /** @type {number} */
     a,
+    /** @type {number} */
     l,
+    /** @type {boolean} */
     i
+  /** @param {Wm.Vector} u @param {import("three").Quaternion} f */
   function d(u, f) {
     return vector32.copy(u).sub(t.group.position).applyQuaternion(f)
   }
   function p() {
     ;((r = null), o.reset(), t.clear())
   }
+  /** @type {Wm.Layer["draw"]} */
   function h(u, f, m, _ = [], g = 0, b) {
     let w = u.previewClip?.effect ? u.previewClip : null
     if (w) {
@@ -329,18 +350,19 @@ function Mh(t) {
       }
       a = u.time
     } else ((i = !0), (a += g))
-    let { skill, track } = r.effect,
+    // 活跃缓存仅由有 effect 的射击动作建立。尾迹帧重用同一个已绑定的轨迹。
+    let { skill, track } = /** @type {{skill: Wm.AimedMotion & {heights:number[], drawShot(fx:Wm.Fx,index:number):void},track:Wm.Track}} */ (/** @type {NonNullable<typeof r>} */ (r).effect),
       { hits, contacts, heights } = skill
     if (w) for (; l + 1 < hits.length && hits[l + 1] <= a;) l++
     ;(o.record(w ? u : null, track, a, b), u.aimPoint && vector3.copy(u.aimPoint))
-    for (let position of _) {
+    for (let position of /** @type {readonly (import("../../../types/index.ts").TrailContact & {index:number,damage:number})[]} */ (_)) {
       if (position.actor !== u || position.technique !== skill.clip || !(position.damage > 0) || contacts[position.index] == null) continue
       let j = (n[position.index] ??= new Vector3())
       ;(j.set(position.x, position.y, position.z),
         (j.confirmed = !0),
         (l = Math.max(l, position.index)),
         (a = Math.max(a, contacts[position.index])),
-        (t.track = null))
+        (/** @type {{track:Wm.Track|null}} */ (t).track = null))
     }
     if (i && (l < 0 || a > contacts[l] + 0.7)) return (p(), !1)
     if (t.begin(f, o, a, m, 1, !1)) {
@@ -348,7 +370,7 @@ function Mh(t) {
         j = n[Q]
       ;((t.target = d(j?.confirmed ? j : vector3, b)),
         j?.confirmed && (t.target.y = 0),
-        skill.charge && w && ia(t, skill, 1, 0),
+        skill.charge && w && ia(t, /** @type {Wm.AimedMotion & {charge:number}} */ (skill), 1, 0),
         ((w && a < contacts[Q]) || j?.confirmed) && skill.cast?.(t, 1, skill))
       for (let index = 0; index < contacts.length && !(i && index > l); index++) {
         if (a < hits[index] - 0.18 || a > contacts[index] + 0.86) continue
@@ -373,6 +395,7 @@ function Mh(t) {
     },
   }
 }
+/** @param {Wm.Flight} t @param {Wm.Trail} o */
 function uc(t, o) {
   ;(t.skill.followupTrace ?? dt)(t, o)
 }
@@ -613,10 +636,10 @@ var a2 = Qt(
       )
         return
       let { fx: o, point, skill, tint, age } = t,
-        c = o.target && skill.aim(o.v(), skill.hits.length - 1),
+        c = o.target && /** @type {Wm.GunMotion} */ (skill).aim(o.v(), skill.hits.length - 1),
         a = point
       for (let index = 0; index < skill.hits.length; index++) {
-        let i = skill.aim(o.v(), index)
+        let i = /** @type {Wm.GunMotion} */ (skill).aim(o.v(), index)
         c && i.sub(c).add(point)
         let d = o.v().lerpVectors(a, i, 0.5).setY(0).setLength(0.57),
           p = age - index * 0.034,
@@ -760,6 +783,7 @@ var a2 = Qt(
       push: 0.93,
     }),
   }
+/** @param {Wm.Flight} t @param {number} o @param {number} s @param {number} e */
 function b2(t, o, s, e) {
   let { point, fx: r, frame, age, tint, accent, flight } = t,
     p = r.offset(point, vector33, 3.27),
@@ -865,11 +889,11 @@ var w2 = Qt(
           width: last ? 0.144 : 0.068,
           bend: (index - 1) * 0.34,
         })
-        let a = skill.contacts.at(-1)
+        let a = /** @type {number} */ (skill.contacts.at(-1))
         for (let index2 = 0; index2 < 3; index2++) {
           if (!last && index !== index2) continue
           let i = D(o, t.axis, (TAU * index2) / 3 + 0.68),
-            origin = o.offset(o.target ? t.point : skill.aim(o.v(), index2), i, 0.72),
+            origin = o.offset(o.target ? t.point : /** @type {Wm.GunMotion} */ (skill).aim(o.v(), index2), i, 0.72),
             p = o.t - a,
             h = last ? M(p, -0.43, -0.17, -0.03, 0.17) : M(age, 0, 0.06, 0.12, 0.47)
           ;(St(o, origin, i, 0.34, 0.071, tint, h),
@@ -1001,11 +1025,16 @@ var w2 = Qt(
   }
 
 // ── 枪手收尾特效与枪剑共用的落点演出。
-var fc = [0.035, 0.24, 1],
+var /** @type {Wm.RGB} */ fc = [0.035, 0.24, 1],
+  /** @type {Wm.RGB} */
   Wn = [0.041, 0.87, 1],
+  /** @type {Wm.RGB} */
   is = [0.71, 0.98, 1],
+  /** @type {Wm.RGB} */
   X1 = [0.61, 0.058, 1],
+  /** @type {Wm.RGB} */
   _c = [1, 0.52, 0.11]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e @param {number} n @param {boolean} r */
 function mc(t, o, s, e, n, r) {
   let c = k(s, e - 0.255, e),
     a = k(s, 0, 0.21),
@@ -1023,6 +1052,7 @@ function mc(t, o, s, e, n, r) {
     u = 2.92 + l * 0.37
   return ((h.y += u * (1 - c) + 0.17), h)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {Wm.RGB} r @param {number} c @param {number} a */
 function S2(t, o, s, e, n, r, c, a) {
   let l = M(e, -n, -0.53 * n, 0.025, 0.24)
   if (!l) return
@@ -1031,6 +1061,7 @@ function S2(t, o, s, e, n, r, c, a) {
   if (d === i) return t.glint(s, 0.23 * c, r, l * 1.24)
   let p = t.v().subVectors(s, o).cross(vector33).setLength(a)
   p.y = Math.abs(a) * 0.46
+  /** @type {(position: Wm.Vector, progress: number) => Wm.Vector} */
   let h = (m, _) => m.lerpVectors(o, s, _).addScaledVector(p, 4 * _ * (1 - _))
   ct(t, r, l, 0.089 * c, (m, _) => h(m, d + _ * (i - d)))
   let u = h(t.v(), d),
@@ -1043,6 +1074,7 @@ function S2(t, o, s, e, n, r, c, a) {
   }
   t.glint(f, 0.23 * c, r, l * 1.24)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function Vh(t, o, s, e) {
   let n = e % 2,
     r = s - 0.02 * (e % 3),
@@ -1055,6 +1087,7 @@ function Vh(t, o, s, e) {
     p = n ? 0.47 : -0.38,
     h = t.offset(o, a, d).addScaledVector(l, p),
     u = r - 0.157,
+    /** @type {(position: Wm.Vector, progress: number) => Wm.Vector} */
     f = (y, V) => {
       if (V <= 0) {
         let S = 1 + V / 0.157
@@ -1088,6 +1121,7 @@ function Vh(t, o, s, e) {
       seed: e * 59,
     }))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function Sh(t, o, s) {
   if (!(s >= 0.79)) {
     for (let index = 0; index < 12; index++) Vh(t, o, s, index)
@@ -1102,7 +1136,7 @@ function Sh(t, o, s) {
 }
 /** @type {Wm.Spawn} */
 function Lh(t, o) {
-  let s = o.contacts.at(-1),
+  let s = /** @type {number} */ (o.contacts.at(-1)),
     position = o.impactPoint(t, o.contacts.length - 1),
     actor = createActor(113, 'hero', position.x, 0, Math.PI)
   return (r, c) => {
@@ -1141,7 +1175,7 @@ function L2(t) {
     cast(s, e, n) {
       if (s.reduced) return
       let r = s.floor(Ro(s, n, 'caster'), 0.043),
-        c = n.contacts.at(-1),
+        c = /** @type {number} */ (n.contacts.at(-1)),
         a = s.t - c,
         l = k(s.t, 0, 0.23),
         i = k(a, -0.255, 0),
@@ -1240,7 +1274,7 @@ function L2(t) {
         hit = hits[c],
         f = contacts[c] - hit,
         m = c === hits.length - 1,
-        _ = c % 2 ? 'shield' : 'tip',
+        /** @type {Wm.Socket} */ _ = c % 2 ? 'shield' : 'tip',
         g = n[_],
         b = M(r + f, -0.13, -0.014, 0.012, 0.13)
       if (
@@ -1259,7 +1293,7 @@ function L2(t) {
       S2(s, g, e, r, f, accent, a, c % 2 ? -0.52 : 0.52)
       let w = s.floor(Ro(s, l, 'caster'), 0.043)
       for (let index = 0; index < 2; index++) {
-        let V = mc(s, w, hit, contacts.at(-1), c + index * 6, t),
+        let V = mc(s, w, hit, /** @type {number} */ (contacts.at(-1)), c + index * 6, t),
           S = m ? 0 : (index + 1) * Math.min(0.075, (hits[c + 1] - contacts[c]) * 0.31)
         S2(s, V, e, r - S, f, index ? tint : accent, 0.81 * a, index ? 0.66 : -0.66)
       }
@@ -1268,6 +1302,7 @@ function L2(t) {
 }
 var z2 = L2(!1),
   Z2 = L2(!0)
+/** @type {Wm.RGB} */
 var gc = [1, 0.52, 0.13]
 /** @type {(impact: Wm.Impact, side: number) => void} */
 function En(t, o) {
@@ -1340,12 +1375,18 @@ function Ze(t, o, s) {
     gravity: 3.8,
   })
 }
-var zh = [1, 0.099, 0.035],
+var /** @type {Wm.RGB} */ zh = [1, 0.099, 0.035],
+  /** @type {Wm.RGB} */
   Qe = [1, 0.63, 0.082],
+  /** @type {Wm.RGB} */
   Q2 = [1, 0.28, 0.074],
+  /** @type {Wm.RGB} */
   q2 = [1, 0.067, 0.28],
+  /** @type {Wm.RGB} */
   Kn = [1, 0.86, 0.59],
+  /** @type {Wm.RGB} */
   Yn = [0.22, 0.89, 1]
+/** @param {Wm.RGB} t @param {Wm.RGB} o @param {(hit: Wm.Impact) => void} s @param {Wm.Cast} [e] */
 function Et(t, o, s, e) {
   return Ot(
     t,
@@ -1357,6 +1398,7 @@ function Et(t, o, s, e) {
     !0,
   )
 }
+/** @param {Wm.Impact} t @param {number} o @param {number} s */
 function a1(t, o, s) {
   let { fx: e, point, size, age, bloom, tint, accent, fade } = t
   if (fade)
@@ -1370,6 +1412,7 @@ function a1(t, o, s) {
         e.glint(u, 0.17 * size, accent, fade * k(age, 0.48, 0.073)))
     }
 }
+/** @param {Wm.Impact} t @param {number} o @param {number} s */
 function j2(t, o, s) {
   let { fx: e, frame, age, index, size, fade, tint, accent } = t,
     p = e.offset(frame.root, vector33, s),
@@ -1392,7 +1435,7 @@ var P2 = Et(zh, Qe, (t) => {
     },
     (t, o, s) => {
       let { shield, tip } = t.current,
-        r = M(t.t, 0.19, 1.15, s.charge, s.hits[0]),
+        r = M(t.t, 0.19, 1.15, /** @type {number} */ (s.charge), s.hits[0]),
         c = t.v().lerpVectors(tip, shield, 0.5)
       for (let a of [-1, 1]) {
         let l = t.v(0, a * 0.46 * o, 0.29 * o)
@@ -1437,7 +1480,7 @@ var P2 = Et(zh, Qe, (t) => {
           $t(t.fx, t.point, t.axis, t.bloom * 0.43, 1.31, 0.87, t.age * 3, 0.083, t.tint, t.fade)))
     },
     (t, o, s) => {
-      let e = M(t.t, 0.11, 1.33, s.charge, s.hits[0])
+      let e = M(t.t, 0.11, 1.33, /** @type {number} */ (s.charge), s.hits[0])
       for (let n of [t.current.tip, t.current.shield]) {
         let r = t.offset(n, t.current.forward, 0.51)
         for (let index = 0; index < 3; index++) {
@@ -1530,7 +1573,7 @@ var P2 = Et(zh, Qe, (t) => {
       Wt(t, 3, 0.44, (t.index * TAU) / 9)
     },
     (t, o, s) => {
-      let e = t.t - s.hits.at(-1),
+      let e = t.t - /** @type {number} */ (s.hits.at(-1)),
         n = M(e, -0.74, -0.12, -0.028, 0.08),
         r = 0.46 - 0.34 * k(e, -0.71, 0)
       for (let index = 0; index < 3; index++) {

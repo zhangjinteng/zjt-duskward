@@ -1,4 +1,10 @@
 // 骨架姿态驱动挂点和服装，材质按纹理别名取图。换装时保留手持物与骨骼的对应关系。
+/** @import * as THREE from 'three' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
+/** @import * as IdleTypes from './idle.ts' */
+/** @import * as LibraryTypes from './library.ts' */
+/** @import * as LoadoutTypes from '../core/loadout.ts' */
+/** @import * as ContractsTypes from '../characters/wardrobe/contracts.ts' */
 import { outfits } from '../config/outfits.js'
 import {
   C as yt,
@@ -43,13 +49,13 @@ import { isHero, isEcho, clamp, smoothStep } from './idle.ts'
 import { loadTexture, texturePath, readJson, readBinary } from '../core/assets.ts'
 import { weaponLook } from '../config/rules.js'
 // 源坐标的轴向与渲染空间不同，保持这里的分量顺序。
-function toRenderQuaternion([e, o, r, s]) {
+function toRenderQuaternion(/** @type {readonly [number, number, number, number]} */ [e, o, r, s]) {
   return new Quaternion(-o, -r, e, s).normalize()
 }
 // 用带主元选择的消元法求校正权重。奇异矩阵不参与校正。
-function invertKernelMatrix(centers, kernel) {
+function invertKernelMatrix(/** @type {THREE.Quaternion[]} */ centers, /** @type {(a:THREE.Quaternion,b:THREE.Quaternion)=>number} */ kernel) {
   let size = centers.length,
-    augmented = centers.map((center, index) => {
+    augmented = centers.map((center, /** @type {number} */ index) => {
       let float64Array = new Float64Array(2 * size)
       for (let index2 = 0; index2 < size; index2++) float64Array[index2] = kernel(center, centers[index2])
       return ((float64Array[size + index] = 1), float64Array)
@@ -72,15 +78,16 @@ function invertKernelMatrix(centers, kernel) {
   }
   return Math.abs(determinant) <= 1e-8 ? null : augmented.map((n) => n.slice(size))
 }
+/** @param {LibraryTypes.Driver} spec @param {Record<string, LibraryTypes.DrivenBone>} c */
 function qt({ source, distance, axis, radius, targets, threshold, base, bones }, c) {
   let quaternion = new Quaternion(),
     quaternion2 = new Quaternion(),
-    b = {
+    b = /** @type {const} */ ({
       X: 'z',
       Y: 'x',
       Z: 'y',
-    }[axis]
-  function u(g) {
+    })[axis]
+  function u(/** @type {THREE.Quaternion} */ g) {
     return (
       distance === 'SwingAngle' &&
         (quaternion.set(0, 0, 0, g.w), (quaternion[b] = -g[b]), quaternion.lengthSq() >= 1e-8 && g.multiply(quaternion.normalize()).normalize()),
@@ -88,7 +95,7 @@ function qt({ source, distance, axis, radius, targets, threshold, base, bones },
     )
   }
   let l = te.degToRad(radius) ** 2,
-    T = (g, p) => Math.exp(-g.angleTo(p) / l),
+    T = (/** @type {THREE.Quaternion} */ g, /** @type {THREE.Quaternion} */ p) => Math.exp(-g.angleTo(p) / l),
     v = targets.map((target) => u(toRenderQuaternion(target.rotation))),
     h = invertKernelMatrix(v, T)
   if (!h) return () => {}
@@ -97,13 +104,13 @@ function qt({ source, distance, axis, radius, targets, threshold, base, bones },
     float64Array2 = new Float64Array(M),
     d = Math.max(threshold, 1e-5),
     V = c[source],
-    D = bones.map((bone, index) => {
+    D = bones.map((bone, /** @type {number} */ index) => {
       let samples = []
       for (let [S, A] of targets.entries()) {
         let delta = A.deltas[index]
         if (!delta || S === base) continue
         let [z, R, y, , , , , F, B, Q] = delta,
-          rotation = toRenderQuaternion(delta.slice(3, 7))
+          rotation = toRenderQuaternion(/** @type {[number,number,number,number]} */ (delta.slice(3, 7)))
         ;(rotation.w < 0 && rotation.set(-rotation.x, -rotation.y, -rotation.z, -rotation.w),
           samples.push({
             i: S,
@@ -148,13 +155,14 @@ function qt({ source, distance, axis, radius, targets, threshold, base, bones },
     }
   }
 }
+/** @param {LibraryTypes.Shell} shell */
 function xt({ bones, rotations, drivers }) {
   if (!drivers?.length) return () => {}
   let set = new Set(drivers.map((driver) => driver.source)),
     set2 = new Set(drivers.flatMap((driver) => driver.bones)),
-    n = {},
-    a = [],
-    set3 = new Set()
+    /** @type {Record<string, LibraryTypes.DrivenBone>} */ n = {},
+    /** @type {LibraryTypes.DrivenBone[]} */ a = [],
+    /** @type {Set<LibraryTypes.DrivenBone>} */ set3 = new Set()
   for (let [b, [u, l, T, v, h]] of bones.entries()) {
     let parent = l < 0 ? null : n[bones[l][0]],
       write = set2.has(u) || parent?.write,
@@ -174,7 +182,7 @@ function xt({ bones, rotations, drivers }) {
   let c = drivers.map((driver) => qt(driver, n)),
     matrix4 = new Matrix4(),
     quaternion = new Quaternion()
-  return (b) => {
+  return (/** @type {LibraryTypes.Matrices} */ b) => {
     for (let set3Item of set3) matrix4.multiplyMatrices(b[set3Item.name], set3Item.rest).decompose(set3Item.position, set3Item.rotation, set3Item.scale)
     for (let index = a.length - 1; index >= 0; index--) {
       let { parent: parent2, position, rotation, scale } = a[index]
@@ -191,17 +199,18 @@ function xt({ bones, rotations, drivers }) {
         (position2.multiply(parent3.scale).applyQuaternion(parent3.rotation).add(parent3.position),
         rotation2.premultiply(parent3.rotation),
         scale2.multiply(parent3.scale)),
-        u.write && b[u.name].compose(position2, rotation2, scale2).multiply(u.inverse))
+        u.write && b[u.name].compose(position2, rotation2, scale2).multiply(/** @type {THREE.Matrix4} */ (u.inverse)))
     }
   }
 }
+/** @type {[string,string,number,number,number][]} */
 var Ht = [
   ['upperarm', 'lowerarm', 0.65, -0.8, -0.2],
   ['lowerarm', 'hand', 0.5, 0.6, 0.2],
   ['thigh', 'calf', 0.6, -1, -0.5],
   ['calf', 'foot', 0.5, 0.5, 0.5],
 ]
-function gt(position, o) {
+function gt(/** @type {THREE.Quaternion} */ position, /** @type {number} */ o) {
   let r = Math.abs(position.w),
     s = 1 - o,
     t = o
@@ -212,8 +221,9 @@ function gt(position, o) {
   }
   return position.set(position.x * s, position.y * s, position.z * s, position.w * s + (position.w < 0 ? -t : t)).normalize()
 }
+/** @param {LibraryTypes.Shell} shell */
 function vt({ bones, rotations }) {
-  let r = {}
+  let /** @type {Record<string,LibraryTypes.TwistBone>} */ r = {}
   for (let [l, [T, v, h, M, C]] of bones.entries()) {
     let rest = toRenderQuaternion(rotations[l])
     r[T] = {
@@ -261,21 +271,21 @@ function vt({ bones, rotations }) {
     vector32 = new Vector3(),
     vector33 = new Vector3(),
     vector34 = new Vector3()
-  function u(l, { name, parent, rest: rest2, inverse }) {
+  function u(/** @type {LibraryTypes.Matrices} */ l, /** @type {LibraryTypes.TwistBone} */ { name, parent, rest: rest2, inverse }) {
     ;(quaternion
       .copy(inverse)
-      .multiply(quaternion3.setFromRotationMatrix(l[parent.name]).invert())
+      .multiply(quaternion3.setFromRotationMatrix(l[/** @type {LibraryTypes.TwistBone} */ (parent).name]).invert())
       .multiply(quaternion3.setFromRotationMatrix(l[name]))
       .multiply(rest2)
       .normalize(),
       quaternion2.set(0, 0, quaternion.z, quaternion.w),
       quaternion2.lengthSq() < 1e-8 ? quaternion2.identity() : quaternion2.normalize())
   }
-  return (l) => {
+  return (/** @type {LibraryTypes.Matrices} */ l) => {
     for (let { start, end, swing: swing2, root: root2, distal: distal2, rolls: rolls2 } of s) {
       ;(u(l, start),
         quaternion2.invert(),
-        gt(root2.local.copy(quaternion).multiply(quaternion2).invert(), swing2).premultiply(quaternion2),
+        gt(/** @type {THREE.Quaternion} */ (root2.local).copy(quaternion).multiply(quaternion2).invert(), swing2).premultiply(quaternion2),
         distal2 && u(l, end),
         vector32.copy(start.pivot).applyMatrix4(l[start.name]),
         vector33.copy(end.pivot).applyMatrix4(l[end.name]))
@@ -283,12 +293,12 @@ function vt({ bones, rotations }) {
         (gt(local.copy(quaternion2), 1 - Math.abs(amount)), point.lerpVectors(vector32, vector33, w))
     }
     for (let { name, parent, pivot, inverse, local: local2, point: point2 } of t) {
-      let d = l[parent.name]
+      let d = l[/** @type {LibraryTypes.TwistBone} */ (parent).name]
       if (!local2 && !point2) {
         l[name].copy(d)
         continue
       }
-      ;(quaternion3.setFromRotationMatrix(d), local2 && quaternion3.multiply(parent.rest).multiply(local2).multiply(inverse).normalize())
+      ;(quaternion3.setFromRotationMatrix(d), local2 && quaternion3.multiply(/** @type {LibraryTypes.TwistBone} */ (parent).rest).multiply(local2).multiply(inverse).normalize())
       let V = point2 ?? vector32.copy(pivot).applyMatrix4(d)
       ;(vector34.copy(pivot).applyQuaternion(quaternion3).negate().add(V), l[name].compose(vector34, quaternion3, vector3))
     }
@@ -296,8 +306,9 @@ function vt({ bones, rotations }) {
 }
 var Wt = new Vector3(1, 1, 1),
   Nt = new Vector3(0, 1, 0),
-  G = (e, o) => o.clone().sub(e).normalize()
-function Mt(e, o, r) {
+  G = (/** @type {THREE.Vector3Like} */ e, /** @type {THREE.Vector3} */ o) => o.clone().sub(e).normalize()
+/** @param {readonly number[]} [r] */
+function Mt(/** @type {LibraryTypes.Vectors} */ e, /** @type {string} */ o, r) {
   let s = G(e['hand' + o], e['middle_01' + o]),
     t = r ? new Vector3(...r).normalize() : G(e['pinky_01' + o], e['index_01' + o]),
     n = t.clone().cross(s).normalize()
@@ -316,24 +327,24 @@ var Xt = {
     index: -10,
   },
 }
-function Te(e, o, r) {
+function Te(/** @type {THREE.Quaternion} */ e, /** @type {number} */ o, /** @type {THREE.Vector3} */ r) {
   return e.premultiply(new Quaternion().setFromAxisAngle(r, te.degToRad(o)))
 }
-function Kt(e, o, r) {
+function Kt(/** @type {THREE.Matrix4} */ e, /** @type {Float32Array} */ o, /** @type {number} */ r) {
   for (let index = 0; index < 3; index++) for (let index2 = 0; index2 < 4; index2++) o[r++] = e.elements[index2 * 4 + index]
 }
-function Tt(e) {
+function Tt(/** @type {LibraryTypes.Shell} */ e) {
   let { bones } = e,
-    r = e.drivers && vt(e),
+    /** @type {ReturnType<typeof vt> | undefined} */ r = e.drivers && vt(e),
     s = e.drivers && xt(e),
-    t = {},
-    n = {},
-    a = {},
-    i = {},
+    /** @type {LibraryTypes.Vectors} */ t = {},
+    /** @type {LibraryTypes.Vectors} */ n = {},
+    /** @type {LibraryTypes.Matrices} */ a = {},
+    /** @type {LibraryTypes.Quaternions} */ i = {},
     c = []
   for (let [w, , k, g, p] of bones) {
     ;((t[w] = new Vector3(k, g, p)), (a[w] = new Matrix4()))
-    let x = at[w]
+    let x = /** @type {Record<string,number[]>} */ (at)[w]
     if (!x) continue
     n[w] = new Vector3(...x.slice(1))
     let S = (i[w] = new Quaternion())
@@ -350,11 +361,11 @@ function Tt(e) {
     vector33 = new Vector3(),
     quaternion2 = new Quaternion(),
     set = new Set()
-  function h(w, k, g) {
+  function h(/** @type {string} */ w, /** @type {THREE.Quaternion} */ k, /** @type {THREE.Vector3Like} */ g) {
     a[w].compose(vector32.copy(t[w]).applyQuaternion(k).negate().add(g), k, Wt)
   }
-  let M = (w, k) => vector3.copy(t[w]).applyMatrix4(a[k])
-  function C(w) {
+  let M = (/** @type {string} */ w, /** @type {string} */ k) => vector3.copy(t[w]).applyMatrix4(a[k])
+  function C(/** @type {'_l' | '_r'} */ w) {
     let k = 'clavicle' + w,
       g = 'upperarm' + w,
       p = 'lowerarm' + w,
@@ -368,7 +379,7 @@ function Tt(e) {
       F = new Quaternion().setFromUnitVectors(R, G(n[g], n[p])),
       axis = ht[w === '_l' ? 'left' : 'right'].axis,
       Q = Mt(n, w, axis).multiply(Mt(t, w).invert()),
-      O = Xt[w],
+      O = /** @type {{wrist:number[];flex:number[]} & Partial<Record<'index'|'middle'|'ring'|'pinky'|'thumb',number>>} */ (Xt[w]),
       E = w === '_l' ? -1 : 1,
       ke = new Vector3(...axis).normalize(),
       De = G(n[x], n['middle_01' + w]),
@@ -392,7 +403,7 @@ function Tt(e) {
       Qt = it(t[j], t[z], t[A].clone().sub(t[S])),
       Et = new Quaternion().setFromUnitVectors(Bt, G(n[S], n[A])),
       ie = []
-    for (let q of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
+    for (let q of /** @type {const} */ (['index', 'middle', 'ring', 'pinky', 'thumb'])) {
       let parent = x
       for (let L of ['metacarpal', '01', '02', '03']) {
         let Y = q + '_' + L + w
@@ -406,7 +417,7 @@ function Tt(e) {
           correction.premultiply(new Quaternion().setFromUnitVectors(Lt, Ge))
           let Gt = G(t[Y], t[ce]).applyQuaternion(re)
           curled.premultiply(new Quaternion().setFromUnitVectors(Gt, Ge))
-        } else L === '03' && (correction.copy(ie.at(-1).correction), curled.copy(ie.at(-1).curled))
+        } else L === '03' && (correction.copy(/** @type {(typeof ie)[number]} */ (ie.at(-1)).correction), curled.copy(/** @type {(typeof ie)[number]} */ (ie.at(-1)).curled))
         ;(L !== 'metacarpal' && q !== 'thumb' && Te(curled, E * (O.flex[Number(L) - 1] + (O[q] ?? 0)), ke),
           ie.push({
             name: Y,
@@ -420,7 +431,7 @@ function Tt(e) {
     let Ee = 'lowerarm_correctiveRoot' + w,
       Ie = 'lowerarm_twist_01' + w,
       Le = 'lowerarm_twist_02' + w,
-      It = r
+      /** @type {[string,number][]} */ It = r
         ? []
         : [
             [Le, 1 / 3],
@@ -428,7 +439,7 @@ function Tt(e) {
           ]
     for (let q of [k, g, p, x, S, A, j, z, ...ie.map((N) => N.name)]) set.add(q)
     if (!r) for (let q of [Ee, Ie, Le]) set.add(q)
-    return (q) => {
+    return (/** @type {number | undefined} */ q) => {
       ;(vector34.copy(n[x]).applyMatrix4(a[x]),
         Z.copy(n[p]).applyMatrix4(a[p]),
         quaternion3.multiplyQuaternions(i[g], F),
@@ -472,7 +483,7 @@ function Tt(e) {
     matrix: a[w],
     follow: set.has(w) ? null : a[bones[k][0]],
   }))
-  return (w, k, g, p, x) => {
+  return (/** @type {Float32Array} */ w, /** @type {number} */ k, /** @type {Float32Array} */ g, /** @type {number} */ p, /** @type {number | undefined} */ x) => {
     for (let { index, q: rotation, matrix } of c)
       (bt(matrix, w, k + index * 12), rotation.setFromRotationMatrix(matrix4.extractRotation(matrix)).normalize())
     let S = vector3.copy(n.pelvis).applyMatrix4(a.pelvis)
@@ -486,7 +497,7 @@ function Tt(e) {
     for (let { matrix: matrix3 } of D) (Kt(matrix3, g, j), (j += 12))
   }
 }
-function ne(e, o, r) {
+function ne(/** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ r) {
   return smoothStep((r - e) / (o - e))
 }
 function $t() {
@@ -583,7 +594,7 @@ function eo() {
     }
   return new Float64Array(e)
 }
-function to(e, o) {
+function to(/** @type {Float32Array} */ e, /** @type {Float64Array} */ o) {
   for (let r = 0; r < o.length; r += 5) {
     let s = o[r],
       t = o[r + 1],
@@ -601,7 +612,7 @@ function to(e, o) {
       (e[t + 2] -= f * i))
   }
 }
-function de(e, position, position2, s) {
+function de(/** @type {Float32Array} */ e, /** @type {BoundariesTypes.Position} */ position, /** @type {BoundariesTypes.Position} */ position2, /** @type {number} */ s) {
   let t = position2.x - position.x,
     n = position2.y - position.y,
     a = position2.z - position.z,
@@ -620,7 +631,7 @@ function de(e, position, position2, s) {
     ;((e[c] += l * M), (e[c + 1] += T * M), (e[c + 2] += v * M))
   }
 }
-function zt(e, o) {
+function zt(/** @type {THREE.Scene} */ e, /** @type {LibraryTypes.Uniform} */ o) {
   let meshStandardMaterial = new MeshStandardMaterial({
     color: 16777215,
     roughness: 0.81,
@@ -632,7 +643,7 @@ function zt(e, o) {
   })
   Me(meshStandardMaterial, o)
   let geometry = new et(1, 1, I - 1, K - 1),
-    t = geometry.attributes.position.setUsage(ee)
+    t = /** @type {THREE.BufferAttribute} */ (geometry.attributes.position).setUsage(ee)
   for (let index = 0; index < X.length; index++) geometry.attributes.uv.setXY(index, X[index].u, X[index].v)
   let mesh = new Mesh(geometry, meshStandardMaterial)
   ;((mesh.name = 'Warden mantle'),
@@ -649,9 +660,9 @@ function zt(e, o) {
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     T = new Vector3(),
-    v,
+    /** @type {LibraryTypes.CapePose | null} */ v,
     h = 0
-  function M(d, V) {
+  function M(/** @type {LibraryTypes.CapePose} */ d, /** @type {number} */ V) {
     ;(vector32.subVectors(d.leftShoulder, d.rightShoulder).normalize(),
       vector33.subVectors(d.neck, d.hips).normalize().cross(vector32).normalize(),
       vector3.copy(d.leftShoulder).lerp(d.rightShoulder, 0.5).lerp(d.chest, 0.54).addScaledVector(vector33, 0.222),
@@ -705,7 +716,7 @@ function zt(e, o) {
     }
     for (let g = 1; g < ze; g += 3) float32Array[g] = Math.max(0.026, float32Array[g])
   }
-  function C(d, V, D) {
+  function C(/** @type {LibraryTypes.CapePose | undefined} */ d, /** @type {number} */ V, /** @type {number} */ D) {
     if (((mesh.visible = !!d), !d)) {
       v = null
       return
@@ -716,21 +727,23 @@ function zt(e, o) {
     }
   }
   function U() {
-    ;(mesh.removeFromParent(), geometry.dispose(), meshStandardMaterial.map.dispose(), meshStandardMaterial.dispose())
+    ;(mesh.removeFromParent(), geometry.dispose(), /** @type {THREE.Texture} */ (meshStandardMaterial.map).dispose(), meshStandardMaterial.dispose())
   }
   return {
     update: C,
     dispose: U,
   }
 }
-function kt(e) {
-  return e?.loadHero?.() ?? Promise.all([readJson('cast/index'), readBinary('cast/hero.poses')])
+/** @returns {LibraryTypes.CastRequest} */
+function kt(/** @type {LibraryTypes.Wardrobe | undefined} */ e) {
+  return e?.loadHero?.() ?? Promise.all([/** @type {Promise<LibraryTypes.Index>} */ (readJson('cast/index')), readBinary('cast/hero.poses')])
 }
-async function Ve(e, o) {
+/** @param {LibraryTypes.Surface | null} [o] @returns {Promise<[string, ArrayBuffer]>} */
+async function Ve(/** @type {string} */ e, o) {
   let r = 'cast/' + e + '.mesh'
   return [e, await (o ? o.readRig(r) : readBinary(r))]
 }
-async function Ft(e, o) {
+async function Ft(/** @type {LibraryTypes.Index} */ e, /** @type {LibraryTypes.Surface | null | undefined} */ o) {
   if (!e.geometry.hero.shell) return
   let [r, skin] = await Promise.all(
     ['cast/shell.bin', 'cast/skin.bin'].map((t) => (o ? o.readRig(t) : readBinary(t))),
@@ -741,12 +754,13 @@ async function Ft(e, o) {
     skin,
   }
 }
-async function ro(e, o, r) {
+/** @returns {Promise<[string, LibraryTypes.DrawMaps]>} */
+async function ro(/** @type {string} */ e, /** @type {LibraryTypes.Surface | null | undefined} */ o, /** @type {string | false | undefined} */ r) {
   let s = o ? null : new ot(),
     [albedo, normal] = await Promise.all(
       ['albedo', 'normal'].map((a) => {
         let i = texturePath('cast/' + (a === 'albedo' && r ? r : e + '-' + a))
-        return o ? o.texture(i) : loadTexture(s, i)
+        return o ? o.texture(i) : loadTexture(/** @type {THREE.TextureLoader} */ (s), i)
       }),
     )
   albedo.colorSpace = xe
@@ -759,29 +773,30 @@ async function ro(e, o, r) {
     },
   ]
 }
-function ao(e, o) {
+function ao(/** @type {{vertices:number,indices:number}} */ e, /** @type {ArrayBuffer} */ o) {
   let interleavedBuffer = new InterleavedBuffer(new Float32Array(o, 0, e.vertices * 17), 17),
     bufferGeometry = new BufferGeometry()
-  for (let [t, n, a] of [
+  for (let [t, n, a] of /** @type {const} */ ([
     ['position', 3, 0],
     ['normal', 3, 3],
     ['uv', 2, 6],
     ['paletteIndex', 4, 8],
     ['paletteWeight', 4, 12],
     ['section', 1, 16],
-  ])
+  ]))
     bufferGeometry.setAttribute(t, new InterleavedBufferAttribute(interleavedBuffer, n, a))
   return (bufferGeometry.setIndex(new BufferAttribute(new Uint32Array(o, interleavedBuffer.array.byteLength, e.indices), 1)), bufferGeometry)
 }
-function H(e, o, r, s, t, clock, a) {
+/** @param {LibraryTypes.Body | null} [a] */
+function H(/** @type {THREE.Object3D} */ e, /** @type {LibraryTypes.Stage} */ o, /** @type {string} */ r, /** @type {number} */ s, /** @type {(keyof LibraryTypes.Index['geometry'])[]} */ t, /** @type {LibraryTypes.Uniform} */ clock, a) {
   let i = r === 'previewEcho',
     c = i ? 'echo' : r,
-    m = c === 'boss' ? 'boss' : 'hero',
+    /** @type {'hero' | 'boss'} */ m = c === 'boss' ? 'boss' : 'hero',
     f = o.meta[m],
-    b = t.includes('hero') ? f.sockets : null,
+    b = t.includes('hero') ? /** @type {LibraryTypes.Hero} */ (f).sockets : null,
     u = c === 'hero' ? o.deform : c === 'boss' ? o.bossDeform : null,
     l = c === 'hero' ? o.library?.createMotion : null,
-    T = yt(f, o[m], b, u, l),
+    T = yt(f, /** @type {Float32Array} */ (o[m]), b, u, l),
     v = f.count + (b?.length ?? 0),
     float32Array = new Float32Array(v * 12 * s),
     dataTexture = new DataTexture(float32Array, v * 3, s, je, Ae),
@@ -793,25 +808,25 @@ function H(e, o, r, s, t, clock, a) {
     w = D && Tt(D),
     skinMap = D && new DataTexture(new Float32Array(D.bones.length * 12 * s), D.bones.length * 3, s, je, Ae),
     syncSkin = w
-      ? (y, F) => {
+      ? (/** @type {number} */ y, /** @type {LibraryTypes.Actor} */ F) => {
           let Q =
             F &&
             (F.pitch ||
               F.motionState?.aerial ||
               F.impactPose?.weight ||
               F.dashing ||
-              F.fallTime > 0 ||
+              /** @type {number} */ (F.fallTime) > 0 ||
               Math.abs(F.y) > 0.002)
               ? void 0
               : (e.userData.groundOffset ?? 0) - (F?.y ?? 0)
-          w(float32Array, y * v * 12, skinMap.image.data, y, Q)
+          w(float32Array, y * v * 12, /** @type {Float32Array} */ (/** @type {THREE.DataTexture} */ (skinMap).image.data), y, Q)
         }
       : void 0,
     customDepthMaterial = o.nodeMaterial ? null : pt(dataTexture, U?.drape, mannequin, skinMap),
     x = c === 'echo' || c === 'wraith',
-    S = t.map((y) => {
+    S = t.map((/** @type {keyof LibraryTypes.Index['geometry']} */ y) => {
       let geometry = ao(o.meta.geometry[y], o.meshes[y])
-      ;(mannequin && (lt(geometry, o.skin), geometry.setAttribute('bootPlant', V)), geometry.setAttribute('pulse', C))
+      ;(mannequin && (lt(/** @type {import('../effects/rig.ts').Skin} */ (geometry), o.skin), geometry.setAttribute('bootPlant', /** @type {THREE.InstancedBufferAttribute} */ (V))), geometry.setAttribute('pulse', C))
       let texture = o.textures[y],
         atlas = mannequin ? o.shell : void 0,
         O =
@@ -822,7 +837,7 @@ function H(e, o, r, s, t, clock, a) {
             atlas,
             skinMap,
           }) ?? mt(r, texture, dataTexture, clock, U, mannequin, atlas, skinMap)
-      c === 'boss' && !o.nodeMaterial && Me(O, o.bossVisibility)
+      c === 'boss' && !o.nodeMaterial && Me(/** @type {THREE.MeshStandardMaterial} */ (O), /** @type {LibraryTypes.Uniform} */ (o.bossVisibility))
       let instancedMesh = new InstancedMesh(geometry, O, s)
       return (
         (instancedMesh.name = c + '-batch-' + y),
@@ -838,14 +853,14 @@ function H(e, o, r, s, t, clock, a) {
       )
     }),
     A,
-    j
+    /** @type {(ReturnType<LibraryTypes.Wardrobe["bindProps"]> & { commit?(count:number,mesh:THREE.Object3D): void }) | null | undefined} */ j
   try {
-    ;((A = a?.bind(e, S[0], f, o.hero)),
+    ;((A = a?.bind(e, S[0], /** @type {ContractsTypes.GripRig} */ (f), o.hero)),
       (j =
         c === 'hero'
-          ? o.library?.bindProps?.(e, f, o.hero, clock, A?.joints, isHero, o.propModel)
+          ? o.library?.bindProps?.(/** @type {THREE.Group} */ (e), /** @type {LibraryTypes.Hero} */ (f), o.hero, clock, A?.joints, isHero, o.propModel)
           : i
-            ? o.library?.bindEchoProps?.(e, f, o.hero, clock)
+            ? o.library?.bindEchoProps?.(e, /** @type {LibraryTypes.Hero} */ (f), o.hero, clock)
             : null))
   } catch (y) {
     A?.release?.()
@@ -863,16 +878,16 @@ function H(e, o, r, s, t, clock, a) {
           clock,
         }
       : null,
-    add(position, F) {
+    add(/** @type {LibraryTypes.Actor} */ position, /** @type {number} */ F) {
       if (z >= s) throw new RangeError('Exceeded ' + c + ' batch capacity')
       ;(T(position, F, float32Array, z),
         V?.setXY(z, st(position), e.userData.groundOffset ?? 0),
-        U?.drape?.update(position, F, float32Array),
-        A?.pose(position, F, float32Array),
+        U?.drape?.update(/** @type {import('../../types/boundaries.ts').ClothPose} */ (position), F, float32Array),
+        A?.pose(/** @type {ContractsTypes.GripActor} */ (position), F, float32Array),
         matrix4.makeRotationY(position.displayYaw ?? position.yaw).setPosition(position.x, position.y, position.z))
-      let B = j?.(position, float32Array, z, matrix4)
+      let B = j?.(/** @type {LibraryTypes.PropActor} */ (position), float32Array, z, matrix4)
       syncSkin?.(z, position)
-      let Q = position.visualWeapon ?? position.weapon
+      let Q = /** @type {LoadoutTypes.Weapon} */ (position.visualWeapon ?? position.weapon)
       for (let E of S) E.setMatrixAt(z, matrix4)
       let O = c !== 'wraith' && position.secondary && weaponLook(position.secondary).docks
       ;(C.setXYZW(
@@ -901,22 +916,22 @@ function H(e, o, r, s, t, clock, a) {
     },
   }
 }
-function St(e, o, r, s) {
+function St(/** @type {THREE.Object3D} */ e, /** @type {LibraryTypes.Stage} */ o, /** @type {number} */ r, /** @type {LibraryTypes.Uniform} */ s) {
   let t = H(e, o, 'hero', r, ['hero'], s),
     map = new Map()
-  function a(i) {
+  function a(/** @type {IdleTypes.PoseActor} */ i) {
     let c = o.bodyOf?.(i)
     return c ? (map.has(c) || map.set(c, H(e, o, 'hero', 1, ['hero'], s, c)), map.get(c)) : t
   }
   return {
-    add(i, c) {
+    add(/** @type {IdleTypes.PoseActor} */ i, /** @type {number} */ c) {
       a(i).add(i, c)
     },
     commit() {
       t.commit()
       for (let i of map.values()) i.commit()
     },
-    release(i) {
+    release(/** @type {LibraryTypes.Body} */ i) {
       ;(map.get(i)?.dispose(), map.delete(i))
     },
     dispose() {
@@ -925,8 +940,10 @@ function St(e, o, r, s) {
     },
   }
 }
-var _t = (e) => (e ? (actor) => (isHero(actor) ? e : null) : null)
-async function Ce(library, deform, r) {
+var _t = (/** @type {LibraryTypes.Body | null | undefined} */ e) => (e ? (/** @type {IdleTypes.ActorIdentity} */ actor) => (isHero(actor) ? e : null) : null)
+/** @returns {Promise<LibraryTypes.Stage>} */
+/** @param {LibraryTypes.Deform | null} [deform] @param {LibraryTypes.CastRequest} [r] @returns {Promise<LibraryTypes.Stage>} */
+async function Ce(/** @type {LibraryTypes.Wardrobe} */ library, deform, r) {
   let [[meta, t], n] = await Promise.all([r ?? kt(library), Ve('hero', library.sources)])
   return (
     library.attach(meta.hero),
@@ -941,25 +958,28 @@ async function Ce(library, deform, r) {
     }
   )
 }
-async function Qo(e, o, r, s = {}) {
+/** @param {LibraryTypes.StageOptions} [s] */
+async function Qo(/** @type {THREE.Scene} */ e, /** @type {LibraryTypes.Wardrobe} */ o, /** @type {LibraryTypes.CastRequest} */ r, s = {}) {
   let t = await Ce(o, null, r)
   ;((t.nodeMaterial = s.nodeMaterial), (t.propModel = s.propModel))
   let n = {
       value: 0,
     },
     a = H(e, t, 'previewEcho', 14, ['hero'], n),
-    i,
+    /** @type {ReturnType<typeof H>} */ i,
     c = !1
   return {
-    wear(m) {
+    /** @type {(m:LibraryTypes.Body, weapon?:LoadoutTypes.Weapon)=>void} */
+    wear(/** @type {LibraryTypes.Body} */ m) {
       let f = H(e, t, 'hero', 1, ['hero'], n, m)
       ;(i?.dispose(), (i = f))
     },
-    update(m, f, b) {
+    /** @param {readonly IdleTypes.PoseActor[]} [b] */
+    update(/** @type {LibraryTypes.Actor} */ m, /** @type {number} */ f, b) {
       ;((n.value += f), i.add(m, f), i.commit())
-      let u = b?.length > 1
+      let u = /** @type {number} */ (b?.length) > 1
       if (u || c) {
-        if (u) for (let index = 1; index < b.length; index++) a.add(b[index], f)
+        if (u) for (let index = 1; index < /** @type {readonly IdleTypes.PoseActor[]} */ (b).length; index++) a.add(/** @type {readonly IdleTypes.PoseActor[]} */ (b)[index], f)
         ;(a.commit(), (c = u))
       }
     },
@@ -968,13 +988,13 @@ async function Qo(e, o, r, s = {}) {
     },
   }
 }
-async function Eo(e, o, r, s) {
+async function Eo(/** @type {THREE.Group} */ e, /** @type {LibraryTypes.Wardrobe} */ o, /** @type {number} */ r, /** @type {{body?:Promise<LibraryTypes.Body|null>;onRebuild?:(mesh:THREE.Object3D)=>void;previewMaterial?:LibraryTypes.StageOptions["nodeMaterial"]} | undefined} */ s) {
   let [t, n] = await Promise.allSettled([Ce(o), s?.body])
   if (t.status === 'rejected' || n.status === 'rejected')
     throw (
       t.status === 'fulfilled' && t.value.shell?.dispose(),
       n.status === 'fulfilled' && n.value?.dispose?.(),
-      t.status === 'rejected' ? t.reason : n.reason
+      t.status === 'rejected' ? t.reason : /** @type {PromiseRejectedResult} */ (n).reason
     )
   let a = t.value,
     body = n.value ?? null
@@ -988,31 +1008,33 @@ async function Eo(e, o, r, s) {
     throw (a.shell?.dispose(), body?.dispose?.(), c)
   }
 }
-function so(e, o, r = 3, s = {}) {
+/** @param {{body?:LibraryTypes.Body | null;onRebuild?:(mesh:THREE.Object3D)=>void}} [s] */
+function so(/** @type {THREE.Group} */ e, /** @type {LibraryTypes.Stage} */ o, r = 3, /** @type {{body?:LibraryTypes.Body|null;onRebuild?:(mesh:THREE.Object3D)=>void}} */ s = {}) {
   let t = {
       value: 0,
     },
     n = s.body ?? null,
     a = H(e, o, 'hero', 1, ['hero'], t, n),
-    i
+    /** @type {ReturnType<typeof H>} */ i
   try {
     i = H(e, o, 'previewEcho', r, ['hero'], t)
   } catch (c) {
     throw (a.dispose(), c)
   }
   return {
+    /** @returns {import('../bosses/morrow/presentation.ts').EchoSurface | null} */
     get echoSurface() {
       return i.surface
     },
-    bindReflection(c, m, f) {
+    bindReflection(/** @type {LibraryTypes.Body} */ c, /** @type {THREE.Group} */ m, /** @type {THREE.Mesh} */ f) {
       return c.bind(m, f, o.meta.hero, o.hero)
     },
-    update(c, m) {
+    update(/** @type {IdleTypes.PoseActor[]} */ c, /** @type {number} */ m) {
       ;(c.length - 1 > r &&
         ((r = Math.max(c.length - 1, r + 8)),
         i.dispose(),
         (i = H(e, o, 'previewEcho', r, ['hero'], t)),
-        s.onRebuild?.(e.getObjectByName('echo-batch-hero'))),
+        s.onRebuild?.(/** @type {THREE.Object3D} */ (e.getObjectByName('echo-batch-hero')))),
         (t.value += m),
         a.add(c[0], m))
       for (let index = 1; index < c.length; index++) i.add(c[index], m)
@@ -1023,7 +1045,8 @@ function so(e, o, r = 3, s = {}) {
     },
   }
 }
-async function Io(e, o, r, s, t = {}) {
+/** @param {LibraryTypes.StageOptions} [t] */
+async function Io(/** @type {THREE.Scene} */ e, /** @type {LibraryTypes.Wardrobe} */ o, /** @type {LibraryTypes.Deform | null | undefined} */ r, /** @type {Promise<LibraryTypes.Body | null> | null | undefined} */ s, t = {}) {
   let [n, a] = await Promise.all([Ce(o, r), s])
   ;(await Promise.all([o.loadTechniques(), o.load()]),
     (n.nodeMaterial = t.nodeMaterial),
@@ -1034,7 +1057,7 @@ async function Io(e, o, r, s, t = {}) {
     },
     c = St(e, n, 3, i),
     m = H(e, n, 'wraith', 12, ['hero'], i)
-  function f(b, u) {
+  function f(/** @type {LibraryTypes.Actor[]} */ b, /** @type {number} */ u) {
     i.value += u
     for (let actor of b) (isEcho(actor) ? m : c).add(actor, u)
     ;(c.commit(), m.commit())
@@ -1046,7 +1069,8 @@ async function Io(e, o, r, s, t = {}) {
     f
   )
 }
-async function io(library, o, r, { standaloneBoss = false } = {}) {
+/** @returns {Promise<LibraryTypes.Stage>} */
+async function io(/** @type {LibraryTypes.Wardrobe | undefined} */ library, /** @type {Promise<LibraryTypes.Body | null> | null | undefined} */ o, /** @type {LibraryTypes.Finish | undefined} */ r, { standaloneBoss = false } = {}) {
   let s = ['boss', 'hammer'],
     [[meta, n], a, i, c, m] = await Promise.all([
       kt(library),
@@ -1069,7 +1093,8 @@ async function io(library, o, r, { standaloneBoss = false } = {}) {
     }
   )
 }
-async function Lo(e, o, r, bossFinish, bossDeform) {
+/** @param {LibraryTypes.Deform | null} [bossDeform] */
+async function Lo(/** @type {THREE.Scene} */ e, /** @type {LibraryTypes.Wardrobe | undefined} */ o, /** @type {Promise<LibraryTypes.Body | null> | null | undefined} */ r, /** @type {LibraryTypes.Finish | undefined} */ bossFinish, bossDeform) {
   let n = await io(o, r, bossFinish)
   return co(e, {
     ...n,
@@ -1077,7 +1102,7 @@ async function Lo(e, o, r, bossFinish, bossDeform) {
     bossDeform,
   })
 }
-function co(e, o, r = e) {
+function co(/** @type {THREE.Scene} */ e, /** @type {LibraryTypes.Stage} */ o, r = e) {
   let s = {
       ...o,
       bossVisibility: {
@@ -1097,11 +1122,11 @@ function co(e, o, r = e) {
       for (let m of [n, a, i, c]) m?.dispose()
       s.shell?.dispose()
     },
-    update(m, f, b = 1) {
+    update(/** @type {LibraryTypes.Actor[]} */ m, /** @type {number} */ f, b = 1) {
       ;((s.bossVisibility.value = b), (t.value += f))
       let u
       for (let actor of m) actor.side === 'boss' ? (a.add(actor, f), (u = actor)) : isEcho(actor) ? i.add(actor, f) : n.add(actor, f)
-      ;(n.commit(), a.commit(), i.commit(), c?.update(u, f, t.value))
+      ;(n.commit(), a.commit(), i.commit(), c?.update(/** @type {LibraryTypes.CapePose | undefined} */ (u), f, t.value))
     },
   }
 }
@@ -1221,15 +1246,17 @@ var Re = {
     silver: 'eyes-mist-09',
     lilac: 'eyes-mist-20',
   }
+/** @template {object} T @param {string|undefined} e @param {T} o @param {keyof T & string} r @returns {keyof T & string} */
 function ue(e, o, r) {
-  return typeof e == 'string' && Object.hasOwn(o, e) ? e : r
+  return typeof e == 'string' && Object.hasOwn(o, e) ? /** @type {keyof T & string} */ (e) : r
 }
+/** @param {Partial<Record<"body"|"outfit"|"hair"|"face"|"skin"|"eyes"|"color",string>>} [e] */
 function Ut(e) {
   let body = ue(e?.body, jt, 'female'),
     outfit = ue(e?.outfit, Re, 'leather'),
     s = typeof e?.hair == 'string' ? e.hair : '',
     t = /^[1-3]$/.test(s) ? Re[outfit].source + '-advanced-' + s : s,
-    n = Object.hasOwn(Ue[body], t) ? Ue[body][t] : t
+    n = Object.hasOwn(Ue[body], t) ? /** @type {Record<string,string>} */ (Ue[body])[t] : t
   return {
     body,
     outfit,
@@ -1240,10 +1267,11 @@ function Ut(e) {
     color: ue(e?.color, Vt, 'black'),
   }
 }
-function mo(e, o, r) {
+function mo(/** @type {string} */ e, /** @type {keyof typeof Re} */ o, /** @type {boolean} */ r) {
   return [e, Re[o].source, r ? 'champion' : 'advanced'].join('-')
 }
-function Rt(e, o, r) {
+/** @returns {ContractsTypes.Appearance} */
+function Rt(/** @type {ReturnType<typeof Ut>} */ e, /** @type {keyof typeof Re | undefined | null} */ o, /** @type {ContractsTypes.Presets} */ r) {
   let s = mo(e.body, o || e.outfit, !!o),
     face = e.body + '-face-' + jt[e.body][Number(e.face) - 1],
     eyes = Ct[e.eyes]
@@ -1251,7 +1279,7 @@ function Rt(e, o, r) {
     id: s,
     materials: [s, face, eyes].join('/'),
     preset: {
-      ...r[s],
+      .../** @type {ContractsTypes.SurfacePreset} */ (r[s]),
       face,
       eyes,
       lashes: lo[e.body],
@@ -1341,8 +1369,8 @@ var Xo = {
     finish: 'midnight',
   },
 }
-function Ko(e, o) {
-  let outfit = outfits[e],
+function Ko(/** @type {LoadoutTypes.Weapon} */ e, /** @type {ContractsTypes.Presets} */ o) {
+  let /** @type {(typeof outfits)[LoadoutTypes.Weapon] & {champion?:boolean; hood?:boolean; outfit:keyof typeof Re}} */ outfit = /** @type {(typeof outfits)[LoadoutTypes.Weapon] & {outfit:keyof typeof Re}} */ (outfits[e]),
     s = Ut({
       ...outfit,
       eyes: 'gray',

@@ -1,4 +1,7 @@
+/** @import * as E from './contracts.ts' */
 // 旋转光带、日蚀与环形招式特效。
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { vertexSource7, fragmentSource8 } from '../../shaders/environment-sources.ts'
 import { o as Ke, v as mo } from '../../animation/lion.js'
 import { seededRandom } from '../../core/random.ts'
@@ -29,7 +32,7 @@ import {
 import { clamp, smoothStep, easeOutCubic, q as TAU } from '../../animation/idle.ts'
 import { Te, Xe, Ce, Zn, Hn } from './hazard-materials.js'
 
-function hi(n, e) {
+function hi(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e) {
   let { radius } = e,
     t = seededRandom(58960),
     r = e.leafSprite(n, t),
@@ -66,7 +69,7 @@ function hi(n, e) {
       }),
     ),
     g = 0
-  function m(position2, angle, b, x, T, S, z, P) {
+  function m(/** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ angle, /** @type {number} */ b, /** @type {number} */ x, /** @type {number} */ T, /** @type {number} */ S, /** @type {number} */ z, /** @type {THREE.Color} */ P) {
     let V = position2.x + Math.sin(angle) * b + Math.cos(angle) * x,
       M = position2.z + Math.cos(angle) * b - Math.sin(angle) * x
     V * V + M * M > (radius + 1.8) ** 2 ||
@@ -79,7 +82,7 @@ function hi(n, e) {
       g++)
   }
   let c = d.slice(0, 91)
-  function f(u) {
+  function f(/** @type {E.Attack} */ u) {
     for (let w of c) {
       let b = ((w.a + u.elapsed * (0.69 + 0.25 * w.c)) % 1) ** 1.68,
         x = w.spin + u.elapsed * 7.8,
@@ -96,7 +99,7 @@ function hi(n, e) {
       )
     }
   }
-  function y(u) {
+  function y(/** @type {E.Attack} */ u) {
     for (let zone of u.zones) {
       if (zone.shape !== 'strip') continue
       let b = Math.max(0, Math.round(zone.length * 4.96))
@@ -117,7 +120,7 @@ function hi(n, e) {
       }
     }
   }
-  function v(u) {
+  function v(/** @type {E.Attack} */ u) {
     let w = smoothStep((u.winding - 0.93) / 0.07) + smoothStep(u.progress) * 5.5,
       b = Math.min(u.elapsed, 0.34) + w
     for (let x of d) {
@@ -135,7 +138,7 @@ function hi(n, e) {
       )
     }
   }
-  return (u) => {
+  return (/** @type {E.Attack|null} */ u) => {
     if (((g = 0), u?.key === 'inhale' && f(u), u?.key === 'falling-leaf')) {
       let object = u.objects[0]
       ;(object3D.position.set(object.x, object.y, object.z),
@@ -190,7 +193,7 @@ var O0 = vertexSource7,
     #include <colorspace_fragment>
   }
 `
-function ns(n, WAKE) {
+function ns(/** @type {THREE.Scene} */ n, /** @type {boolean} */ WAKE) {
   let o = WAKE ? 32 : 64,
     t = WAKE ? 24 : 52,
     geometry = new ge(2, 2, t),
@@ -229,7 +232,7 @@ function ns(n, WAKE) {
     n.add(mesh))
   let color = new Color(),
     instanceCount = 0
-  function c(position2, position3, u, w, b, x, T, S = 0, z = 1.47) {
+  function c(/** @type {E.Position} */ position2, /** @type {E.Position} */ position3, /** @type {number} */ u, /** @type {number} */ w, /** @type {number} */ b, /** @type {number} */ x, /** @type {number} */ T, S = 0, z = 1.47) {
     if (instanceCount >= o || w < 0.006) return
     let magnitude = Math.hypot(position2.x - position3.x, position2.y - position3.y, position2.z - position3.z)
     if (magnitude < 0.04) return
@@ -241,7 +244,7 @@ function ns(n, WAKE) {
       l.setXYZW(instanceCount, color.r, color.g, color.b, w),
       instanceCount++)
   }
-  function f(y) {
+  function f(/** @type {number} */ y) {
     ;((mesh.visible = instanceCount > 0),
       (instancedBufferGeometry.instanceCount = instanceCount),
       instanceCount &&
@@ -306,7 +309,7 @@ function gi(
     `,
   })
 }
-function ss(n) {
+function ss(/** @type {number} */ n) {
   let geometry = new jt(1, n),
     attribute = geometry.getAttribute('position'),
     vector3 = new Vector3()
@@ -384,10 +387,11 @@ var Ct = 16751130,
   as = 7595263,
   Qe = 16731154,
   rs = 12737023
-function Fe(n, position2, angle, t, r) {
+function Fe(/** @type {THREE.Vector3} */ n, /** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ angle, /** @type {number} */ t, /** @type {number} */ r) {
   return n.set(position2.x + Math.sin(angle) * t, r, position2.z + Math.cos(angle) * t)
 }
-function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
+/** @param {(point:E.Position,size:number,camera:THREE.PerspectiveCamera)=>void} a */
+function yi(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ { gateHeight, innerRing, outerRing, radius }, a) {
   let s = ns(n, !1),
     i = ns(n, !0),
     vector3 = new Vector3(),
@@ -396,16 +400,16 @@ function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
     vector34 = new Vector3(),
     g = new Vector3(),
     m = new Vector3()
-  function c(x, T, S, z, P, V = 0) {
+  function c(/** @type {E.Position} */ x, /** @type {E.Position} */ T, /** @type {number} */ S, /** @type {number} */ z, /** @type {number} */ P, V = 0) {
     s.add(x, T, S, z, 0.19 + P * 0.14, V, P * 0.13)
     for (let index = 0; index < 2; index++) s.add(x, T, S, z * 0.72, 0.14 + P * 0.09, V, P, Math.PI * index, 1.86)
   }
-  function f(x, T, S, z, P, V) {
+  function f(/** @type {E.Position} */ x, /** @type {E.Position} */ T, /** @type {number} */ S, /** @type {number} */ z, /** @type {number} */ P, /** @type {number} */ V) {
     ;(i.add(x, T, S, z * 0.86, P, V, P * 0.19),
       s.add(x, T, S, z * 0.86, P * 0.19, V, P * 0.29, 0.7, 1.21),
       s.add(x, T, S, z * 0.48, P * 0.15, V, P * 0.48, 3.97, 1.72))
   }
-  function y(x, T, S, z, P, V, M, k) {
+  function y(/** @type {IdleTypes.PlanarPoint} */ x, /** @type {number} */ T, /** @type {number} */ S, /** @type {number} */ z, /** @type {number} */ P, /** @type {number} */ V, /** @type {number} */ M, /** @type {number} */ k) {
     for (let index = 0; index < k; index++) {
       let A = V + (TAU * index) / k
       ;(Fe(vector3, x, A, S, T),
@@ -413,7 +417,7 @@ function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
         s.add(vector3, vector32, z, P, 0.21, M * (0.61 + 0.31 * Math.sin(A * 3)), 0.21, A, 1.12))
     }
   }
-  function v(x, T, S, z, P, V, M) {
+  function v(/** @type {E.Position} */ x, /** @type {E.Position} */ T, /** @type {number} */ S, /** @type {number} */ z, /** @type {number} */ P, /** @type {number} */ V, /** @type {THREE.PerspectiveCamera} */ M) {
     let fraction = clamp(S - 0.32)
     ;(g.lerpVectors(x, T, S),
       m.lerpVectors(x, T, fraction),
@@ -422,7 +426,7 @@ function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
       a(g, P, M),
       f(m, g, Qe, V, P * 1.14, z * (S - fraction) ** 2))
   }
-  function u(x, T, S, z) {
+  function u(/** @type {E.Attack} */ x, /** @type {THREE.Vector3} */ T, /** @type {number} */ S, /** @type {THREE.PerspectiveCamera} */ z) {
     let elapsed = x.elapsed,
       fraction = smoothStep((x.winding - 0.22) / 0.68)
     for (let index = 0; index < x.objects.length; index++) {
@@ -470,14 +474,14 @@ function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
       }
     }
     if (x.key === 'fracture' && x.objects.length === 2) {
-      let M = x.zones.at(-1).kind === 'low' ? as : Qe
+      let M = /** @type {E.Zone} */ (x.zones.at(-1)).kind === 'low' ? as : Qe
       c(x.objects[0], x.objects[1], M, S, 0.16)
     }
     if (x.key === 'shadow-bite')
       for (let zone of x.zones)
         (Fe(vector3, zone, zone.yaw, 0, 0.22), Fe(vector32, zone, zone.yaw, zone.length, 0.61), f(vector3, vector32, rs, S, 1.34, 0.86))
   }
-  function w(x, from, S, z) {
+  function w(/** @type {E.Attack} */ x, /** @type {THREE.Vector3} */ from, /** @type {number} */ S, /** @type {number} */ z) {
     let gate = x.gate
     if (!gate) return
     let fraction = smoothStep(x.elapsed / 0.61)
@@ -517,7 +521,7 @@ function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
         ;(vector3.set(gate3.x, gateHeight, gate3.z), c(vector3, x.objects[index3], Ct, S * (0.31 + 0.62 * fraction2), 0.47))
       }
   }
-  function b(x, T, S, z, P) {
+  function b(/** @type {E.Attack} */ x, /** @type {E.Frame} */ T, /** @type {THREE.Vector3} */ S, /** @type {number} */ z, /** @type {number} */ P) {
     let elapsed = x.elapsed
     if (x.key === 'halo' || x.key === 'duskfall') {
       let M = x.key === 'halo' ? outerRing : innerRing,
@@ -583,7 +587,7 @@ function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
         ;(Fe(vector3, object2, F, -A, object2.y + 0.36), f(vector3, object2, Qe, z * 0.78, 0.64, 0.12))
       }
   }
-  return (x, T, S, z) => {
+  return (/** @type {E.Frame} */ x, /** @type {E.Attack|null} */ T, /** @type {THREE.Vector3} */ S, /** @type {THREE.PerspectiveCamera} */ z) => {
     if (T) {
       let fraction = smoothStep(T.elapsed / T.wind),
         fraction2 = smoothStep((T.wind + T.active - T.elapsed) / 0.12),
@@ -593,9 +597,9 @@ function yi(n, { gateHeight, innerRing, outerRing, radius }, a) {
     ;(s.flush(x.time), i.flush(x.time))
   }
 }
-function X0(n, e) {
+function X0(/** @type {E.Layout['surfaces']} */ n, /** @type {()=>number} */ e) {
   let o = n(),
-    t = (angle, i, p) => [Math.sin(angle) * i, p, Math.cos(angle) * i],
+    t = (/** @type {number} */ angle, /** @type {number} */ i, /** @type {number} */ p) => [Math.sin(angle) * i, p, Math.cos(angle) * i],
     r = 16,
     a = TAU / r
   for (let index = 0; index < r; index++) {
@@ -617,7 +621,7 @@ function X0(n, e) {
   }
   return o.geometry()
 }
-function xi(n, e, o, t, r, a) {
+function xi(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {typeof xt} */ o, /** @type {E.Batch} */ t, /** @type {E.Batch} */ r, /** @type {boolean} */ a) {
   let s = seededRandom(1893),
     i = Hn(n, e),
     slabs = o(n, 'slabs', Zn(e.surfaces, s, 7), i, 24),
@@ -639,10 +643,10 @@ function xi(n, e, o, t, r, a) {
         offset: (s() - 0.5) * 0.19,
       }),
     )
-  function y(b, x, T, S, z, P) {
+  function y(/** @type {number} */ b, /** @type {number} */ x, /** @type {number} */ T, /** @type {number} */ S, /** @type {number} */ z, /** @type {number} */ P) {
     t.add(b, 0.026, x, S, z, 1, -Math.PI / 2, T, 0, 16777215, P)
   }
-  function v(b) {
+  function v(/** @type {E.Attack} */ b) {
     if (!b.live) return
     let sine = Math.sin(b.direction),
       cosine = Math.cos(b.direction),
@@ -684,7 +688,7 @@ function xi(n, e, o, t, r, a) {
       }
     }
   }
-  function u(position2) {
+  function u(/** @type {E.Zone&{rise:number}} */ position2) {
     let fraction = easeOutCubic(position2.rise)
     if (fraction < 0.001) return
     let sine = Math.sin(position2.yaw),
@@ -713,7 +717,7 @@ function xi(n, e, o, t, r, a) {
         ))
     }
   }
-  function w(b, x) {
+  function w(/** @type {E.Attack} */ b, /** @type {E.Attack['objects'][number]} */ x) {
     let { x: T, y: S, z, yaw, size } = x,
       { rise, flight } = b
     if (rise < 0.001) return
@@ -805,7 +809,7 @@ function N0() {
     `,
   })
 }
-function is(n, e = !1) {
+function is(/** @type {string} */ n, e = !1) {
   return new ShaderMaterial({
     ...(e ? qo : cs),
     transparent: !0,
@@ -862,17 +866,17 @@ var Q0 = fragmentSource8,
   float a=1.-smoothstep(0.,1.,r);
   gl_FragColor=vec4(vec3(.024,.016,.015),hue.r*a*a*.59);
 `
-function xt(n, e, o, t, r) {
+function xt(/** @type {THREE.Scene} */ n, /** @type {string} */ e, /** @type {THREE.BufferGeometry} */ o, /** @type {THREE.Material} */ t, /** @type {number} */ r) {
   let a = Xe(n, 'Lion \xB7 ' + e, o, t, r)
   a.renderOrder = 6
   let s = 0,
     object3D = new Object3D(),
     color = new Color()
-  function l(d, g, m, c, f, y, v, u, w, b, x = 1) {
+  function l(/** @type {number} */ d, /** @type {number} */ g, /** @type {number} */ m, /** @type {number} */ c, /** @type {number} */ f, /** @type {number} */ y, /** @type {THREE.Quaternion|number} */ v, /** @type {number} */ u, /** @type {number} */ w, /** @type {number} */ b, x = 1) {
     s >= r ||
       (object3D.position.set(d, g, m),
       object3D.scale.set(c, f, y),
-      v?.isQuaternion ? object3D.quaternion.copy(v) : object3D.rotation.set(v, u, w, 'YXZ'),
+      /** @type {THREE.Quaternion} */ (v)?.isQuaternion ? object3D.quaternion.copy(/** @type {THREE.Quaternion} */ (v)) : object3D.rotation.set(/** @type {number} */ (v), u, w, 'YXZ'),
       object3D.updateMatrix(),
       a.setMatrixAt(s, object3D.matrix),
       a.setColorAt(s, color.setHex(b).multiplyScalar(x)),
@@ -886,7 +890,7 @@ function xt(n, e, o, t, r) {
     flush: h,
   }
 }
-function $0(n, e) {
+function $0(/** @type {THREE.Scene} */ n, /** @type {E.Model} */ e) {
   let group = new Group(),
     shaderMaterial = new ShaderMaterial({
       ...cs,
@@ -926,24 +930,25 @@ function $0(n, e) {
     `,
     })
   n.add(group)
+  /** @type {E.Fur|undefined} */
   let r
   ;(e?.root.traverse((mesh) => {
     if (
-      !mesh.isSkinnedMesh ||
-      (mesh.skeleton.bones[mesh.geometry.attributes.skinIndex.getX(0)] === e.orb && (r = mesh),
-      !mesh.visible || !['Sable', 'Coat', 'Porcelain', 'Gold'].includes(mesh.material.name))
+      !/** @type {E.Fur} */ (mesh).isSkinnedMesh ||
+      (/** @type {E.Fur} */ (mesh).skeleton.bones[/** @type {E.Fur} */ (mesh).geometry.attributes.skinIndex.getX(0)] === e.orb && (r = /** @type {E.Fur} */ (mesh)),
+      !/** @type {E.Fur} */ (mesh).visible || !['Sable', 'Coat', 'Porcelain', 'Gold'].includes(/** @type {E.Fur} */ (mesh).material.name))
     )
       return
-    let skinnedMesh = new SkinnedMesh(mesh.geometry, shaderMaterial)
+    let skinnedMesh = new SkinnedMesh(/** @type {E.Fur} */ (mesh).geometry, shaderMaterial)
     ;((skinnedMesh.name = 'Lion \xB7 apparition'),
       (skinnedMesh.bindMode = zs),
-      skinnedMesh.bind(mesh.skeleton, mesh.bindMatrix),
+      skinnedMesh.bind(/** @type {E.Fur} */ (mesh).skeleton, /** @type {E.Fur} */ (mesh).bindMatrix),
       (skinnedMesh.frustumCulled = !1),
       group.add(skinnedMesh))
   }),
     (group.matrixAutoUpdate = !1))
   let matrix4 = new Matrix4()
-  return (visible, position2) => {
+  return (/** @type {boolean} */ visible, /** @type {(E.Position&{yaw:number})|undefined} */ position2) => {
     ;(r && (r.visible = visible),
       (group.visible = !!position2),
       !(!position2 || !e) &&
@@ -952,7 +957,7 @@ function $0(n, e) {
         (group.matrixWorldNeedsUpdate = !0)))
   }
 }
-function J0(n) {
+function J0(/** @type {THREE.Scene} */ n) {
   let mesh = new Mesh(
     new ge(2, 2),
     new ShaderMaterial({
@@ -988,7 +993,7 @@ function J0(n) {
     (mesh.name = 'Lion \xB7 sun star'),
     (mesh.renderOrder = 7),
     n.add(mesh),
-    (o, t, r, a) => {
+    (/** @type {THREE.Vector3} */ o, /** @type {THREE.PerspectiveCamera} */ t, /** @type {number} */ r, /** @type {number} */ a) => {
       ;((mesh.visible = r > 0),
         mesh.visible &&
           (mesh.position.copy(o),
@@ -998,7 +1003,7 @@ function J0(n) {
     }
   )
 }
-function K0(n, e) {
+function K0(/** @type {E.Model} */ n, /** @type {E.Batch} */ e) {
   let o = Array.from(
       {
         length: 48,
@@ -1012,7 +1017,7 @@ function K0(n, e) {
     vector32 = new Vector3(),
     vector33 = new Vector3(),
     vector34 = new Vector3()
-  return (i) => {
+  return (/** @type {E.Attack|null} */ i) => {
     if (!i || i.elapsed > 0.87) return
     let [p, l, h] = o[i.id - 1]
     if (!(!p || !l || !h)) {

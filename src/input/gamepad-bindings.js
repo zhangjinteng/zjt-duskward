@@ -1,4 +1,5 @@
 // 组合键由修饰键掩码和主按钮共同标识。分配时检查已有归属，保存和取消分别处理草稿与持久配置。
+/** @import * as App from '../../types/index.ts' */
 import { keyName } from './keyboard.js'
 var w = 'duskward.gamepad.v1',
   O = {
@@ -20,6 +21,7 @@ var w = 'duskward.gamepad.v1',
     nintendo: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '\u2212', '+', 'LS', 'RS'],
   },
   x = ['\u2191', '\u2193', '\u2190', '\u2192'],
+  /** @type {Map<number, App.PadAction>} */
   map = new Map([
     [8, 'settings'],
     [9, 'menu'],
@@ -30,6 +32,7 @@ var w = 'duskward.gamepad.v1',
   l = 128,
   modifierMask = f | l,
   set = new Set([0, 1, 2, 3, 4, 5, 10, 11, 14, 15]),
+  /** @type {Record<string, number>} */
   p = {
     jump: 1,
     roll: 2,
@@ -65,7 +68,7 @@ for (let n of set) for (let t of [0, f, l]) set2.add(t | (1 << n))
  * @returns {string}
  */
 function gamepadButtonName(n, t) {
-  return n >= 12 ? (x[n - 12] ?? '') : ((Object.hasOwn(O, t) ? O[t] : O.xbox)[n] ?? '')
+  return n >= 12 ? (x[n - 12] ?? '') : ((Object.hasOwn(O, /** @type {string} */ (t)) ? O[/** @type {keyof typeof O} */ (t)] : O.xbox)[n] ?? '')
 }
 /**
  * @param {number} n
@@ -86,18 +89,30 @@ function gamepadChordName(n, t) {
     c = gamepadButtonName(Math.log2(n ^ a), t)
   return a ? gamepadButtonName(Math.log2(a), t) + '+' + c : c
 }
+/**
+ * @param {string} n
+ * @param {number | boolean} t
+ */
 function k(n, t) {
   return n === 'vibration'
     ? typeof t == 'boolean'
     : Number.isFinite(t)
       ? n === 'deadzone'
-        ? t >= 0.05 && t <= 0.4
-        : n === 'sensitivity' && t >= 0.25 && t <= 2.5
+        ? /** @type {number} */ (t) >= 0.05 && /** @type {number} */ (t) <= 0.4
+        : n === 'sensitivity' && /** @type {number} */ (t) >= 0.25 && /** @type {number} */ (t) <= 2.5
       : !1
 }
+/**
+ * @param {NonNullable<App.BindingsOptions["browser"]>} browser
+ * @param {string} t
+ * @param {readonly string[]} a
+ * @param {Iterable<string>} [c]
+ * @returns {App.PadProfile | undefined}
+ */
 function z(browser, t, a, c) {
   try {
-    let localStorage = browser.localStorage,
+    // The surrounding try/catch also handles a disabled storage API.
+    let localStorage = /** @type {Pick<Storage, 'getItem'>} */ (browser.localStorage),
       d = localStorage.getItem(t) ?? (t !== w && localStorage.getItem(w))
     if (!d) return
     let o = JSON.parse(d)
@@ -108,6 +123,7 @@ function z(browser, t, a, c) {
       for (let i of c) Object.hasOwn(o.bindings, i) || (o.bindings[i] = set3.has(p[i]) ? null : p[i])
     }
     let set4 = new Set(),
+      /** @type {App.PadProfile["bindings"]} */
       bindings = {}
     for (let s of a) {
       let binding = o.bindings[s]
@@ -131,14 +147,16 @@ function z(browser, t, a, c) {
  */
 function createGamepadBindings({ browser = globalThis, profile } = {}) {
   let storageKey = profile?.storageKey ?? w,
-    actions = Object.freeze(Object.keys(p).filter((e) => !profile || profile.actions.includes(e))),
+    actions = Object.freeze(/** @type {App.KeyAction[]} */ (Object.keys(p)).filter((e) => !profile || profile.actions.includes(e))),
     b = {
       ..._,
       bindings: Object.fromEntries(actions.map((action) => [action, p[action]])),
     },
     d = z(browser, storageKey, actions, profile?.added) ?? b,
-    o,
+    /** @type {App.PadProfile} */ o,
+    /** @type {Map<number | null | undefined, App.KeyAction>} */
     map2 = new Map()
+  /** @param {App.PadProfile} e */
   function g(e) {
     ;((o = e), map2.clear())
     for (let action of actions) {
@@ -147,6 +165,7 @@ function createGamepadBindings({ browser = globalThis, profile } = {}) {
     }
   }
   g(d)
+  /** @param {string} e */
   function h(e) {
     let r = keyName(e)
     if (Object.hasOwn(b.bindings, r)) return o.bindings[r]
@@ -199,7 +218,7 @@ function createGamepadBindings({ browser = globalThis, profile } = {}) {
     save() {
       d = o
       try {
-        browser.localStorage.setItem(storageKey, JSON.stringify(d))
+        /** @type {Pick<Storage, 'setItem'>} */ (browser.localStorage).setItem(storageKey, JSON.stringify(d))
       } catch {}
     },
     reload() {

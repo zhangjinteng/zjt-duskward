@@ -1,4 +1,5 @@
 // 键盘、滑动与点击共用分页和选择状态。浏览预览页与确认职业分别处理。
+/** @import * as App from '../../types/index.ts' */
 import { tierIcon } from './armory.js'
 import { bindSwipe } from './encounter-card.js'
 
@@ -11,15 +12,15 @@ var minimumColumns = 3
  * @param {(selection: import('../../types/index.ts').Weapon) => void} preview
  */
 function createClassGrid(e, t, i, preview) {
-  let n = Object.keys(t),
+  let n = /** @type {App.Weapon[]} */ (Object.keys(t)),
     r = Math.max(minimumColumns, Math.ceil(n.length / 2)),
-    o = (d) => d % r,
+    o = /** @param {number} d */ (d) => d % r,
     ownerDocument = e.ownerDocument,
     prevClassesElement = ownerDocument.getElementById('prevClasses'),
     nextClassesElement = ownerDocument.getElementById('nextClasses'),
-    c,
-    u,
-    f,
+    /** @type {number} */ c,
+    /** @type {number} */ u,
+    /** @type {number} */ f,
     h = n.map((d, index2) => {
       let buttonElement = ownerDocument.createElement('button')
       return (
@@ -38,6 +39,7 @@ function createClassGrid(e, t, i, preview) {
         buttonElement
       )
     })
+  /** @param {number} d */
   function b(d) {
     ;((u = d), (c = Math.max(o(d) - minimumColumns + 1, Math.min(c, o(d)))))
     let g = c + minimumColumns
@@ -54,6 +56,7 @@ function createClassGrid(e, t, i, preview) {
     }),
       i(n[d]))
   }
+  /** @param {number} d */
   function pageIndex(d) {
     let g = d < 0 ? c - 1 : c + minimumColumns
     if (g < 0 || g >= r) return
@@ -117,7 +120,7 @@ function createClassGrid(e, t, i, preview) {
        * @param {import('../../types/index.ts').Weapon} [g]
        */
       open(d, g) {
-        ;((c = 0), (f = n.indexOf(g)))
+        ;((c = 0), (f = /** @type {(App.Weapon | undefined)[]} */ (n).indexOf(g)))
         for (let [v, geometry] of h.entries())
           v === f ? geometry.setAttribute('aria-current', 'true') : geometry.removeAttribute('aria-current')
         b(n.indexOf(d))

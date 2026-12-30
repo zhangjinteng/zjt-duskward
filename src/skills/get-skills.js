@@ -4,7 +4,7 @@ import { weaponRegistry, defaultWeapon } from '../config/rules.js'
  * @param {import('../../types/index.ts').Weapon} [e]
  * @returns {readonly import('../../types/index.ts').BookSkill[]}
  */
-function skillsFor(e = defaultWeapon) {
+function skillsFor(e = /** @type {import("../../types/index.ts").Weapon} */ (defaultWeapon)) {
   let r = weaponRegistry.get(e)
   if (!r) throw new RangeError('Unknown weapon')
   return r.skills

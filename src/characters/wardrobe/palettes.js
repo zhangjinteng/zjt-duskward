@@ -1,6 +1,7 @@
 // 各武器的服装配色表。
 import { secondaryPanel, sidePanel } from './tints.js'
 
+/** @type {Record<import('./contracts.ts').Weapon, import('./contracts.ts').MantlePalette>} */
 var wardrobePalettes = {
   nodachi: {
     cloth: 11341088,

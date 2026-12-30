@@ -1,4 +1,5 @@
 // 长枪突刺、横扫、技能与战斗装配。技能前缀为 spear_。
+// 笔触循环从 0 开始存顶点，index 非零时才读取上一段，结束后保留末端顶点。
 import { defineGetters } from '../../core/exports.ts'
 import { f as vector33, e as M, d as k, a as vt, c as T, h as I } from '../../effects/brush-strokes.js'
 import { easeOutCubic, q as TAU, createActor, setClip, clamp as clampRef, lerp } from '../../animation/idle.ts'
@@ -16,6 +17,7 @@ defineGetters(sa, {
   skills: () => lu,
   voice: () => au,
 })
+/** @param {number} t @param {number} o @param {number} s @returns {Wm.DrawMelee} */
 function L1(t, o, s, e = 0) {
   return (n) => {
     let {
@@ -72,6 +74,7 @@ function L1(t, o, s, e = 0) {
     r.light.line(base, tip, 0.084, accent, 0.63 * w * power)
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {Wm.DrawMelee} */
 function Ge(t, o, s, e = !1) {
   return (n) => {
     let {
@@ -104,6 +107,7 @@ function Ge(t, o, s, e = !1) {
       }
   }
 }
+/** @param {number} t @param {number} angle @param {number} s @param {number} e @returns {Wm.DrawMelee} */
 function dn(t, angle, s, e) {
   return (n) => {
     let {
@@ -142,6 +146,7 @@ function dn(t, angle, s, e) {
     }
   }
 }
+/** @param {number} t @returns {Wm.DrawMelee} */
 function Yc(t) {
   return (o) => {
     let { fx: s, age, frame, power, tint } = o
@@ -157,19 +162,21 @@ function Yc(t) {
     s.illuminate(s.current.tip, tint, 1.71 * power * M(age, -0.37, 0, 0.34, 0.82))
   }
 }
-var E5 = [
+var /** @type {Wm.Profile} */ E5 = [
     [-0.93, 0],
     [-0.72, 0.12, 1.4],
     [-0.58, 0.08],
     [-0.46, 0.18, 1],
     [0, 0],
   ],
-  Y5 = [
+  /** @type {Wm.Profile} */ Y5 = [
     [-2.37, 0],
     [-2.18, 0.076, 0.91],
     [-2.05, 0],
   ],
+  /** @type {Wm.RGB} */
   y0 = [0.45, 0.94, 1]
+/** @param {Wm.Brush} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function pn(t, o, s, e, n, r) {
   let { fx: c, tint, accent, power } = t,
     d = r * power
@@ -181,6 +188,7 @@ function pn(t, o, s, e, n, r) {
     c.reduced || xs(c, o, s, Y5, 4, e, n, tint, accent, d * 0.89),
     c.glint(c.offset(o, s, -0.71 * e), 0.14 * e, accent, d))
 }
+/** @param {Wm.Brush} t @param {Wm.Vector} o @param {number} s @param {Wm.Vector} axis */
 function K5(t, o, s, axis) {
   let { fx: n, tint, accent, power } = t,
     l = M(s, -0.19, -0.03, 0.043, 0.39),
@@ -193,6 +201,7 @@ function K5(t, o, s, axis) {
       life: 0.64,
     }))
 }
+/** @param {Wm.Fx} t @param {number} o @param {Wm.Motion & Wm.Palette} s */
 function M0(t, o, s) {
   let e = Yo(t, s),
     { age, ground, tint, accent, power } = e,
@@ -231,6 +240,7 @@ function M0(t, o, s) {
     t.wave(ground, age, 3.72, 0.73, y0, power),
     t.mist(ground, age, 2.16, tint, 11))
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawMelee} */
 function At(t, o, s = 0, e = 0) {
   return (n) => {
     let {
@@ -264,6 +274,7 @@ function At(t, o, s = 0, e = 0) {
     }
   }
 }
+/** @param {number} t @param {number} o @param {number} s @returns {Wm.DrawMelee} */
 function no(t, o, s, e = 0) {
   return (n) => {
     let { fx: r, point, age, side, forward, size, hand, phase } = n,
@@ -283,6 +294,7 @@ function no(t, o, s, e = 0) {
     }
   }
 }
+/** @param {number} angle @param {number} o @param {number} s @returns {Wm.DrawMelee} */
 function ro(angle, o, s) {
   return (e) => {
     let { fx: n, side, age, forward, point, size, hand, phase } = e,
@@ -301,6 +313,7 @@ function ro(angle, o, s) {
       })
   }
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawMelee} */
 function k0(t, o, s = !1) {
   return (e) => {
     let { fx: n, age, point, size, tint, power } = e
@@ -320,6 +333,7 @@ function k0(t, o, s = !1) {
     }
   }
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawMelee} */
 function lo(t, o) {
   return (s) => {
     let { fx: e, point, forward, age, size, phase, hand } = s,
@@ -332,6 +346,7 @@ function lo(t, o) {
     }
   }
 }
+/** @param {Wm.Melee} t */
 function J5(t) {
   let { fx: o, age, frame, accent, power } = t,
     c = o.offset(frame.root, vector33, 0.54),
@@ -356,6 +371,7 @@ function J5(t) {
       o.glint(_, 0.26, accent, d * power * M(i, -0.03, 0.063, 0.144, 0.41)))
   }
 }
+/** @param {Wm.Melee} t */
 function X5(t) {
   let { fx: o, age, frame, tint, power } = t,
     c = k(age, -0.26, 0.08),
@@ -379,12 +395,18 @@ function X5(t) {
       life: 0.54,
     }))
 }
-var hn = [0.031, 0.167, 1],
+var /** @type {Wm.RGB} */ hn = [0.031, 0.167, 1],
+  /** @type {Wm.RGB} */
   un = [0.221, 0.069, 1],
+  /** @type {Wm.RGB} */
   gr = [0.027, 0.55, 0.81],
+  /** @type {Wm.RGB} */
   Kc = [0.056, 0.88, 1],
+  /** @type {Wm.RGB} */
   fn = [0.74, 0.94, 1],
+  /** @type {Wm.RGB} */
   Jc = [1, 0.61, 0.137],
+  /** @type {Wm.RGB} */
   Xc = [0.81, 0.47, 1],
   V0 = {
     spear_skill_01_sequence: Zo(
@@ -547,8 +569,10 @@ var hn = [0.031, 0.167, 1],
       K(lo(1.31, -0.12), ro(-0.28, 1.12, 1.51)),
     ),
   }
-var Z1 = [0.035, 0.21, 1],
+var /** @type {Wm.RGB} */ Z1 = [0.035, 0.21, 1],
+  /** @type {Wm.RGB} */
   Fs = [0.14, 0.91, 1],
+  /** @type {Wm.RGB} */
   mn = [0.79, 0.96, 1],
   z1 = 0.5,
   pe = 1.617,
@@ -565,6 +589,7 @@ var Z1 = [0.035, 0.21, 1],
     hits: [0.493, 1.014, 1.569, 1.86, 2.39],
     charge: 0.81,
     view: view2,
+    /** @param {number} t */
     focus(t) {
       let o = M(t, 1.04, 1.695, 2.24, 2.94)
       return {
@@ -575,7 +600,7 @@ var Z1 = [0.035, 0.21, 1],
   }
 function $5() {
   let actor = createActor(110, 'hero', -0.29, 5.29, Math.PI)
-  return (o) => {
+  return /** @param {Wm.Preview} o */ (o) => {
     let clock = o.clock,
       e = M(clock, z1, 0.63, 0.68, 1.12),
       n = M(clock, pe, 1.8, 1.86, 2.37)
@@ -586,6 +611,7 @@ function $5() {
       (o.actors[1] = actor))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {boolean} e */
 function S0(t, o, s, e) {
   let n = t.floor(o),
     r = e ? Fs : Z1,
@@ -618,6 +644,7 @@ function S0(t, o, s, e) {
       t.arc(o, axis, i * 0.83, p, 1.86, 0.031, mn, l)
     }
 }
+/** @param {Wm.Fx} t @param {number} o @param {number} s @param {number} e */
 function L0(t, o, s, e) {
   if (!e) return
   let n = t.v(-0.27, s > 0 ? 1 : 0.5, s > 0 ? 1.86 : 7.15),
@@ -633,10 +660,11 @@ function L0(t, o, s, e) {
           f = t.v(Math.cos(angle), Math.sin(angle), 0),
           m = t.v().lerpVectors(n, c, p).addScaledVector(f, u),
           _ = t.offset(m, f, -0.21 * u)
-        ;(index2 && t.veil.quad(l, m, _, i, index ? Z1 : Fs, e, T.silk, (index2 - 1) / 52, p), (l = m), (i = _))
+        ;(index2 && t.veil.quad(/** @type {Wm.Vector} */ (l), m, _, /** @type {Wm.Vector} */ (i), index ? Z1 : Fs, e, T.silk, (index2 - 1) / 52, p), (l = m), (i = _))
       }
     }
 }
+/** @param {Wm.Fx} t */
 function N5(t) {
   let { t: o, current } = t,
     e = t.v(-0.29, 0.94, 5.29),
@@ -700,19 +728,24 @@ var he = [0.28, 0.451, 0.586, 0.72],
   Nc = [he[0], $o],
   targetTimes3 = [...he, $o],
   xc = [1, -1],
+  /** @type {Wm.RGB} */
   Ds = [1, 0.55, 0.114],
+  /** @type {Wm.RGB} */
   Hs = [1, 0.93, 0.74],
+  /** @type {Wm.RGB} */
   No = [0.13, 0.88, 1],
+  /** @type {Wm.RGB} */
   q0 = [0.04, 0.29, 1],
   ta = 0.039,
   wr = 0.415,
   j0 = 1.06
+/** @param {Wm.Track} t */
 function x5(t) {
   let o = targetTimes3.map((r) => t.sample(r).tip),
-    s = [1.5, 1.63, 1.04, 1.37, o.at(-1).y],
-    position = o.at(-1),
+    s = [1.5, 1.63, 1.04, 1.37, /** @type {Wm.Vector} */ (o.at(-1)).y],
+    position = /** @type {Wm.Vector} */ (o.at(-1)),
     n = xc.map((r, index) => createActor(112 + index, 'hero', r * position.x, position.z, Math.PI))
-  return (r, c) => {
+  return /** @param {Wm.Preview} r @param {boolean} c */ (r, c) => {
     let clock = r.clock,
       l = c ? 0.33 : 1,
       i = he.findLastIndex((p) => clock >= p),
@@ -736,7 +769,7 @@ function x5(t) {
           let _ = l * easeOutCubic(progress)
           ;((actor.x = u * (position.x + j0 * _)), (actor.y = 4 * progress * (1 - progress) * l * 0.68), (actor.z = position.z + 0.53 * _))
         }
-        ;((actor.yaw = Math.PI + 0.4 * u * (index ? 1 : k(clock, he.at(-1), $o))),
+        ;((actor.yaw = Math.PI + 0.4 * u * (index ? 1 : k(clock, /** @type {number} */ (he.at(-1)), $o))),
           (actor.flash = 0.55 * m),
           time < 0 ? setClip(actor, 'idle_combat', clock, !0) : setClip(actor, 'hit_combat_f', time),
           r.actors.push(actor))
@@ -744,6 +777,7 @@ function x5(t) {
     }
   }
 }
+/** @param {number} t */
 function tu(t) {
   let o = k(t, 0.118, 0.391),
     s = M(t, 0.161, 0.744, 1.04, 1.53),
@@ -757,6 +791,7 @@ function tu(t) {
     distance: 1.45 + 0.41 * s + 0.32 * e,
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {Wm.RGB} r @param {number} c @param {number} a @param {number} l */
 function oa(t, o, s, e, n, r, c, a, l) {
   if (c < 0.004) return
   let position = t.v().subVectors(s, o),
@@ -780,6 +815,7 @@ function oa(t, o, s, e, n, r, c, a, l) {
       h.copy(f))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n */
 function ou(t, o, s, e, n) {
   let position = t.v().subVectors(o, s).normalize(),
     c = t.v(-position.y, position.x, 0.26 * position.y).normalize(),
@@ -796,6 +832,7 @@ function ou(t, o, s, e, n) {
   }
   ;(t.line(l, o, 0.032 * e, No, n * 0.61), t.glint(l, 0.082 * e, Hs, n))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function su(t, o, s, e) {
   if (t.reduced || !e) return
   let n = t.t,
@@ -816,9 +853,11 @@ function su(t, o, s, e) {
   }),
     t.glint(position, 0.153, Hs, e))
 }
+/** @param {Wm.Vector} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function Q0(t, o, s, e, n, r) {
   ;(t.lerpVectors(o, s, r * r * (3 - 2 * r)), (t.y = (1 - r) ** 3 * o.y + 3 * r * (1 - r) * e + r ** 3 * n))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} position @param {number} s @param {number} e @param {number} n */
 function eu(t, position, s, e, n) {
   let r = e / 5,
     c = 0.902 + 0.021 * e,
@@ -883,6 +922,7 @@ function eu(t, position, s, e, n) {
       seed: e * 111 + s,
     }))
 }
+/** @param {Wm.Fx} t @param {number} o @param {number} s @param {number} e */
 function nu(t, o, s, e) {
   let n = t.t - o
   if (n < -0.11 || n > 0.295) return
@@ -907,6 +947,7 @@ function nu(t, o, s, e) {
   ;(t.line(d, p, 0.047, Hs, 0.81 * i),
     t.arc(tip, axis, 0.13 + 0.38 * easeOutCubic((n + 0.074) / 0.226), s + 4 * n, 5.63, 0.024, l, i))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} position @param {number} s @param {number} e @param {number} n */
 function ru(t, position, s, e, n) {
   let r = t.v(position.x * s, position.y, position.z)
   t.flash(r, e, 0.97, Hs)
@@ -950,6 +991,7 @@ function ru(t, position, s, e, n) {
       ;((w.y += 0.39 * (2 * fraction - 1)), oa(t, w, b, 0.091 * s, 0.078, index % 3 ? Ds : No, u, fraction, 9))
     }
 }
+/** @param {Wm.Fx} t */
 function cu(t) {
   let o = t.t - $o,
     s = t.reduced ? 0.33 : 1,
@@ -1264,7 +1306,7 @@ var au = {
     hit: 'sk_trinity_cut',
     swing: 'dash',
   },
-  C0 = {
+  /** @type {Wm.Kit & Wm.Camera} */ C0 = {
     tint: [0.04, 0.26, 1],
     accent: [0.21, 0.96, 1],
     cuts: ['lance', 'slash'],
@@ -1275,6 +1317,7 @@ var au = {
     distance: 1.32,
     lead: 0.62,
   }
+/** @param {number} t @param {Wm.Preview} o */
 function iu(t, o) {
   let { distance, lead } = C0
   if (!o)
@@ -1295,6 +1338,7 @@ function iu(t, o) {
     center,
   }
 }
+/** @type {Wm.Motion[]} */
 var lu = Ut(
   C0,
   l1(

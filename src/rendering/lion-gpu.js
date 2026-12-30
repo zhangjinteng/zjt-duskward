@@ -1,4 +1,6 @@
 // 将首领、场景和粒子接入同一渲染管线。准备阶段确定可用效果和渲染目标，绘制沿用这些配置。
+/** @import * as App from '../../types/index.ts' */
+/** @import * as GPU from 'three/webgpu' */
 import {
   a as Ye,
   b as Qe,
@@ -142,6 +144,10 @@ fn surfaceLight(p: vec3f, dist: f32, luma: f32, light: vec4f,
 `,
     [Je],
   )
+/**
+ * @param {GPU.Scene} a
+ * @param {typeof Qe} t
+ */
 function dt(a, t) {
   let vector4 = new Vector4(1, 0, 0, 0),
     s = Array.from(
@@ -156,16 +162,21 @@ function dt(a, t) {
       fields,
     }),
     l = Ke(a),
-    i,
-    d
+    /** @type {GPU.Object3D | undefined | null} */ i,
+    /** @type {ReturnType<typeof Qe> | undefined | null} */ d
+  /**
+   * @param {App.LionLight} p
+   * @param {App.HeroWeapons} w
+   * @param {boolean} g
+   */
   function c(p, w, g) {
     if ((vector4.set(1 - 0.97 * p.dark + 0.24 * p.dawn, 0, 0, 0), !g || !p.player)) return
-    let v = xe(p.player.x, p.player.z)
+    let v = xe(/** @type {NonNullable<typeof p.player>} */ (p.player).x, /** @type {NonNullable<typeof p.player>} */ (p.player).z)
     if (
       v !== null &&
       (i?.parent || ((i = a.getObjectByName('fighter-body')), (d = i && t(i))), !!i?.visible)
     ) {
-      ;(d(s, v),
+      ;(/** @type {ReturnType<typeof Qe>} */ (d)(s, v),
         w.primary === 'hammer' || w.alternate === 'hammer' ? l(s, v) : (s[4].setScalar(0), s[5].setScalar(0)),
         (vector4.z = v))
       for (let position of s) position.w <= 0 || (xe(position.x, position.z) !== v ? (position.w = 0) : (vector4.y = 1))
@@ -248,6 +259,11 @@ var mt = n(`
 `,
     [mt, ut],
   )
+/**
+ * @param {App.ForgeMesh} a
+ * @param {GPU.Node<'vec4'>} vertexNode
+ * @param {GPU.Node<'vec4'>} fragmentNode
+ */
 function ft(a, vertexNode, fragmentNode) {
   let material = new pe().copy(a.material)
   ;((material.name = a.name),
@@ -257,6 +273,7 @@ function ft(a, vertexNode, fragmentNode) {
     a.material.dispose(),
     (a.material = material))
 }
+/** @param {{value: GPU.Texture}} a */
 function pt(a) {
   return (
     a.value?.image ||
@@ -267,23 +284,31 @@ function pt(a) {
     Q(a.value)
   )
 }
+/**
+ * @param {GPU.Group} a
+ * @param {App.ForgeImpulse} t
+ */
 function vt(a, t) {
-  let objectByName = a.getObjectByName('Sunset'),
+  let objectByName = /** @type {App.SkyMesh} */ (a.getObjectByName('Sunset')),
     uniforms = objectByName.material.uniforms,
     o = pt(uniforms.ridges),
     r = pt(uniforms.ocean),
     position = x,
     i = N.mul(m(position, 0))
   ft(objectByName, M.mul(m(i.xyz, 1)).xyww, as(o, fe(o), f(position), t))
+  /**
+   * @param {'Cloud sea'|'Drifting mist'} c
+   * @param {boolean} p
+   */
   function d(c, p) {
     let position2 = K.xz.add(k(position.x, position.y.negate())),
       g = k(0.33, 0.061).mul(t.x),
       v = position2.sub(g).mul(k(1, -1)).div(186)
     p && (v = v.add(k(t.x.mul(52e-5).add(0.286), 0.516)))
-    let q = Q(uniforms.ocean.value, v).level(3).r.sub(0.35),
+    let q = /** @type {GPU.TextureNode & App.LionHeight} */ (Q(uniforms.ocean.value, v)).level(3).r.sub(0.35),
       V = h(position2.x, q.mul(4.8).add(p ? -14 : -21), position2.y),
       S = M.mul(N.mul(m(V, 1)))
-    ft(a.getObjectByName(c), S, rs(o, fe(o), r, fe(r), f(V.sub(K)), f(h(v, q)), t, Number(p)))
+    ft(/** @type {App.ForgeMesh} */ (a.getObjectByName(c)), S, rs(o, fe(o), r, fe(r), f(V.sub(K)), f(h(v, q)), t, Number(p)))
   }
   return (
     d('Cloud sea', !1),
@@ -299,8 +324,13 @@ function os() {
     .fract()
     .lessThan(I(3.4, 6.4, De.length()))
 }
+/**
+ * @param {App.SurfaceMesh} a
+ * @param {GPU.DirectionalLight} t
+ * @param {GPU.Node<'float'>} e
+ */
 function ls(a, t, e) {
-  let s = Z('instanceMatrix', 'mat4'),
+  let s = /** @type {ReturnType<typeof Z> & App.MatrixRows} */ (Z('instanceMatrix', 'mat4')),
     xyz = s.element(3).xyz,
     r = x,
     l = xyz.xz.dot(k(0.9, 0.4)).sub(e.mul(2)).sin(),
@@ -315,15 +345,21 @@ function ls(a, t, e) {
   let p = _.negate().dot(_e(t)).max(0)
   return (
     (c.emissiveNode = de.rgb.mul(h(0.26, 0.23, 0.11)).mul(p.pow(4).mul(3).add(0.65))),
-    a.customDepthMaterial.dispose(),
+    /** @type {GPU.Material} */ (a.customDepthMaterial).dispose(),
     (a.customDepthMaterial = void 0),
     c
   )
 }
+/**
+ * @template T
+ * @param {GPU.Object3D} a
+ * @param {() => T} t
+ * @returns {T}
+ */
 function ht(a, t) {
-  let e = []
+  let /** @type {GPU.Object3D[]} */ e = []
   a.traverseVisible((s) => {
-    !s.isMesh || !s.frustumCulled || (e.push(s), (s.frustumCulled = !1))
+    !/** @type {App.LionBranch} */ (s).isMesh || !s.frustumCulled || (e.push(s), (s.frustumCulled = !1))
   })
   try {
     return t()
@@ -331,34 +367,37 @@ function ht(a, t) {
     for (let s of e) s.frustumCulled = !0
   }
 }
+/** @param {GPU.Group} a */
 function xt(a) {
   let t = z(new Vector4()),
     e = vt(a, t),
     objectByName = a.getObjectByName('Scarlet maple canopy'),
-    o = a.children.find((d) => d.isDirectionalLight && d.castShadow),
+    o = /** @type {GPU.DirectionalLight} */ (a.children.find((d) => /** @type {App.LionBranch} */ (d).isDirectionalLight && d.castShadow)),
     maskNode = os(),
-    map = new Map()
+    /** @type {Map<GPU.MeshStandardMaterial, App.LionShade>} */ map = new Map()
+  /** @param {GPU.Object3D | undefined} d */
   function i(d) {
-    if (!d.isMesh) return
-    let material = d.material
+    if (!/** @type {App.LionBranch} */ (d).isMesh) return
+    let material = /** @type {App.SurfaceMesh} */ (d).material
     if (!map.has(material)) {
-      let p = d === objectByName ? ls(d, o, t.x) : new te().copy(material)
+      let p = /** @type {App.LionShade & {metalness: number, roughness: number}} */ (d === objectByName ? ls(/** @type {App.SurfaceMesh} */ (d), o, t.x) : new te().copy(material))
       ;(p.metalness > 0.4 && (p.roughness = Math.max(0.45, p.roughness)),
         (p.maskNode = maskNode),
         (p.maskShadowNode = Ee(!0)),
         map.set(material, p),
         material.dispose())
     }
-    d.material = map.get(material)
+    /** @type {App.ForgeMesh} */ (d).material = /** @type {App.LionShade} */ (map.get(material))
   }
   return (
-    a.getObjectByName('Sun gates').traverse(i),
+    /** @type {GPU.Object3D} */ (a.getObjectByName('Sun gates')).traverse(i),
     i(a.getObjectByName('Maples and root stones')),
     i(objectByName),
     e(),
     e
   )
 }
+/** @param {GPU.MeshStandardNodeMaterial} a */
 function is(a) {
   let position = x,
     position2 = j(),
@@ -377,12 +416,13 @@ function is(a) {
     c = h(0.006, 0.006, 0.009).add(h(0.115, 0.118, 0.146).mul(i)),
     p = h(0.14, 0.022, 0.032).mul(rgb.r.add(0.22)),
     w = I(0.37, 0.6, rgb.r.sub(rgb.g).div(rgb.r.add(0.06))).mul(I(0.49, 0.81, rgb.b.add(0.01).div(rgb.g.add(0.025))))
-  return ((a.colorNode = m(Y(Y(c, p, w), rgb.mul(o.mul(1.55).add(1)), d), ne.a)), i)
+  return ((a.colorNode = m(Y(Y(c, p, w), rgb.mul(o.mul(1.55).add(1)), d), /** @type {typeof ne & {a: GPU.Node<'float'>}} */ (ne).a)), i)
 }
+/** @param {GPU.Object3D} a */
 function gt(a) {
   a.traverse((t) => {
-    if (!t.isSkinnedMesh) return
-    let material = t.material
+    if (!/** @type {App.LionBranch} */ (t).isSkinnedMesh) return
+    let material = /** @type {App.SurfaceMesh} */ (t).material
     if (
       ((material.name === 'Gold' || material.name === 'Silk') && (material.roughness = Math.max(material.roughness, 0.43)),
       !['Coat', 'Sable', 'Lids'].includes(material.name))
@@ -402,20 +442,27 @@ function gt(a) {
         l = Y(h(0.029, 0.045, 0.086), h(0.238, 0.112, 0.043), r)
       material2.emissiveNode = ye.add(l.mul(o)).add(h(0.004, 0.003, 0.004))
     }
-    ;((t.material = material2), material.dispose())
+    ;((/** @type {App.ForgeMesh} */ (t).material = material2), material.dispose())
   })
 }
+/** @param {App.ForgeMesh} a */
 function wt(a) {
   let material = a.material,
     material2 = new He({
-      color: material.color,
+      color: /** @type {GPU.MeshBasicMaterial} */ (material).color,
       side: material.side,
     })
   ;((material2.positionNode = J.sub(h(J.y.mul(0.61), 0, 0))), (a.material = material2), material.dispose())
 }
+/** @param {{value: number}} a */
 function u(a) {
   return We('value', 'float', a)
 }
+/**
+ * @param {GPU.ShaderMaterial} a
+ * @param {GPU.Node<'vec4'>} fragmentNode
+ * @param {GPU.Node<'vec4'> | null} [vertexNode]
+ */
 function y(a, fragmentNode, vertexNode = null) {
   let {
     uniforms,
@@ -517,6 +564,7 @@ var ns = n(`
   }`,
     [b],
   )
+/** @param {App.LionMaterial} material */
 function yt(material) {
   let uniforms = material.uniforms,
     e = C.toFloat(),
@@ -528,7 +576,7 @@ function yt(material) {
     d = e.mul(0.5).floor().div(8),
     c = e.mul(17.213).add(s.mul(3.1)),
     p = c.mul(0.186).fract(),
-    w = [
+    /** @type {App.SkipFirst<Parameters<typeof ns>>} */ w = [
       i,
       d,
       c,
@@ -543,7 +591,7 @@ function yt(material) {
       z(uniforms.crest.value),
       z(uniforms.forward.value),
     ],
-    g = (se) => N.mul(m(ns(se, ...w), 1)),
+    g = /** @param {GPU.Node<'float'>} se */ (se) => N.mul(m(ns(se, ...w), 1)),
     v = j().x,
     q = x.y,
     V = l.mul(0.41).mul(v.oneMinus()).add(v),
@@ -579,6 +627,7 @@ var ds = n(
   }`,
   [b],
 )
+/** @param {App.LionMaterial} material */
 function bt(material) {
   let uniforms = material.uniforms
   return y(material, ds(f(x.xy), z(uniforms.hue.value), u(uniforms.seconds), u(uniforms.force)))
@@ -696,14 +745,18 @@ var fs = n(`
   }`,
     [b],
   )
+/**
+ * @param {App.LionMaterial} a
+ * @param {App.LionAttributes} geometry
+ */
 function zt(a, geometry) {
   let { blast, tint, fan } = geometry.attributes,
     r = ie(blast.meshPerAttribute),
     l = C.div(r),
-    i = (w) => ae(w.array, 'vec4', w.count).element(l),
+    i = /** @param {GPU.InstancedBufferAttribute} w */ (w) => /** @type {GPU.BufferNode<string, GPU.TypedArray> & App.ShaderRowBuffer} */ (ae(w.array, 'vec4', w.count)).element(l),
     d = i(tint),
     c = x.xy,
-    p = ps(C.mod(r).toFloat(), c, i(blast), d.a, i(fan), N).toVar()
+    p = /** @type {GPU.VarNode<'mat4',GPU.Node<'mat4'>> & App.MatrixRows} */ (ps(C.mod(r).toFloat(), c, i(blast), d.a, i(fan), N).toVar())
   return y(a, ms(f(c), f(d.rgb), f(p.element(1))), M.mul(p.element(0)))
 }
 var us = n(`
@@ -769,6 +822,7 @@ var us = n(`
   }`,
     [b],
   )
+/** @param {App.LionMaterial} material */
 function be(material) {
   let t = U('rootPoint', 'vec4'),
     e = U('tipPoint', 'vec4'),
@@ -784,7 +838,7 @@ function be(material) {
       .select(h(0, 0, 1), h(0, 1, 0)),
     p = d.cross(c).normalize(),
     w = p.cross(d),
-    g = (ve) => F.mul(m(vs(ve, t, e, s, r, p, w), 1)),
+    g = /** @param {GPU.Node<'float'>} ve */ (ve) => F.mul(m(vs(ve, t, e, s, r, p, w), 1)),
     v = j().x,
     q = x.y,
     SEGMENT_STEP = material.defines.SEGMENT_STEP,
@@ -822,6 +876,7 @@ var gs = n(
   }`,
   [b],
 )
+/** @param {App.LionMaterial} material */
 function kt(material) {
   let { seconds, sunAge } = material.uniforms,
     s = F.mul(m(J, 1)),
@@ -844,6 +899,7 @@ var ws = n(
   }`,
   [b],
 )
+/** @param {GPU.Material} a */
 function Mt(a) {
   let t = new te()
   MeshStandardMaterial.prototype.copy.call(t, a)
@@ -878,16 +934,18 @@ var ys = n(`
   }`),
   ze = class extends te {
     setupDiffuseColor() {
-      de.assign(m(this.colorNode, 1))
+      de.assign(m(/** @type {GPU.Node<'vec3'>} */ (this.colorNode), 1))
     }
   }
+/** @param {GPU.Material} a */
 function me(a) {
   let t = new ze()
   MeshStandardMaterial.prototype.copy.call(t, a)
   let position = ys(f(x)).toVar()
   return ((t.colorNode = ne.rgb.mul(Re().rgb).mul(position.x)), (t.emissiveNode = ee.rgb.mul(position.y)), t)
 }
-var map2 = new Map([
+/** @type {Map<string,App.LionMaterialFactory>} */
+var map2 = new Map(/** @type {[string,App.LionMaterialFactory][]} */ ([
   ['Solar prominences', yt],
   ['Crown eclipse', bt],
   ['Lion \xB7 eclipse wakes', be],
@@ -898,17 +956,21 @@ var map2 = new Map([
   ['Lion \xB7 discs', me],
   ['Fractured paving', me],
   ['Solar ejecta', zt],
-])
+]))
+/**
+ * @param {GPU.Scene} a
+ * @param {App.LionModel} t
+ */
 function qt(a, t) {
   gt(t.root)
-  let map = new Map()
+  let /** @type {Map<GPU.Material, GPU.NodeMaterial>} */ map = new Map()
   a.traverse((mesh) => {
-    if (!mesh.isMesh) return
-    if (mesh.isSkinnedMesh && mesh.parent.name === 'Lion \xB7 returning shadow') return wt(mesh)
+    if (!/** @type {App.LionBranch} */ (mesh).isMesh) return
+    if (/** @type {App.LionBranch} */ (mesh).isSkinnedMesh && /** @type {GPU.Object3D} */ (mesh.parent).name === 'Lion \xB7 returning shadow') return wt(/** @type {App.ForgeMesh} */ (mesh))
     let o = map2.get(mesh.name)
     if (!o) return
-    let material = mesh.material
-    ;(map.has(material) || (map.set(material, o(material, mesh.geometry)), material.dispose()), (mesh.material = map.get(material)))
+    let material = /** @type {App.LionMesh} */ (mesh).material
+    ;(map.has(material) || (map.set(material, o(material, /** @type {App.LionMesh} */ (mesh).geometry)), material.dispose()), (/** @type {App.ForgeMesh} */ (mesh).material = /** @type {GPU.NodeMaterial} */ (map.get(material))))
   })
 }
 var ue = ce(`
@@ -1252,12 +1314,13 @@ fn spark(coord: vec2f, emission: vec4f, opacity: f32) -> vec4f {
   return vec4f(c,opacity*(.19*glow+.72*coal+.54*slash));
 }
 `)
+/** @param {App.LionMesh} mesh */
 function Pt({ geometry, material }) {
   let attributes = geometry.attributes,
     meshPerAttribute = attributes.origin.meshPerAttribute,
     o = C.div(ie(meshPerAttribute)),
     r = C.mod(ie(meshPerAttribute)).toFloat(),
-    l = (q) => ae(q.array, 'vec4', q.count).element(o),
+    l = /** @param {GPU.InstancedBufferAttribute} q */ (q) => /** @type {GPU.BufferNode<string, GPU.TypedArray> & App.ShaderRowBuffer} */ (ae(q.array, 'vec4', q.count)).element(o),
     i = l(attributes.origin),
     d = l(attributes.bounds),
     c = l(attributes.state),
@@ -1567,10 +1630,19 @@ fn floorPoint(point: vec2f, shape: vec4f) -> vec4f {
   return vec4f(select(strip,point*(shape.x+.58),shape.z>0.),.032,0.);
 }
 `)
+/**
+ * @param {Pick<App.LionUniforms,'marble'>} a
+ * @param {GPU.Node<'vec2'>} t
+ * @param {number} e
+ */
 function Ot(a, t, e) {
   let s = a.marble.value
-  return s ? Q(s, t.mul(e)).level(0).r : Te(0.5)
+  return s ? /** @type {GPU.TextureNode & App.LionHeight} */ (Q(s, t.mul(e))).level(0).r : Te(0.5)
 }
+/**
+ * @param {App.LionMaterial} material
+ * @param {boolean} t
+ */
 function Dt(material, t) {
   let uniforms = material.uniforms,
     s = u(uniforms.progress),
@@ -1583,11 +1655,15 @@ function Dt(material, t) {
     p = M.mul(N.mul(m(position2.x, position.z, position2.y, 1))),
     w = t ? k(position.w, j().y) : position.xy,
     g = f(position2),
-    v = [g, f(w), f(l), f(i), (uniforms.arenaRadius.value + 0.024) ** 2, s, o, u(uniforms.release), u(uniforms.moveId)]
+    /** @type {App.SkipLast<Parameters<typeof It>>} */ v = [g, f(w), f(l), f(i), (uniforms.arenaRadius.value + 0.024) ** 2, s, o, u(uniforms.release), u(uniforms.moveId)]
   return y(material, t ? It(...v, K) : St(...v, Ot(uniforms, g, 0.25)), p)
 }
+/**
+ * @param {App.LionMaterial} material
+ * @param {GPU.Node<'vec3'>} t
+ */
 function Ps(material, t) {
-  let e = Z('instanceMatrix', 'mat4'),
+  let e = /** @type {ReturnType<typeof Z> & App.MatrixRows} */ (Z('instanceMatrix', 'mat4')),
     s = F.mul(m(e.element(1).xyz, 0)).xy,
     o = s.yx.mul(k(1, -1)).div(s.length().max(1e-5)),
     r = e.element(0).xyz.length().mul(5),
@@ -1596,6 +1672,10 @@ function Ps(material, t) {
     c = f(x.xy.add(k(0, 0.5)))
   return y(material, Ft(c, t, d, u(material.uniforms.seconds)), M.mul(i))
 }
+/**
+ * @param {App.LionMesh} a
+ * @param {App.LionMaterial} material
+ */
 function Ls(a, material) {
   let uniforms = material.uniforms,
     s = f(x.xy)
@@ -1635,7 +1715,7 @@ function Ls(a, material) {
       return y(material, Ct(re, K, z(uniforms.hero.value), u(uniforms.seconds), u(uniforms.charge)))
     case 'Lion \xB7 closing jaws': {
       let o = F.mul(m(0, 0, 0, 1)),
-        fraction = o.z.negate().div(M.element(1).y).mul(0.094).clamp(0.38, 1.6),
+        fraction = o.z.negate().div(/** @type {typeof M & App.MatrixColumn} */ (M).element(1).y).mul(0.094).clamp(0.38, 1.6),
         l = M.mul(o.add(m(x.xy.mul(fraction), 0, 0)))
       return y(material, Nt(s, u(uniforms.close), u(uniforms.gold)), l)
     }
@@ -1656,17 +1736,18 @@ function Ls(a, material) {
     }
   }
 }
+/** @param {GPU.Scene} a */
 function Bt(a) {
-  let map = new Map()
+  let /** @type {Map<GPU.ShaderMaterial, GPU.NodeMaterial>} */ map = new Map()
   a.traverse((e) => {
-    let material = e.material
+    let material = /** @type {App.LionMesh} */ (e).material
     if (!material?.isShaderMaterial) return
-    let material2 = map.get(material) ?? Ls(e, material)
-    material2 && ((material2.fog = !1), map.set(material, material2), (e.material = material2))
+    let material2 = map.get(material) ?? Ls(/** @type {App.LionMesh} */ (e), material)
+    material2 && ((material2.fog = !1), map.set(material, material2), (/** @type {App.ForgeMesh} */ (e).material = material2))
   })
   for (let e of map.keys()) e.dispose()
 }
-var Wt = ({ clipToFloor }) =>
+var Wt = /** @param {App.LionTerrain} options */ ({ clipToFloor }) =>
     n(`
 fn pawPrint(shape: vec3f, patchUV: vec2f, world: vec3f) -> vec4f {
   ${clipToFloor('world')}
@@ -1692,6 +1773,7 @@ fn pawPrint(shape: vec3f, patchUV: vec2f, world: vec3f) -> vec4f {
   }
   return vec4f(hue, shape.x*density);
 }`),
+  /** @type {(floor: App.LionTerrain) => (pulse: GPU.Node<'vec3'>, uv: GPU.Node<'vec2'>, world: GPU.Node<'vec2'>) => GPU.Node<'vec4'>} */
   Rt = ({ radius }) =>
     n(
       `
@@ -1965,17 +2047,20 @@ fn projectSpray(corner: vec2f, id: f32, center: vec4f, birth: vec4f, strike: vec
   let state = vec4f(layer, progress, seed.w*127., smoothstep(.59, 2.9, -eye.z));
   return mat4x4f(projection*eye, state, ink, vec4f(corner, smoothstep(.82, 1.32, mass), 0.));
 }`)
+/** @param {App.LionMesh} mesh */
 function Vs(mesh) {
   let attributes = mesh.geometry.attributes,
     meshPerAttribute = attributes.center.meshPerAttribute,
     s = C.div(meshPerAttribute).toUint()
+  /** @param {GPU.InstancedBufferAttribute} attribute */
   function o({ array, count }) {
-    return ae(array, 'vec4', count).element(s)
+    return /** @type {GPU.BufferNode<string, GPU.TypedArray> & App.ShaderRowBuffer} */ (ae(array, 'vec4', count)).element(s)
   }
-  let r = js(x.xy, C.mod(meshPerAttribute).toFloat(), o(attributes.center), o(attributes.birth), o(attributes.strike), o(attributes.pigment), N, M).toVar(),
+  let r = /** @type {GPU.VarNode<'mat4',GPU.Node<'mat4'>> & App.MatrixRows} */ (js(x.xy, C.mod(meshPerAttribute).toFloat(), o(attributes.center), o(attributes.birth), o(attributes.strike), o(attributes.pigment), N, M).toVar()),
     l = f(r.element(3))
   return y(mesh.material, Ht(l.xy, f(r.element(1)), f(r.element(2)), l.z), r.element(0))
 }
+/** @param {App.LionMesh} a */
 function Cs(a) {
   let position = U('edge', 'vec4'),
     e = F.mul(m(x, 1)),
@@ -1986,6 +2071,11 @@ function Cs(a) {
     i = f(m(position.x.sign(), position.y, position.z.mul(I(0.55, 1.8, e.z.negate())), position.w.floor()))
   return y(a.material, _t(i, f(position.w.fract().mul(137)), u(a.material.uniforms.seconds)), l)
 }
+/**
+ * @param {App.LionMesh} a
+ * @param {App.MatrixRows} t
+ * @param {GPU.Node<'vec3'>} position
+ */
 function Ns(a, t, position) {
   let s = F.mul(t.element(3)),
     o = t.mul(m(x.xy, 0, 0)).xy,
@@ -1998,14 +2088,18 @@ function Ns(a, t, position) {
     d = Y(h(0.39, 0.226, 0.161), h(1, 0.784, 0.56), I(0.1, 0.84, j().y.add(l.mul(0.17))))
   return y(a.material, m(d.mul(position.y), i), r)
 }
+/**
+ * @param {GPU.Scene} a
+ * @param {App.LionTerrain} t
+ */
 function $t(a, t) {
   let e = Wt(t),
     s = Rt(t),
-    o = Z('instanceMatrix', 'mat4'),
-    r = f(Z('instanceColor', 'vec3')),
+    o = /** @type {ReturnType<typeof Z> & App.MatrixRows} */ (Z('instanceMatrix', 'mat4')),
+    r = f(/** @type {ReturnType<typeof Z> & GPU.Node<'vec3'>} */ (Z('instanceColor', 'vec3'))),
     l = o.mul(m(x, 1)),
     i = M.mul(F.mul(l)),
-    d = {
+    /** @type {Record<string,(mesh: App.LionMesh) => GPU.NodeMaterial>} */ d = {
       'Contact flares': Vs,
       'Claw and tail trails': Cs,
       'Marble powder': (c) => Ns(c, o, r),
@@ -2013,15 +2107,21 @@ function $t(a, t) {
       'Contact shadows and scrapes': (c) => y(c.material, e(r, j().mul(2).sub(1), f(l.xyz)), i),
     }
   for (let [c, p] of Object.entries(d)) {
-    let objectByName = a.getObjectByName(c),
+    let objectByName = /** @type {App.LionMesh} */ (a.getObjectByName(c)),
       material = objectByName.material
-    ;((objectByName.material = p(objectByName)), (objectByName.material.name = c), material.dispose())
+    ;((/** @type {App.ForgeMesh} */ (objectByName).material = p(objectByName)), (objectByName.material.name = c), material.dispose())
   }
 }
+/**
+ * @param {GPU.WebGPURenderer} a
+ * @param {GPU.Scene} t
+ * @param {GPU.Group} e
+ * @returns {(camera: GPU.Camera) => void}
+ */
 function Fs(a, t, e) {
-  let s = e.children.find((o) => o.isDirectionalLight && o.castShadow)
+  let s = /** @type {GPU.DirectionalLight} */ (e.children.find((o) => /** @type {App.LionBranch} */ (o).isDirectionalLight && o.castShadow))
   return (
-    t.add(s, s.target, ...e.children.filter((o) => o.isLight && o !== s)),
+    t.add(s, s.target, ...e.children.filter((o) => /** @type {App.LionBranch} */ (o).isLight && o !== s)),
     (t.userData.groundOffset = 0),
     (o) => {
       let autoUpdate = s.shadow.autoUpdate
@@ -2034,6 +2134,7 @@ function Fs(a, t, e) {
     }
   )
 }
+/** @param {{refract: App.ImpactLens["sample"]}} a */
 function As(a) {
   let t = z(new Vector4(0, 0, 0, 0)),
     e = z(1),
@@ -2048,20 +2149,26 @@ function As(a) {
         p = i.div(l).div(d.max(0.01)).mul(c.mul(0.009))
       return refract(r, j().add(p))
     }),
-    (r, l) => {
+    /** @param {GPU.PerspectiveCamera} r @param {App.LionImpulse | null} l */ (r, l) => {
       if (((t.value.w = 0), !l || l.age >= 0.36 || (vector3.copy(l.center).project(r), vector3.z <= 0 || vector3.z >= 1)))
         return
-      let i = l.age / 0.36
+      let i = /** @type {App.LionImpulse} */ (l).age / 0.36
       ;((e.value = r.aspect),
         t.value.set(
           0.5 + vector3.x * 0.5,
           0.5 - vector3.y * 0.5,
           0.028 + i * (1.12 - 0.36 * i),
-          l.strength * (1 - i) ** 2,
+          /** @type {App.LionImpulse} */ (l).strength * (1 - i) ** 2,
         ))
     }
   )
 }
+/**
+ * @param {HTMLCanvasElement} a
+ * @param {App.LionRenderOptions} t
+ * @param {App.DeviceLost} e
+ * @returns {Promise<App.LionGpuView>}
+ */
 async function createCombatView(a, t, e) {
   let { params, library, body, weaponFX, graphics, primary } = t,
     { renderer, device, detach } = await Xe(a, e),
@@ -2069,36 +2176,41 @@ async function createCombatView(a, t, e) {
     matches = matchMedia('(prefers-reduced-motion: reduce)').matches,
     q = z(0),
     group = new Group(),
-    impact,
-    pipeline,
-    D,
-    O,
-    $,
-    B,
-    L,
-    T
+    /** @type {ReturnType<typeof lt> | undefined} */ impact,
+    /** @type {ReturnType<typeof Ze>} */ pipeline,
+    /** @type {ReturnType<typeof Ae<App.UltraTargets>>} */ D,
+    /** @type {Awaited<ReturnType<typeof Ue<GPU.WebGPURenderer, ReturnType<typeof it>>>>} */ O,
+    /** @type {ReturnType<typeof st> | undefined} */ $,
+    /** @type {ReturnType<typeof dt>} */ B,
+    /** @type {App.CombatTier} */ L,
+    /** @type {App.LionFrame['battle']} */ T
   function se() {
     ;(detach(), D?.dispose(), pipeline?.dispose(), B?.dispose(), impact?.dispose(), $?.dispose(), O?.dispose())
   }
   try {
     let render = function (P = 0) {
-        ;(impact.update(renderer, T, L, !matches, camera, flags.particles), Kt(camera, matches ? null : view.fx.impulse), qe.render(T, P))
+        ;(/** @type {ReturnType<typeof lt>} */ (impact).update(renderer, T, L, !matches, camera, flags.particles), Kt(camera, matches ? null : view.fx.impulse), qe.render(T, P))
       },
-      Jt = function (P, G, W) {
+      Jt = /** @param {App.LionFrame} P @param {number} G @param {App.LionLight} W */ function (P, G, W) {
         ;(T !== P.battle && ((T = P.battle), pipeline.reset()),
-          ($ ??= st(scene.getObjectByName('fighter-body'), primary)),
+          ($ ??= st(/** @type {GPU.Object3D} */ (scene.getObjectByName('fighter-body')), primary)),
           $.update(T.hero),
           (q.value = T.visualTime),
           Yt(),
           B.update(W, T, flags.contacts),
           render(G))
       },
-      R = {
+      /** @type {App.LightReceiver & {drawReflectedCast?: ReturnType<typeof Fs>; finish?: ReturnType<typeof dt>['finish']}} */ R = {
         setLight() {},
       }
-    O = await Ue(renderer, !0, body, library, (P, G, W) => ((impact = lt(P, R, t)), it(P, t, G, weaponFX, matches, impact, W)), {
+    O = await Ue(renderer, !0, body, library, /** @param {GPU.Scene} P @param {App.WardenRenderOptions["accents"]} G @param {App.LionSkillParams} W */ (P, G, W) => ((impact = lt(P, R, t)), it(P, t, G, weaponFX, matches, impact, W)), {
       backdrop: group,
       propModel: rt(library.model, q),
+      /**
+       * @param {string} P
+       * @param {GPU.DataTexture} G
+       * @param {App.LionSkins} options
+       */
       nodeMaterial(P, G, { mannequin, atlas, skinMap }) {
         return (
           P === 'wraith' && (G.needsUpdate = !0),
@@ -2114,8 +2226,8 @@ async function createCombatView(a, t, e) {
       (R.drawReflectedCast = Fs(renderer, scene, group)),
       (B = dt(scene, Qe)),
       (R.finish = B.finish))
-    let Kt = As(impact)
-    ;((pipeline = Ze(renderer, scene, camera, R, impact, flags)),
+    let Kt = As(/** @type {ReturnType<typeof lt>} */ (impact))
+    ;((pipeline = Ze(renderer, scene, camera, /** @type {import('../characters/wardrobe-gpu.ts').Reflections} */ (R), /** @type {ReturnType<typeof lt>} */ (impact), flags)),
       (D = Ae(
         a,
         camera,
@@ -2124,6 +2236,7 @@ async function createCombatView(a, t, e) {
           setSize() {
             pipeline.reset()
           },
+          /** @param {App.CombatTier} P */
           applyTier(P) {
             return L === P
               ? !1
@@ -2147,7 +2260,7 @@ async function createCombatView(a, t, e) {
               reflections: flags.reflections && L.shadow >= 1024,
               ao: flags.ao && L.shadow >= 1024,
               fog: flags.fog && L.bloom,
-              particles: flags.particles && !matches && !!impact.fields,
+              particles: flags.particles && !matches && !!/** @type {ReturnType<typeof lt>} */ (impact).fields,
             }
           },
           dispose() {},
@@ -2156,15 +2269,15 @@ async function createCombatView(a, t, e) {
         graphics.tier,
       )))
     let qe = ct(
-      {
+      /** @type {import('../characters/wardrobe-gpu.ts').Startup} */ ({
         renderer,
         device,
         pipeline,
         impact,
         reduced: matches,
         flags,
-      },
-      (P, G) => {
+      }),
+      /** @param {() => void} P @param {boolean} G */ (P, G) => {
         let objectByName = scene.getObjectByName('wraith-batch-hero')
         ht(group, () => {
           view.prepare(() => skills.prepare(() => ot(objectByName, P), G))
@@ -2181,7 +2294,7 @@ async function createCombatView(a, t, e) {
       lion,
       prepare: qe.prepare,
       dispose: se,
-      draw: (P, G, W) => O.draw(P, G, W, Jt),
+      draw: (P, G, W) => O.draw(/** @type {import("../scenes/environment/contracts.ts").Frame} */ (P), G, W, Jt),
       backend: {
         name: 'WebGPU Ultra/' + device.adapterInfo?.architecture,
         timer: nt(device, params.get('profile') === '1' ? 12 : 1),

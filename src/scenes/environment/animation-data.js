@@ -1,4 +1,6 @@
+/** @import * as E from './contracts.ts' */
 // 狮子姿势、出招数据和动作采样。
+/** @import * as THREE from 'three' */
 import { c as ra } from '../../animation/lion.js'
 import { Hc as Quaternion, Ic as Vector3, Rc as Euler, Zc as BufferAttribute, fd as BufferGeometry } from '../../vendor/three-webgl.js'
 import { clamp, lerp, distanceBetween, angleDelta, smoothStep } from '../../animation/idle.ts'
@@ -6,7 +8,7 @@ import { createBodyRig } from './sky-and-body.js'
 
 var xo = new Vector3(0, 1, 0),
   Ra = Math.PI * 0.5
-function on(n, to2, fraction) {
+function on(/** @type {number} */ n, /** @type {number} */ to2, /** @type {number} */ fraction) {
   return lerp(Math.min(n, to2), to2, fraction)
 }
 function Ba() {
@@ -16,17 +18,20 @@ function Ba() {
     quaternion4 = new Quaternion(),
     i = new Quaternion(),
     euler2 = new Euler(0, 0, 0, 'YXZ'),
+    /** @type {E.HeroBody} */
     l,
+    /** @type {E.Grab|null} */
     h,
+    /** @type {THREE.Vector3} */
     d,
-    g,
-    m,
-    c
-  function f(u, w) {
+    /** @type {number|undefined} */ g,
+    /** @type {number} */ m,
+    /** @type {number} */ c
+  function f(/** @type {E.Frame} */ u, /** @type {{grip:THREE.Vector3}} */ w) {
     ;((l = u.player), h !== u.grab && ((g = void 0), (c = 0)), (h = u.grab), (d = w.grip))
   }
-  function y(u, w, b) {
-    ;(quaternion4.copy(h.ragdoll.parts.waist.quaternion).normalize(),
+  function y(/** @type {E.HeroBody} */ u, /** @type {E.Posture} */ w, /** @type {number} */ b) {
+    ;(quaternion4.copy(/** @type {E.Grab} */ (h).ragdoll.parts.waist.quaternion).normalize(),
       g === void 0 &&
         (vector3.copy(xo).applyQuaternion(quaternion4),
         (g = Math.hypot(vector3.x, vector3.z) > 0.14 ? Math.atan2(vector3.x, vector3.z) : u.yaw),
@@ -48,11 +53,11 @@ function Ba() {
       quaternion4.slerp(i, fraction),
       waist.align(quaternion4.premultiply(i.setFromAxisAngle(xo, -u.yaw))),
       (waist.position.y = lerp(waist.position.y, M + 0.273 + 0.216 * fraction2 + 0.702 * fraction3, fraction) + 0.21 * fraction * (1 - fraction)),
-      pelvis.bend(waist, -0.29 * z, -h.side * 0.16 * z, 0, F),
-      chest.bend(waist, 0.125 * z, h.side * 0.18 * z, 0.08 * h.side * z, A),
+      pelvis.bend(waist, -0.29 * z, -/** @type {E.Grab} */ (h).side * 0.16 * z, 0, F),
+      chest.bend(waist, 0.125 * z, /** @type {E.Grab} */ (h).side * 0.18 * z, 0.08 * /** @type {E.Grab} */ (h).side * z, A),
       neck.bend(chest, -0.49 * (1 - fraction3), 0, 0, A))
     for (let { leg, arm, sign, side, toe, tip } of n.limbs) {
-      let G = sign * h.side,
+      let G = sign * /** @type {E.Grab} */ (h).side,
         Y = smoothStep((b - 0.41 + 0.07 * G) / 0.33),
         O = on(leg.middle.position.y, M + 0.087, fraction4),
         X = on(leg.end.position.y, M + 0.125, fraction4),
@@ -82,7 +87,7 @@ function Ba() {
         arm.end.limit(arm.middle, tip.fromArray(w.hands[side].tip), M + 0.102 - 0.6 * (1 - fraction4), C))
     }
   }
-  function v(u, w, b) {
+  function v(/** @type {E.HeroBody} */ u, /** @type {Float32Array} */ w, /** @type {E.Posture} */ b) {
     if (!h?.ragdoll || u !== l) return
     let { parts } = h.ragdoll,
       T = h.phase === 'hold',
@@ -101,8 +106,8 @@ function Ba() {
     update: f,
   }
 }
-var Ht = (n, e, o, t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o)))
-function oc(n, e) {
+var Ht = (/** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o)))
+function oc(/** @type {E.Limb} */ n, /** @type {E.Fold} */ e) {
   let [o, t, r, a, s] = n.parts,
     i = r.rest.distanceTo(a.rest),
     p = o.rest.distanceTo(t.rest) + t.rest.distanceTo(r.rest),
@@ -118,7 +123,7 @@ function oc(n, e) {
         bind: new Vector3().subVectors(part.rest, link.rest).normalize(),
       }
     })
-  return (c) => {
+  return (/** @type {number} */ c) => {
     let f = o.position.y - a.position.y,
       to2 = c * smoothStep((f - 0.62) / 0.48) * (1 - smoothStep((s.position.y - 0.06) / 0.32))
     if (to2 <= 0) return
@@ -148,11 +153,11 @@ function oc(n, e) {
         link.orientation.slerp(quaternion4, to2))
   }
 }
-function Ga(n, e, o) {
+function Ga(/** @type {E.Joint[]} */ n, /** @type {E.Limb[]} */ e, /** @type {E.Fold} */ o) {
   let t = e.filter((i) => !i.front).map((i) => oc(i, o)),
     euler2 = new Euler(0, 0, 0, 'YXZ'),
     quaternion4 = new Quaternion()
-  function s(from, to2, l, h, d, g) {
+  function s(/** @type {number} */ from, /** @type {number} */ to2, /** @type {number} */ l, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ g) {
     for (let index = 0; index < 6; index++) {
       let c = n[index],
         f = Math.min(index / 3, 1),
@@ -174,7 +179,7 @@ function Ga(n, e, o) {
           (f.position.x += g * 0.56)))
     }
   }
-  return (i, p) => {
+  return (/** @type {E.Frame|undefined} */ i, /** @type {number} */ p) => {
     if ((!i?.hunt && !i?.profile) || i.phase !== 'fight') return
     let { attack, hunt, grab } = i,
       g = attack ?? hunt?.last,
@@ -231,30 +236,32 @@ function Ga(n, e, o) {
 }
 var set2 = new Set(['paws', 'hunt']),
   set3 = new Set(['mane', 'orb', 'gate', 'eclipse']),
-  nn = (n) => !!n.hunting || set2.has(n.family),
-  Ea = (n) => !n.hunting && (n.family === 'tail' || set3.has(n.family)),
-  In = (n) => n.family === 'paws' || n.key === 'hunt-swipe' || n.key === 'hunt-bite',
-  Oa = (n) => set3.has(n.family) || n.key === 'fault-line'
+  nn = (/** @type {E.AttackFamily} */ n) => !!n.hunting || set2.has(/** @type {string} */ (n.family)),
+  Ea = (/** @type {E.AttackFamily} */ n) => !n.hunting && (n.family === 'tail' || set3.has(/** @type {string} */ (n.family))),
+  In = (/** @type {E.AttackFamily} */ n) => n.family === 'paws' || n.key === 'hunt-swipe' || n.key === 'hunt-bite',
+  Oa = (/** @type {E.AttackFamily} */ n) => set3.has(/** @type {string} */ (n.family)) || n.key === 'fault-line'
 var sn = new Vector3(0, 1, 0)
-function Wn(n, e, o) {
+function Wn(/** @type {E.Joint} */ n, /** @type {E.Joint} */ e, /** @type {E.Joint} */ o) {
   let vector3 = new Vector3(),
     vector32 = new Vector3(),
     quaternion4 = new Quaternion(),
     s = new Quaternion(),
     euler2 = new Euler(0, 0, 0, 'YXZ'),
+    /** @type {E.Boss|null} */
     p,
-    l,
-    h,
-    d
+    /** @type {number} */ l,
+    /** @type {number} */ h,
+    /** @type {number} */ d
   function g() {
     p = null
   }
-  function m(f, y, v, u) {
+  function m(/** @type {E.Joint} */ f, /** @type {number} */ y, /** @type {number} */ v, /** @type {number} */ u) {
     vector3.set(1, 0, 0).applyQuaternion(f.orientation)
     let fraction = clamp(angleDelta(Math.atan2(vector3.x, vector3.z), y) * v, -u, u)
     return (f.orientation.premultiply(quaternion4.setFromAxisAngle(sn, fraction)), fraction)
   }
-  function c(f, y, v, u = null) {
+  /** @param {number|null} [u] */
+  function c(/** @type {number} */ f, /** @type {E.Frame} */ y, /** @type {number} */ v, u = null) {
     let { boss, player, attack } = y
     vector3.set(1, 0, 0).applyQuaternion(o.orientation)
     let angle = Math.atan2(vector3.x, vector3.z),
@@ -314,19 +321,22 @@ function Wn(n, e, o) {
   }
 }
 var set4 = new Set(['break', 'stagger', 'countered', 'defeat', 'tumble', 'roar', 'lock12', 'lock04']),
+  /** @type {Record<string,number>} */
   Ya = {
     bite: 0.68,
     pounce: 0.49,
     rush: 0.34,
     swipe: 0.41,
   }
-function an(n) {
+/** @returns {n is E.Frame & {boss:{reaction:E.Reaction}}} */
+function an(/** @type {E.Frame|undefined} */ n) {
   return !n?.boss.reaction?.broken || n.attack?.retaliation
     ? !1
     : !(n.hunt?.provoked && n.hunt.mode === 'chase' && !n.boss.recovery)
 }
-function rn(n) {
-  let boss = n?.boss
+/** @returns {n is E.Frame & {phase:'fight'}} */
+function rn(/** @type {E.Frame|undefined} */ n) {
+  let boss = /** @type {E.Boss} */ (n?.boss)
   return (
     n?.phase === 'fight' &&
     (n.hunt || n.integrated) &&
@@ -335,7 +345,7 @@ function rn(n) {
     !set4.has(boss.motion)
   )
 }
-function qn(n) {
+function qn(/** @type {E.Frame} */ n) {
   let { boss, attack, predator, player } = n,
     fraction = smoothStep((boss.speed - 1.7) / 6.4),
     s = 1 - smoothStep((distanceBetween(boss, player) - 3.5) / 5.7),
@@ -345,9 +355,9 @@ function qn(n) {
       : 0
   return Math.max(0.18 + 0.2 * s + 0.32 * fraction + 0.1 * predator.effort, i, n.grab?.grip ?? 0)
 }
-function Xa(n, e, o, t) {
-  let attack = e.attack,
-    a = Ya[attack?.kind],
+function Xa(/** @type {THREE.Object3D} */ n, /** @type {E.Frame} */ e, /** @type {number} */ o, /** @type {number} */ t) {
+  let attack = /** @type {E.Attack} */ (e.attack),
+    a = Ya[/** @type {string} */ (attack?.kind)],
     s = 0.077 + o * (0.21 + 0.045 * t),
     i = Math.max(n.rotation.x, s)
   if (!a) {
@@ -365,7 +375,7 @@ function Xa(n, e, o, t) {
     fraction3 = smoothStep(elapsed / (attack.retaliation ? 0.08 : 0.13)) * (1 - smoothStep((-h - 0.12) / 0.19))
   n.rotation.x = lerp(i, to3, fraction3)
 }
-function ac(geometry, e) {
+function ac(/** @type {THREE.BufferGeometry} */ geometry, /** @type {THREE.BufferAttribute} */ e) {
   let bufferGeometry = new BufferGeometry(),
     t = geometry.attributes.position.clone()
   ;(bufferGeometry.setIndex(geometry.index), bufferGeometry.setAttribute('position', t), bufferGeometry.computeVertexNormals())
@@ -377,10 +387,10 @@ function ac(geometry, e) {
   for (let index2 = 0; index2 < normal.array.length; index2++) normal.array[index2] -= r.array[index2]
   return normal
 }
-function Un(n, e) {
+function Un(/** @type {THREE.BufferAttribute|THREE.InterleavedBufferAttribute} */ n, /** @type {number} */ e) {
   return n.getX(e) < 0.0725 && n.getY(e) > 0.673 && n.getY(e) < 0.856
 }
-function rc(n, e) {
+function rc(/** @type {E.Fur} */ n, /** @type {THREE.Bone} */ e) {
   let o = n.skeleton.bones.indexOf(e),
     { geometry } = n,
     { position: position2, skinIndex, uv: s } = geometry.attributes,
@@ -404,10 +414,10 @@ function rc(n, e) {
     (geometry.morphAttributes.position = [bufferAttribute]),
     (geometry.morphAttributes.normal = [ac(geometry, bufferAttribute)]),
     n.updateMorphTargets(),
-    n.morphTargetInfluences
+    /** @type {number[]} */ (n.morphTargetInfluences)
   )
 }
-function Na(n, e) {
+function Na(/** @type {E.Joint[]} */ n, /** @type {E.Fur} */ e) {
   let [, , , o, t, r, a] = n,
     s = rc(e, r.joint),
     i = r.base.clone().invert(),
@@ -418,11 +428,12 @@ function Na(n, e) {
     g = Wn(o, t, r),
     euler2 = new Euler(0, 0, 0, 'YXZ'),
     quaternion4 = new Quaternion(),
+    /** @type {E.Snarl|null} */
     f,
-    y,
+    /** @type {number} */ y,
     from = 0,
     from2 = 0
-  function w(P) {
+  function w(/** @type {number} */ P) {
     s[0] = from * (1 - P)
   }
   function b() {
@@ -431,7 +442,7 @@ function Na(n, e) {
   function x() {
     ;(b(), g.reset())
   }
-  function T(P, V) {
+  function T(/** @type {E.Snarl} */ P, /** @type {number} */ V) {
     let { side, kind, damaged, wind } = P
     if (V >= 0.38) return
     let C = smoothStep((V + wind) / 0.13) * (1 - smoothStep((V + 0.18) / 0.145)),
@@ -454,13 +465,13 @@ function Na(n, e) {
         (r.position.x -= side * 0.085 * _),
         (t.position.z += 0.038 * j - 0.047 * _)))
   }
-  function S(P, V) {
+  function S(/** @type {number} */ P, /** @type {E.Frame} */ V) {
     if (V.phase !== 'fight' || !an(V) || V.grab) return
-    let { age, duration } = V.boss.reaction,
+    let { age, duration } = /** @type {E.Reaction} */ (V.boss.reaction),
       F = smoothStep((age - 0.27) / 0.21) * smoothStep((duration - age - 0.08) / 0.29)
     F > 0 ? g.update(P, V, 0, F * 0.78) : g.reset()
   }
-  function z(P, V, M) {
+  function z(/** @type {number} */ P, /** @type {E.Frame|undefined} */ V, /** @type {number} */ M) {
     if (!rn(V)) {
       b()
       return
@@ -471,7 +482,7 @@ function Na(n, e) {
     if (
       ((from = lerp(from, to2, 1 - Math.exp(-P * (to2 > from ? 21 : 9)))),
       w(0),
-      attack && !Ya[attack.kind] && !attack.running && !attack.coursing)
+      attack && !Ya[/** @type {string} */ (attack.kind)] && !attack.running && !attack.coursing)
     ) {
       ;((from2 = 0), d.update(P, V, M))
       return
@@ -500,9 +511,10 @@ function Na(n, e) {
     reacquire: S,
   }
 }
-function Qa(n, e, o) {
+function Qa(/** @type {E.Fur} */ n, /** @type {THREE.Bone} */ e, /** @type {number} */ o) {
   let { position: position2, skinIndex, uv: a } = n.geometry.attributes,
     s = n.skeleton.bones.indexOf(e),
+    /** @type {(THREE.Vector3|null)[]} */
     i = [null, null]
   for (let index = 0; index < position2.count; index++) {
     if (skinIndex.getX(index) !== s || !Un(a, index)) continue
@@ -514,6 +526,7 @@ function Qa(n, e, o) {
   if (!i[0] || !i[1]) throw new Error('Missing canine pair for ' + e.name)
   return i[0].lerp(i[1], 0.5).applyMatrix4(n.bindMatrix).applyMatrix4(n.skeleton.boneInverses[s])
 }
+/** @param {E.Grab} grab @param {E.JawPose} a */
 function Za({ age, release, shake: shake2, side, local }, a) {
   let s = age - release,
     i = local.y - 1.29
@@ -526,12 +539,12 @@ function Za({ age, release, shake: shake2, side, local }, a) {
     a
   )
 }
-function Ha(n, e) {
+function Ha(/** @type {E.Control[]} */ n, /** @type {THREE.Object3D} */ e) {
   let [, , o, t, r] = n,
     vector3 = new Vector3(0, 0.374, -0.074),
     vector32 = new Vector3(),
     vector33 = new Vector3(),
-    p = {},
+    p = /** @type {E.JawPose} */ ({}),
     quaternion4 = new Quaternion(),
     euler2 = new Euler(0, 0, 0, 'YXZ'),
     d = new Quaternion(),
@@ -539,7 +552,7 @@ function Ha(n, e) {
   function m() {
     ;(g && e.quaternion.copy(d), (g = !1))
   }
-  function c(y) {
+  function c(/** @type {E.Grab} */ y) {
     let { grip, local, shake: shake2 } = y,
       { pitch, yaw, roll, opening } = Za(y, p)
     ;(d.copy(e.quaternion),
@@ -569,7 +582,7 @@ function Ha(n, e) {
     grip: vector32,
   }
 }
-function $a(n, e, o, t) {
+function $a(/** @type {E.Joint[]} */ n, /** @type {E.Limb[]} */ e, /** @type {E.Fur} */ o, /** @type {E.Fold} */ t) {
   let [r, a, s, i, p, l, h] = n,
     d = Qa(o, l.joint, -1),
     g = Qa(o, h.joint, 1),
@@ -586,14 +599,14 @@ function $a(n, e, o, t) {
     S = new Vector3(),
     z = new Vector3(),
     P = new Vector3(),
-    V = {}
+    V = /** @type {E.JawPose} */ ({})
   function M() {
     ;(P.copy(d).applyMatrix4(l.joint.matrixWorld), P.lerp(vector32.copy(g).applyMatrix4(h.joint.matrixWorld), 0.5))
   }
-  function k(C, j, W, I, _) {
+  function k(/** @type {E.Joint} */ C, /** @type {number} */ j, /** @type {number} */ W, /** @type {number} */ I, /** @type {number} */ _) {
     ;(quaternion4.setFromEuler(euler2.set(W, I, _)).multiply(C.base), C.orientation.slerp(quaternion4, j))
   }
-  function F(C, to2) {
+  function F(/** @type {E.Limb} */ C, /** @type {number} */ to2) {
     let { front, parts } = C,
       _ = front ? i : r,
       [L, R, G] = parts
@@ -619,7 +632,7 @@ function $a(n, e, o, t) {
     }
     C.plant()
   }
-  function A(C) {
+  function A(/** @type {E.Grab} */ C) {
     let { age, local, grip, shake: shake2 } = C,
       { heave, opening, pitch, yaw, roll } = Za(C, V),
       to2 = grip * smoothStep(age / 0.163),
@@ -664,7 +677,7 @@ function $a(n, e, o, t) {
 }
 var ic = new Vector3(0, 0, 1),
   cc = new Vector3(1, 0, 0),
-  Lt = (n, e, o, t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o))),
+  Lt = (/** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ t) => smoothStep((n - e) / (o - e)) * (1 - smoothStep((n - o) / (t - o))),
   lc = [
     {
       y: 1.6,
@@ -709,7 +722,7 @@ var ic = new Vector3(0, 0, 1),
       yaw: -0.31,
     },
   ]
-function Ja(n, e, o, t) {
+function Ja(/** @type {E.Joint[]} */ n, /** @type {E.Limb[]} */ e, /** @type {E.Fold} */ o, /** @type {THREE.Quaternion} */ t) {
   let [r, , , a, , , s] = n,
     vector3 = new Vector3(),
     vector32 = new Vector3(),
@@ -717,7 +730,7 @@ function Ja(n, e, o, t) {
     quaternion4 = new Quaternion(),
     d = new Quaternion(),
     euler2 = new Euler(0, 0, 0, 'YXZ')
-  function m(f, y, v, to2, w, b) {
+  function m(/** @type {E.Limb} */ f, /** @type {number} */ y, /** @type {number} */ v, /** @type {number} */ to2, /** @type {number} */ w, /** @type {number} */ b) {
     let [x, T, S, z, P] = f.parts,
       fraction = smoothStep(Math.max(b, to2, w * 0.5) / 0.62),
       M = S.rest.distanceTo(z.rest),
@@ -737,7 +750,7 @@ function Ja(n, e, o, t) {
       o(f, 1),
       T.position.lerp(vector3, 1 - fraction))
   }
-  function c(f, y, v, u, w, to2, x) {
+  function c(/** @type {E.Limb} */ f, /** @type {E.Reaction} */ y, /** @type {number} */ v, /** @type {number} */ u, /** @type {number} */ w, /** @type {number} */ to2, /** @type {E.Attack|null} */ x) {
     let { broken, front, age } = y,
       { parts, plant } = f,
       front2 = f.front,
@@ -750,9 +763,9 @@ function Ja(n, e, o, t) {
       fraction = clamp((age - j) / (W - j)),
       _ = front2 ? (F ? 0.22 : 0.56) : F ? 0.2 : 0.4,
       L = front2 && x?.kind === 'swipe',
-      R = L && k === -x.side,
+      R = L && k === -/** @type {E.Attack} */ (x).side,
       G = (w - _) / 0.38,
-      Y = R && !F ? ra(x, x.elapsed) : 0,
+      Y = R && !F ? ra(/** @type {E.Attack} */ (x), /** @type {E.Attack} */ (x).elapsed) : 0,
       fraction2 = clamp(Math.max(G, Y)),
       fraction3 = smoothStep((age - W) / (broken ? 0.11 : 0.05)),
       J = (C ? smoothStep(fraction) : front2 && broken ? fraction3 : 0) * (1 - smoothStep(fraction2)),
@@ -790,12 +803,12 @@ function Ja(n, e, o, t) {
         quaternion4.setFromUnitVectors(vector32, vector33).multiply(part.base),
         part.orientation.slerp(quaternion4, 1 - (1 - D) ** 2))
     }
-    let se = parts.at(-1)
+    let se = /** @type {E.Joint} */ (parts.at(-1))
     se.orientation.slerp(se.base, D).premultiply(quaternion4.setFromAxisAngle(cc, 0.33 * oe))
     let $ = C ? smoothStep((age - W + 0.065) / 0.065) : 1
     plant(front2 ? 0 : $ * (1 - K) * smoothStep(to2 / 0.77))
   }
-  return function (y, v) {
+  return function (/** @type {E.Reaction|null|undefined} */ y, /** @type {E.Attack|null} */ v) {
     if (!y || y.age <= 0 || y.age >= y.duration) return
     let { side, front, power, serial, age, duration, broken } = y,
       P = Math.abs(side) < 0.18 ? (serial % 2 ? 1 : -1) : Math.sign(side),
@@ -851,10 +864,10 @@ function Ja(n, e, o, t) {
         K.orientation.premultiply(quaternion4.setFromEuler(euler2)))
     }
     let Q = Lt(age, 0.025, 0.142, F + 0.14) * 0.3 + 0.15 * _ + 0.72 * Lt(C, 0, 0.47, 0.91)
-    s.orientation.slerp(t, O * (1 - j))
+    s.orientation.slerp(t, /** @type {number} */ (O) * (1 - j))
     let fraction4 = clamp(1.1 - s.orientation.angleTo(t), 0, Q * V * (1 - j))
     if ((s.orientation.premultiply(quaternion4.setFromAxisAngle(ic, fraction4)), M > 0.001))
-      for (let Z of e) c(Z, y, P, V * M, C, (Z.front ? O : X) * M, v)
+      for (let Z of e) c(Z, y, P, V * M, C, (Z.front ? /** @type {number} */ (O) : /** @type {number} */ (X)) * M, v)
   }
 }
 var pc = [
@@ -928,6 +941,6 @@ var pc = [
   },
   uc = new Vector3(1, 0, 0),
   Ka = new Vector3(0, 0, 1),
-  wo = (n, e, o) => smoothStep(n / e) * (1 - smoothStep((n - e) / (o - e)))
+  wo = (/** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o) => smoothStep(n / e) * (1 - smoothStep((n - e) / (o - e)))
 
 export { Ba, Ga, nn, Ea, In, Oa, an, rn, qn, Xa, Na, Ha, $a, Ja, pc, fc, dc, uc, Ka, wo }

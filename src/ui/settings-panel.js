@@ -1,4 +1,5 @@
 // 将声音、画质、改键与候补界面接入设置入口。打开子面板时同步维护当前活动窗口。
+/** @import * as App from '../../types/index.ts' */
 import { createController, createInputBuffer } from '../input/controller.js'
 import { icon } from './icons.js'
 import { bindingGroups, createSoloKeys, createSoloPad, d as Mt } from './settings.js'
@@ -11,16 +12,25 @@ import { createWaitlistDialog } from './waitlist.js'
 import { bindBackdrop } from './dialog.js'
 import { createPreviewAudio } from '../audio/menu-preview.js'
 
-var Z = (e) => document.getElementById(e)
+var Z = /** @template {import('../../types/platform.ts').ShellId} K @param {K} e */
+  (e) => document.getElementById(e)
 
+/**
+ * @param {string | undefined} e
+ * @param {string} textContent
+ */
 function _n(e, textContent) {
   let i = Z('captureSlot')
-  if (((i.innerHTML = tierIcon(e === 'controller' ? 'controller' : 'keys')), i.append(e), textContent)) {
+  if (((i.innerHTML = tierIcon(e === 'controller' ? 'controller' : 'keys')), i.append(/** @type {string} */ (e)), textContent)) {
     let kbdElement = document.createElement('kbd')
     ;((kbdElement.textContent = textContent), i.append(kbdElement))
   }
 }
 
+/**
+ * @param {HTMLDialogElement} e
+ * @param {HTMLElement} t
+ */
 function bn(e, t) {
   let boundingClientRect = t.getBoundingClientRect(),
     offsetWidth = e.offsetWidth,
@@ -33,18 +43,25 @@ function bn(e, t) {
     (e.style.top = Math.max(12, c) + 'px'))
 }
 
+/**
+ * @param {App.PadBindings} layout
+ * @param {ReturnType<typeof createKeyDialog>} t
+ * @param {() => HTMLDialogElement | undefined} i
+ * @param {App.Platform} n
+ */
 function Vn(layout, t, i, n) {
   let inputBuffer = createInputBuffer(),
-    o,
-    l,
-    a,
-    s
+    /** @type {ReturnType<typeof createController>} */ o,
+    /** @type {number} */ l,
+    /** @type {number | null} */ a,
+    /** @type {ReturnType<typeof c> | null} */ s
+  /** @param {HTMLDialogElement} root */
   function c(root) {
     let back = () => root.close()
     return root.id === 'waitlistDialog'
       ? {
           root,
-          initial: root.querySelector('input'),
+          initial: /** @type {HTMLInputElement} */ (root.querySelector('input')),
           back,
         }
       : root.id === 'soundDialog'
@@ -56,7 +73,7 @@ function Vn(layout, t, i, n) {
         : root.id === 'graphicsDialog'
           ? {
               root,
-              initial: root.querySelector('input:checked'),
+              initial: /** @type {HTMLInputElement} */ (root.querySelector('input:checked')),
               back,
             }
           : {
@@ -65,6 +82,7 @@ function Vn(layout, t, i, n) {
               back: t.back,
             }
   }
+  /** @param {number} f */
   function u(f) {
     a = null
     let h = i()
@@ -79,7 +97,7 @@ function Vn(layout, t, i, n) {
       f && o?.reset()
     }),
     () => {
-      navigator.getGamepads &&
+      /** @type {Navigator['getGamepads'] | undefined} */ (navigator.getGamepads) &&
         ((s = null),
         (o ??= createController({
           layout,
@@ -104,16 +122,16 @@ function createSettings(e) {
     a = Z('keyCapture'),
     s = Z('waitlistDialog'),
     c = [a, l, n, r, s],
-    u = (k) => k.open,
+    u = /** @param {HTMLDialogElement} k */ (k) => k.open,
     f = () => c.find(u),
     audio = Mt(e),
     b = bindVoiceSample(n, audio, e),
     previewAudio = createPreviewAudio(audio, e)
   ;(n.addEventListener('input', previewAudio.sync), n.addEventListener('click', previewAudio.sync))
-  let set = new Set(),
-    set2 = new Set(),
-    g,
-    v,
+  let set = /** @type {Set<() => void>} */ (new Set()),
+    set2 = /** @type {Set<() => void>} */ (new Set()),
+    /** @type {HTMLElement} */ g,
+    /** @type {ReturnType<typeof bindingGroups>} */ v,
     keyDialog = createKeyDialog(
       soloKeys,
       (k) => {
@@ -130,7 +148,7 @@ function createSettings(e) {
     ),
     P = Z('combatKeys')
   Z('reserveKeys').append(
-    P.querySelector('[data-action="swap"]'),
+    /** @type {HTMLDivElement} */ (P.querySelector('[data-action="swap"]')),
     ...P.querySelectorAll('[data-action^="other_"]'),
   )
   let x = Vn(soloPad, keyDialog, f, e)
@@ -138,11 +156,11 @@ function createSettings(e) {
     for (let k of set) k()
     x()
   }
-  l.querySelector('.input-tabs').onkeydown = (event) => {
-    let C = {
+  /** @type {HTMLElement} */ (l.querySelector('.input-tabs')).onkeydown = (event) => {
+    let C = /** @type {Record<string, 'keyboardTab' | 'controllerTab' | undefined>} */ ({
       ArrowLeft: 'keyboardTab',
       ArrowRight: 'controllerTab',
-    }[event.code]
+    })[event.code]
     C &&
       (event.preventDefault(),
       Z(C).focus({
@@ -153,13 +171,17 @@ function createSettings(e) {
   let waitlistDialog = createWaitlistDialog(s, Z('joinWaitlist'), f, T)
   for (let k of [n, r]) {
     let onclick = () => k.close()
-    ;((k.querySelector('.panel-heading button').onclick = onclick), bindBackdrop(k, onclick))
+    ;((/** @type {HTMLButtonElement} */ (k.querySelector('.panel-heading button')).onclick = onclick), bindBackdrop(k, onclick))
   }
   ;(bindBackdrop(l, keyDialog.back),
     window.addEventListener('resize', () => {
       let k = f()
       ;(k === n || k === r) && bn(k, g)
     }))
+  /**
+   * @param {HTMLDialogElement} k
+   * @param {HTMLElement} C
+   */
   function W(k, C) {
     ;((g = C),
       C.focus({

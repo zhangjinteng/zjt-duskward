@@ -26,6 +26,7 @@ npm run dev -- --port 8081 --strictPort
 | `npm run verify:authoring` | 重建网格、GLB 和骨架基准，检查所有动作包与代表片段往返、可逆编辑层，需另装制作依赖 |
 | `npm run verify:layers` | 单独验收可逆造型、动作编辑层、来源检查与回滚，需先生成基准工程 |
 | `npm run verify:library` | 在已有动作基准上分卷生成全库并重开检查每个关键帧 |
+| `npm run verify:js` | 严格检查全部业务 JavaScript，逐文件报告类型错误 |
 | `npm run verify:types` | 编译接口和负例，检查实际战斗、渲染、技能与资源 |
 | `npm run types:emit` | 在 .work 下生成并独立检查所有声明与覆盖报告 |
 | `npm run debug:maps` | 对照已构建的 dist 生成仅本地可用的源码映射 |
@@ -33,7 +34,7 @@ npm run dev -- --port 8081 --strictPort
 
 ## 重建范围
 
-本工程保留原始画面资源、动画、战斗公式、存档协议和随包引擎。模型与骨架可从仓库资源生成可编辑工程。技能、战斗、角色和渲染接口有手写类型，核心模块使用严格 TypeScript。其余 JavaScript 可生成声明，部分回调与对象的推断仍含 `any`。
+本工程保留原始画面资源、动画、战斗公式、存档协议和随包引擎。模型与骨架可从仓库资源生成可编辑工程。技能、战斗、角色和渲染接口有手写类型，核心模块使用严格 TypeScript。全部业务 JavaScript 通过严格检查，业务模块和手写契约生成的声明中 `any` 上限为零。第三方引擎单独统计。
 
 原包未附 source map、完整的制作文件或历史声明。当前工程的命名、中文说明、控制器和类型根据现有证据重建。无法确定含义的短名、旧版兼容导出和随包第三方库没有强行替换。详见[五阶段验收记录](docs/reconstruction.md)。
 

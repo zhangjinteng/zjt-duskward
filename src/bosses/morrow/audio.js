@@ -1,4 +1,10 @@
 // 信号、心跳、环境与音乐的生命周期。
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { b as ml, c as Ss } from '../../audio/playback.js'
 import {
@@ -39,15 +45,16 @@ var signals = {
     airLand: 0.08,
     land: 0.08,
   }
-function createHallAudio(t, e) {
-  let map = new Map(),
-    map2 = new Map(),
-    set = new Set(),
-    r,
-    o = null,
-    s = null
+function createHallAudio(/** @type {PresentationTypes.Mixer} */ t, /** @type {THREE.PerspectiveCamera} */ e) {
+  let map = /** @type {Map<string, number>} */ (new Map()),
+    map2 = /** @type {Map<string, number>} */ (new Map()),
+    set = /** @type {Set<PresentationTypes.HallSignal>} */ (new Set()),
+    /** @type {BoundariesTypes.Position | null} */ r,
+    /** @type {Promise<AudioBuffer|void> | PresentationTypes.HallBuffer | null} */ o = null,
+    /** @type {AudioBuffer | null} */ s = null
   function c() {
-    let p = t.samples?.get?.(Ik) ?? null
+    /** @type {Promise<AudioBuffer | void> | PresentationTypes.HallBuffer | null} */
+    let p = /** @type {typeof o} */ (t.samples?.get?.(Ik) ?? null)
     p !== o &&
       ((o = p),
       (s = null),
@@ -64,49 +71,51 @@ function createHallAudio(t, e) {
     if (!t.speech || !t.levels?.voices || !t.voices?.size) return !1
     c()
     for (let voice of t.voices) {
+      /** @type {PresentationTypes.HallBuffer | null} */
       let buffer = voice?.buffer
       if (buffer && ((s && buffer === s) || (typeof buffer.file == 'string' && buffer.file.includes('dialogue')))) return !0
     }
     return !1
   }
-  function u(p) {
+  function u(/** @type {number} */ p) {
     if (!t.voices?.size && !t.activeSignals?.size) {
       set.clear()
       return
     }
     for (let h of set) h.expires <= p && set.delete(h)
   }
-  function f(p, h = 0.016, m = null, v = null) {
+  function f(/** @type {string|string[]} */ p, h = 0.016, /** @type {AudioParam | PresentationTypes.HallBus | null} */ m = null, /** @type {AudioParam | null} */ v = null) {
     if (!set.size) return
     let x = t.ctx?.currentTime ?? 0
     u(x)
     let g = !!(m && typeof m == 'object' && (Object.hasOwn(m, 'force') || Object.hasOwn(m, 'exceptGain'))),
-      y = g ? !!m.force : !1,
-      w = v ?? (g ? (m.exceptGain ?? null) : m),
+      y = g ? !!/** @type {PresentationTypes.HallBus} */ (m).force : !1,
+      w = v ?? (g ? (/** @type {PresentationTypes.HallBus} */ (m).exceptGain ?? null) : m),
       M = p === 'all',
       k = Array.isArray(p) ? p : null
     for (let z of set)
       (w && z.gain === w) ||
         (!y && (z.priority === 0 || (M && z.priority <= 1))) ||
-        ((M || (k ? k.includes(z.group) : z.group === p)) &&
+        ((M || (k ? k.includes(/** @type {string} */ (z.group)) : z.group === p)) &&
           (z.gain?.setTargetAtTime?.(0, x, h), set.delete(z)))
   }
-  function d(p, h, m = 1, v = 0, position, g = null) {
+  /** @param {PresentationTypes.Located} [position] @param {PresentationTypes.HallPlay|null} [g] */
+  function d(/** @type {string} */ p, /** @type {number} */ h, m = 1, v = 0, position, g = null) {
     let y = p === 'pulse' || p === 'bow'
     if (!t.audible || !(y ? t.levels.music : t.levels.effects)) return
     let clip = t.clips.get('morrow_signal')
     if (!clip?.length || !Object.hasOwn(Eo, p)) return
-    let currentTime = t.ctx.currentTime
+    let currentTime = /** @type {AudioContext} */ (t.ctx).currentTime
     if ((u(currentTime), Ek.has(p) && t.voices.size >= 14)) return
     let k = position?.castSerial ?? g?.castSerial ?? null
     if (Object.hasOwn(Uf, p)) {
       let G = map.get(p)
-      if ((k == null || k === map2.get(p)) && G != null && currentTime >= G && currentTime - G < Uf[p]) return
+      if ((k == null || k === map2.get(p)) && G != null && currentTime >= G && currentTime - G < Uf[/** @type {keyof typeof Uf} */ (p)]) return
     }
-    let [offset, gate] = Eo[p],
+    let [offset, gate] = Eo[/** @type {keyof typeof Eo} */ (p)],
       b = Bk.has(p) ? 'morrow_signal' : y ? 'music_morrow' : 'morrow_hall'
     t.clips.get(b) !== clip && t.clips.set(b, clip)
-    let T = {
+    let /** @type {BoundariesTypes.MixPlayOptions} */ T = {
         offset,
         gate,
       },
@@ -119,8 +128,8 @@ function createHallAudio(t, e) {
       F = Xo(v),
       D = !!(g?.carry || (p === 'egress' && L))
     if (L && r) {
-      let position2 = Fv(position, r, e)
-      position2.distance > 0.5 && t.ctx.createPanner
+      let position2 = Fv(/** @type {IdleTypes.PlanarPoint} */ (position), r, e)
+      position2.distance > 0.5 && /** @type {Partial<AudioContext>} */ (t.ctx).createPanner
         ? ((T.position = {
             x: position2.x,
             y: position2.y,
@@ -157,7 +166,7 @@ function createHallAudio(t, e) {
   return {
     play: d,
     choke: f,
-    listen(p) {
+    listen(/** @type {BoundariesTypes.Position} */ p) {
       r = p
     },
     reset() {
@@ -171,7 +180,7 @@ function createHallAudio(t, e) {
     },
   }
 }
-function createBossScore(t) {
+function createBossScore(/** @type {PresentationTypes.Mixer} */ t) {
   let e = !1,
     set = new Set(),
     a = {
@@ -186,7 +195,7 @@ function createBossScore(t) {
         at: -1 / 0,
       },
     },
-    i = (position, position2) => {
+    i = (/** @type {IdleTypes.PlanarPoint} */ position, /** @type {IdleTypes.PlanarPoint} */ position2) => {
       if (!position || !position2) return !1
       let s = Number.isFinite(position.x),
         c = Number.isFinite(position2.x),
@@ -195,10 +204,10 @@ function createBossScore(t) {
       return !s && !c && !l && !u ? !0 : s && c && l && u && Math.hypot(position.x - position2.x, position.z - position2.z) < 0.05
     }
   return {
-    update({ events, hero }) {
+    update(/** @type {DuelTypes.EventFrame} */ { events, hero }) {
       set.clear()
-      let s = [],
-        c = [],
+      let /** @type {IdleTypes.PlanarPoint[]} */ s = [],
+        /** @type {IdleTypes.PlanarPoint[]} */ c = [],
         l = t.ctx?.currentTime ?? 0
       for (let event of events)
         if (!(event.actor && (event.actor.rival || (hero && event.actor !== hero)))) {
@@ -228,7 +237,7 @@ function createBossScore(t) {
           }
         }
     },
-    covers(r) {
+    covers(/** @type {DuelTypes.DuelEvent} */ r) {
       return set.has(r)
     },
     reset() {
@@ -248,13 +257,13 @@ function createBossScore(t) {
   }
 }
 var Wk = [0, 7, 3, 0, -5, 7, 12, 3]
-function cameraRelativePan(position, e, position2) {
+function cameraRelativePan(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {number[]} */ e, /** @type {Partial<IdleTypes.PlanarPoint> | undefined} */ position2) {
   if (!position || !e || !position2 || !Number.isFinite(position2.x) || !Number.isFinite(position2.z)) return 0
-  let a = position2.x - position.x,
-    i = position2.z - position.z
+  let a = /** @type {number} */ (position2.x) - position.x,
+    i = /** @type {number} */ (position2.z) - position.z
   return (e[0] * a + e[2] * i) / Math.max(1, Math.hypot(a, i))
 }
-function Hf(t, e) {
+function Hf(/** @type {PresentationTypes.Mixer} */ t, /** @type {THREE.PerspectiveCamera} */ e) {
   let n = {
       pane: -1,
       age: 0,
@@ -263,20 +272,20 @@ function Hf(t, e) {
     i = 0,
     pane = -1,
     o = 0,
-    s = null,
+    /** @type {DuelTypes.Transit | null} */ s = null,
     c = !1,
     l = -1,
-    u = null,
-    f = null,
-    d = null,
-    p = null,
+    /** @type {AudioParam | null} */ u = null,
+    /** @type {string | null} */ f = null,
+    /** @type {DuelTypes.Cast | null} */ d = null,
+    /** @type {string | null} */ p = null,
     h = !1,
     m = !1,
-    set = new Set()
-  function x(P) {
+    /** @type {Set<AudioParam>} */ set = new Set()
+  function x(/** @type {DuelTypes.Transit} */ P) {
     return !!P && P.stage === 'land' && !P.aborted && (P.progress == null || P.progress >= 1 - 1e-6)
   }
-  function g(P, b = 0.016) {
+  function g(/** @type {AudioParam | null} */ P, b = 0.016) {
     P && P.setTargetAtTime?.(0, t.ctx?.currentTime ?? 0, b)
   }
   function y() {
@@ -304,18 +313,18 @@ function Hf(t, e) {
       (h = !1),
       (m = !1))
   }
-  function k(P, b, T, C) {
+  function k(/** @type {boolean} */ P, /** @type {number} */ b, /** @type {number} */ T, /** @type {number} */ C) {
     if (!t.audible || !(P ? t.levels.music : t.levels.effects) || t.voices.size >= 16) return
     let S = t.hall?.play(P ? 'bow' : 'depth', b, T, C)
     if (P && S) {
       if (set.size >= 3) {
-        let _ = set.values().next().value
-        ;(_.setTargetAtTime(0, t.ctx.currentTime, 0.022), set.delete(_))
+        let _ = /** @type {AudioParam} */ (set.values().next().value)
+        ;(_.setTargetAtTime(0, /** @type {AudioContext} */ (t.ctx).currentTime, 0.022), set.delete(_))
       }
       set.add(S)
     }
   }
-  function z(P, b) {
+  function z(/** @type {DuelTypes.BattleView} */ P, /** @type {number} */ b) {
     if (!b) return n
     let { foe, hero, boss: boss2, events, combat } = P,
       mind = foe.mind,
@@ -389,9 +398,9 @@ function Hf(t, e) {
           event2.cue === 'egress' && (g(u, 0.014), (u = null)),
           event2.cue === 'resonate' || event2.cue === 'perfectCut')
         ) {
-          let pane2 = event2.pane,
+          let pane2 = /** @type {number} */ (event2.pane),
             O = event2.site ?? (pane2 >= 0 ? mirrorPaneCenter(pane2) : boss2),
-            U = Wk[(Math.max(0, pane2) + event2.note) % 8],
+            U = Wk[(Math.max(0, pane2) + /** @type {number} */ (event2.note)) % 8],
             q = combat.rules.tier === 'hard' ? 0.749 : 1
           k(!0, event2.cue === 'perfectCut' ? 0.095 : 0.07, q * 2 ** (U / 12), 0.74 * cameraRelativePan(hero, elements, O))
         }
@@ -419,6 +428,7 @@ function Hf(t, e) {
     reset: M,
   }
 }
+/** @type {Record<string,{src:string;gain:number}[]>} */
 var Vf = {}
 for (let t of ['easy', 'hard', 'nightmare'])
   Vf[t] = [1, 2, 3].map((e) => ({
@@ -431,20 +441,20 @@ var Eg = {
     nightmare: [94, 144, 126],
   },
   Gk = new Set(['toll', 'seal', 'commit', 'airReverse', 'perfectLock', 'turnback'])
-function Nf(t, e = globalThis) {
-  let n,
-    a,
-    i,
-    r,
+function Nf(/** @type {PresentationTypes.Mixer} */ t, e = globalThis) {
+  let /** @type {GainNode} */ n,
+    /** @type {BoundariesTypes.TrackPlayer} */ a,
+    /** @type {{src:string; gain:number} | null | undefined} */ i,
+    /** @type {number} */ r,
     o = !1,
     s = 0,
-    c,
-    l,
-    u,
-    f
-  function d(x) {
+    /** @type {GainNode} */ c,
+    /** @type {ReturnType<typeof ml>} */ l,
+    /** @type {GainNode} */ u,
+    /** @type {ReturnType<typeof ml>} */ f
+  function d(/** @type {number} */ x) {
     if (x === r) return
-    let currentTime = t.ctx.currentTime
+    let currentTime = /** @type {AudioContext} */ (t.ctx).currentTime
     ;(n.gain.setTargetAtTime(x, currentTime, x < r ? 0.033 : 0.23), (r = x))
   }
   function p(rewind = !1) {
@@ -456,11 +466,11 @@ function Nf(t, e = globalThis) {
       f?.restore(),
       rewind && (s = 0))
   }
-  function h(x, g, y) {
+  function h(/** @type {keyof typeof Eg} */ x, /** @type {number} */ g, /** @type {number} */ y) {
     if (!t.audible || !t.levels.music || !e.Audio || !t.ctx?.createMediaElementSource || o) return i && p()
     a ||
       ((n = t.ctx.createGain()),
-      n.connect(t.music),
+      n.connect(/** @type {GainNode} */ (t.music)),
       (c = t.ctx.createGain()),
       (u = t.ctx.createGain()),
       u.connect(n),
@@ -475,7 +485,7 @@ function Nf(t, e = globalThis) {
       i ? d(y) : (n.gain.cancelScheduledValues(0), (n.gain.value = r = y)),
       w !== i && ((i = w), a.select(w, g === 1 ? 60 / Eg[x][0] : 0)))
   }
-  function m(action, g) {
+  function m(/** @type {CrossingTypes.Traverse} */ action, /** @type {number} */ g) {
     if (!g) return
     let { tier, stage, active, t: k } = action
     if (stage === 'miss') {
@@ -487,7 +497,7 @@ function Nf(t, e = globalThis) {
       return i && p()
     ;(h(tier, 0, 0.94), stage === 'clash' && t.levels.effects && a?.active && l.duck(0.8, 0.18))
   }
-  function v(x, g) {
+  function v(/** @type {DuelTypes.BattleView} */ x, /** @type {number} */ g) {
     if (!g) return
     let { foe, combat, events } = x,
       mind = foe.mind,
@@ -511,10 +521,10 @@ function Nf(t, e = globalThis) {
     approach: m,
     update: v,
     silence: p,
-    speech(x) {
+    speech(/** @type {number} */ x) {
       x ? i && a?.active && f.duck(0.53, x) : f?.restore()
     },
-    accent(x) {
+    accent(/** @type {string} */ x) {
       i && r && a?.active && t.levels.effects && Gk.has(x) && l.duck(0.77, 0.24)
     },
     reset() {
@@ -700,7 +710,7 @@ var Wg = 48,
     gl_FragColor = vLight;
     ${ie}
   }`
-function Yf(t, e, renderOrder, vertexShader3, fragmentShader3, reduced, o = 1) {
+function Yf(/** @type {THREE.Object3D} */ t, /** @type {string} */ e, /** @type {number} */ renderOrder, /** @type {string} */ vertexShader3, /** @type {string} */ fragmentShader3, /** @type {PresentationTypes.Uniform<number>} */ reduced, o = 1) {
   let s = o > 1,
     instancedBufferGeometry = new InstancedBufferGeometry(),
     l = s ? [-1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1] : [-1, 0, 0, -1, 0, 1, 1, 0, 1, 1, 0, 0]
@@ -726,7 +736,7 @@ function Yf(t, e, renderOrder, vertexShader3, fragmentShader3, reduced, o = 1) {
     mesh = new Mesh(instancedBufferGeometry, shaderMaterial)
   ;((mesh.name = e), (mesh.frustumCulled = !1), (mesh.renderOrder = renderOrder), t.add(mesh))
   let m = 0
-  function v(y, w, M, k, z, P, b) {
+  function v(/** @type {DuelTypes.Beat} */ y, /** @type {number} */ w, /** @type {number} */ M, /** @type {number} */ k, /** @type {number} */ z, /** @type {number} */ P, /** @type {number} */ b) {
     let { x: T, z: C, width: width2 } = y.lane
     ;(u.setXYZW(m, T, C, w, M),
       f.setXYZW(m, width2, k, y.broken ? -1 : y.trap ? 1 : 0, b),
@@ -748,7 +758,7 @@ function Yf(t, e, renderOrder, vertexShader3, fragmentShader3, reduced, o = 1) {
     dispose: g,
   }
 }
-function Zf(t) {
+function Zf(/** @type {THREE.Object3D} */ t) {
   let e = {
       value: 0,
     },
@@ -758,7 +768,7 @@ function Zf(t) {
   function r() {
     ;(n.flush(), a.flush(), i.flush())
   }
-  function o(c, l) {
+  function o(/** @type {DuelTypes.BattleView} */ c, /** @type {boolean} */ l) {
     let perfect = c.foe.mind.perfect
     if (!perfect || perfect.frame >= perfect.end) return r()
     e.value = l ? 1 : 0

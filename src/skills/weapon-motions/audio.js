@@ -2,7 +2,7 @@
 import { cueCounts, cueFiles } from '../labels.js'
 
 /** @import * as Wm from './contracts.ts' */
-var i4 = {
+var /** @type {Record<string,number>} */ i4 = {
     'hit_hero_1.mp3': 0.05,
     'hit_hero_2.mp3': 0.061,
     'hit_hero_3.mp3': 0.144,
@@ -12,6 +12,7 @@ var i4 = {
     'land_1.mp3': 0.108,
     'land_2.mp3': 0.086,
   },
+  /** @type {Record<string,number>} */
   Za = {
     bk_leap: 0.17,
     block: 0.046,
@@ -20,6 +21,7 @@ var i4 = {
     'hit_boss_heavy_1.mp3': 0.128,
     'hit_boss_heavy_2.mp3': 0.107,
   }
+/** @param {(at:number, cue:string, strength:number, rate?:number, pan?:number)=> void} t @param {string | undefined} o @param {boolean | undefined} s */
 function l4(t, o, s) {
   switch (o) {
     case 'rally':
@@ -76,19 +78,21 @@ function Uu(t, o, rate = t.rate) {
 function Qa(t, o) {
   let { clip, hits, contacts = hits, charge, voice } = t,
     a = voice.pattern?.(clip),
+    /** @type {Wm.Timing[]} */
     l = [],
     i = 0
   for (let clipItem of clip) i = (Math.imul(i, 31) + clipItem.charCodeAt(0)) >>> 0
   let pitch = voice.pitch * (1 + ((i % 151) - 75) * 0.001),
     p = 0
+  /** @param {number} u @param {string} f @param {number} level */
   function h(u, f, level, rate = 1, pan = 0, impact = !1) {
     let w = f === 'hit_hero' ? p++ : l.length,
-      y = cueCounts[f] && cueFiles(f)[(i + w) % cueCounts[f]],
-      gate = Za[y] ?? Za[f]
+      y = /** @type {string | undefined} */ (cueCounts[f] && cueFiles(f)[(i + w) % cueCounts[f]]),
+      gate = Za[/** @type {string} */ (y)] ?? Za[f]
     l.push({
       at: Math.max(0, u),
       name: y ?? f,
-      offset: i4[y] ?? 0,
+      offset: i4[/** @type {string} */ (y)] ?? 0,
       gate,
       level,
       rate,
@@ -112,7 +116,7 @@ function Qa(t, o) {
       Q = V ? 0.096 : 0.172
     ;(h(hits[u] - Q, 'wind', 0.27 * S, (0.132 / Q) * L, -Z),
       V || h(hits[u] - 0.206, voice.swing, 0.31 * S, L, -Z),
-      g && h(hits[u], voice.shot, 0.57 * S, L, -Z))
+      g && h(hits[u], /** @type {string} */ (voice.shot), 0.57 * S, L, -Z))
     let j = w ? 'block' : y ? 'surge' : voice.hit
     ;(h(f, j, (w ? 0.31 : 0.43) * S, w ? 0.74 * L : L, Z),
       h(f, 'depth', (y ? 0.21 : 0.5) * S, Math.sqrt(L), 0, !0))
@@ -157,18 +161,23 @@ function P1(t, o, s) {
 /** @type {Wm.AudioFactory} */
 function wn(t, voice, s) {
   let e = t.contacts ?? t.hits,
+    /** @type {Wm.Section[] | undefined} */
     n = s?.map(() => ({
       cues: [],
     })),
+    /** @type {Map<Wm.Timing, Wm.Section> | undefined} */
     r = s && new Map(),
-    c = (_) => n[s.findLastIndex((g) => g <= _)],
-    a = (_, g, b) => {
+    c = /** @param {number} _ */ (_) => /** @type {Wm.Section[]} */ (n)[/** @type {readonly number[]} */ (s).findLastIndex((g) => g <= _)],
+    a = /** @param {number} _ @param {Wm.Timing[]} g @param {number} b */ (_, g, b) => {
       let w = c(b)
       w.last = b
-      for (let y of g) r.set(y, w)
+      for (let y of g) /** @type {Map<Wm.Timing,Wm.Section>} */ (r).set(y, w)
     },
+    /** @type {Wm.Timing[][]} */
     l = [],
+    /** @type {Wm.Timing[][]} */
     i = [],
+    /** @type {WeakSet<Wm.Timing>} */
     weakSet = new WeakSet(),
     score = Qa(
       {
@@ -181,9 +190,10 @@ function wn(t, voice, s) {
         i[_] = w
       },
     )
-  if (n) for (let cue of score.cues) (r.get(cue) ?? c(cue.at)).cues.push(cue)
-  let h = e.at(-1),
+  if (n) for (let cue of score.cues) (/** @type {Map<Wm.Timing,Wm.Section>} */ (r).get(cue) ?? c(cue.at)).cues.push(cue)
+  let h = /** @type {number} */ (e.at(-1)),
     advance = P1(t, score, n)
+  /** @param {Wm.CueSink} _ @param {Wm.Playback} g @param {Map<Wm.Timing, Wm.Timing>} [b] */
   function f(_, g, b) {
     if (g.contact != null) {
       if (b) return
@@ -200,8 +210,10 @@ function wn(t, voice, s) {
       Z && _.play(Z, Math.max(0, Z.at - g.time))
     }
   }
+  /** @param {Wm.SwingVoice} _ @param {Wm.SwingVoice} [g] */
   function m(_, g) {
     let b = g ?? _,
+      /** @type {Map<Wm.Timing, Wm.Timing>} */
       map = new Map()
     for (let cue2 of score.cues) {
       if (weakSet.has(cue2) || cue2.name.startsWith('hit_hero_')) continue
@@ -222,10 +234,11 @@ function wn(t, voice, s) {
         ...score,
         cues: [...map.values(), ...V],
       },
-      play: (S, L) => f(S, L, map),
+      play: /** @param {Wm.CueSink} S @param {Wm.Playback} L */ (S, L) => f(S, L, map),
+      /** @param {Wm.CueSink} S @param {Wm.WeaponEvent} L @param {number} Z */
       contact(S, L, Z) {
         b.play(S, L, Z)
-        let { index } = L
+        let { index } = /** @type {Wm.WeaponEvent & {index:number}} */ (L)
         if (y[index]) for (let j of y[index]) S.play(j, j.at - e[index])
       },
     }

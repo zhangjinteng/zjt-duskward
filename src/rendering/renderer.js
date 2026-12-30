@@ -1,7 +1,12 @@
 // 按设备能力与战斗入口选择后端。初始化失败时先释放资源，再用新的画布尝试回退。
+/** @import * as App from '../../types/index.ts' */
 import { makeRematchUrl } from '../core/progress.ts'
 import { warmRenderer } from './adaptive-resolution.js'
 import { disposeGraphics } from './dispose.js'
+/**
+ * @param {Pick<App.Encounter, "boss">} choice
+ * @param {URLSearchParams} params
+ */
 function preferWebGPU(choice, params, browser = globalThis) {
   return ['warden', 'lion'].includes(choice.boss.id) && supportsWebGPU(params, browser)
 }
@@ -11,6 +16,10 @@ function supportsWebGPU(params, browser = globalThis) {
   let renderer = params.get('renderer')
   return renderer ? renderer === 'webgpu-ultra' : !browser.matchMedia?.('(pointer: coarse)').matches
 }
+/**
+ * @param {string} href
+ * @param {App.PlayableFight} choice
+ */
 function fallbackURL(href, choice) {
   let url = makeRematchUrl(href, choice, choice.loadout)
   return (url.searchParams.set('renderer', 'fallback'), url)
@@ -38,7 +47,8 @@ async function createRenderer(
 ) {
   let preparing = !0,
     lost = !1,
-    reason
+    /** @type {Parameters<App.DeviceLost>[0] | undefined} */ reason
+  /** @param {Parameters<App.DeviceLost>[0]} error */
   function onLoss(error) {
     lost ||
       ((lost = !0),
@@ -48,9 +58,11 @@ async function createRenderer(
         browser.location.replace(fallbackURL(browser.location.href, choice))))
   }
   let progress = 0
+  /** @param {number} step */
   function report(step) {
     step <= progress || ((progress = step), advance())
   }
+  /** @param {App.CombatViewFactory} [factory] */
   async function setup(factory) {
     let encounter = await create(canvas, factory)
     try {
@@ -70,10 +82,10 @@ async function createRenderer(
   if (!preferWebGPU(choice, params, browser)) return setup()
   try {
     let { createCombatView } = await load(choice.boss.id)
-    return await setup((...n) => createCombatView(...n, onLoss))
+    return await setup((...n) => /** @type {App.CombatViewModuleFactory} */ (createCombatView)(...n, onLoss))
   } catch (t) {
     ;((lost = !0), console.warn('WebGPU unavailable, loading WebGL', t))
-    let n = canvas.cloneNode(!1)
+    let n = /** @type {HTMLCanvasElement} */ (canvas.cloneNode(!1))
     return (canvas.replaceWith(n), (canvas = n), setup())
   }
 }

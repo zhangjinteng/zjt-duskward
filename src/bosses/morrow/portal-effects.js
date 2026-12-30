@@ -1,4 +1,10 @@
+/** @import * as Mo from './stage-types.ts' */
 // 塔、拱门、传送门与轨道装饰。
+/** @import * as THREE from 'three' */
+/** @import * as CrossingTypes from './crossing.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
 import { vertexSource7, vertexSource8 } from '../../shaders/morrow-sources.ts'
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
@@ -171,7 +177,7 @@ var Gm = `
     gl_FragColor = vec4(c,1.);
     ${ie}
   }`
-function Om(t, e) {
+function Om(/** @type {THREE.Scene} */ t, /** @type {THREE.CubeTexture} */ e) {
   let group = new Group()
   ;((group.name = 'Morrow | Pursuit'), (group.visible = !1), t.add(group))
   let uniforms = {
@@ -188,7 +194,7 @@ function Om(t, e) {
       value: e,
     },
   }
-  function i(u, f, d, p) {
+  function i(/** @type {string} */ u, /** @type {string} */ f, /** @type {typeof F5} */ d, /** @type {number[]} */ p) {
     let shaderMaterial = new ShaderMaterial({
         vertexShader: E5,
         fragmentShader: W5,
@@ -230,32 +236,32 @@ function Om(t, e) {
     for (let d of Qn) s.push(6 + 3.25 * d, u, d, f === d ? 1 : 0.72)
   let c = i('Suspended glass', 'PORTAL', I5, s)
   i('Suspended crossing', 'DAIS', B5, [0, 99, 0, 0])
-  let l = (u, f) => {
+  let l = (/** @type {CrossingTypes.Traverse|null} */ u, /** @type {boolean} */ f) => {
     if (((group.visible = u?.tier === 'hard' && u.reveal > 0 && u.launch < 0.38 && !u.drop), !group.visible)) return
-    let { d, front: front2, clock, reveal, player } = u
+    let { d, front: front2, clock, reveal, player } = /** @type {CrossingTypes.Traverse} */ (u)
     ;((r.visible = d < 92),
       (o.visible = c.visible = d < 95),
       uniforms.uTrack.value.set(d, front2, f ? 0 : clock, reveal),
-      uniforms.uSignal.value.set(u.cut?.at ?? -1, +!f),
+      uniforms.uSignal.value.set(/** @type {CrossingTypes.Traverse} */ (u).cut?.at ?? -1, +!f),
       uniforms.uRunner.value.set(player.x, player.y + 1, player.z))
   }
   return (
     (l.dispose = () => {
       group.removeFromParent()
-      for (let childrenItem of group.children) (childrenItem.geometry?.dispose?.(), childrenItem.material?.dispose?.())
+      for (let childrenItem of /** @type {Mo.Surface[]} */ (group.children)) (childrenItem.geometry?.dispose?.(), childrenItem.material?.dispose?.())
     }),
     l
   )
 }
 function G5() {
   let t = seededRandom(71809),
-    e = [],
-    n = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = [],
     a = []
-  function i(s, c, l, u, f, d, p) {
+  function i(/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ l, /** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p) {
     ;(e.push(s, c, l), n.push(u, f, d, p))
   }
-  function r(s, c, l, u, f) {
+  function r(/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ l, /** @type {number} */ u, /** @type {number} */ f) {
     for (let index = 0; index <= f; index++) {
       let p = e.length / 3
       for (let h of [-1, 1]) i(h, 0, 0, l + (u * index) / f, s, c, 0)
@@ -272,7 +278,7 @@ function G5() {
         d = l ? (index % 4 === 3 ? 1.6 : 0.63) + 0.27 * f : 0.025 + 0.22 * f ** 3,
         p = l ? 0.085 + 0.084 * f : d * 0.21,
         h = e.length / 3,
-        m = (v, x, g) => i(v, x, g, u, s, l ? 3 : 4, f)
+        m = (/** @type {number} */ v, /** @type {number} */ x, /** @type {number} */ g) => i(v, x, g, u, s, l ? 3 : 4, f)
       ;(m(-d * 0.79, 0, 0),
         m(d * 1.21, 0, 0),
         m(-d * 0.43, p, 0),
@@ -316,7 +322,7 @@ var O5 = vertexSource7,
     gl_FragColor=vec4(c,alpha);
     ${ie}
   }`
-function qm(t) {
+function qm(/** @type {THREE.Scene} */ t) {
   let uRunner = {
       value: new Vector3(),
     },
@@ -339,13 +345,13 @@ function qm(t) {
       }),
     )
   ;((mesh.name = 'Morrow | Takeoff'), (mesh.frustumCulled = mesh.visible = !1), t.add(mesh))
-  let i = (r, o) => {
+  let i = (/** @type {CrossingTypes.Traverse|null} */ r, /** @type {boolean} */ o) => {
     if (!r || r.stage !== 'launch' || o) {
       mesh.visible = !1
       return
     }
     let { x: s, y: c, z: l } = r.player
-    ;(mesh.visible || mesh.position.set(s, 0, 194 - r.takeoff),
+    ;(mesh.visible || mesh.position.set(s, 0, 194 - /** @type {number} */ (r.takeoff)),
       (mesh.visible = !0),
       (uFlight.value = r.launch),
       uRunner.value.set(s, c, l).sub(mesh.position))
@@ -359,9 +365,9 @@ function qm(t) {
 }
 function U5() {
   let t = seededRandom(83041),
-    e = [],
-    n = [],
-    a = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = [],
+    /** @type {number[]} */ a = [],
     i = 29,
     r = Array.from(
       {
@@ -369,7 +375,7 @@ function U5() {
       },
       (l, u) => ((u + t() * 0.67) * 2 * Math.PI) / i,
     )
-  function o(l, u, f) {
+  function o(/** @type {number[]} */ l, /** @type {number[]} */ u, /** @type {number[]} */ f) {
     let d = t(),
       p = (l[0] + u[0] + f[0]) / 3,
       h = (l[1] + u[1] + f[1]) / 3
@@ -438,7 +444,7 @@ var $5 = `
     gl_FragColor=vec4(c,fade);
     ${ie}
   }`
-function Um(t) {
+function Um(/** @type {THREE.Scene} */ t) {
   let uAge = {
       value: 0,
     },
@@ -461,9 +467,9 @@ function Um(t) {
     mesh.scale.setScalar(19),
     (mesh.visible = !1),
     t.add(mesh))
-  let a = (i, r) => {
-    ;((mesh.visible = !r && i?.shattered > 0 && i.shattered < 1.68),
-      mesh.visible && ((mesh.position.z = 194 - (i.tier === 'hard' ? -12 : 63)), (uAge.value = i.shattered)))
+  let a = (/** @type {CrossingTypes.Traverse|null} */ i, /** @type {boolean} */ r) => {
+    ;((mesh.visible = !r && /** @type {number} */ (/** @type {CrossingTypes.Traverse} */ (i)?.shattered) > 0 && /** @type {CrossingTypes.Traverse} */ (i).shattered < 1.68),
+      mesh.visible && ((mesh.position.z = 194 - (/** @type {CrossingTypes.Traverse} */ (i).tier === 'hard' ? -12 : 63)), (uAge.value = /** @type {CrossingTypes.Traverse} */ (i).shattered)))
   }
   return (
     (a.dispose = () => {
@@ -483,11 +489,13 @@ var lc = 40,
   Za = 3,
   _u = 4,
   sc = 5
-function V5(t, e) {
+function V5(/** @type {Mo.BuildPanel} */ t, /** @type {number[]} */ e) {
+  /** @type {number[]} */
   let n = [],
-    a = [],
-    i = []
-  function r(l, u, f, d, p, h = 1) {
+    /** @type {number[]} */ a = [],
+    /** @type {number[]} */ i = []
+  /** @param {number[]|null} [p] */
+  function r(/** @type {number} */ l, /** @type {number[]} */ u, /** @type {number[]} */ f, /** @type {number[]} */ d, p, h = 1) {
     let m = n.length / 3
     ;(l === _n && (h += (m * 0.618033) % 0.99),
       n.push(...u, ...f, ...d),
@@ -495,8 +503,8 @@ function V5(t, e) {
       i.push(m, m + 1, m + 2),
       p && (n.push(...p), a.push(-1, 1, l, h), i.push(m, m + 2, m + 3)))
   }
-  function o(l, u, f, d) {
-    let p = (h, [m, v]) => {
+  function o(/** @type {number} */ l, /** @type {number} */ u, /** @type {number} */ f, /** @type {number[][]} */ d) {
+    let p = (/** @type {number} */ h, /** @type {number[]} */ [m, v]) => {
       let angle = ((h + 0.5) * Math.PI * 2) / f
       return [l + Math.cos(angle) * v, m, u + Math.sin(angle) * v]
     }
@@ -511,7 +519,7 @@ function V5(t, e) {
         v[1] ? (x[1] ? r(v[2], g, y, w, M, v[3]) : r(v[2], w, M, g)) : r(v[2], g, y, w)
       }
   }
-  function s(l, u, f = Cn) {
+  function s(/** @type {number} */ l, /** @type {(v:number)=>number[][]} */ u, f = Cn) {
     let d = u(0)
     for (let index = 1; index <= l; index++) {
       let h = u(index / l)
@@ -537,6 +545,7 @@ function V5(t, e) {
     instancedBufferGeometry
   )
 }
+/** @param {Mo.PanelBuilder} panel */
 function N5({ shaft, rib }) {
   shaft(0, 0, 8, [
     [-66, 0],
@@ -567,7 +576,7 @@ function N5({ shaft, rib }) {
     for (let a of [!1, !0])
       rib(
         a ? 6 : 10,
-        (i) => {
+        (/** @type {number} */ i) => {
           let r = n * (1 + (lc * 0.5 - 1) * i * i),
             o = -26 + (a ? 22 : 28) * i,
             s = a ? 0.24 : 1.32
@@ -587,7 +596,7 @@ function N5({ shaft, rib }) {
     ])
   }
   for (let n of Vi)
-    rib(6, (a) => {
+    rib(6, (/** @type {number} */ a) => {
       let i = 1 + a * 14,
         r = -3 - 25 * a * a
       return [
@@ -604,6 +613,7 @@ function N5({ shaft, rib }) {
     [-1, 0, Za],
   ])
 }
+/** @param {Mo.PanelBuilder} panel */
 function Y5({ shaft }) {
   ;(shaft(0, 0, 6, [
     [-46, 0],
@@ -621,6 +631,7 @@ function Y5({ shaft }) {
       [7, 0, Za],
     ]))
 }
+/** @param {Mo.PanelBuilder} panel */
 function X5({ shaft, rib }) {
   for (let n of Vi) {
     shaft(33 * n, 0, 8, [
@@ -637,7 +648,7 @@ function X5({ shaft, rib }) {
       for (let i of [!1, !0])
         rib(
           16,
-          (r) => {
+          (/** @type {number} */ r) => {
             let o = n * 33 * (1 - r * r),
               s = a * ((i ? 46 : 37) * r - 2),
               c = i ? 1.9 : 0.4
@@ -663,7 +674,7 @@ function X5({ shaft, rib }) {
     for (let a of [4.8, 4, 3, 1.6])
       rib(
         28,
-        (i) => {
+        (/** @type {number} */ i) => {
           let angle = i * Math.PI * 2,
             cosine = Math.cos(angle),
             sine = Math.sin(angle),
@@ -677,6 +688,7 @@ function X5({ shaft, rib }) {
         Ia,
       )
 }
+/** @param {Mo.PanelBuilder} panel */
 function K5({ face }) {
   let e = [-0.55, -0.5, 0],
     n = [0.27, -1, 0.15],
@@ -803,7 +815,8 @@ var Z5 = `
     gl_FragColor = vec4(color,1.);
     ${ie}
   }`
-function Hm(t, e) {
+/** @param {PresentationTypes.MaterialFactory} [e] */
+function Hm(/** @type {THREE.Group} */ t, e) {
   let group = new Group()
   ;((group.name = 'Morrow | Vault'), (group.visible = !1))
   let uniforms = {
@@ -839,7 +852,7 @@ function Hm(t, e) {
     }
     for (let index3 = 0; index3 < 232; index3++) s.push(l * (23 + i() * 16), i() * cc, i() * Fo, 0.04 + i() ** 5 * 0.85)
   }
-  function c(l, u, f, defines = {}) {
+  function c(/** @type {string} */ l, /** @type {Mo.BuildPanel} */ u, /** @type {number[]} */ f, defines = {}) {
     let p =
         e?.(uniforms, defines, cc, Fo) ??
         new ShaderMaterial({
@@ -885,26 +898,27 @@ function Hm(t, e) {
       },
       dispose() {
         group.removeFromParent()
-        for (let childrenItem of group.children) (childrenItem.geometry.dispose(), childrenItem.material.dispose())
+        for (let childrenItem of /** @type {Mo.Surface[]} */ (group.children)) (childrenItem.geometry.dispose(), childrenItem.material.dispose())
       },
     }
   )
 }
 function Q5() {
   let t = seededRandom(36151),
-    e = [],
-    n = [],
-    a = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = [],
+    /** @type {number[]} */ a = [],
+    /** @type {number[]} */
     i = [],
     r = [
       [1, 0],
       [0, 1],
       [0, 0],
     ]
-  function o(c, l, u, f, d) {
+  function o(/** @type {number} */ c, /** @type {number} */ l, /** @type {number[]} */ u, /** @type {number} */ f, /** @type {number} */ d) {
     let p = (Math.PI * 2) / c
     for (let h = 0; h < c; ++h) {
-      let g = function (w, M, k) {
+      let g = function (/** @type {number[]} */ w, /** @type {number[]} */ M, /** @type {number[]} */ k) {
           let z = (w[0] + M[0] + k[0]) / 3,
             P = (w[1] + M[1] + k[1]) / 3,
             b = t()
@@ -924,7 +938,7 @@ function Q5() {
             angle2 = angle + (p - d) * ((index2 + P) / f - 0.5),
             T = u[index] + (z && index && index + 1 < u.length ? (t() - 0.5) * 0.073 : 0)
           if ((M.push([T * Math.cos(angle2), T * Math.sin(angle2)]), !index2 || !y)) continue
-          let [C, S] = [y[index2 - 1], y[index2]],
+          let [C, S] = [/** @type {number[][]} */ (y)[index2 - 1], /** @type {number[][]} */ (y)[index2]],
             [_, L] = [M[index2 - 1], M[index2]]
           t() < 0.5 ? (u[index - 1] && g(C, S, L), g(C, L, _)) : (u[index - 1] && g(C, S, _), g(S, L, _))
         }
@@ -1027,7 +1041,8 @@ var j5 = vertexSource8,
     gl_FragColor = vec4(col,alpha*uFade);
     ${ie}
   }`
-function Vm(t, e) {
+/** @param {PresentationTypes.MaterialFactory} [e] */
+function Vm(/** @type {THREE.Scene} */ t, e) {
   let uniforms = {
       uTime: {
         value: 0,
@@ -1064,24 +1079,24 @@ function Vm(t, e) {
     (mesh.visible = !1),
     t.add(mesh))
   let r = 0
-  function o(position, l, u, f, d, p) {
-    if (((mesh.visible = l != null && l < 45 && l > -12 && f < 0.75), !mesh.visible)) {
+  function o(/** @type {BoundariesTypes.Position} */ position, /** @type {number|null|undefined} */ l, /** @type {boolean|undefined} */ u, /** @type {number|undefined} */ f, /** @type {number} */ d, /** @type {boolean} */ p) {
+    if (((mesh.visible = /** @type {number} */ (l) != null && /** @type {number} */ (l) < 45 && /** @type {number} */ (l) > -12 && /** @type {number} */ (f) < 0.75), !mesh.visible)) {
       r = 0
       return
     }
-    if (f < 0) r = l
+    if (/** @type {number} */ (f) < 0) r = /** @type {number} */ (l)
     else if (r > 0) {
       let x = Math.min(0.16, r * 0.014)
-      ;((l += r * (1 - K.smoothstep(f, 0, x))), (f = Math.max(0, f - x * 0.82)))
+      ;((/** @type {number} */ (l) += r * (1 - K.smoothstep(/** @type {number} */ (f), 0, x))), (/** @type {number} */ (f) = Math.max(0, /** @type {number} */ (f) - x * 0.82)))
     }
-    ;(mesh.position.set(position.x, position.y - l, position.z - 0.45 * l),
+    ;(mesh.position.set(position.x, position.y - /** @type {number} */ (l), position.z - 0.45 * /** @type {number} */ (l)),
       (uniforms.uTime.value = p ? 0 : d),
       (uniforms.uMotion.value = p ? 0 : 1),
-      (uniforms.uArmed.value = u || f >= 0 ? 1 : 0),
-      (uniforms.uAge.value = f))
-    let h = 1 - K.smoothstep(l, 35, 45),
-      m = K.smoothstep(l, -11, -2),
-      v = 1 - K.smoothstep(f, 0.02, p ? 0.17 : 0.66)
+      (uniforms.uArmed.value = u || /** @type {number} */ (f) >= 0 ? 1 : 0),
+      (uniforms.uAge.value = /** @type {number} */ (f)))
+    let h = 1 - K.smoothstep(/** @type {number} */ (l), 35, 45),
+      m = K.smoothstep(/** @type {number} */ (l), -11, -2),
+      v = 1 - K.smoothstep(/** @type {number} */ (f), 0.02, p ? 0.17 : 0.66)
     uniforms.uFade.value = h * m * v
   }
   function s() {
@@ -1093,11 +1108,11 @@ function Vm(t, e) {
   }
 }
 function Nm(t = !1) {
-  let e = [],
-    n = [],
-    a = [],
+  let /** @type {number[]} */ e = [],
+    /** @type {number[]} */ n = [],
+    /** @type {number[]} */ a = [],
     i = seededRandom(9921)
-  function r(s, c, l, u, f) {
+  function r(/** @type {number[]} */ s, /** @type {number[]} */ c, /** @type {number[]} */ l, /** @type {number} */ u, /** @type {number} */ f) {
     let d = (s[0] + c[0] + l[0]) / 3,
       p = (s[1] + c[1] + l[1]) / 3,
       h = i()
@@ -1123,7 +1138,7 @@ function Nm(t = !1) {
         for (let index2 = 0; index2 <= x; index2++) {
           let y = (index2 + (index2 && index2 < x ? 0.3 * (i() - 0.5) : 0)) / x
           if ((v.push([h + (m - h) * y, index]), !u || !index2)) continue
-          let w = [u[index2 - 1], u[index2], v[index2], v[index2 - 1]],
+          let w = [/** @type {number[][]} */ (u)[index2 - 1], /** @type {number[][]} */ (u)[index2], v[index2], v[index2 - 1]],
             M = [w.reduce((k, z) => k + z[0] * 0.25, 0), index - 0.7 + 0.4 * i()]
           for (let index3 = 0; index3 < 4; index3++) r(w[index3], w[(index3 + 1) % 4], M, s, c)
         }
@@ -1144,7 +1159,7 @@ function Nm(t = !1) {
           if (
             (f.push([m * v + (h ? 0 : (i() - 0.5) * 0.46), index4 + (x || h ? 0 : (i() - 0.5) * 0.58)]), l && d)
           ) {
-            let g = [l[d - 1], l[d], f[d], f[d - 1]],
+            let g = [/** @type {number[][]} */ (l)[d - 1], /** @type {number[][]} */ (l)[d], f[d], f[d - 1]],
               w = [g.reduce((M, k) => M + k[0] * 0.25, 0) + (i() - 0.5) * 0.18, index4 - 0.64 + i() * 0.28]
             for (let M = 0; M < 4; M++) r(g[M], g[(M + 1) % 4], w, s, c)
           }
@@ -1333,7 +1348,7 @@ var Km = `
     gl_FragColor=vec4(c,1.);
     ${ie}
   }`
-function Zm(t, e, n, a, i) {
+function Zm(/** @type {THREE.Scene} */ t, /** @type {THREE.WebGLRenderer} */ e, /** @type {ContractsTypes.ForgeUniforms} */ n, /** @type {PresentationTypes.Hall} */ a, /** @type {THREE.CubeTexture} */ i) {
   let group = new Group()
   t.add(group)
   let clock = {
@@ -1341,7 +1356,7 @@ function Zm(t, e, n, a, i) {
     },
     uniforms = {
       uPlayer: n.uPlayer,
-      uCracks: a.floor.material.uniforms.uCracks,
+      uCracks: /** @type {THREE.ShaderMaterial} */ (a.floor.material).uniforms.uCracks,
       uSky: {
         value: i,
       },
@@ -1362,7 +1377,7 @@ function Zm(t, e, n, a, i) {
       },
     },
     mesh = l(group)
-  function l(g) {
+  function l(/** @type {THREE.Group} */ g) {
     let mesh2 = new Mesh(
       Nm(),
       new ShaderMaterial({
@@ -1406,8 +1421,9 @@ function Zm(t, e, n, a, i) {
       height: 1152,
       clipBias: 3e-4,
     })(!!e.extensions.has('EXT_color_buffer_float'))
-  ;((mesh2.material.side = ze), (mesh2.renderOrder = -2))
+  ;((/** @type {THREE.Material} */ (mesh2.material).side = ze), (mesh2.renderOrder = -2))
   let geometry = mesh.geometry,
+    /** @type {THREE.BufferGeometry|undefined} */
     h,
     uGallery = {
       value: 0,
@@ -1445,32 +1461,32 @@ function Zm(t, e, n, a, i) {
       }),
     )
   ;(mesh3.position.set(-4.35, 5.69, 94), group.add(mesh3))
-  let x = (g, y) => {
+  let x = (/** @type {CrossingTypes.Traverse|null} */ g, /** @type {boolean} */ y) => {
     if (((group.visible = !!g && g.drop === 0 && g.launch < 0.35), !group.visible)) return
     clock.value++
-    let w = g.tier === 'hard'
+    let w = /** @type {CrossingTypes.Traverse} */ (g).tier === 'hard'
     ;((mesh2.geometry = w ? (h ??= Nm(!0)) : geometry),
-      (uGallery.value = w && g.opening && !g.opening.done ? g.opening.boss.opacity : 0),
-      (mesh3.visible = w ? g.d < -35 : g.reveal > 0 && g.d < ba),
+      (uGallery.value = w && /** @type {CrossingTypes.Traverse} */ (g).opening && !/** @type {CrossingTypes.Traverse} */ (g).opening.done ? /** @type {CrossingTypes.Traverse} */ (g).opening.boss.opacity : 0),
+      (mesh3.visible = w ? /** @type {CrossingTypes.Traverse} */ (g).d < -35 : /** @type {CrossingTypes.Traverse} */ (g).reveal > 0 && /** @type {CrossingTypes.Traverse} */ (g).d < ba),
       mesh3.position.set(w ? -2.35 : -4.35, w ? 5.29 : 5.69, 194 - (w ? -39 : 100)))
-    let M = g.cut ?? g.threat,
-      k = g.threat ? g.threat.remaining / 1.36 : M ? (M.at - g.d) / 10 : 0
-    ;(uniforms.uHunt.value.set(+w, g.radius ?? 15, k, y ? 0 : g.clock),
-      uniforms.uBreach.value.set(g.breach?.x ?? 0, g.breach?.d ?? -100, g.breach ? g.clock - g.breach.at : 0),
+    let /** @type {{x:number;at:number;resolved?:boolean;returnX?:number}|null|undefined} */ M = /** @type {CrossingTypes.Traverse} */ (g).cut ?? /** @type {CrossingTypes.Traverse} */ (g).threat,
+      k = /** @type {CrossingTypes.Traverse} */ (g).threat ? /** @type {number} */ (/** @type {CrossingTypes.Traverse} */ (g).threat.remaining) / 1.36 : M ? (M.at - /** @type {CrossingTypes.Traverse} */ (g).d) / 10 : 0
+    ;(uniforms.uHunt.value.set(+w, /** @type {CrossingTypes.Traverse} */ (g).radius ?? 15, k, y ? 0 : /** @type {CrossingTypes.Traverse} */ (g).clock),
+      uniforms.uBreach.value.set(/** @type {CrossingTypes.Traverse} */ (g).breach?.x ?? 0, /** @type {CrossingTypes.Traverse} */ (g).breach?.d ?? -100, /** @type {CrossingTypes.Traverse} */ (g).breach ? /** @type {CrossingTypes.Traverse} */ (g).clock - /** @type {CrossingTypes.Traverse} */ (g).breach.at : 0),
       w
-        ? uniforms.uSlash.value.set(M?.x ?? 0, M && !M.resolved ? M.at : -100, g.threat ? 1.47 : 1.55, 0)
+        ? uniforms.uSlash.value.set(M?.x ?? 0, M && !M.resolved ? M.at : -100, /** @type {CrossingTypes.Traverse} */ (g).threat ? 1.47 : 1.55, 0)
         : uniforms.uSlash.value.set(M?.x ?? 0, M?.at ?? -20, M?.returnX ?? 0, M?.returnX != null ? M.at + 6 : -20),
-      uniforms.uRoad.value.set(g.d, g.front, g.reveal),
+      uniforms.uRoad.value.set(/** @type {CrossingTypes.Traverse} */ (g).d, /** @type {CrossingTypes.Traverse} */ (g).front, /** @type {CrossingTypes.Traverse} */ (g).reveal),
       uniforms.uRace.value.set(
-        (w ? -26 : 49) - 14 * g.shattered,
-        g.shattered < 0 ? 0 : 1 - easeTraversalRange(g.shattered, 0.6, 1.6),
+        (w ? -26 : 49) - 14 * /** @type {CrossingTypes.Traverse} */ (g).shattered,
+        /** @type {CrossingTypes.Traverse} */ (g).shattered < 0 ? 0 : 1 - easeTraversalRange(/** @type {CrossingTypes.Traverse} */ (g).shattered, 0.6, 1.6),
         +y,
       ))
   }
   return (
     (x.dispose = () => {
       ;(group.removeFromParent(),
-        mesh2 !== mesh && (mesh2.dispose?.(), mesh2.material?.dispose?.()),
+        mesh2 !== mesh && (mesh2.dispose?.(), /** @type {THREE.Material} */ (mesh2.material)?.dispose?.()),
         mesh.material.dispose(),
         geometry.dispose(),
         h?.dispose(),
@@ -1540,7 +1556,8 @@ var tw = `
     gl_FragColor = vec4(c*vSpark.y,1.);
     ${ie}
   }`
-function Jm(t, e, n, a) {
+/** @param {THREE.ShaderMaterial} [a] */
+function Jm(/** @type {THREE.Scene} */ t, /** @type {ContractsTypes.ForgeUniforms} */ e, /** @type {THREE.CubeTexture} */ n, a) {
   let i = seededRandom(33163),
     r = []
   for (let index = 0; index < 1080; index++) r.push(i() * Math.PI * 2, 15 + i() ** 2 * 25, i(), i())
@@ -1571,7 +1588,7 @@ function Jm(t, e, n, a) {
       }),
   )
   ;((mesh.name = 'Inverted glass'), (mesh.frustumCulled = !1), (mesh.visible = !1), t.add(mesh))
-  let d = (p, h = 0) => {
+  let d = (/** @type {number} */ p, h = 0) => {
     mesh.visible = e.uInversion.value > 0.02 && h < 1
   }
   return (

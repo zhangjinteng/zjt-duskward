@@ -1,3 +1,4 @@
+/** @import * as Sk from "./combat.ts" */
 // 根据动作阶段检查起跳、滞空、俯冲和落地条件，衔接窗口与角色朝向共同决定下一步动作。
 import { validateMove, indexMoves, advanceCues } from '../combat/actions.ts'
 import {
@@ -70,7 +71,7 @@ import {
   gunnerSkills,
   weaponRegistry,
 } from '../config/rules.js'
-var Ho = [
+var /** @type {(keyof Sk.WeaponDefinition)[]} */ Ho = [
     'id',
     'name',
     'moves',
@@ -99,12 +100,14 @@ var Ho = [
     punish: null,
     follow: null,
   })
+/** @param {Sk.Weapon} o @param {Sk.WeaponDefinition['moves'][number]} n */
 function Uo(o, n) {
   if (n.id !== Fo) {
     if (!n.step) throw new TypeError(`Weapon ${o} has no step for ${n.id}`)
     if (!n.begin && n.id !== 'hurt') throw new TypeError(`Weapon ${o} cannot begin ${n.id}`)
   }
 }
+/** @template {Sk.WeaponDefinition} T @param {T} o */
 function sn(o) {
   for (let c of Ho) if (o[c] == null) throw new TypeError(`Weapon ${o.id ?? '?'} is missing ${c}`)
   let moves = indexMoves('Weapon ' + o.id, o.moves)
@@ -133,18 +136,24 @@ function sn(o) {
       ...o.tactics,
     }),
     moves,
-    skills: Object.freeze(o.moves.filter((move) => !move.reaction)),
+    skills: /** @type {readonly (T['moves'][number] & import('../../types/index.ts').BookSkill)[]} */ (Object.freeze(o.moves.filter((move) => !move.reaction))),
     motion,
   })
 }
+/**
+ * @template {Sk.CompiledWeapon} T
+ * @param {readonly T[]} o
+ * @param {import('../../types/index.ts').CombatRegistry['pairing'] | null} [pairing]
+ */
 function ia(o, pairing = null) {
+  /** @type {Map<Sk.Weapon, T>} */
   let map = new Map()
   for (let a of o) {
     if (map.has(a.id)) throw new RangeError('Weapon defined twice: ' + a.id)
     map.set(a.id, a)
   }
   for (let a of Object.keys(pairing?.duos ?? {}))
-    for (let r of a.split('+')) if (!map.has(r)) throw new RangeError(`Duo ${a} names an unknown weapon`)
+    for (let r of a.split('+')) if (!/** @type {ReadonlyMap<string,T>} */ (map).has(r)) throw new RangeError(`Duo ${a} names an unknown weapon`)
   let set = new Set(o.flatMap((a) => [...a.motion.air])),
     map2 = new Map(
       o.map(({ id: a, motion }) => [
@@ -168,6 +177,7 @@ var Zo = ['fwd', 'fl', 'l', 'bl', 'bwd', 'br', 'r', 'fr'],
   Bn = 3,
   Jo = 5,
   xn = 0.05
+/** @param {Sk.GaitSetup} options */
 function an({
   idle,
   upper = [],
@@ -179,7 +189,8 @@ function an({
   shift,
   freeSprint = !1,
 }) {
-  let tracks = [],
+  let /** @type {Sk.Track[]} */ tracks = [],
+    /** @type {(cycle: Sk.Cycle) => number} */
     p = ([clip, seconds, y, plant]) =>
       tracks.push({
         clip,
@@ -187,12 +198,13 @@ function an({
         span: seconds * y,
         plant,
       }) - 1,
+    /** @type {(cycles: Sk.Cycles) => number[]} */
     f = (k) =>
       Zo.map((m) => {
         if (!k[m]) throw new Error('Gait is missing the ' + m + ' cycle')
         return p(k[m])
       }),
-    u = {
+    u = /** @type {Sk.Gait} */ ({
       idle,
       upper: new Set(upper),
       walk: f(walk),
@@ -203,9 +215,10 @@ function an({
       shift,
       freeSprint,
       tracks,
-    }
+    })
   return ((u.clips = [idle, ...new Set(tracks.map((track) => track.clip))]), (u.ground = new Set(u.clips)), Object.freeze(u))
 }
+/** @param {Sk.Gait} gait */
 function No(gait) {
   return {
     gait,
@@ -222,25 +235,29 @@ function No(gait) {
     targets: new Float32Array(gait.tracks.length),
   }
 }
+/** @type {(speed: number, range: readonly number[]) => number} */
 var Ct = (o, [n, t]) => smoothStep01((o - n) / t)
+/** @param {Sk.Gait} o @param {Float32Array} n @param {number} t @param {number} e @param {number} s @param {boolean} a @param {number} r */
 function Hn(o, n, t, e, s, a, r) {
   let c = t === Yn || t === Ko,
     { shift } = o,
     i = t === 0 && a ? Ct(s, shift.sprint) : 0,
     p = Ct(s, c ? shift.strafe : shift.jog),
     f = c ? r : 0,
-    u = o.retreat.length && (t === Bn || t === Jo) ? Ct(s, shift.retreat) : 0
+    u = o.retreat.length && (t === Bn || t === Jo) ? Ct(s, /** @type {readonly number[]} */ (shift.retreat)) : 0
   ;((n[o.walk[t]] += e * (1 - p)),
     (n[o.jog[t]] += e * p * (1 - i - f - u)),
     i && (n[o.sprint] += e * i),
     f && (n[o.lateral[t === Yn ? 0 : 1]] += e * p * f),
     u && (n[o.retreat[t === Bn ? 0 : 1]] += e * p * u))
 }
+/** @param {Sk.Walking} o @param {Sk.Gait | null | undefined} n @returns {n is Sk.Gait} */
 function Xo(o, n) {
   return !n || o.y > 0.001 || o.strideOrigin?.planted
     ? !1
     : !!o.stride || n.ground.has(o.clip) || n.upper.has(o.clip)
 }
+/** @param {Sk.Walking} o @param {Sk.FootState} n @param {Pick<Sk.Motion, "air" | "fall">} motion @param {number} s */
 function Vo(o, n, { fall, air }, s) {
   if (air.has(o.clip)) return null
   let a = (n.legs ??= {
@@ -262,12 +279,13 @@ function Vo(o, n, { fall, air }, s) {
     a
   )
 }
+/** @param {Sk.Walking} actor @param {Sk.FootState} n @param {import("../../types/index.ts").MovementSet | null} t @param {Sk.PlanarPoint & {yaw:number}} e @param {number} s @param {{aim?: number | null, sprint?: boolean, held?: boolean}} [options] */
 function te(actor, n, t, e, s, { aim = null, sprint = !1, held = !1 } = {}) {
-  if (((n.stepped = !1), t && !held && actor.y > xn)) return ((actor.footwork = Vo(actor, n, t, s)), !1)
-  let gait = t?.gait
+  if (((n.stepped = !1), t && !held && actor.y > xn)) return ((actor.footwork = Vo(actor, n, /** @type {NonNullable<typeof t>} */ (t), s)), !1)
+  let gait = /** @type {Sk.Gait | null | undefined} */ (t?.gait)
   if (held || !Xo(actor, gait)) return ((actor.footwork = null), !1)
   n.footwork?.gait !== gait && (n.footwork = No(gait))
-  let footwork = n.footwork,
+  let footwork = /** @type {ReturnType<typeof No>} */ (n.footwork),
     p = gait.upper.has(actor.clip)
   if (actor.footwork !== footwork) {
     ;((footwork.phase = 0), (footwork.weight = 0), (footwork.yaw = actor.displayYaw ?? e.yaw))
@@ -303,7 +321,7 @@ function te(actor, n, t, e, s, { aim = null, sprint = !1, held = !1 } = {}) {
   targets.fill(0)
   let An = (sprint || gait.freeSprint) && !p,
     { shift } = gait,
-    Ht = gait.lateral.length ? Ct(P, shift.lateral) : 0
+    Ht = gait.lateral.length ? Ct(P, /** @type {readonly number[]} */ (shift.lateral)) : 0
   ;(Ht && shift.lateralYaw && (Ht *= Ct(Math.abs(vt) * angle, shift.lateralYaw)),
     Hn(gait, targets, $t, Lt / (Lt + Yt), P, An, Ht),
     Hn(gait, targets, wn, Yt / (Lt + Yt), P, An, Ht))
@@ -330,10 +348,12 @@ function te(actor, n, t, e, s, { aim = null, sprint = !1, held = !1 } = {}) {
     !0
   )
 }
+/** @type {typeof te} */
 function _a(o, n, t, e, s, a) {
   let r = te(o, n, t, e, s, a)
   return (r || (o.displayYaw = void 0), r)
 }
+/** @param {number} o @param {Sk.WalkPlan} options */
 function ne(o, { seconds, distanceMm }) {
   let e = 0,
     s = distanceMm.length - 1
@@ -344,24 +364,25 @@ function ne(o, { seconds, distanceMm }) {
   let a = (o - distanceMm[e]) / (distanceMm[s] - distanceMm[e])
   return (seconds * (e + a)) / (distanceMm.length - 1)
 }
+/** @param {Partial<Sk.Pivot>} position @param {Sk.PivotPlan | undefined} n @param {Sk.Walking} position2 @param {Sk.WalkClock | undefined} e */
 function oe(position, n, position2, e) {
-  let cast = e?.cast
+  let cast = /** @type {Sk.PivotCast | null | undefined} */ (e?.cast)
   if (!n || cast?.key !== n.move || position2.clip !== n.clip) return null
   ;((position.entry = cast.index === 0), (position.recovery = cast.index === cast.sweeps), (position.time = position2.time))
-  let fraction = clamp(1 - (cast.follow - e.clock) / n.seconds),
+  let fraction = clamp(1 - (cast.follow - /** @type {Sk.WalkClock} */ (e).clock) / n.seconds),
     r = fraction > 0.5,
     position3 = position.recovery || (!position.entry && r) ? cast.to : cast.from,
     l = position3.x - position2.x,
     i = position3.z - position2.z,
-    p = cosAngle(position2.displayYaw),
-    f = sinAngle(position2.displayYaw)
+    p = cosAngle(/** @type {number} */ (position2.displayYaw)),
+    f = sinAngle(/** @type {number} */ (position2.displayYaw))
   if (((position.x = p * l - f * i), (position.z = f * l + p * i), position.recovery)) return position
   if (position.entry) {
     let D = cast.to.x - cast.from.x,
       P = cast.to.z - cast.from.z
     return ((position.reach = f * D + p * P), (position.endX = position.x + p * D - f * P), (position.endZ = position.z + position.reach), position)
   }
-  position.yaw = cast.yaw + (r ? cast.turn : 0) - position2.displayYaw
+  position.yaw = cast.yaw + (r ? cast.turn : 0) - /** @type {number} */ (position2.displayYaw)
   let distance = lengthXZ(cast.stride, cast.turn * 0.6),
     k = Math.sqrt(clamp(distance / n.maxStride)) * smoothStep01(distance / 0.45),
     m = n.support * (1.7 - 0.7 * k),
@@ -377,9 +398,10 @@ function oe(position, n, position2, e) {
     position
   )
 }
+/** @param {Sk.WalkPlan | null | undefined} o */
 function fa(o) {
   if (!o) return null
-  let n = o.distanceMm.at(-1),
+  let n = /** @type {number} */ (o.distanceMm.at(-1)),
     t = {
       clip: o.left,
       weight: 1,
@@ -392,12 +414,17 @@ function fa(o) {
       tracks: [t],
     },
     s = {},
+    /** @type {number} */
     a,
+    /** @type {number} */
     r,
+    /** @type {number} */
     displayYaw,
+    /** @type {number} */
     l,
+    /** @type {boolean} */
     i
-  return (actor, f, u) => {
+  return /** @param {Sk.Walking} actor @param {number | null} [f] @param {Sk.WalkClock} [u] */ (actor, f, u) => {
     ;(f == null && ((a = actor.x), (r = actor.z), (displayYaw = actor.yaw), (i = !1), (footwork.weight = 0), (f = 0)),
       actor.clip === o.clip
         ? (i || (l = o.start * n),
@@ -434,11 +461,13 @@ var ee = 'gun_atk_jumpshot_a_all',
   se = 0.296,
   ae = 0.39,
   re = 0.11
+/** @param {boolean} o @param {boolean} n @param {number} t @param {number} e */
 function ce(o, n, t, e) {
   if (e < t) return n ? (bn * e) / t : bn
   let s = e - t
   return o ? Math.min(ae, se + s) : In - (In - bn) * smoothStep01(s / re)
 }
+/** @param {Sk.Attack} o @param {number} n @param {number} t @param {number} e @returns {[string, number]} */
 function Dn(o, n, t, e) {
   return t <= xn
     ? [o.clip, e]
@@ -493,6 +522,7 @@ var radius = 4.4,
   bt = 1.5,
   Et = 1.72,
   le = 1.9
+/** @param {Sk.Battle} o @param {Sk.Fighter} position @param {Sk.LiveUnit} position2 @param {number} e */
 function ie(o, position, position2, e) {
   return (
     (position.stride = null),
@@ -521,6 +551,7 @@ function ie(o, position, position2, e) {
     }
   )
 }
+/** @param {ReturnType<typeof ie>} state @param {Sk.Fighter} origin */
 function pe({ center, angle: angle2, from, t: time }, origin) {
   let fraction = easeOutCubic(time / 0.19),
     fraction2 = smoothStep01((time - cn) / (bt - cn)),
@@ -534,6 +565,7 @@ function pe({ center, angle: angle2, from, t: time }, origin) {
     (origin.trail = 0),
     setAnimationClip(origin, 'gun_storm', time))
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} n @param {ReturnType<typeof ie>} t @param {number} e @param {Sk.LiveUnit} position */
 function de(battle, n, t, e, position) {
   let a = t.t,
     time = (t.t += e),
@@ -598,22 +630,24 @@ var ln = [7, 8, 8, 14],
   ]),
   [clip2, clip3, clip4, me, Zn, Kn] = _e.map(et),
   ft = Object.fromEntries(gunnerSkills.map((gunnerSkill) => [gunnerSkill.id, gunnerSkill])),
-  qt = (o, n, t = n) =>
+  qt = /** @param {number[]} o @param {number} n */ (o, n, t = n) =>
     o.map((e, index) => ({
       at: e,
       power: index + 1 === o.length ? t : n,
     })),
-  Jn = (origin, target) => 1 - 0.66 * smoothStep01((distanceXZ(origin, target) - 9.8) / 9)
+  Jn = /** @param {Sk.PlanarPoint} origin @param {Sk.PlanarPoint} target */ (origin, target) => 1 - 0.66 * smoothStep01((distanceXZ(origin, target) - 9.8) / 9)
+/** @param {Sk.FirePlan & {links?:import("../../types/index.ts").ChainWindow}} plan @param {Sk.Attack} n @param {string} t @param {number} e */
 function we({ links }, n, t, e) {
   return !links ||
     !links.into.includes(t) ||
     e < links.at ||
     e >= n.length ||
     (links.volley && (n.next < n.hits.length || (n.pulse != null && n.pulse !== 3))) ||
-    e > links.until
+    e > /** @type {number} */ (links.until)
     ? 1
     : n.count + 1
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {string} t @param {Sk.Movement} e */
 function Nn(o, origin, t, e, s = 1) {
   return {
     ...e,
@@ -631,16 +665,18 @@ function Nn(o, origin, t, e, s = 1) {
     next: 0,
   }
 }
+/** @param {Sk.PlanarPoint} position @param {number} angle2 */
 function Xn(position, angle2) {
   let t = position.x * cosAngle(angle2) - position.z * sinAngle(angle2)
   return angle2 + (t > 0 ? -1 : 1) * PI * 0.5
 }
+/** @param {Sk.Fire} o @param {Sk.Battle} battle @param {Sk.Fighter} attacker @param {Sk.Attack} e @param {Sk.Hit} s @param {number} a */
 function ke(o, battle, attacker, e, s, a) {
   let position = aimPoint(battle, attacker),
     decoy = !!e.decoy && a === 0,
     l = e.pulse ?? a,
     finisher = e.pulse == null ? a + 1 === e.hits.length : l === ln.length - 1,
-    p = s.power * Jn(decoy ? e.decoy : attacker, position) * hitMultiplier(battle, attacker, e),
+    p = s.power * Jn(decoy ? /** @type {Sk.Echo} */ (e.decoy) : attacker, position) * hitMultiplier(battle, attacker, e),
     bolt = resolveBolt(battle, attacker, p)
   ;(battle.emit('bolt', attacker, position.x, relativeHeight(attacker, position) + 1.53, position.z, {
     ...bolt,
@@ -653,6 +689,7 @@ function ke(o, battle, attacker, e, s, a) {
   }),
     finisher && !bolt?.intercepted && applyHitstop(battle, attacker, o.hitstop ?? 0.034))
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.PlanarPoint} position @param {number} delta @param {number | null} s @param {number} a */
 function Vn(battle, actor, position, delta, s, a) {
   let r = Math.min(1, lengthXZ(position.x, position.z))
   if (r < 0.03) {
@@ -676,6 +713,7 @@ function Vn(battle, actor, position, delta, s, a) {
     (u.time += (delta * f) / (i ? 5.68 : 3.95)),
     s || setAnimationClip(actor, clip, u.time, !0))
 }
+/** @param {Sk.Fire} o @param {Sk.Battle} battle @param {Sk.Fighter} unit @param {Sk.Attack} e @param {number} time */
 function he(o, battle, unit, e, time) {
   let travel = e.travel,
     r = o.snap ? easeOutCubic(time / travel) : smoothStep01(time / travel)
@@ -693,14 +731,17 @@ function he(o, battle, unit, e, time) {
       setAnimationClip(e.decoy, e.clip, time)),
     time >= e.echo && time < travel - 0.055 && (emitAfterimage(battle, unit), (e.echo += o.echoes ?? 0.065)))
 }
+/** @param {Sk.Fighter} o @param {Sk.Attack} n @param {number} t */
 function to(o, n, t, e = 0.24) {
   n.y && ((n.lift ??= Math.max(0, n.y - o.y)), (o.y += n.lift * (1 - smoothStep01(t / e))))
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {number} t @param {Sk.Attack | null} [e] */
 function no(o, origin, t, e = null, s = 0) {
   let a = e?.facing != null && s < e.travel * 0.62,
-    r = a ? e.facing : yawTo(origin, aimPoint(o, origin))
+    r = a ? /** @type {Sk.Attack & {facing:number}} */ (e).facing : yawTo(origin, aimPoint(o, origin))
   origin.yaw += shortestAngleDelta(origin.yaw, r) * clamp(t * (a ? 44 : 32))
 }
+/** @param {Sk.Fire} o @param {Sk.Battle} n @param {Sk.Fighter} actor @param {Sk.Attack} e @param {number} s @param {Sk.PlanarPoint} a @param {number} r */
 function ye(o, n, actor, e, s, a, r) {
   let c = actor.clock - e.start
   ;(to(actor, e, c, (e.cross && o.crossDescent) || void 0),
@@ -710,11 +751,13 @@ function ye(o, n, actor, e, s, a, r) {
     no(n, actor, s, e, c),
     advanceCues(n, actor, e, e.hits, c, o.land))
 }
+/** @param {Sk.FirePlan} options */
 function ut({ setup, quiet = !1, ...t }) {
   let e = validateMove({
     ...t,
     hits: t.data.hits ?? [],
-    land: (s, a, r, c, l) => ke(e, s, a, r, c, l),
+    land: /** @param {Sk.Battle} s @param {Sk.Fighter} a @param {Sk.Attack} r @param {Sk.Hit} c @param {number} l @returns {void} */ (s, a, r, c, l) => ke(e, s, a, r, c, l),
+    /** @param {Sk.Battle} battle @param {Sk.Fighter} fighter @param {import("../combat/runtime.ts").Trigger} details */
     begin(battle, fighter, { input, count, cross }) {
       let target = aimPoint(battle, fighter),
         action = fighter.action,
@@ -737,8 +780,8 @@ function ut({ setup, quiet = !1, ...t }) {
         (fighter.action = action2),
         quiet || battle.emit(t.id, fighter, fighter.x, fighter.y + 0.05, fighter.z))
     },
-    step: (s, a, r, c, l, i) => ye(e, s, a, r, c, l, i),
-    link: (s, a, r, c, l, i) => (l !== a.weapon ? Rt(r, t.switchAt, c, i) : we(t, r, c, i)),
+    step: /** @param {Sk.Battle} s @param {Sk.Fighter} a @param {Sk.Attack} r @param {number} c @param {Sk.PlanarPoint} l @param {number} i @returns {void} */ (s, a, r, c, l, i) => ye(e, s, a, r, c, l, i),
+    link: /** @param {Sk.Battle} s @param {Sk.Fighter} a @param {Sk.Attack} r @param {string} c @param {Sk.Weapon} l @param {number} i */ (s, a, r, c, l, i) => (l !== a.weapon ? Rt(r, t.switchAt, c, i) : we(/** @type {Sk.FirePlan & {links?:import("../../types/index.ts").ChainWindow}} */ (t), r, c, i)),
   })
   return e
 }
@@ -766,7 +809,7 @@ var xe = ut({
     quiet: !0,
     setup(o, { fighter, previous, count, cross, direction }) {
       if (count > 1) {
-        ;((o.dir = cross ? direction : previous.dir), (o.reach = 1.65), (fighter.combo = 2), (fighter.comboEnds = fighter.clock + 0.6))
+        ;((o.dir = cross ? direction : /** @type {Sk.Attack} */ (previous).dir), (o.reach = 1.65), (fighter.combo = 2), (fighter.comboEnds = fighter.clock + 0.6))
         return
       }
       ;(fighter.clock > fighter.comboEnds && (fighter.combo = 0),
@@ -799,8 +842,8 @@ var xe = ut({
     },
     setup(o, { fighter, previous, count, cross, steering, direction }) {
       count < 2 ||
-        !(previous.id === 'sky' || (cross && fighter.y > 0.45)) ||
-        ((o.clip = 'gun_aerial_barrage'), (o.aerial = !0), (o.reach = 3.9), (o.dir = steering || cross ? direction : previous.dir))
+        !(/** @type {Sk.Attack} */ (previous).id === 'sky' || (cross && fighter.y > 0.45)) ||
+        ((o.clip = 'gun_aerial_barrage'), (o.aerial = !0), (o.reach = 3.9), (o.dir = steering || cross ? direction : /** @type {Sk.Attack} */ (previous).dir))
     },
   }),
   ze = ut({
@@ -892,9 +935,10 @@ var xe = ut({
       snap: !0,
       dashing: !0,
     }),
-    reaction: !0,
+    reaction: /** @type {boolean} */ (!0),
+    /** @param {Sk.Battle} o @param {Sk.Fighter} fighter @param {{perfect:boolean}} details */
     begin(o, fighter, { perfect }) {
-      let action = Nn(o, fighter, 'counter', oo.data)
+      let action = /** @type {ReturnType<typeof Nn> & {clip:string,decoy:Sk.Echo}} */ (Nn(o, fighter, 'counter', oo.data))
       if (perfect) for (let hit of action.hits) hit.power = 56
       ;((action.dir = Xn(fighter, action.dir)),
         (action.reach = 3.45),
@@ -907,7 +951,8 @@ var xe = ut({
   }),
   je = validateMove({
     id: 'hurt',
-    reaction: !0,
+    reaction: /** @type {boolean} */ (!0),
+    /** @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.Attack} t @param {number} e @returns {void} */
     step(battle, actor, t, e) {
       let time = actor.clock - t.start
       ;(to(actor, t, time),
@@ -916,6 +961,7 @@ var xe = ut({
         moveWithinArena(battle, actor, actor.yaw, -e * t.knockback * (1 - time / t.length)))
     },
   })
+/** @param {Sk.Battle} battle @param {Sk.Fighter} origin @param {number} t @param {boolean} e */
 function Se(battle, origin, t, e) {
   let s = xt(battle, origin, tempest.id, t, e)
   ;((s.length = 1.19),
@@ -923,6 +969,7 @@ function Se(battle, origin, t, e) {
     (s.reach = clamp(distanceXZ(origin, aimPoint(battle, origin)) - 2.5, 0, 5.4)),
     battle.emit('sky', origin, origin.x, origin.y + 0.08, origin.z))
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} attacker @param {Sk.Attack} t @param {number} e @param {boolean} finisher */
 function gn(battle, attacker, t, e, finisher) {
   let position = aimPoint(battle, attacker),
     r = t.next++,
@@ -943,6 +990,7 @@ function gn(battle, attacker, t, e, finisher) {
   let l = t.grade === '完美'
   ;(applyRecoil(battle, position, l ? 0.38 : 0.21, l ? 0.94 : 0.45), applyHitstop(battle, attacker, l ? 0.058 : 0.026))
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.Attack} t @param {number} spin */
 function Ae(battle, actor, t, spin) {
   if (
     (At(battle, actor, t, smoothStep01(spin / 0.53)),
@@ -968,6 +1016,7 @@ function Ae(battle, actor, t, spin) {
   }
   !t.landed && spin > tempest.closes && actor.y < 0.02 && ((t.landed = !0), battle.emit('land', actor, actor.x, 0, actor.z))
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.Charging} t @param {number} e */
 function Oe(battle, actor, t, e) {
   if (t.release == null && !Nt(battle, actor, t, e, starfall)) {
     t.hold.releasedAt != null
@@ -978,7 +1027,7 @@ function Oe(battle, actor, t, e) {
     return
   }
   t.next || (gn(battle, actor, t, 34 + 48 * t.power + (t.grade === '完美' ? 28 : 0), !0), Xt(battle, actor, t))
-  let s = e - t.release,
+  let s = e - /** @type {number} */ (t.release),
     fraction = smoothStep01(s / 0.18)
   ;(moveWithinArena(battle, actor, t.dir, -(fraction - t.last) * (0.1 + 0.3 * t.power)),
     (t.last = fraction),
@@ -991,39 +1040,45 @@ var eo = validateMove({
     dives: {
       nodachi: 'sky',
     },
-    begin: (o, n, { count, cross }) => Se(o, n, count, cross),
+    begin: /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {import("../combat/runtime.ts").Trigger} details */ (o, n, { count, cross }) => Se(o, n, count, cross),
+    /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Attack} t @param {number} e @returns {void} */
     step(o, n, t, e) {
       ;(turnTowards(n, aimPoint(o, n), e * 30), Ae(o, n, t, n.clock - t.start))
     },
+    /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Attack} t @param {string} e @param {Sk.Weapon} s @param {number} a */
     link(o, n, t, e, s, a) {
       let r = ht(n, t, e, a)
       return r !== null
         ? r
-        : eo.dives[s] === e && a >= 0.33 && n.y > 0.5
+        : eo.dives[/** @type {keyof typeof eo.dives} */ (s)] === e && a >= 0.33 && n.y > 0.5
           ? st(t)
           : (t.spin == null ? a < 0.42 || t.follow : a < t.spin + 0.53)
             ? 0
             : st(t)
     },
-    again: (o, n) => Ut(n, tempest),
+    again: /** @param {Sk.Battle} o @param {Sk.Fighter} n */ (o, n) => Ut(n, tempest),
     timing: Zt(tempest),
   }),
   Ce = validateMove({
     ...starfall,
-    begin: (o, n, { count, cross }) => Jt(n, xt(o, n, starfall.id, count, cross), starfall),
+    begin: /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {import("../combat/runtime.ts").Trigger} details */ (o, n, { count, cross }) => Jt(n, xt(o, n, starfall.id, count, cross), starfall),
+    /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Charging} t @param {number} e @returns {void} */
     step(o, n, t, e) {
       let s = n.clock - t.start
       ;(turnTowards(n, aimPoint(o, n), e * 30), (n.y = t.y * (1 - smoothStep01(s / 0.24))), Oe(o, n, t, s))
     },
+    /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Attack} t @param {string} e @param {Sk.Weapon} s @param {number} a */
     link(o, n, t, e, s, a) {
       let r = ht(n, t, e, a)
       return r !== null ? r : t.release == null || a < t.impact + 0.13 ? 0 : st(t)
     },
     timing: Kt(starfall),
   })
+/** @param {Sk.Battle} o @param {Sk.Fighter} actor @param {number} t @param {Sk.PlanarPoint} e @param {number} s */
 function Te(o, actor, t, e, s) {
   ;(Vn(o, actor, e, t, null, s), s && setAnimationClip(actor, 'gun_jump', 0.75 * (1 - s)), no(o, actor, t))
 }
+/** @param {Sk.Fighter} actor @param {{paired:boolean, left:boolean}} n @param {number} time */
 function Ee(actor, n, time) {
   n.paired
     ? setAnimationClip(actor, 'gun_aerial_barrage', time)
@@ -1031,7 +1086,7 @@ function Ee(actor, n, time) {
       ? setAnimationClip(actor, n.left ? 'gun_roll_l' : 'gun_roll_r', time)
       : setAnimationClip(actor, 'gun_jump', time)
 }
-var { id: qe, name, ranged } = weaponRegistry.get('gunner'),
+var { id: qe, name, ranged } = /** @type {{id:"gunner", name:string, ranged:boolean}} */ (weaponRegistry.get('gunner')),
   fall2 = {
     clip: 'gun_jump',
     hold: 0.38,
@@ -1112,8 +1167,9 @@ var { id: qe, name, ranged } = weaponRegistry.get('gunner'),
     },
     roam: Te,
     airPose: Ee,
-    victory: (actor, time) => setAnimationClip(actor, 'gun_idle', time, !0),
+    victory: /** @param {Sk.Fighter} actor @param {number} time */ (actor, time) => setAnimationClip(actor, 'gun_idle', time, !0),
   })
+/** @param {Sk.Battle} battle @param {Sk.Fighter} origin @param {Sk.Attack} t @param {number} e @param {boolean} finisher */
 function R(battle, origin, t, e, finisher, a = 14) {
   let target = aimPoint(battle, origin)
   if (distanceXZ(origin, target) > a) return !1
@@ -1137,11 +1193,11 @@ function R(battle, origin, t, e, finisher, a = 14) {
     !0
   )
 }
-var G = (o) => 'gun_sword_' + o,
-  O = (o) => et(G(o))
-var lt = 'nodachi',
-  Pt = 'gunner',
-  pn = 'gun-sword',
+var G = /** @param {string} o */ (o) => 'gun_sword_' + o,
+  O = /** @param {string} o */ (o) => et(G(o))
+var /** @type {"nodachi"} */ lt = 'nodachi',
+  /** @type {"gunner"} */ Pt = 'gunner',
+  /** @type {Sk.Weapon} */ pn = 'gun-sword',
   radius2 = 3.9,
   Z = 1.54,
   K = 1.8,
@@ -1191,6 +1247,7 @@ var lt = 'nodachi',
       cut: !1,
     },
   ]
+/** @param {Sk.Weapon | null} o */
 function Re(o) {
   let [n, t] = o === lt ? [30, 36] : [24, 18],
     e = Qe.filter(({ at: s }) => !o || s < ct).map(({ at: s, cut }, index) => ({
@@ -1217,11 +1274,12 @@ function Re(o) {
     e
   )
 }
+/** @param {{weapon: Sk.Weapon}[]} o */
 function Ue(o) {
   return o
     .flatMap(({ weapon }, index) => {
       let cut = weapon === lt
-      return Mn[weapon].map((s, index2) => ({
+      return Mn[/** @type {keyof typeof Mn} */ (weapon)].map((s, index2) => ({
         at: s + (index ? 0 : 0.105),
         cut,
         index: index2,
@@ -1232,10 +1290,12 @@ function Ue(o) {
     })
     .sort((n, t) => n.at - t.at)
 }
+/** @param {Sk.Fighter} o @param {Sk.Weapon} n */
 function ao(o, n) {
   let t = Vt(o, n)
   return ((t.opacity = 0), t)
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} position @param {Sk.LiveUnit} position2 @param {number} e @param {number} marks */
 function Ze(o, position, position2, e, marks) {
   let hybrid = position.weapon === pn || position.secondary === pn,
     partner = hybrid ? ((position.weapon === pn ? position.secondary : position.weapon) ?? null) : null,
@@ -1289,6 +1349,7 @@ function Ze(o, position, position2, e, marks) {
     }
   )
 }
+/** @param {ReturnType<typeof Ze>} state @param {Sk.Echo | Sk.Fighter} origin */
 function Ke({ center, from, angle: angle2, t: e, partner }, origin) {
   let fraction = smoothStep01(e / 0.21),
     c = smoothStep01((e - 0.24) / 0.2) - smoothStep01((e - 0.47) / 0.19),
@@ -1332,6 +1393,7 @@ function Ke({ center, from, angle: angle2, t: e, partner }, origin) {
                   ? setAnimationClip(origin, De, (e - 1.41) * 1.21)
                   : setAnimationClip(origin, Fe, (e - 1.63) * 1.85)
 }
+/** @param {ReturnType<typeof Ze> & Pick<import("../combat/runtime.ts").Ultimate, "staging">} o @param {Sk.Echo | Sk.Fighter} actor @param {number} t */
 function Je(o, actor, t) {
   let { center, from, t: a } = o
   if (o.hybrid) {
@@ -1378,10 +1440,11 @@ function Je(o, actor, t) {
     c && o.staging)
   ) {
     let m = smoothStep01((a - 1.24) / 0.19) * (1 - smoothStep01((a - Z) / 0.24))
-    actor.yaw += o.staging.bladeWindup * m
+    actor.yaw += /** @type {{bladeWindup:number}} */ (o.staging).bladeWindup * m
   }
   actor.opacity = t ? smoothStep01((a - 0.06) / 0.07) * (1 - smoothStep01((a - K) / 0.13)) : 1
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} n @param {ReturnType<typeof Ze>} t @param {number} e @param {Sk.LiveUnit} position */
 function Ne(battle, n, t, e, position) {
   let a = t.t,
     time = (t.t += e),
@@ -1507,6 +1570,7 @@ var lo = ['combo_attack_01_01', 'combo_attack_01_02', 'combo_attack_shoot_02', '
       windup: 0.07,
     },
   ]
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {Sk.Attack} action */
 function ur(o, origin, action) {
   action.beat = origin.clock <= origin.comboEnds ? origin.combo : 0
   let e = _n[action.beat]
@@ -1525,16 +1589,17 @@ function ur(o, origin, action) {
     action.reach = -e.recoil
     return
   }
-  ;((action.reach = clamp(distanceXZ(origin, aimPoint(o, origin)) - e.gap, 0, e.stride)), Q(o, origin))
+  ;((action.reach = clamp(distanceXZ(origin, aimPoint(o, origin)) - /** @type {number} */ (e.gap), 0, e.stride)), Q(o, origin))
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} origin @param {Sk.Attack} action @param {number} e */
 function mr(battle, origin, action, e) {
   let s = _n[action.beat],
-    [a] = action.hits,
+    [a] = /** @type {(Sk.Hit & {key:number})[]} */ (action.hits),
     r = a.kind === 'heavy',
     c = e - a.at,
-    l = s.recoil ? smoothStep01(c / 0.16) : smoothStep01((e - s.windup) / (a.at - s.windup)),
+    l = s.recoil ? smoothStep01(c / 0.16) : smoothStep01((e - /** @type {number} */ (s.windup)) / (a.at - /** @type {number} */ (s.windup))),
     i = action.reach * (l - action.last),
-    p = Math.max(0, distanceXZ(origin, aimPoint(battle, origin)) - s.gap)
+    p = Math.max(0, distanceXZ(origin, aimPoint(battle, origin)) - /** @type {number} */ (s.gap))
   ;(moveWithinArena(battle, origin, action.dir, i > 0 ? Math.min(i, p) : i),
     (action.last = l),
     (origin.dashing = r && action.reach > 0.6 && l > 0 && l < 1),
@@ -1542,12 +1607,13 @@ function mr(battle, origin, action, e) {
   let f = action.next ? c * s.recovery : 0
   ;(setAnimationClip(origin, action.clip, c < 0 ? (a.key * e) / a.at : a.key + f), advanceCues(battle, origin, action, action.hits, e, os))
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Attack} action @param {Sk.Hit} e */
 function os(o, n, action, e) {
   action.connected = _n[action.beat].recoil
     ? R(o, n, action, e.power, !1, e.range)
-    : landedStrike(o, n, e.power, e.range, e.kind, e.height)
+    : landedStrike(o, n, e.power, /** @type {number} */ (e.range), e.kind, e.height)
 }
-var Wt = {
+var /** @type {Record<Sk.Cut["phase"],Sk.Branch>} */ Wt = {
     cut: {
       clip: 'combo_attack_04_04',
       hit: 0.25,
@@ -1585,21 +1651,25 @@ var Wt = {
   },
   es = 4.3,
   gr = Object.freeze(Object.values(Wt).map(({ clip }) => G(clip)))
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {Sk.PlanarPoint} position */
 function ss(o, origin, position) {
   let yaw = yawTo(origin, aimPoint(o, origin))
   return position.x * sinAngle(yaw) + position.z * cosAngle(yaw) < -0.25
 }
+/** @param {Sk.Cut} o @param {number} n */
 function as(o, n) {
   let t = Wt[o.phase]
   if (!t?.close || o.pending) return 0
   let e = n - o.phaseStart
   return e < t.open || e > t.close ? 0 : (t.close - e) / (t.close - t.open)
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} fighter @param {Sk.PlanarPoint} t */
 function Mr(o, fighter, t) {
-  let action = fighter.action
+  let action = /** @type {Sk.Cut} */ (fighter.action)
   as(action, fighter.clock) &&
     (action.phase === 'cut' ? (action.pending = 'shot') : (action.pending = ss(o, fighter, t) ? 'retreat' : 'slide'))
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {Sk.Cut} t @param {Sk.Cut["phase"]} phase */
 function io(o, origin, t, phase) {
   let s = Wt[phase],
     target = aimPoint(o, origin),
@@ -1620,9 +1690,10 @@ function io(o, origin, t, phase) {
   }
   ;((t.reach = phase === 'retreat' ? -es : phase === 'shot' ? -0.8 : clamp(distance - 1.32, 0, 4)), yt(o, origin, t))
 }
-var jr = (o, n, t) => io(o, n, t, 'cut')
+var jr = /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Cut} t */ (o, n, t) => io(o, n, t, 'cut')
+/** @param {Sk.Battle} battle @param {Sk.Fighter} unit @param {Sk.Cut} t */
 function Sr(battle, unit, t) {
-  t.pending && unit.clock - t.phaseStart >= Wt[t.phase].link && io(battle, unit, t, t.pending)
+  t.pending && unit.clock - t.phaseStart >= /** @type {number} */ (Wt[t.phase].link) && io(battle, unit, t, t.pending)
   let phase = t.phase,
     s = Wt[phase],
     a = unit.clock - t.phaseStart,
@@ -1656,6 +1727,7 @@ var mo = [
   $r = Object.freeze(mo.map(G)),
   [rs, cs, ls, is, ps, ds, _s, fs, us, ms, ws] = mo.map(O),
   J = 1e-8
+/** @param {number} o */
 function ks(o) {
   return o <= lastLight.tap + J
     ? '迅捷'
@@ -1663,6 +1735,7 @@ function ks(o) {
       ? '蓄力'
       : '完美'
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} unit @param {Sk.Charging} t @param {number} release @param {number} s */
 function hs(battle, unit, t, release, s) {
   t.grade = ks(s)
   let a = t.grade === '迅捷',
@@ -1675,6 +1748,7 @@ function hs(battle, unit, t, release, s) {
   let target = currentTarget(battle, unit)
   target && t.connected && !a && addPoiseDamage(battle, target, 0.1 * t.power + (r ? 0.18 : 0), 0.87)
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.Charging} t @param {number} e */
 function Lr(battle, actor, t, e) {
   if (t.release == null) {
     let c = Math.min(t.hold.releasedAt ?? lastLight.limit, lastLight.limit),
@@ -1689,7 +1763,7 @@ function Lr(battle, actor, t, e) {
     }
     hs(battle, actor, t, e, c)
   }
-  let s = e - t.release,
+  let s = e - /** @type {number} */ (t.release),
     a = t.grade === '迅捷',
     fraction = smoothStep01(s / (a ? 0.13 : 0.24))
   ;(moveWithinArena(battle, actor, t.dir, -(fraction - t.last) * (a ? 0.1 : 0.35 + 0.65 * t.power)),
@@ -1700,14 +1774,16 @@ function Lr(battle, actor, t, e) {
         : setAnimationClip(actor, ls, (s - 0.36) * 2.1)
       : setAnimationClip(actor, ds, s * 2))
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Spinning} t @param {string | number} phase */
 function po(o, n, t, phase) {
   t.phase !== phase && ((t.phase = phase), Q(o, n))
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} origin @param {Sk.Spinning} t @param {number} moveTime */
 function _o(battle, origin, t, moveTime) {
   let target = aimPoint(battle, origin),
     a = moveTime - (t.moveTime ?? 0)
   t.moveTime = moveTime
-  let r = t.release == null ? undertow.speed : undertow.speed * (1 - smoothStep01((moveTime - t.release) / 0.24)),
+  let r = t.release == null ? undertow.speed : undertow.speed * (1 - smoothStep01((moveTime - /** @type {number} */ (t.release)) / 0.24)),
     c = distanceXZ(origin, target) - 1.74
   ;((t.dir = yawTo(origin, target)),
     c > 0 && moveWithinArena(battle, origin, t.dir, Math.min(c, r * a)),
@@ -1727,12 +1803,14 @@ var fo = [
     end: 0.35,
   },
 ]
+/** @param {Sk.Fighter} actor @param {Sk.Spinning} n @param {number} t @param {number} e @param {number} s */
 function ys(actor, n, t, e, s) {
   if (!n.planted) return setAnimationClip(actor, t ? fs : _s, e * 1.2)
   let { clip, start, contact, end } = fo[t % fo.length],
     time = e < s ? start + ((contact - start) * e) / s : contact + ((end - contact) * (e - s)) / (undertow.rotation - s)
   setAnimationClip(actor, clip, time)
 }
+/** @param {Sk.Fighter} position @param {Sk.Spinning} n @param {number} t */
 function xs(position, n, t) {
   ;((n.slash = {
     start: t,
@@ -1748,6 +1826,7 @@ function xs(position, n, t) {
     (n.connected = !1),
     n.next++)
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Spinning} t @param {number} hit */
 function uo(o, n, t, hit) {
   let slash = t.slash
   if (!slash) return
@@ -1767,6 +1846,7 @@ function uo(o, n, t, hit) {
   }
   ;(slash.travel >= undertow.range || (slash.hit != null && hit - slash.hit >= 0.12)) && (t.slash = null)
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.Spinning} t @param {number} release */
 function Yr(battle, actor, t, release) {
   if (t.release == null) {
     let c = Math.min(t.hold.releasedAt ?? undertow.limit, undertow.limit),
@@ -1782,7 +1862,7 @@ function Yr(battle, actor, t, release) {
     }
     ;((t.release = release), (t.length = release + 0.9))
   }
-  let s = release - t.release
+  let s = release - /** @type {number} */ (t.release)
   if (
     ((actor.trail = s >= 0.28 && s < 0.62 ? 1 : 0),
     setAnimationClip(actor, ws, s < 0.47 ? s * 0.8 : 0.376 + (s - 0.47) * 1.8),
@@ -1814,15 +1894,15 @@ var bs = ['f_0', 'l_90', 'b_180', 'r_90'],
     advance: 'parry_counter_attack_l',
     retreat: 'parry_counter_attack_r',
   },
-  fn = (o) => bs.map((n) => o + '_combat_' + n),
+  fn = /** @param {string} o */ (o) => bs.map((n) => o + '_combat_' + n),
   it = Object.fromEntries(Object.entries(ko).map(([o, n]) => [o, O(n)])),
   clips = fn('dodge').map(O),
   clips2 = fn('roll').map(O),
   idle2 = it.idle,
   hurt = it.hurt,
-  ho = (o, n) => (4 + Math.round((shortestAngleDelta(o, n) * 2) / PI)) % 4,
+  ho = /** @param {number} o @param {number} n */ (o, n) => (4 + Math.round((shortestAngleDelta(o, n) * 2) / PI)) % 4,
   gs = ['f_0', 'f_l_45', 'f_l_90', 'b_l_45', 'b_180', 'b_r_45', 'f_r_90', 'f_r_45'],
-  un = (o) => gs.map((n) => o + '_combat_loop_' + (o === 'walk' && n === 'f_r_45' ? 'r_45' : n)),
+  un = /** @param {string} o */ (o) => gs.map((n) => o + '_combat_loop_' + (o === 'walk' && n === 'f_r_45' ? 'r_45' : n)),
   yo = un('walk').map(O),
   xo = un('run').map(O),
   Jr = Object.freeze(
@@ -1837,6 +1917,7 @@ var bs = ['f_0', 'l_90', 'b_180', 'r_90'],
   ),
   set2 = new Set([...yo, ...xo]),
   js = PI / 4
+/** @param {Sk.Battle} battle @param {Sk.Fighter} unit @param {Sk.PlanarPoint} position @param {number} delta @param {number} s */
 function Nr(battle, unit, position, delta, s) {
   unit.stride = null
   let fraction = clamp(lengthXZ(position.x, position.z)),
@@ -1852,12 +1933,14 @@ function Nr(battle, unit, position, delta, s) {
   if (distance <= delta * 0.09) return advanceLoopingClip(unit, idle2, delta)
   let i = shortestAngleDelta(unit.yaw, atan2Angle(unit.x - r, unit.z - c)),
     clip = (distance < delta * 2.45 ? yo : xo)[(8 + Math.round(i / js)) % 8]
-  setAnimationClip(unit, clip, set2.has(unit.clip) ? unit.time + delta : 0, !0)
+  setAnimationClip(unit, clip, set2.has(/** @type {string} */ (unit.clip)) ? unit.time + delta : 0, !0)
 }
-var Xr = (actor, n, time) => setAnimationClip(actor, it.double, time)
+var Xr = /** @param {Sk.Fighter} actor @param {import('../combat/runtime.ts').AirJump} n @param {number} time */ (actor, n, time) => setAnimationClip(actor, it.double, time)
+/** @param {Sk.Battle} battle @param {Sk.Fighter} position @param {Sk.Attack} t */
 function Vr(battle, position, t) {
   ;((t.clip = it.guard), (t.length = 0.58), battle.emit(t.id, position, position.x, position.y + 0.05, position.z))
 }
+/** @param {{clips:readonly string[], length:number, backstep?:boolean, reach?:number}} o @param {Sk.Battle} battle @param {Sk.Fighter} origin @param {Sk.Attack} e @param {Sk.PlanarPoint} position */
 function tc(o, battle, origin, e, position) {
   let dir = lengthXZ(position.x, position.z) > 0.03 ? directionYaw(position) : e.dir + (o.backstep ? PI : 0),
     r = ho(e.dir, dir)
@@ -1884,7 +1967,7 @@ var nc = Object.freeze({
       backstep: !0,
     }),
   }),
-  Ss = (o, n) =>
+  Ss = /** @param {boolean} o @param {boolean} n */ (o, n) =>
     o
       ? {
           at: 0.32,
@@ -1896,9 +1979,10 @@ var nc = Object.freeze({
           range: 3.5,
           kind: 'heavy',
         }
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {boolean} perfect */
 function oc(o, origin, perfect) {
   let target = aimPoint(o, origin),
-    retreat = !!origin.action.retreat
+    retreat = !!/** @type {Sk.Attack} */ (origin.action).retreat
   origin.action = {
     id: 'counter',
     count: 1,
@@ -1915,10 +1999,12 @@ function oc(o, origin, perfect) {
     length: 0.82,
   }
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.Attack} t @param {number} time @param {number} s */
 function ec(battle, actor, t, time, s) {
   ;(setAnimationClip(actor, it.hurt, time), moveWithinArena(battle, actor, actor.yaw, -s * t.knockback * (1 - time / t.length)))
 }
-var sc = (o, actor, t, time) => setAnimationClip(actor, t.clip, time, !0)
+var sc = /** @param {Sk.Battle} o @param {Sk.Fighter} actor @param {Sk.Attack} t @param {number} time */ (o, actor, t, time) => setAnimationClip(actor, t.clip, time, !0)
+/** @param {{carry:number, dashing?:boolean, rate:number}} o @param {Sk.Battle} battle @param {Sk.Fighter} unit @param {Sk.Attack} e @param {number} s */
 function ac(o, battle, unit, e, s) {
   let hit = e.hits?.[0],
     fraction = smoothStep01(s / (hit?.at ?? o.carry))
@@ -1928,8 +2014,9 @@ function ac(o, battle, unit, e, s) {
     setAnimationClip(unit, e.clip, s * (hit ? 1 : o.rate)),
     hit && ((unit.trail = !e.retreat && Math.abs(s - hit.at) < 0.14 ? 1 : 0), advanceCues(battle, unit, e, e.hits, s, As)))
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Attack} t @param {Sk.Hit} e */
 function As(o, n, t, e) {
-  t.connected = t.retreat ? R(o, n, t, e.power, !0) : landedStrike(o, n, e.power, e.range, e.kind)
+  t.connected = t.retreat ? R(o, n, t, e.power, !0) : landedStrike(o, n, e.power, /** @type {number} */ (e.range), e.kind)
 }
 var bo = [
     'attack_up_floor_to_air_02',
@@ -1943,6 +2030,7 @@ var bo = [
   zo = 0.4,
   vo = 0.21,
   go = 0.25
+/** @param {Sk.Battle} battle @param {Sk.Fighter} origin @param {Sk.Attack} t @param {boolean} e */
 function mc(battle, origin, t, e) {
   ;((t.retreat = !!e && t.y > 0.45),
     (t.reach = t.retreat ? -4.4 : clamp(distanceXZ(origin, aimPoint(battle, origin)) - 1.42, 0, 4.4)),
@@ -1950,14 +2038,17 @@ function mc(battle, origin, t, e) {
     (t.length = t.landAt + zo),
     t.retreat ? (t.shotStart = 0) : battle.emit('sky', origin, origin.x, 0.08, origin.z))
 }
+/** @param {Sk.Attack} o @param {number} n */
 function qs(o, n) {
   if (o?.id !== B.id || o.retreat !== !1 || o.follow) return 0
   let t = o.start + B.closes
   return n < o.start + B.opens || n >= t ? 0 : clamp((t - n) / (B.closes - B.opens))
 }
+/** @param {Sk.Fighter & {action:Sk.Attack}} fighter */
 function wc(fighter) {
   qs(fighter.action, fighter.clock) && (fighter.action.follow = !0)
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {Sk.Attack} t @param {number} e */
 function Ps(o, origin, t, e) {
   let target = aimPoint(o, origin),
     a = t.retreat ? go : vo,
@@ -1967,6 +2058,7 @@ function Ps(o, origin, t, e) {
     !(e < a || t.next !== (t.retreat ? 0 : 1)) &&
       ((t.connected = R(o, origin, t, t.retreat ? 48 : 44, !0)), t.next++))
 }
+/** @param {Sk.Battle} battle @param {Sk.Fighter} unit @param {Sk.Attack} t @param {number} shotStart */
 function kc(battle, unit, t, shotStart) {
   let fraction = smoothStep01(shotStart / (t.retreat ? 0.4 : 0.285))
   ;(moveWithinArena(battle, unit, t.dir, (fraction - t.last) * t.reach), (t.last = fraction))
@@ -1982,7 +2074,7 @@ function kc(battle, unit, t, shotStart) {
       count: t.count,
       skill: t.id,
     }))
-  let r = t.landAt - shotStart,
+  let r = /** @type {number} */ (t.landAt) - shotStart,
     fraction2 = clamp(1 - r / jn)
   ;((unit.y = a * (1 - fraction2 * fraction2)),
     (unit.trail = !t.retreat && shotStart >= 0.14 && shotStart < 0.4 ? 1 : 0),
@@ -2001,7 +2093,9 @@ var Mo = ['f_0', 'f_l_45', 'f_l_90', 'b_l_45', 'b_180', 'b_r_45', 'f_r_90', 'f_r
     run: 3.04,
     sprint: 3.716,
   }
+/** @param {Sk.WalkOptions} options */
 function So({ clip, idle, walk, run, sprint }) {
+  /** @type {(gait: 'walk' | 'run', data: Sk.Plants) => Sk.Cycles} */
   let a = (r, { seconds, plants, names = {} }) =>
     Object.fromEntries(
       Ws.map((p, index) => [p, [clip(r + '_combat_loop_' + (names[Mo[index]] ?? Mo[index])), seconds, jo[r] / seconds, plants[index]]]),
@@ -2020,7 +2114,7 @@ function So({ clip, idle, walk, run, sprint }) {
   })
 }
 var gait3 = So({
-  clip: (o) => o,
+  clip: /** @param {string} o */ (o) => o,
   idle: 'idle_combat',
   walk: {
     seconds: 64 / 60,
@@ -2076,7 +2170,7 @@ var To = [
   Sn = 0.09,
   Oo = 1 / 60,
   mt = Object.fromEntries(nodachiSkills.map((nodachiSkill) => [nodachiSkill.id, nodachiSkill])),
-  set3 = new Set([drawcut.id, sweep.id]),
+  /** @type {Set<string>} */ set3 = new Set([drawcut.id, sweep.id]),
   $s = Object.freeze([
     'nodachi_combo_attack_03_01',
     'nodachi_combo_attack_02_04',
@@ -2085,12 +2179,14 @@ var To = [
     'nodachi_skill_06_stop',
   ]),
   [Eo, qo, Ls, Ys, Bs] = $s.map(et)
+/** @param {number} o @param {number} n @param {boolean} t @param {boolean | undefined} e */
 function mn(o, n, t, e) {
   if (t) return Math.min(o, n)
   if (!e) return o
   let s = Math.max(0, o - n - Oo)
   return n + s + Oo * smoothStep01(s / 0.15)
 }
+/** @param {number} o @param {number} n */
 function Hs(o, n) {
   let { at: t, length, damage, ground, air, height } = To[o],
     l = n > t + Sn,
@@ -2112,6 +2208,7 @@ function Hs(o, n) {
     ],
   }
 }
+/** @param {Sk.Fighter} actor @param {Sk.Attack} n @param {number} t @param {number} e @param {number} s */
 function Co(actor, n, t, e, s) {
   let { at: a, height } = n.hits[0],
     c = mn(t, a, !n.next, n.connected && n.hits[0].kind !== 'heavy'),
@@ -2119,11 +2216,12 @@ function Co(actor, n, t, e, s) {
   if (l < 0) setAnimationClip(actor, n.clip, n.offset + c * n.rate)
   else if (!n.cross && n.next && e <= Sn) setAnimationClip(actor, 'attack_air_to_floor_02_end', Sn - e)
   else {
-    let i = actor.y + To[l].airHeight - (s + height),
+    let i = actor.y + To[l].airHeight - (s + /** @type {number} */ (height)),
       p = smoothStep01(c / a) * (1 - smoothStep01((c - a) / (n.length - a)))
     setAnimationClip(actor, n.clip, n.offset + c * n.rate, !1, p * clamp(i * 0.46, 0, 0.94))
   }
 }
+/** @param {Sk.Fighter} actor @param {Sk.Attack} n @param {number} t */
 function Is(actor, n, t) {
   let [{ at: e }, { at: s }] = n.hits,
     fraction = smoothStep01((t - 0.12) / 0.57),
@@ -2143,6 +2241,7 @@ function Is(actor, n, t) {
   }
   actor.trail = t > 0.14 && t < 1.18 ? 1 : 0
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {number} t @param {boolean} e */
 function Ds(o, origin, t, e) {
   let s = xt(o, origin, drawcut.id, t, e)
   ;((s.length = 0.72),
@@ -2151,6 +2250,7 @@ function Ds(o, origin, t, e) {
     (s.reach = clamp(distanceXZ(origin, aimPoint(o, origin)) - 1.68, 0, 6.4)),
     Q(o, origin))
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {Sk.Attack} t @param {number} second */
 function Fs(o, origin, t, second) {
   let target = aimPoint(o, origin)
   t.follow &&
@@ -2181,6 +2281,7 @@ function Fs(o, origin, t, second) {
         : landedStrike(o, origin, 37, 2.84, 'hit', 1.12)),
       t.next++))
 }
+/** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {Sk.Charging} t @param {number} e */
 function Qs(o, origin, t, e) {
   if (t.release == null)
     if (Nt(o, origin, t, e, sweep))
@@ -2193,10 +2294,10 @@ function Qs(o, origin, t, e) {
       e < r ? setAnimationClip(origin, Ls, (e * 0.4833) / r) : setAnimationClip(origin, Ys, e - r, !0)
       return
     }
-  let s = e - t.release
+  let s = e - /** @type {number} */ (t.release)
   if (
     (At(o, origin, t, smoothStep01(s / 0.13)),
-    setAnimationClip(origin, Bs, mn(s, t.impact - t.release, !t.next, !1) * 0.93),
+    setAnimationClip(origin, Bs, mn(s, t.impact - /** @type {number} */ (t.release), !t.next, !1) * 0.93),
     (origin.trail = s < 0.3 ? 1 : 0),
     t.next || e < t.impact)
   )
@@ -2206,25 +2307,29 @@ function Qs(o, origin, t, e) {
     t.next++,
     Xt(o, origin, t))
 }
+/** @param {Sk.Fighter} o @param {Sk.Attack} n @param {number} t */
 function Po(o, n, t) {
   !(o.secondary || o.airSpent) ||
     !n.y ||
     ((n.lift ??= Math.max(0, n.y - o.y)), (o.y += n.lift * (1 - smoothStep01(t / 0.24))))
 }
-var Wo = (o, n) => (o.hits.some(({ at: t }) => Math.abs(n - t) < 0.165) ? 1 : 0)
+var Wo = /** @param {Sk.Attack} o @param {number} n */ (o, n) => (o.hits.some(({ at: t }) => Math.abs(n - t) < 0.165) ? 1 : 0)
+/** @param {Sk.Fighter} actor @param {Sk.Attack} n @param {number} t */
 function Rs(actor, n, t) {
   ;(setAnimationClip(actor, n.clip, n.offset + t * n.rate), (actor.trail = Wo(n, t)))
 }
+/** @param {Sk.Sword} o @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.Attack} e @param {number} s @param {Sk.Position & {ground:number}} a */
 function Us(o, battle, actor, e, s, a) {
-  let lands = o.plunge.lands,
+  let lands = /** @type {NonNullable<Sk.Sword["plunge"]>} */ (o.plunge).lands,
     c = lerp(e.y, 2.15, smoothStep01(s / 0.16))
   ;((actor.y = c * (1 - smoothStep01(1 + (s - lands) / 0.26))),
     (actor.trail = s < lands ? 1 : 0),
     s > lands - 0.14
       ? setAnimationClip(actor, 'attack_air_to_floor_02_end', s - lands + 0.14)
-      : o.plunge.pose(actor, e, s, lands, a),
+      : /** @type {NonNullable<Sk.Sword["plunge"]>} */ (o.plunge).pose(actor, e, s, lands, a),
     s >= lands && !e.landed && ((e.landed = !0), battle.emit('land', actor, actor.x, 0, actor.z)))
 }
+/** @param {Sk.Sword} o @param {Sk.Battle} battle @param {Sk.Fighter} unit @param {Sk.Attack} e @param {number} s */
 function Zs(o, battle, unit, e, s) {
   let a = aimPoint(battle, unit),
     r = unit.clock - e.start
@@ -2241,19 +2346,22 @@ function Zs(o, battle, unit, e, s) {
     o.plunge && e.cross && e.airborne ? Us(o, battle, unit, e, r, a) : o.show(battle, unit, e, r, a),
     advanceCues(battle, unit, e, e.hits, r, o.land))
 }
+/** @param {Sk.SwordPlan} options */
 function wt({ data = {}, shape, quiet = !1, ...e }) {
   let s = validateMove({
     carry: 0.21,
     faceAfter: -1,
-    show: (a, r, c, l) => Rs(r, c, l),
+    show: /** @param {Sk.Battle} a @param {Sk.Fighter} r @param {Sk.Attack} c @param {number} l */ (a, r, c, l) => Rs(r, c, l),
     ...e,
     data,
     hits: data.hits ?? [],
+    /** @param {Sk.Battle} battle @param {Sk.Fighter} position @param {Sk.Attack} c @param {Sk.Hit} l @param {number} i @returns {void} */
     land(battle, position, c, l, i) {
       let p = l.power * hitMultiplier(battle, position, c)
-      ;((c.connected = landedStrike(battle, position, p, l.range, l.kind, l.height)),
+      ;((c.connected = landedStrike(battle, position, p, /** @type {number} */ (l.range), l.kind, l.height)),
         s.landsOn === i + 1 && battle.emit('land', position, position.x, 0, position.z))
     },
+    /** @param {Sk.Battle} combat @param {Sk.Fighter} fighter @param {import("../combat/runtime.ts").Trigger} details */
     begin(combat, fighter, { input, count, cross, air }) {
       let target = aimPoint(combat, fighter),
         clock = fighter.clock,
@@ -2273,7 +2381,7 @@ function wt({ data = {}, shape, quiet = !1, ...e }) {
             airborne,
           }),
         },
-        { length, clip, rate = 1, offset = 0, hits = [] } = C
+        { length, clip, rate = 1, offset = 0, hits = [] } = /** @type {Sk.Movement & {clip:string}} */ (C)
       quiet || combat.emit(e.id, fighter, fighter.x, fighter.y + 0.05, fighter.z)
       let distance = distanceXZ(fighter, target)
       fighter.yaw = s.steered ? facing : yaw
@@ -2305,19 +2413,20 @@ function wt({ data = {}, shape, quiet = !1, ...e }) {
         echo: 0,
         y: fighter.y,
       }),
-        s.entered?.(fighter.action, {
+        s.entered?.(/** @type {Sk.Attack} */ (fighter.action), {
           previous: action,
           cross,
           airborne,
         }))
     },
-    step: (a, r, c, l) => Zs(s, a, r, c, l),
+    step: /** @param {Sk.Battle} a @param {Sk.Fighter} r @param {Sk.Attack} c @param {number} l @returns {void} */ (a, r, c, l) => Zs(s, a, r, c, l),
+    /** @param {Sk.Battle} battle @param {Sk.Fighter} r @param {Sk.Attack} c @param {string} l @param {Sk.Weapon} i @param {number} p */
     link(battle, r, c, l, i, p) {
       return i !== r.weapon
         ? battle.rules.solo && c.hits.length && c.id !== 'dash' && !c.connected
           ? 1
           : Rt(c, s.switchAt, l, p)
-        : set3.has(l) && c.connected && p < c.length && s.opens?.(c)
+        : set3.has(l) && c.connected && p < c.length && /** @type {((action:Sk.Attack)=>boolean)|undefined} */ (s.opens)?.(c)
           ? st(c)
           : 1
     },
@@ -2477,7 +2586,8 @@ var Ks = wt({
         ],
       },
     }),
-    reaction: !0,
+    reaction: /** @type {boolean} */ (!0),
+    /** @param {Sk.Battle} o @param {Sk.Fighter} origin @param {{perfect:boolean}} details */
     begin(o, origin, { perfect }) {
       let target = aimPoint(o, origin)
       origin.action = {
@@ -2501,7 +2611,8 @@ var Ks = wt({
   }),
   na = validateMove({
     id: 'hurt',
-    reaction: !0,
+    reaction: /** @type {boolean} */ (!0),
+    /** @param {Sk.Battle} battle @param {Sk.Fighter} actor @param {Sk.Attack} t @param {number} e @returns {void} */
     step(battle, actor, t, e) {
       let time = actor.clock - t.start
       ;(Po(actor, t, time),
@@ -2509,6 +2620,7 @@ var Ks = wt({
         moveWithinArena(battle, actor, actor.yaw, -e * t.knockback * (1 - time / t.length)))
     },
   })
+/** @template {Sk.Attack} T @param {Sk.Step<T>} o @returns {Sk.Step<T>} */
 function $o(o) {
   return (n, t, e, s) => {
     let a = t.clock - e.start
@@ -2517,25 +2629,28 @@ function $o(o) {
 }
 var oa = validateMove({
     ...drawcut,
-    begin: (o, n, { count, cross }) => Ds(o, n, count, cross),
+    begin: /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {import("../combat/runtime.ts").Trigger} details */ (o, n, { count, cross }) => Ds(o, n, count, cross),
     step: $o(Fs),
+    /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Attack} t @param {string} e @param {Sk.Weapon} s @param {number} a */
     link(o, n, t, e, s, a) {
       let r = ht(n, t, e, a)
       return r !== null ? r : (t.follow && t.second == null) || a < t.impact + 0.07 ? 0 : st(t)
     },
-    again: (o, n) => Ut(n, drawcut),
+    again: /** @param {Sk.Battle} o @param {Sk.Fighter} n */ (o, n) => Ut(n, drawcut),
     timing: Zt(drawcut),
   }),
   ea = validateMove({
     ...sweep,
-    begin: (o, n, { count, cross }) => Jt(n, xt(o, n, sweep.id, count, cross), sweep),
+    begin: /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {import("../combat/runtime.ts").Trigger} details */ (o, n, { count, cross }) => Jt(n, xt(o, n, sweep.id, count, cross), sweep),
     step: $o(Qs),
+    /** @param {Sk.Battle} o @param {Sk.Fighter} n @param {Sk.Attack} t @param {string} e @param {Sk.Weapon} s @param {number} a */
     link(o, n, t, e, s, a) {
       let r = ht(n, t, e, a)
       return r !== null ? r : t.release == null || a < t.impact + 0.13 ? 0 : st(t)
     },
     timing: Kt(sweep),
   })
+/** @param {Sk.Battle} battle @param {Sk.Fighter} origin @param {number} delta @param {Sk.PlanarPoint} position @param {number} s */
 function sa(battle, origin, delta, position, s) {
   let target = aimPoint(battle, origin)
   if (hasMovement(position)) {
@@ -2555,6 +2670,7 @@ function sa(battle, origin, delta, position, s) {
   } else (turnTowards(origin, target, delta * 15), advanceLoopingClip(origin, 'idle_combat', delta))
   s && setAnimationClip(origin, 'jump_combat_loop_0', 0.86 * (1 - s), !0)
 }
+/** @param {Sk.Fighter} actor @param {import("../combat/runtime.ts").AirJump} n @param {number} t */
 function aa(actor, n, t) {
   ;((actor.trail = t < 0.42 ? 1 : 0),
     t < 0.46
@@ -2563,7 +2679,7 @@ function aa(actor, n, t) {
         ? setAnimationClip(actor, 'attack_air_to_floor_02_loop', t - 0.46)
         : setAnimationClip(actor, 'attack_air_to_floor_02_end', t - n.duration + 0.14))
 }
-var { id: ra, name: name2 } = weaponRegistry.get('nodachi'),
+var { id: ra, name: name2 } = /** @type {{id:"nodachi", name:string}} */ (weaponRegistry.get('nodachi')),
   Lc = sn({
     id: ra,
     name: name2,
@@ -2648,6 +2764,7 @@ var { id: ra, name: name2 } = weaponRegistry.get('nodachi'),
     },
     roam: sa,
     airPose: aa,
+    /** @param {Sk.Fighter} actor @param {number} n */
     victory(actor, n) {
       let t = n < 1.12
       setAnimationClip(actor, t ? 'attack_air_to_floor_02_end' : 'idle_combat', t ? n + 0.067 : n - 1.12, !0)

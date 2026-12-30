@@ -1,4 +1,12 @@
+/** @import { BrowserLionView, MixerConstructor, LionContext, Attack, SoundCue, Duck, Samples, Point, PendingCue, SoundBus, LionFactory, LionReadout, Voice } from '../combat/lion.ts' */
+/** @import { TrinityFrame } from '../combat/runtime.ts' */
+/** @import { LionGpuView, LionFrame, DisposableScene, Position } from '../../types/index.ts' */
+/** @import { Camera } from 'three' */
+/** @import { EncounterConfig, OutfitCache } from '../combat/warden-view.ts' */
 // 奥瑞尔战斗入口、输入与表现层连接。
+/** @import * as PlatformTypes from '../../types/platform.ts' */
+/** @import * as ContractsTypes from './lion/contracts.ts' */
+/** @import * as IdleTypes from '../animation/idle.ts' */
 import { p as pi } from '../scenes/environment.js'
 import { lionAttacks } from '../combat/ai.js'
 import '../animation/lion.js'
@@ -63,12 +71,13 @@ import { createLionFight, readLionStatus, stepLionFight } from './lion/patterns.
 import { createLionCamera, Xo, $o, Ko, Qo, Jo } from './lion/camera.js'
 import { tr, nr, sr, ir, or, ar, Rl } from './lion/audio.js'
 
-var LionMixer = class extends AudioMixer {
+var LionMixer = class extends /** @type {MixerConstructor} */ (AudioMixer) {
+    /** @param {AudioNode} t */
     connectOutput(t) {
-      ;((this.master = this.ctx.createGain()),
+      ;((this.master = /** @type {AudioContext} */ (this.ctx).createGain()),
         this.master.connect(t),
         this.applyVolume(!0),
-        (this.output = this.ctx.createGain()),
+        (this.output = /** @type {AudioContext} */ (this.ctx).createGain()),
         (this.output.gain.value = 0.78),
         this.output.connect(this.master))
     }
@@ -78,6 +87,7 @@ var LionMixer = class extends AudioMixer {
     applyLevels(t = !1) {
       ;(super.applyLevels(t), this.arena?.applyLevels())
     }
+    /** @param {LionContext} t */
     score(t) {
       t.phase !== 'fight' ||
         !t.integrated ||
@@ -85,19 +95,21 @@ var LionMixer = class extends AudioMixer {
         this.theme !== 'music_combat' ||
         ((this.theme = 'music_rage'), this.mix())
     }
+    /** @param {Duck|null} t */
     duck(t) {
       if (!this.output) return
       this.ducking = t && (t.bank ? 'voices' : 'effects')
       let gain = this.output.gain,
-        currentTime = this.ctx.currentTime
+        currentTime = /** @type {AudioContext} */ (this.ctx).currentTime
       gain.cancelScheduledValues(currentTime)
       let i = t?.duck ?? 1
       ;(gain.setTargetAtTime(0.78 * i, currentTime, t ? 0.017 : 0.072), t && gain.setTargetAtTime(0.78, currentTime + t.hold, 0.14))
     }
-    load(t) {
+    load(/** @type {string} */ t) {
       if (t !== 'boss_death_3' && t !== 'boss_roar_5') return super.load(t)
     }
   },
+  /** @type {Record<string,SoundCue>} */
   rr = {
     ...tr,
     jump: {
@@ -152,14 +164,16 @@ var LionMixer = class extends AudioMixer {
       ],
     },
   }
-function Nl(s) {
-  return or[s] ?? cueFiles(s).map((t) => assetRoot + 'audio/' + t)
+function Nl(/** @type {string} */ s) {
+  return or[/** @type {keyof typeof or} */ (s)] ?? cueFiles(s).map((t) => assetRoot + 'audio/' + t)
 }
-function ql(s, t, n) {
+/** @param {Map<string,AudioBuffer[]>} n */
+function ql(/** @type {AudioContext} */ s, /** @type {keyof typeof ar} */ t, n) {
   let e = ar[t]
   return {
     previous: -1,
     count: e,
+    /** @param {number} i */
     take(i) {
       return (
         n.has(t) ||
@@ -172,32 +186,41 @@ function ql(s, t, n) {
               (o, r) => si(s, t, r),
             ),
           ),
-        n.get(t)[i]
+        /** @type {AudioBuffer[]} */ (n.get(t))[i]
       )
     },
   }
 }
+/** @param {Samples} s */
 function Ll(s) {
   if (s.next) return s.next()
   let t = Math.floor(Math.random() * s.count)
   return ((s.previous = t === s.previous ? (t + 1) % s.count : t), s.take(s.previous))
 }
-function cr(s, { solo = !1 } = {}) {
+function cr(/** @type {InstanceType<typeof LionMixer>} */ s, { solo = !1 } = {}) {
+  /** @type {Record<string,SoundCue>} */
   let n = solo
       ? {
           ...rr,
           ...$o,
         }
       : rr,
-    battle2,
+    /** @type {AudioContext} */ battle2,
+    /** @type {GainNode} */
     i,
+    /** @type {ReturnType<typeof Jo>} */
     o,
+    /** @type {SoundBus | ReturnType<typeof ir>} */
     arena,
     a = s instanceof LionMixer,
     c = !1,
+    /** @type {Set<AudioBufferSourceNode>} */
     set3 = new Set(),
+    /** @type {Map<string, Samples>} */
     map = new Map(),
+    /** @type {Map<string, number>} */
     map2 = new Map(),
+    /** @type {Map<string, PendingCue>} */
     map3 = new Map(),
     f = sr(v, (z, A) => o?.follow(z, A), solo)
   function m() {
@@ -208,9 +231,10 @@ function cr(s, { solo = !1 } = {}) {
   function g() {
     if (battle2.state === 'running')
       for (let [z, { pan, until, volume, pitch }] of map3)
-        performance.now() > until ? map3.delete(z) : map.get(n[z].layers[0][0]).count && (map3.delete(z), v(z, pan, volume, pitch))
+        performance.now() > until ? map3.delete(z) : /** @type {Samples} */ (map.get(n[z].layers[0][0])).count && (map3.delete(z), v(z, pan, volume, pitch))
   }
-  async function y(z, A, x) {
+  /** @param {AudioBuffer[]} z @param {Voice} [x] */
+  async function y(z, /** @type {string[]} */ A, x) {
     let C = x ? Math.floor(Math.random() * A.length) : 0
     for (let index = 0; index < A.length; index++) {
       let S = A[(C + index) % A.length]
@@ -235,7 +259,7 @@ function cr(s, { solo = !1 } = {}) {
       if (!battle2) {
         if (a) {
           if ((s.ctx || s.unlock(), !s.master)) return
-          battle2 = s.ctx
+          battle2 = /** @type {AudioContext} */ (s.ctx)
         } else
           try {
             battle2 = new AudioContext()
@@ -248,14 +272,14 @@ function cr(s, { solo = !1 } = {}) {
           ;((dynamicsCompressor.threshold.value = -10), i.connect(dynamicsCompressor).connect(battle2.destination))
         }
         ;((arena = ir(battle2, i)),
-          a && ((arena = Rl(s, arena)), (s.arena = arena)),
+          a && ((arena = Rl(/** @type {LionMixer & {ctx:AudioContext}} */ (s), arena)), (s.arena = arena)),
           globalThis.document?.addEventListener('visibilitychange', () => {
             document.hidden && m()
           }))
         for (let z of Object.values(n))
           for (let [A] of z.layers) {
             if (map.has(A)) continue
-            let x = Object.hasOwn(ar, A) ? ql(battle2, A, s?.clips ?? new Map()) : nr(battle2, A)
+            let x = Object.hasOwn(ar, A) ? ql(battle2, /** @type {keyof typeof ar} */ (A), s?.clips ?? new Map()) : nr(battle2, A)
             if (x) {
               map.set(A, x)
               continue
@@ -271,7 +295,7 @@ function cr(s, { solo = !1 } = {}) {
                     get count() {
                       return B.length
                     },
-                    take: (S) => B[S],
+                    take: /** @param {number} S */ (S) => B[S],
                   },
             ),
               clip || y(B, Xo[A] ?? (z.call ? Ko(A) : Nl(A)), z.call))
@@ -284,16 +308,18 @@ function cr(s, { solo = !1 } = {}) {
           .catch(() => {})
     }
   }
+  /** @param {string} z */
   function v(z, pan = 0, volume = 1, pitch = 1) {
     if (!battle2 || c || globalThis.document?.hidden || !Object.hasOwn(n, z)) return
     let { gap, layers, call, priority, duck, resonant, yields } = n[z],
       I = call ?? yields,
+      /** @type {"voices"|"effects"} */
       W = I ? 'voices' : 'effects',
       level = s?.levels?.[W]
     if ((I && (s?.speech === !1 || level === 0)) || (I && !o.accepts(I))) return
     let N = performance.now()
     if (!(N < (map2.get(z) ?? 0) || (!call && !priority && set3.size >= 16))) {
-      if (battle2.state !== 'running' || !map.get(layers[0][0]).count) {
+      if (battle2.state !== 'running' || !/** @type {Samples} */ (map.get(layers[0][0])).count) {
         map3.set(z, {
           pan,
           until: N + (call ? 350 : 150),
@@ -309,10 +335,10 @@ function cr(s, { solo = !1 } = {}) {
           continue
         }
         if (level === 0 || (G === 'hero_hurt' && s?.speech === !1)) continue
-        let Kt = map.get(G)
+        let Kt = /** @type {Samples} */ (map.get(G))
         if (!Kt.count) continue
         let bufferSource = battle2.createBufferSource()
-        ;((bufferSource.buffer = Ll(Kt)), (bufferSource.playbackRate.value = pitch * L * (1 + (Math.random() * 2 - 1) * ut)))
+        ;((bufferSource.buffer = /** @type {AudioBuffer} */ (Ll(Kt))), (bufferSource.playbackRate.value = pitch * L * (1 + (Math.random() * 2 - 1) * ut)))
         let gain = battle2.createGain()
         ;((gain.gain.value = volume * Y * (a ? 1 : (level ?? 1))), bufferSource.connect(gain))
         let Jt = (pan || call) && battle2.createStereoPanner ? battle2.createStereoPanner() : null
@@ -327,10 +353,11 @@ function cr(s, { solo = !1 } = {}) {
       }
     }
   }
-  function b(z) {
+  function b(/** @type {boolean} */ z) {
     ;((c = !!z), c && m())
   }
-  function M(z, A, x) {
+  /** @param {Camera} x */
+  function M(/** @type {ContractsTypes.AttackContext} */ z, /** @type {number} */ A, x) {
     ;(map3.size && g(), s?.score?.(z), f.update(z, A, x))
   }
   return {
@@ -345,50 +372,62 @@ function cr(s, { solo = !1 } = {}) {
   }
 }
 var set4 = new Set(['clamp', 'wrench', 'fling', 'slam', 'bounce', 'body'])
-function lr(s, t, n, e, i, o) {
-  if (e === 'spent') return s.lion.spend(o)
-  if (e === 'land' && n.profile && i === n.sun) return s.fx.burst(e, i, n.attack)
+/** @param {Pick<LionGpuView,"fx"|"lion">} s
+ * @param {ReturnType<typeof cr>} t
+ * @param {Point} i
+ * @param {number} [o] */
+function lr(s, t, /** @type {ContractsTypes.AttackContext} */ n, /** @type {string} */ e, i, o) {
+  if (e === 'spent') return s.lion.spend(/** @type {number} */ (o))
+  if (e === 'land' && n.profile && i === n.sun) return s.fx.burst(e, /** @type {Position} */ (i), /** @type {Attack} */ (n.attack))
   let r = (i.x - n.player.x) * 0.077
   if (set4.has(e)) {
-    ;(t.contact(e, i, n, o), s.fx.burst(e === 'body' ? 'bounce' : e, i, n.attack, o))
+    ;(t.contact(e, i, n, o), s.fx.burst(e === 'body' ? 'bounce' : e, /** @type {Position} */ (i), /** @type {Attack} */ (n.attack), o))
     return
   }
-  if (t.resolve?.(e, n)) return s.fx.burst(e, i, n.attack)
-  if (e === 'wound') return t.hunt(e, i, n, o)
+  if (t.resolve?.(e, n)) return s.fx.burst(e, /** @type {Position} */ (i), /** @type {Attack} */ (n.attack))
+  if (e === 'wound') return t.hunt(e, i, n, /** @type {number} */ (o))
   ;(e === 'win' && t.play('death', r),
     e === 'down' && t.play('roar', (n.boss.x - n.player.x) * 0.077),
-    e === 'tell' && !n.hunt && t.hunt(e, i, n, o),
+    e === 'tell' && !n.hunt && t.hunt(e, i, n, /** @type {number} */ (o)),
     e === 'hurt' && n.integrated && t.play('crush', r),
     n.hunt && n.phase === 'fight' && (!n.integrated || !['counter', 'swipe'].includes(e))
-      ? t.hunt(e, i, n, o)
+      ? t.hunt(e, i, n, /** @type {number} */ (o))
       : e === 'swipe'
         ? t.play('swing', r)
         : ['hit', 'hurt', 'tell'].includes(e) || t.play(e, r),
-    s.fx.burst(e, i, n.attack))
+    s.fx.burst(e, /** @type {Position} */ (i), /** @type {Attack} */ (n.attack)))
 }
+/** @param {Camera} camera */
 function createLionReadout(camera) {
   let prompt = {
     label: 'Strike the sun',
     binding: 'attack',
     position: new Vector4(),
   }
-  return (n) => {
+  return (/** @type {ContractsTypes.AttackContext} */ n) => {
+    /** @type {LionReadout} */
     let e = readLionStatus(n)
     if (n.battle.result) return e
     if (n.phase === 'exposed')
-      (prompt.position.set(n.sun.x, 0.75, n.sun.z, 1).applyMatrix4(camera.matrixWorldInverse),
+      (prompt.position.set(/** @type {Point} */ (n.sun).x, 0.75, /** @type {Point} */ (n.sun).z, 1).applyMatrix4(camera.matrixWorldInverse),
         (prompt.position.y += 0.98),
         prompt.position.applyMatrix4(camera.projectionMatrix),
         (e.prompt = prompt),
         (e.tag = 'Eclipse'))
     else {
-      e.tag = 'Locks ' + e.locks.left + ' / ' + e.locks.total
+      e.tag = 'Locks ' + /** @type {NonNullable<LionReadout["locks"]>} */ (e.locks).left + ' / ' + /** @type {NonNullable<LionReadout["locks"]>} */ (e.locks).total
       let attack2 = n.attack
       attack2 && !n.grab && attack2.elapsed < attack2.wind && !attack2.damaged && !attack2.evaded && (e.progress = 1 - attack2.elapsed / attack2.wind)
     }
     return e
   }
 }
+/** @param {HTMLCanvasElement} s
+ * @param {EncounterConfig} options
+ * @param {URLSearchParams} params
+ * @param {OutfitCache} [i]
+ * @param {{repeatOpener?:boolean}} [o]
+ * @param {LionFactory} [r] */
 async function createEncounter(s, { tier, loadout }, params, i, o, r) {
   let [primary, c = null] = orderedWeapons(loadout),
     trinityEffects = createTrinityEffects(primary, c),
@@ -406,12 +445,12 @@ async function createEncounter(s, { tier, loadout }, params, i, o, r) {
           primary,
           alternate: c,
         })
-      : await pi(s, !0, !0, body, library, trinityEffects?.weaponFX, resolutionController.tier)
+      : /** @type {BrowserLionView} */ (await pi(s, !0, !0, body, library, trinityEffects?.weaponFX, /** @type {PlatformTypes.RenderSettings["tier"]} */ (resolutionController.tier)))
   ;((resolutionController.readTargets = graphics.readTargets), (resolutionController.disposeTargets = graphics.dispose))
   try {
-    ;(resolutionController.connect(graphics.renderer, void 0, graphics.backend), graphics.applyTier(resolutionController.tier))
+    ;(resolutionController.connect(graphics.renderer, void 0, graphics.backend), graphics.applyTier(/** @type {PlatformTypes.RenderSettings["tier"]} */ (resolutionController.tier)))
   } catch (x) {
-    throw (disposeGraphics(resolutionController), x)
+    throw (disposeGraphics(/** @type {DisposableScene} */ (resolutionController)), x)
   }
   let rig = createLionCamera(graphics.camera, {
       solo: !0,
@@ -423,8 +462,9 @@ async function createEncounter(s, { tier, loadout }, params, i, o, r) {
       solo: !0,
     }),
     hard = tier !== 'easy',
-    z
-  function A(x, C, B) {
+    /** @type {ContractsTypes.AttackContext} */ z
+  /** @param {Point} C @param {number} [B] */
+  function A(/** @type {string} */ x, C, B) {
     lr(graphics, b, z, x, C, B)
   }
   return {
@@ -438,7 +478,7 @@ async function createEncounter(s, { tier, loadout }, params, i, o, r) {
     redraw: graphics.render,
     sync() {
       let x = resolutionController.sample(),
-        C = x ? graphics.applyTier(x) : graphics.syncViewport()
+        C = x ? graphics.applyTier(/** @type {PlatformTypes.RenderSettings["tier"]} */ (x)) : graphics.syncViewport()
       return (C && resolutionController.reset(), C || !!x)
     },
     reset() {
@@ -462,16 +502,17 @@ async function createEncounter(s, { tier, loadout }, params, i, o, r) {
         for (let lionAttack of lionAttacks) lionAttack.hard && graphics.lion.spend(lionAttack.id)
       rig.reset(!1)
     },
+    /** @param {boolean} x */
     audible(x) {
       ;(b.setMuted(!x), x && b.unlock())
     },
-    step: (x, C) => stepLionFight(z, C, x),
-    draw(x, C) {
+    step: (/** @type {number} */ x, /** @type {IdleTypes.PlanarPoint} */ C) => stepLionFight(z, C, x),
+    draw(/** @type {number} */ x, /** @type {boolean} */ C) {
       return (
         v.update(z),
-        trinityEffects?.update(z.battle),
+        trinityEffects?.update(/** @type {TrinityFrame} */ (z.battle)),
         rig.update(z, x, graphics.fx.shake, !1, C),
-        graphics.draw(z, x, rig.recoil),
+        graphics.draw(/** @type {LionFrame & LionContext} */ (z), x, /** @type {PlatformTypes.LionRecoil|undefined} */ (rig.recoil)),
         b.update(z, x, graphics.camera),
         lionReadout(z)
       )

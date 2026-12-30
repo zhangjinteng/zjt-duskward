@@ -1,5 +1,5 @@
 // 动作标识同时用于技能名称、空中变体和音效文件查找。新增提示音时保持样本数量与文件序号一致。
-/** @param {{ name?: string, description: string, skill: { clip: string, label: string } } | null} [r] */
+/** @param {{ name?: string, description?: string, skill: { clip: string, label: string } } | null} [r] */
 function skillLabel(r) {
   if (!r) return
   let { skill, name, description } = r
@@ -13,6 +13,7 @@ var a = {
     dash: {},
     roll: {},
   },
+  /** @type {Partial<Record<import("../../types/index.ts").Weapon, Record<string,{name?:string;labClip?:string}>>>} */
   o = {
     nodachi: {
       attack: {
@@ -43,8 +44,9 @@ var a = {
     spear: a,
   }
 /**
- * @param {import('../../types/index.ts').DisplaySkill} r
- * @returns {(import('../../types/index.ts').DisplaySkill & { aerial: true }) | undefined}
+ * @template {import('../../types/index.ts').PreviewSkill} T
+ * @param {T} r
+ * @returns {(T & { aerial: true }) | undefined}
  */
 function airVariant(r) {
   if (r.fusion || r.classic) return
@@ -57,7 +59,7 @@ function airVariant(r) {
       role: r.id === 'ult' ? 'Aerial ultimate' : '空中',
     }
 }
-var cueCounts = {
+var /** @type {Record<string, number>} */ cueCounts = {
     ambience_arena: 1,
     music_combat: 1,
     music_rage: 1,
@@ -94,12 +96,13 @@ var cueCounts = {
 /**
  * @param {string} r
  * @param {string} [e]
+ * @returns {string[]}
  */
 function voiceFiles(r, e) {
   let s = cueFiles(r)
   return e && voiceClips.has(r) ? s.map((t) => 'voices/' + e + '/' + t) : s
 }
-/** @param {string} r */
+/** @param {string} r @returns {string[]} */
 function cueFiles(r) {
   let cueCount = cueCounts[r]
   return Array.from(

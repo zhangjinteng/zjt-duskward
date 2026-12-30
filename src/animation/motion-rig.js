@@ -1,4 +1,9 @@
 // 克隆蒙皮模型后按新节点重建骨骼引用。采样时沿用动作包的关节顺序和帧步长。
+/** @import * as Gl from './gltf.ts' */
+/** @import * as Rig from '../effects/rig.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as LibraryTypes from './library.ts' */
+/** @import * as LoadoutTypes from '../core/loadout.ts' */
 import {
   clipOverrides,
   b as clipSource,
@@ -78,49 +83,52 @@ import {
 import { isHero } from './idle.ts'
 import { readJson, readBinary } from '../core/assets.ts'
 import { weaponRegistry } from '../config/rules.js'
-function Kt(d) {
-  let map = new Map(),
-    map2 = new Map(),
+function Kt(/** @type {THREE.Object3D} */ d) {
+  let map = /** @type {Map<THREE.Object3D, THREE.Object3D>} */ (new Map()),
+    map2 = /** @type {Map<THREE.Object3D, THREE.Object3D>} */ (new Map()),
     n = d.clone()
   return (
     jt(d, n, function (s, r) {
       ;(map.set(r, s), map2.set(s, r))
     }),
     n.traverse(function (s) {
-      if (!s.isSkinnedMesh) return
-      let r = s,
-        o = map.get(s),
+      if (!/** @type {THREE.SkinnedMesh} */ (s).isSkinnedMesh) return
+      let r = /** @type {THREE.SkinnedMesh} */ (s),
+        o = /** @type {THREE.SkinnedMesh} */ (map.get(s)),
         bones = o.skeleton.bones
       ;((r.skeleton = o.skeleton.clone()),
         r.bindMatrix.copy(o.bindMatrix),
         (r.skeleton.bones = bones.map(function (i) {
-          return map2.get(i)
+          return /** @type {THREE.Bone} */ (map2.get(i))
         })),
         r.bind(r.skeleton, r.bindMatrix))
     }),
     n
   )
 }
-function jt(d, e, t) {
+function jt(/** @type {THREE.Object3D} */ d, /** @type {THREE.Object3D} */ e, /** @type {(src: THREE.Object3D, dst: THREE.Object3D) => void} */ t) {
   t(d, e)
   for (let index = 0; index < d.children.length; index++) jt(d.children[index], e.children[index], t)
 }
-function Vt(d, e, t) {
+/** @param {AbortSignal} [e] @param {LibraryTypes.Pack|Promise<LibraryTypes.Pack>} [t] @returns {Promise<[LibraryTypes.Pack, ArrayBuffer]>} */
+function Vt(/** @type {string} */ d, e, t) {
   let n = 'motions/' + d
-  return Promise.all([t ?? readJson(n, e), readBinary(n + '.bin', e)])
+  return Promise.all([t ?? /** @type {Promise<LibraryTypes.Pack>} */ (readJson(n, e)), readBinary(n + '.bin', e)])
 }
-async function Yt(d, e) {
+/** @param {AbortSignal} [e] */
+async function Yt(/** @type {LibraryTypes.RigInfo} */ d, e) {
   let [t, n] = await Vt('techniques', e)
   return decodeClips(validateClips(t, d, !0), n)
 }
-async function Qt(d, e, t, n, s) {
+/** @param {AbortSignal} [n] @param {LibraryTypes.Pack|Promise<LibraryTypes.Pack>} [s] */
+async function Qt(/** @type {LibraryTypes.RigInfo} */ d, /** @type {LoadoutTypes.Weapon} */ e, /** @type {LibraryTypes.Definition} */ t, n, s) {
   let { file, clips, unpack = decodeClips, requiresGrips = !0 } = t,
     [a, u] = await Vt(file, n, s)
   if (a.stride !== d.stride || a.count !== d.count) throw new Error('Motion rig mismatch')
   let poses = unpack(a, u)
   for (let clip of clips) {
     let pose = poses[t.pose ?? Ft(clip)]
-    if (!pose || (requiresGrips && !pose.grips)) throw new Error('Incomplete ' + weaponRegistry.get(e).name + ' pack')
+    if (!pose || (requiresGrips && !pose.grips)) throw new Error('Incomplete ' + /** @type {{name:string}} */ (weaponRegistry.get(e)).name + ' pack')
   }
   return {
     poses,
@@ -128,16 +136,16 @@ async function Qt(d, e, t, n, s) {
   }
 }
 var ye = class {
-    attach(hero) {
+    attach(/** @type {LibraryTypes.Hero} */ hero) {
       this.hero = hero
     }
     async loadTechniques() {
-      Object.assign(this.hero.clips, await Yt(this.hero))
+      Object.assign(/** @type {LibraryTypes.Hero} */ (this.hero).clips, await Yt(/** @type {LibraryTypes.Hero} */ (this.hero)))
     }
   },
   _e = class extends ye {
     #e
-    constructor(e = clipSource ? [clipSource] : []) {
+    constructor(/** @type {readonly LoadoutTypes.Weapon[]} */ e = clipSource ? [clipSource] : []) {
       ;(super(), (this.#e = [...e]))
     }
     get paired() {
@@ -149,19 +157,20 @@ var ye = class {
     async loadTechniques() {
       return this.standalone ? void 0 : super.loadTechniques()
     }
-    bindProps(e, t, n, clock, r, o = isHero, model = this.model) {
-      let map = new Map(),
-        a
-      function u(f) {
+    /** @param {LibraryTypes.Uniform} [clock] @param {Rig.Joints | null} [r] @param {LibraryTypes.Model} [model] */
+    bindProps(/** @type {THREE.Group} */ e, /** @type {LibraryTypes.Hero} */ t, /** @type {LibraryTypes.SkinData} */ n, clock, r, o = isHero, model = /** @type {this & {model?:LibraryTypes.Model}} */ (this).model) {
+      let map = /** @type {Map<string,LibraryTypes.Item>} */ (new Map()),
+        /** @type {LibraryTypes.Item | undefined} */ a
+      function u(/** @type {LoadoutTypes.Weapon} */ f) {
         let h = map.get(f)
         if (!h) {
-          let { idle, standalone: standalone2 } = clipOverrides.get(f)
+          let { idle, standalone: standalone2 } = /** @type {LibraryTypes.Definition & {idle:string}} */ (clipOverrides.get(f))
           ;((h = {
-            props: Dt(f, t, n, t.clips[idle], {
+            props: Dt(f, /** @type {LibraryTypes.Hero & Rig.ModelRig} */ (t), n, t.clips[idle], {
               combat: standalone2,
               model,
               clock,
-              joints: model ? r : void 0,
+              joints: model ? /** @type {Rig.Joints|undefined} */ (r) : void 0,
             }),
           }),
             (h.props.root.matrixAutoUpdate = !1),
@@ -169,20 +178,20 @@ var ye = class {
         }
         return (a !== h && a?.props.root.removeFromParent(), (a = h))
       }
-      let l = (f, h, p, g) => {
+      let l = (/** @type {LibraryTypes.PropActor} */ f, /** @type {Float32Array} */ h, /** @type {number} */ p, /** @type {THREE.Matrix4} */ g) => {
         if (!o(f)) return
         let clip = t.clips[f.clip]
-        ;((f.previewClip = clipOverrides.has(clip?.weapon) || clip?.effect ? clip : null),
+        ;((f.previewClip = /** @type {ReadonlyMap<string|null|undefined,LibraryTypes.Definition>} */ (clipOverrides).has(clip?.weapon) || clip?.effect ? clip : null),
           (f.projectileClip = f.projectile ? t.clips[f.projectile.clip] : null))
         let R = f.gripPose ?? f.motionPose ?? f,
-          selected = f.gripPose?.clip ?? t.clips[R.clip],
-          y = clipOverrides.has(selected?.weapon),
-          A = y ? selected.weapon : [f.weapon, f.secondary].find((E) => clipOverrides.has(E))
+          selected = f.gripPose?.clip ?? t.clips[/** @type {string} */ (R.clip)],
+          y = /** @type {ReadonlyMap<string|null|undefined,LibraryTypes.Definition>} */ (clipOverrides).has(selected?.weapon),
+          A = y ? selected.weapon : [f.weapon, f.secondary].find((E) => /** @type {ReadonlyMap<string|null|undefined,LibraryTypes.Definition>} */ (clipOverrides).has(E))
         if (!A) {
           a?.props.root.removeFromParent()
           return
         }
-        let w = u(A),
+        let w = u(/** @type {LoadoutTypes.Weapon} */ (A)),
           { props } = w,
           { root } = props
         return (
@@ -192,9 +201,9 @@ var ye = class {
           y
             ? ((root.name = 'preview-' + A),
               w.selected !== selected && (props.select(selected), (w.selected = selected)),
-              props.update(h, p, R.loop ? R.time % selected.seconds : R.time, f),
-              props.markers?.(f, g),
-              f.secondary ? j[f.weapon === A ? f.secondary : f.weapon] : j.bare)
+              props.update(h, p, R.loop ? R.time % selected.seconds : R.time, /** @type {LibraryTypes.PropActor & Rig.GripActor} */ (f)),
+              props.markers?.(/** @type {LibraryTypes.PropActor & Rig.Markers} */ (f), g),
+              f.secondary ? /** @type {Partial<Record<LoadoutTypes.Weapon,number>>} */ (j)[f.weapon === A ? f.secondary : f.weapon] : j.bare)
             : props.stow
               ? ((root.name = 'stowed-' + A), props.stow(h, p), j.hybrid)
               : (root.removeFromParent(), j.bare)
@@ -208,79 +217,80 @@ var ye = class {
         l
       )
     }
-    async load(e = []) {
+    async load(/** @type {Iterable<LibraryTypes.Entry>} */ e = []) {
       let t = [...clipOverrides, ...e].filter(([s]) => !this.#e.length || this.#e.includes(s)),
-        n = await Promise.all(t.map(([s, r]) => Qt(this.hero, s, r)))
-      for (let { poses, gripPose } of n) (Object.assign(this.hero.clips, poses), (this.hero.gripPose = gripPose))
+        n = await Promise.all(t.map(([s, r]) => Qt(/** @type {LibraryTypes.Hero} */ (this.hero), s, r)))
+      for (let { poses, gripPose } of n) (Object.assign(/** @type {LibraryTypes.Hero} */ (this.hero).clips, poses), (/** @type {LibraryTypes.Hero} */ (this.hero).gripPose = gripPose))
     }
   },
   Tn = _e
-var Q = class extends St {
+var /** @type {new(manager?:THREE.LoadingManager)=>Gl.Loader} */ Q = class extends /** @type {typeof St<LibraryTypes.Gltf>} */ (St) {
+  /** @param {THREE.LoadingManager} [e] */
   constructor(e) {
     ;(super(e),
       (this.dracoLoader = null),
       (this.ktx2Loader = null),
       (this.meshoptDecoder = null),
-      (this.pluginCallbacks = []),
-      this.register(function (t) {
+      (this.pluginCallbacks = /** @type {LibraryTypes.Plugin[]} */ ([])),
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Le(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Ie(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Oe(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Ue(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Ke(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new je(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Ce(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new ke(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new ve(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new He(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Ne(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new De(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Pe(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Be(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Fe(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Ee(t)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new J(t, T.EXT_MESHOPT_COMPRESSION)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new J(t, T.KHR_MESHOPT_COMPRESSION)
       }),
-      this.register(function (t) {
+      this.register(function (/** @type {LibraryTypes.Parser} */ t) {
         return new Ve(t)
       }))
   }
-  load(e, t, n, s) {
+  /** @param {(event:ProgressEvent)=>void} [n] @param {(err:unknown)=>void} [s] */ load(/** @type {string} */ e, /** @type {(asset: LibraryTypes.Gltf)=>void} */ t, n, s) {
     let r = this,
       o
     if (this.resourcePath !== '') o = this.resourcePath
@@ -289,7 +299,7 @@ var Q = class extends St {
       o = B.resolveURL(a, this.path)
     } else o = B.extractUrlBase(e)
     this.manager.itemStart(e)
-    let c = function (a) {
+    let c = function (/** @type {unknown} */ a) {
         ;(s ? s(a) : console.error(a), r.manager.itemError(e), r.manager.itemEnd(e))
       },
       i = new me(this.manager)
@@ -319,29 +329,29 @@ var Q = class extends St {
         c,
       ))
   }
-  setDRACOLoader(dracoLoader) {
+  setDRACOLoader(/** @type {LibraryTypes.GltfLoader['dracoLoader']} */ dracoLoader) {
     return ((this.dracoLoader = dracoLoader), this)
   }
-  setKTX2Loader(ktx2Loader) {
+  setKTX2Loader(/** @type {LibraryTypes.GltfLoader['ktx2Loader']} */ ktx2Loader) {
     return ((this.ktx2Loader = ktx2Loader), this)
   }
-  setMeshoptDecoder(meshoptDecoder) {
+  setMeshoptDecoder(/** @type {LibraryTypes.GltfLoader['meshoptDecoder']} */ meshoptDecoder) {
     return ((this.meshoptDecoder = meshoptDecoder), this)
   }
-  register(e) {
+  register(/** @type {LibraryTypes.Plugin} */ e) {
     return (this.pluginCallbacks.indexOf(e) === -1 && this.pluginCallbacks.push(e), this)
   }
-  unregister(e) {
+  unregister(/** @type {LibraryTypes.Plugin} */ e) {
     return (
       this.pluginCallbacks.indexOf(e) !== -1 &&
         this.pluginCallbacks.splice(this.pluginCallbacks.indexOf(e), 1),
       this
     )
   }
-  parse(e, t, n, s) {
-    let r,
-      o = {},
-      c = {},
+  /** @param {(err:Error|ErrorEvent)=>void} [s] */ parse(/** @type {string | ArrayBuffer} */ e, /** @type {string} */ t, /** @type {(asset: LibraryTypes.Gltf) => void} */ n, s) {
+    let /** @type {Gl.Document} */ r,
+      /** @type {Gl.Extensions} */ o = {},
+      /** @type {Gl.Plugins} */ c = {},
       textDecoder = new TextDecoder()
     if (typeof e == 'string') r = JSON.parse(e)
     else if (e instanceof ArrayBuffer) {
@@ -349,13 +359,13 @@ var Q = class extends St {
         try {
           o[T.KHR_BINARY_GLTF] = new Ge(e)
         } catch (l) {
-          s && s(l)
+          s && s(/** @type {Error} */ (l))
           return
         }
-        r = JSON.parse(o[T.KHR_BINARY_GLTF].content)
+        r = JSON.parse(/** @type {{content:string}} */ (o[T.KHR_BINARY_GLTF]).content)
       } else r = JSON.parse(textDecoder.decode(e))
     } else r = e
-    if (r.asset === void 0 || r.asset.version[0] < 2) {
+    if (r.asset === void 0 || /** @type {number} */ (/** @type {string | number} */ (r.asset.version[0])) < 2) {
       s && s(new Error('THREE.GLTFLoader: Unsupported asset. glTF versions >=2.0 are supported.'))
       return
     }
@@ -372,7 +382,7 @@ var Q = class extends St {
     })
     a.fileLoader.setRequestHeader(this.requestHeader)
     for (let index = 0; index < this.pluginCallbacks.length; index++) {
-      let l = this.pluginCallbacks[index](a)
+      let l = this.pluginCallbacks[index](/** @type {LibraryTypes.Parser & InstanceType<typeof Je>} */ (a))
       ;(l.name || console.error('THREE.GLTFLoader: Invalid plugin found: missing name'),
         (c[l.name] = l),
         (o[l.name] = !0))
@@ -386,7 +396,7 @@ var Q = class extends St {
             o[l] = new Se()
             break
           case T.KHR_DRACO_MESH_COMPRESSION:
-            o[l] = new ze(r, this.dracoLoader)
+            o[l] = new ze(r, /** @type {Gl.Draco | null} */ (this.dracoLoader))
             break
           case T.KHR_TEXTURE_TRANSFORM:
             o[l] = new qe()
@@ -402,35 +412,36 @@ var Q = class extends St {
       }
     ;(a.setExtensions(o), a.setPlugins(c), a.parse(n, s))
   }
-  parseAsync(e, t) {
+  /** @returns {Promise<LibraryTypes.Gltf>} */
+  parseAsync(/** @type {string | ArrayBuffer} */ e, /** @type {string} */ t) {
     let n = this
     return new Promise(function (s, r) {
       n.parse(e, t, s, r)
     })
   }
 }
-function Jt() {
-  let d = {}
-  return {
-    get: function (e) {
+/** @returns {Gl.Cache} */ function Jt() {
+  let /** @type {Record<string,object>} */ d = {}
+  return /** @type {Gl.Cache} */ ({
+    get: function (/** @type {string} */ e) {
       return d[e]
     },
-    add: function (e, t) {
+    add: function (/** @type {string} */ e, /** @type {object} */ t) {
       d[e] = t
     },
-    remove: function (e) {
+    remove: function (/** @type {string} */ e) {
       delete d[e]
     },
     removeAll: function () {
       d = {}
     },
-  }
+  })
 }
-function b(d, e, t) {
+function b(/** @type {LibraryTypes.Parser} */ d, /** @type {number} */ e, /** @type {string} */ t) {
   let material = d.json.materials[e]
   return material.extensions && material.extensions[t] ? material.extensions[t] : null
 }
-var T = {
+var T = /** @type {const} */ ({
     KHR_BINARY_GLTF: 'KHR_binary_glTF',
     KHR_DRACO_MESH_COMPRESSION: 'KHR_draco_mesh_compression',
     KHR_LIGHTS_PUNCTUAL: 'KHR_lights_punctual',
@@ -455,9 +466,9 @@ var T = {
     EXT_MESHOPT_COMPRESSION: 'EXT_meshopt_compression',
     KHR_MESHOPT_COMPRESSION: 'KHR_meshopt_compression',
     EXT_MESH_GPU_INSTANCING: 'EXT_mesh_gpu_instancing',
-  },
+  }),
   Ee = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser),
         (this.name = T.KHR_LIGHTS_PUNCTUAL),
         (this.cache = {
@@ -473,13 +484,13 @@ var T = {
         r.extensions &&
           r.extensions[this.name] &&
           r.extensions[this.name].light !== void 0 &&
-          parser._addNodeRef(this.cache, r.extensions[this.name].light)
+          /** @type {Gl.Parser} */ (parser)._addNodeRef(this.cache, r.extensions[this.name].light)
       }
     }
-    _loadLight(e) {
+    _loadLight(/** @type {number} */ e) {
       let parser = this.parser,
         n = 'light:' + e,
-        s = parser.cache.get(n)
+        /** @type {Promise<THREE.Light> | null | undefined} */ s = /** @type {Gl.Parser} */ (parser).cache.get(n)
       if (s) return s
       let json = parser.json,
         i = (((json.extensions && json.extensions[this.name]) || {}).lights || [])[e],
@@ -514,22 +525,22 @@ var T = {
         i.intensity !== void 0 && (a.intensity = i.intensity),
         (a.name = parser.createUniqueName(i.name || 'light_' + e)),
         (s = Promise.resolve(a)),
-        parser.cache.add(n, s),
+        /** @type {Gl.Parser} */ (parser).cache.add(n, s),
         s
       )
     }
-    getDependency(e, t) {
+    getDependency(/** @type {string} */ e, /** @type {number} */ t) {
       if (e === 'light') return this._loadLight(t)
     }
-    createNodeAttachment(e) {
+    createNodeAttachment(/** @type {number} */ e) {
       let t = this,
         parser = this.parser,
         node = parser.json.nodes[e],
         light = ((node.extensions && node.extensions[this.name]) || {}).light
       return light === void 0
         ? null
-        : this._loadLight(light).then(function (i) {
-            return parser._getNodeRef(t.cache, light, i)
+        : this._loadLight(light).then(function (/** @type {THREE.Light} */ i) {
+            return /** @type {Gl.Parser} */ (parser)._getNodeRef(t.cache, light, i)
           })
     }
   },
@@ -540,7 +551,7 @@ var T = {
     getMaterialType() {
       return MeshBasicMaterial
     }
-    extendParams(e, t, n) {
+    extendParams(/** @type {Gl.MaterialOptions} */ e, /** @type {Gl.MaterialSource} */ t, /** @type {Gl.TextureLoader} */ n) {
       let s = []
       ;((e.color = new Color(1, 1, 1)), (e.opacity = 1))
       let pbrMetallicRoughness = t.pbrMetallicRoughness
@@ -555,10 +566,10 @@ var T = {
     }
   },
   Ne = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_EMISSIVE_STRENGTH))
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       return (
         n === null || (n.emissiveStrength !== void 0 && (t.emissiveIntensity = n.emissiveStrength)),
@@ -567,13 +578,13 @@ var T = {
     }
   },
   Le = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_CLEARCOAT))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -595,13 +606,13 @@ var T = {
     }
   },
   Ie = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_DIFFUSE_ROUGHNESS))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -614,25 +625,25 @@ var T = {
     }
   },
   Oe = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_DISPERSION))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       return (n === null || (t.dispersion = n.dispersion !== void 0 ? n.dispersion : 0), Promise.resolve())
     }
   },
   Pe = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_IRIDESCENCE))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -652,13 +663,13 @@ var T = {
     }
   },
   Ce = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_SHEEN))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -682,13 +693,13 @@ var T = {
     }
   },
   ke = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_TRANSMISSION))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -701,13 +712,13 @@ var T = {
     }
   },
   ve = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_VOLUME))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -720,13 +731,13 @@ var T = {
     }
   },
   He = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_IOR))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       return (
         n === null || ((t.ior = n.ior !== void 0 ? n.ior : 1.5), t.ior === 0 && (t.ior = 1e3)),
@@ -735,13 +746,13 @@ var T = {
     }
   },
   De = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_SPECULAR))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -758,13 +769,13 @@ var T = {
     }
   },
   Fe = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.EXT_MATERIALS_BUMP))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -776,13 +787,13 @@ var T = {
     }
   },
   Be = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_MATERIALS_ANISOTROPY))
     }
-    getMaterialType(e) {
+    getMaterialType(/** @type {number} */ e) {
       return b(this.parser, e, this.name) !== null ? MeshPhysicalMaterial : null
     }
-    extendMaterialParams(e, t) {
+    extendMaterialParams(/** @type {number} */ e, /** @type {Gl.MaterialOptions} */ t) {
       let n = b(this.parser, e, this.name)
       if (n === null) return Promise.resolve()
       let s = []
@@ -796,10 +807,10 @@ var T = {
     }
   },
   Ue = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.KHR_TEXTURE_BASISU))
     }
-    loadTexture(e) {
+    loadTexture(/** @type {number} */ e) {
       let parser = this.parser,
         json = parser.json,
         texture = json.textures[e]
@@ -815,10 +826,10 @@ var T = {
     }
   },
   Ke = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.EXT_TEXTURE_WEBP))
     }
-    loadTexture(e) {
+    loadTexture(/** @type {number} */ e) {
       let t = this.name,
         parser = this.parser,
         json = parser.json,
@@ -829,16 +840,16 @@ var T = {
         textureLoader = parser.textureLoader
       if (image.uri) {
         let handler = parser.options.manager.getHandler(image.uri)
-        handler !== null && (textureLoader = handler)
+        handler !== null && (textureLoader = /** @type {typeof textureLoader} */ (handler))
       }
       return parser.loadTextureImage(e, extension.source, textureLoader)
     }
   },
   je = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.parser = parser), (this.name = T.EXT_TEXTURE_AVIF))
     }
-    loadTexture(e) {
+    loadTexture(/** @type {number} */ e) {
       let t = this.name,
         parser = this.parser,
         json = parser.json,
@@ -849,16 +860,16 @@ var T = {
         textureLoader = parser.textureLoader
       if (image.uri) {
         let handler = parser.options.manager.getHandler(image.uri)
-        handler !== null && (textureLoader = handler)
+        handler !== null && (textureLoader = /** @type {typeof textureLoader} */ (handler))
       }
       return parser.loadTextureImage(e, extension.source, textureLoader)
     }
   },
   J = class {
-    constructor(parser, t) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser, /** @type {string} */ t) {
       ;((this.name = t), (this.parser = parser))
     }
-    loadBufferView(e) {
+    loadBufferView(/** @type {number} */ e) {
       let json = this.parser.json,
         bufferView = json.bufferViews[e]
       if (bufferView.extensions && bufferView.extensions[this.name]) {
@@ -879,7 +890,7 @@ var T = {
             byteStride = extension.byteStride,
             uint8Array = new Uint8Array(c, i, a)
           return meshoptDecoder.decodeGltfBufferAsync
-            ? meshoptDecoder.decodeGltfBufferAsync(u, byteStride, uint8Array, extension.mode, extension.filter).then(function (h) {
+            ? meshoptDecoder.decodeGltfBufferAsync(u, byteStride, uint8Array, extension.mode, extension.filter).then(function (/** @type {Uint8Array} */ h) {
                 return h.buffer
               })
             : meshoptDecoder.ready.then(function () {
@@ -891,10 +902,10 @@ var T = {
     }
   },
   Ve = class {
-    constructor(parser) {
+    constructor(/** @type {LibraryTypes.Parser} */ parser) {
       ;((this.name = T.EXT_MESH_GPU_INSTANCING), (this.parser = parser))
     }
-    createNodeMesh(e) {
+    createNodeMesh(/** @type {number} */ e) {
       let json = this.parser.json,
         node = json.nodes[e]
       if (!node.extensions || !node.extensions[this.name] || node.mesh === void 0) return null
@@ -909,15 +920,15 @@ var T = {
           return null
       let attributes = node.extensions[this.name].attributes,
         c = [],
-        i = {}
+        /** @type {Record<string,THREE.BufferAttribute>} */ i = {}
       for (let a in attributes) c.push(this.parser.getDependency('accessor', attributes[a]).then((u) => ((i[a] = u), i[a])))
       return c.length < 1
         ? null
         : (c.push(this.parser.createNodeMesh(e)),
           Promise.all(c).then((a) => {
-            let u = a.pop(),
+            let u = /** @type {Gl.Instances} */ (a.pop()),
               l = u.isGroup ? u.children : [u],
-              f = a[0].count,
+              f = /** @type {THREE.BufferAttribute} */ (a[0]).count,
               h = []
             for (let mesh of l) {
               let matrix4 = new Matrix4(),
@@ -940,7 +951,7 @@ var T = {
                     let geometry2 = instancedMesh.geometry
                     ;((geometry = new BufferGeometry()), (geometry.name = geometry2.name))
                     for (let E in geometry2.attributes) geometry.setAttribute(E, geometry2.attributes[E])
-                    for (let E in geometry2.morphAttributes) geometry.morphAttributes[E] = geometry2.morphAttributes[E]
+                    for (let E in geometry2.morphAttributes) /** @type {Rig.MeshMorphs} */ (geometry.morphAttributes)[E] = /** @type {Rig.MeshMorphs} */ (geometry2.morphAttributes)[E]
                     ;(geometry2.index !== null && geometry.setIndex(geometry2.index),
                       (geometry.morphTargetsRelative = geometry2.morphTargetsRelative))
                     for (let group of geometry2.groups) geometry.addGroup(group.start, group.count, group.materialIndex)
@@ -967,7 +978,7 @@ var T = {
     BIN: 5130562,
   },
   Ge = class {
-    constructor(e) {
+    constructor(/** @type {ArrayBuffer} */ e) {
       ;((this.name = T.KHR_BINARY_GLTF), (this.content = null), (this.body = null))
       let dataView = new DataView(e, 0, G),
         textDecoder = new TextDecoder()
@@ -1001,21 +1012,21 @@ var T = {
     }
   },
   ze = class {
-    constructor(json, dracoLoader) {
+    constructor(/** @type {Gl.Document} */ json, /** @type {Gl.Draco|null} */ dracoLoader) {
       if (!dracoLoader) throw new Error('THREE.GLTFLoader: No DRACOLoader instance provided.')
       ;((this.name = T.KHR_DRACO_MESH_COMPRESSION),
         (this.json = json),
         (this.dracoLoader = dracoLoader),
         this.dracoLoader.preload())
     }
-    decodePrimitive(geometry, t) {
+    decodePrimitive(/** @type {Gl.Primitive & {extensions:Record<string,{bufferView:number;attributes:Gl.Index}>}} */ geometry, /** @type {Gl.Reader} */ t) {
       let json = this.json,
         dracoLoader = this.dracoLoader,
         bufferView = geometry.extensions[this.name].bufferView,
         attributes = geometry.extensions[this.name].attributes,
-        c = {},
-        i = {},
-        a = {}
+        /** @type {Gl.Index} */ c = {},
+        /** @type {Record<string,boolean>} */ i = {},
+        /** @type {Record<string,string>} */ a = {}
       for (let u in attributes) {
         let l = Ye[u] || u.toLowerCase()
         c[l] = attributes[u]
@@ -1028,11 +1039,11 @@ var T = {
           ;((a[l] = h.name), (i[l] = accessor.normalized === !0))
         }
       }
-      return t.getDependency('bufferView', bufferView).then(function (u) {
+      return t.getDependency('bufferView', bufferView).then(function (/** @type {ArrayBuffer} */ u) {
         return new Promise(function (l, f) {
           dracoLoader.decodeDracoFile(
             u,
-            function (geometry2) {
+            function (/** @type {THREE.BufferGeometry} */ geometry2) {
               for (let p in geometry2.attributes) {
                 let attribute = geometry2.attributes[p],
                   normalized = i[p]
@@ -1053,7 +1064,7 @@ var T = {
     constructor() {
       this.name = T.KHR_TEXTURE_TRANSFORM
     }
-    extendTexture(e, t) {
+    extendTexture(/** @type {THREE.Texture} */ e, /** @type {Gl.Transform} */ t) {
       if (
         (t.texCoord === void 0 || t.texCoord === e.channel) &&
         t.offset === void 0 &&
@@ -1093,10 +1104,10 @@ var T = {
     }
   },
   Z = class extends bt {
-    constructor(e, t, n, s) {
+    constructor(/** @type {THREE.TypedArray} */ e, /** @type {THREE.TypedArray} */ t, /** @type {number} */ n, /** @type {THREE.TypedArray} */ s) {
       super(e, t, n, s)
     }
-    copySampleValue_(e) {
+    copySampleValue_(/** @type {number} */ e) {
       let resultBuffer = this.resultBuffer,
         sampleValues = this.sampleValues,
         valueSize = this.valueSize,
@@ -1104,7 +1115,7 @@ var T = {
       for (let index = 0; index !== valueSize; index++) resultBuffer[index] = sampleValues[r + index]
       return resultBuffer
     }
-    interpolate_(e, t, n, s) {
+    interpolate_(/** @type {number} */ e, /** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ s) {
       let resultBuffer = this.resultBuffer,
         sampleValues = this.sampleValues,
         valueSize = this.valueSize,
@@ -1132,7 +1143,7 @@ var T = {
   },
   quaternion2 = new Quaternion(),
   We = class extends Z {
-    interpolate_(e, t, n, s) {
+    interpolate_(/** @type {number} */ e, /** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ s) {
       let r = super.interpolate_(e, t, n, s)
       return (quaternion2.fromArray(r).normalize().toArray(r), r)
     }
@@ -1187,7 +1198,7 @@ var T = {
     MAT3: 9,
     MAT4: 16,
   },
-  Ye = {
+  /** @type {Record<string,string>} */ Ye = {
     POSITION: 'position',
     NORMAL: 'normal',
     TANGENT: 'tangent',
@@ -1215,7 +1226,7 @@ var T = {
     MASK: 'MASK',
     BLEND: 'BLEND',
   }
-function en(d) {
+function en(/** @type {Gl.Cache} */ d) {
   return (
     d.DefaultMaterial === void 0 &&
       (d.DefaultMaterial = new MeshStandardMaterial({
@@ -1230,19 +1241,19 @@ function en(d) {
     d.DefaultMaterial
   )
 }
-function v(d, e, t) {
+function v(/** @type {Gl.Extensions} */ d, /** @type {Gl.Decorated} */ e, /** @type {Gl.Properties} */ t) {
   for (let n in t.extensions)
     d[n] === void 0 &&
       ((e.userData.gltfExtensions = e.userData.gltfExtensions || {}),
       (e.userData.gltfExtensions[n] = t.extensions[n]))
 }
-function I(d, e) {
+function I(/** @type {Gl.Decorated} */ d, /** @type {Gl.Properties} */ e) {
   e.extras !== void 0 &&
     (typeof e.extras == 'object'
       ? Object.assign(d.userData, e.extras)
       : console.warn('THREE.GLTFLoader: Ignoring primitive type .extras, ' + e.extras))
 }
-function tn(geometry, e, t) {
+function tn(/** @type {THREE.BufferGeometry} */ geometry, /** @type {Gl.Index[]} */ e, /** @type {Gl.Reader} */ t) {
   let n = !1,
     s = !1,
     r = !1
@@ -1288,18 +1299,18 @@ function tn(geometry, e, t) {
     )
   })
 }
-function nn(d, e) {
+function nn(/** @type {THREE.Mesh|THREE.Points|THREE.Line} */ d, /** @type {Gl.Mesh} */ e) {
   if ((d.updateMorphTargets(), e.weights !== void 0))
-    for (let index = 0, n = e.weights.length; index < n; index++) d.morphTargetInfluences[index] = e.weights[index]
+    for (let index = 0, n = e.weights.length; index < n; index++) /** @type {number[]} */ (d.morphTargetInfluences)[index] = e.weights[index]
   if (e.extras && Array.isArray(e.extras.targetNames)) {
     let targetNames = e.extras.targetNames
-    if (d.morphTargetInfluences.length === targetNames.length) {
+    if (/** @type {number[]} */ (d.morphTargetInfluences).length === targetNames.length) {
       d.morphTargetDictionary = {}
       for (let index2 = 0, s = targetNames.length; index2 < s; index2++) d.morphTargetDictionary[targetNames[index2]] = index2
     } else console.warn('THREE.GLTFLoader: Invalid extras.targetNames length. Ignoring names.')
   }
 }
-function sn(geometry) {
+function sn(/** @type {Gl.Primitive} */ geometry) {
   let e,
     geometry2 = geometry.extensions && geometry.extensions[T.KHR_DRACO_MESH_COMPRESSION]
   if (
@@ -1311,13 +1322,13 @@ function sn(geometry) {
     for (let index = 0, s = geometry.targets.length; index < s; index++) e += ':' + be(geometry.targets[index])
   return e
 }
-function be(d) {
+function be(/** @type {Gl.Index} */ d) {
   let e = '',
     t = Object.keys(d).sort()
   for (let index = 0, s = t.length; index < s; index++) e += t[index] + ':' + d[t[index]] + ';'
   return e
 }
-function Qe(d) {
+function Qe(/** @type {THREE.TypedArrayConstructor} */ d) {
   switch (d) {
     case Int8Array:
       return 1 / 127
@@ -1331,7 +1342,7 @@ function Qe(d) {
       throw new Error('THREE.GLTFLoader: Unsupported normalized accessor component type.')
   }
 }
-function rn(d) {
+function rn(/** @type {string} */ d) {
   return d.search(/\.jpe?g($|\?)/i) > 0 || d.search(/^data\:image\/jpeg/) === 0
     ? 'image/jpeg'
     : d.search(/\.webp($|\?)/i) > 0 || d.search(/^data\:image\/webp/) === 0
@@ -1342,43 +1353,43 @@ function rn(d) {
 }
 var matrix42 = new Matrix4(),
   Je = class {
-    constructor(json = {}, options = {}) {
+    constructor(/** @type {Gl.Document} */ json = /** @type {Gl.Document} */ ({}), /** @type {Gl.Options} */ options = /** @type {Gl.Options} */ ({})) {
       ;((this.json = json),
-        (this.extensions = {}),
-        (this.plugins = {}),
+        (this.extensions = /** @type {Gl.Extensions & Gl.ExtensionHooks} */ ({})),
+        (this.plugins = /** @type {Gl.Plugins} */ ({})),
         (this.options = options),
-        (this.cache = new Jt()),
+        (this.cache = new /** @type {typeof Jt & {new():Gl.Cache}} */ (Jt)()),
         (this.associations = new Map()),
-        (this.primitiveCache = {}),
-        (this.nodeCache = {}),
-        (this.meshCache = {
+        (this.primitiveCache = /** @type {Record<string,{primitive:Gl.Primitive;promise:Promise<THREE.BufferGeometry>}>} */ ({})),
+        (this.nodeCache = /** @type {Record<number, Promise<THREE.Object3D>>} */ ({})),
+        (this.meshCache = /** @type {Gl.Refs} */ ({
           refs: {},
           uses: {},
-        }),
-        (this.cameraCache = {
+        })),
+        (this.cameraCache = /** @type {Gl.Refs} */ ({
           refs: {},
           uses: {},
-        }),
-        (this.lightCache = {
+        })),
+        (this.lightCache = /** @type {Gl.Refs} */ ({
           refs: {},
           uses: {},
-        }),
-        (this.sourceCache = {}),
-        (this.textureCache = {}),
-        (this.nodeNamesUsed = {}))
+        })),
+        (this.sourceCache = /** @type {Record<number, Promise<THREE.Texture>>} */ ({})),
+        (this.textureCache = /** @type {Partial<Record<string, Promise<Gl.Texture|null>>>} */ ({})),
+        (this.nodeNamesUsed = /** @type {Gl.Index} */ ({})))
       let n = !1,
         s = -1,
         r = !1,
-        o = -1
+        /** @type {string|number} */ o = -1
       if (typeof navigator < 'u' && typeof navigator.userAgent < 'u') {
         let userAgent = navigator.userAgent
         n = /^((?!chrome|android).)*safari/i.test(userAgent) === !0
         let i = userAgent.match(/Version\/(\d+)/)
         ;((s = n && i ? parseInt(i[1], 10) : -1),
           (r = userAgent.indexOf('Firefox') > -1),
-          (o = r ? userAgent.match(/Firefox\/([0-9]+)\./)[1] : -1))
+          (o = r ? /** @type {RegExpMatchArray} */ (userAgent.match(/Firefox\/([0-9]+)\./))[1] : -1))
       }
-      ;(typeof createImageBitmap > 'u' || (n && s < 17) || (r && o < 98)
+      ;(typeof createImageBitmap > 'u' || (n && s < 17) || (r && /** @type {number} */ (o) < 98)
         ? ((this.textureLoader = new Nt(this.options.manager)),
           this.textureLoader.setPriority(this.options.priority),
           this.textureLoader.setCache(this.options.cache))
@@ -1395,14 +1406,14 @@ var matrix42 = new Matrix4(),
         (this.options.withCredentials || this.options.crossOrigin === 'use-credentials') &&
           this.fileLoader.setWithCredentials(!0))
     }
-    setExtensions(extensions) {
-      this.extensions = extensions
+    setExtensions(/** @type {Gl.Extensions} */ extensions) {
+      this.extensions = /** @type {Gl.Extensions & Gl.ExtensionHooks} */ (extensions)
     }
-    setPlugins(plugins) {
+    setPlugins(/** @type {Gl.Plugins} */ plugins) {
       this.plugins = plugins
     }
-    parse(e, t) {
-      let parser = this,
+    /** @param {(err:Error|ErrorEvent)=>void} [t] */ parse(/** @type {(gltf:LibraryTypes.Gltf)=>void} */ e, t) {
+      let parser = /** @type {LibraryTypes.Parser & this} */ (this),
         json = this.json,
         extensions = this.extensions
       ;(this.cache.removeAll(),
@@ -1416,11 +1427,11 @@ var matrix42 = new Matrix4(),
           }),
         )
           .then(function () {
-            return Promise.all([
+            return Promise.all(/** @type {const} */ ([
               parser.getDependencies('scene'),
               parser.getDependencies('animation'),
               parser.getDependencies('camera'),
-            ])
+            ]))
           })
           .then(function (o) {
             let c = {
@@ -1462,29 +1473,29 @@ var matrix42 = new Matrix4(),
           o.camera !== void 0 && this._addNodeRef(this.cameraCache, o.camera))
       }
     }
-    _addNodeRef(e, t) {
+    _addNodeRef(/** @type {Gl.Refs} */ e, /** @type {number} */ t) {
       t !== void 0 && (e.refs[t] === void 0 && (e.refs[t] = e.uses[t] = 0), e.refs[t]++)
     }
-    _getNodeRef(e, t, n) {
+    _getNodeRef(/** @type {Gl.Refs} */ e, /** @type {number} */ t, /** @type {THREE.Object3D} */ n) {
       if (e.refs[t] <= 1) return n
       let s = n.clone(),
-        r = (o, c) => {
+        r = (/** @type {THREE.Object3D} */ o, /** @type {THREE.Object3D} */ c) => {
           let association = this.associations.get(o)
           association != null && this.associations.set(c, association)
           for (let [a, u] of o.children.entries()) r(u, c.children[a])
         }
       return (r(n, s), (s.name += '_instance_' + e.uses[t]++), s)
     }
-    _invokeOne(e) {
+    /** @template T @returns {Exclude<NonNullable<T>,false> | null} @param {(plugin:Gl.Plugin)=>T} e */ _invokeOne(e) {
       let t = Object.values(this.plugins)
       t.push(this)
       for (let index = 0; index < t.length; index++) {
         let s = e(t[index])
-        if (s) return s
+        if (s) return /** @type {Exclude<NonNullable<T>,false>} */ (s)
       }
       return null
     }
-    _invokeAll(e) {
+    /** @template T @param {(plugin:Gl.Plugin)=>T} e */ _invokeAll(e) {
       let t = Object.values(this.plugins)
       t.unshift(this)
       let n = []
@@ -1494,7 +1505,7 @@ var matrix42 = new Matrix4(),
       }
       return n
     }
-    getDependency(e, t) {
+    /** @template {keyof Gl.Dependency} K @param {K} e @param {number} t @returns {Promise<Gl.Dependency[K]>} */ getDependency(e, t) {
       let n = e + ':' + t,
         s = this.cache.get(n)
       if (!s) {
@@ -1546,7 +1557,7 @@ var matrix42 = new Matrix4(),
             break
           default:
             if (
-              ((s = this._invokeOne(function (r) {
+              ((s = this._invokeOne(/** @this {Gl.Plugin | undefined} */ function (r) {
                 return r != this && r.getDependency && r.getDependency(e, t)
               })),
               !s)
@@ -1556,13 +1567,13 @@ var matrix42 = new Matrix4(),
         }
         this.cache.add(n, s)
       }
-      return s
+      return /** @type {Promise<Gl.Dependency[K]>} */ (s)
     }
-    getDependencies(e) {
+    /** @template {keyof Gl.Dependency} K @param {K} e @returns {Promise<Gl.Dependency[K][]>} */ getDependencies(e) {
       let t = this.cache.get(e)
       if (!t) {
         let n = this,
-          s = this.json[e + (e === 'mesh' ? 'es' : 's')] || []
+          s = this.json[/** @type {Gl.Collection} */ (e + (e === 'mesh' ? 'es' : 's'))] || []
         ;((t = Promise.all(
           s.map(function (r, o) {
             return n.getDependency(e, o)
@@ -1570,9 +1581,9 @@ var matrix42 = new Matrix4(),
         )),
           this.cache.add(e, t))
       }
-      return t
+      return /** @type {Promise<Gl.Dependency[K][]>} */ (t)
     }
-    loadBuffer(e) {
+    loadBuffer(/** @type {number} */ e) {
       let buffer = this.json.buffers[e],
         fileLoader = this.fileLoader
       if (buffer.type && buffer.type !== 'arraybuffer')
@@ -1585,7 +1596,7 @@ var matrix42 = new Matrix4(),
         })
       })
     }
-    loadBufferView(e) {
+    loadBufferView(/** @type {number} */ e) {
       let bufferView = this.json.bufferViews[e]
       return this.getDependency('buffer', bufferView.buffer).then(function (n) {
         let s = bufferView.byteLength || 0,
@@ -1593,7 +1604,7 @@ var matrix42 = new Matrix4(),
         return n.slice(r, r + s)
       })
     }
-    loadAccessor(e) {
+    loadAccessor(/** @type {number} */ e) {
       let t = this,
         json = this.json,
         accessor = this.json.accessors[e]
@@ -1624,8 +1635,8 @@ var matrix42 = new Matrix4(),
           if (h && h !== l) {
             let R = Math.floor(f / h),
               _ = 'InterleavedBuffer:' + accessor.bufferView + ':' + accessor.componentType + ':' + R + ':' + accessor.count,
-              y = t.cache.get(_)
-            ;(y || ((g = new a(c, R * h, (accessor.count * h) / BYTES_PER_ELEMENT)), (y = new InterleavedBuffer(g, h / BYTES_PER_ELEMENT)), t.cache.add(_, y)),
+              y = /** @type {THREE.InterleavedBuffer|undefined} */ (t.cache.get(_))
+            ;(y || ((g = new a(/** @type {ArrayBuffer} */ (c), R * h, (accessor.count * h) / BYTES_PER_ELEMENT)), (y = new InterleavedBuffer(g, h / BYTES_PER_ELEMENT)), t.cache.add(_, y)),
               (m = new InterleavedBufferAttribute(y, i, (f % h) / BYTES_PER_ELEMENT, normalized)))
           } else
             (c === null ? (g = new a(accessor.count * i)) : (g = new a(c, f, accessor.count * i)), (m = new BufferAttribute(g, i, normalized)))
@@ -1634,8 +1645,8 @@ var matrix42 = new Matrix4(),
               _ = U[accessor.sparse.indices.componentType],
               y = accessor.sparse.indices.byteOffset || 0,
               A = accessor.sparse.values.byteOffset || 0,
-              w = new _(o[1], y, accessor.sparse.count * SCALAR),
-              M = new a(o[2], A, accessor.sparse.count * i)
+              w = new _(/** @type {ArrayBuffer} */ (o[1]), y, accessor.sparse.count * SCALAR),
+              M = new a(/** @type {ArrayBuffer} */ (o[2]), A, accessor.sparse.count * i)
             ;(c !== null && (m = new BufferAttribute(m.array.slice(), m.itemSize, m.normalized)), (m.normalized = !1))
             for (let index = 0, E = w.length; index < E; index++) {
               let H = w[index]
@@ -1654,7 +1665,7 @@ var matrix42 = new Matrix4(),
         })
       )
     }
-    loadTexture(e) {
+    loadTexture(/** @type {number} */ e) {
       let json = this.json,
         options = this.options,
         source = json.textures[e].source,
@@ -1662,11 +1673,11 @@ var matrix42 = new Matrix4(),
         textureLoader = this.textureLoader
       if (image.uri) {
         let handler = options.manager.getHandler(image.uri)
-        handler !== null && (textureLoader = handler)
+        handler !== null && (textureLoader = /** @type {typeof textureLoader} */ (handler))
       }
       return this.loadTextureImage(e, source, textureLoader)
     }
-    loadTextureImage(textures, t, n) {
+    loadTextureImage(/** @type {number} */ textures, /** @type {number} */ t, /** @type {Gl.TextureSource} */ n) {
       let s = this,
         json = this.json,
         texture = json.textures[textures],
@@ -1674,7 +1685,7 @@ var matrix42 = new Matrix4(),
         i = (image.uri || image.bufferView) + ':' + texture.sampler
       if (this.textureCache[i]) return this.textureCache[i]
       let a = this.loadImageSource(t, n)
-        .then(function (texture2) {
+        .then(function (/** @type {Gl.Texture} */ texture2) {
           ;((texture2.flipY = !1),
             (texture2.name = texture.name || image.name || ''),
             texture2.name === '' &&
@@ -1699,20 +1710,20 @@ var matrix42 = new Matrix4(),
         })
       return ((this.textureCache[i] = a), a)
     }
-    loadImageSource(e, t) {
+    loadImageSource(/** @type {number} */ e, /** @type {Gl.TextureSource} */ t) {
       let n = this,
         json = this.json,
         options = this.options
       if (this.sourceCache[e] !== void 0) return this.sourceCache[e].then((f) => f.clone())
       let image = json.images[e],
         c = self.URL || self.webkitURL,
-        i = image.uri || '',
+        /** @type {string|Promise<string>} */ i = image.uri || '',
         a = !1,
-        u
+        /** @type {Promise<THREE.Texture>} */ u
       if (t.isKTX2Loader === !0 && image.bufferView !== void 0)
         u = n.getDependency('bufferView', image.bufferView).then(function (f) {
           return new Promise(function (h, p) {
-            t.parse(f, h, p)
+            /** @type {NonNullable<Gl.TextureSource["parse"]>} */ (t.parse)(f, h, p)
           })
         })
       else {
@@ -1734,14 +1745,14 @@ var matrix42 = new Matrix4(),
                 let texture = new Texture(m)
                 ;((texture.needsUpdate = !0), h(texture))
               }),
-              t.load(B.resolveURL(f, options.path), g, void 0, p))
+              t.load(B.resolveURL(f, options.path), /** @type {(image:THREE.Texture|ImageBitmap)=>void} */ (g), void 0, p))
           })
         })
       }
       let l = u
-        .then(function (f) {
+        .then(function (/** @type {THREE.Texture} */ f) {
           return (
-            a === !0 && c.revokeObjectURL(i),
+            a === !0 && c.revokeObjectURL(/** @type {string} */ (i)),
             I(f, image),
             (f.userData.mimeType = image.mimeType || rn(image.uri)),
             f
@@ -1752,7 +1763,7 @@ var matrix42 = new Matrix4(),
         })
       return ((this.sourceCache[e] = l), l)
     }
-    assignTexture(e, t, n, colorSpace) {
+    /** @param {string} [colorSpace] */ assignTexture(/** @type {Gl.MaterialOptions} */ e, /** @type {string} */ t, /** @type {Gl.TextureInfo} */ n, /** @type {string | undefined} */ colorSpace) {
       let r = this
       return this.getDependency('texture', n.index).then(function (texture) {
         if (!texture) return null
@@ -1766,10 +1777,10 @@ var matrix42 = new Matrix4(),
             ;((texture = r.extensions[T.KHR_TEXTURE_TRANSFORM].extendTexture(texture, c)), r.associations.set(texture, association))
           }
         }
-        return (colorSpace !== void 0 && (texture.colorSpace = colorSpace), (e[t] = texture), texture)
+        return (colorSpace !== void 0 && (texture.colorSpace = colorSpace), (/** @type {Record<string,THREE.Texture>} */ (e)[t] = texture), texture)
       })
     }
-    assignFinalMaterial(mesh) {
+    assignFinalMaterial(/** @type {Gl.Model} */ mesh) {
       let geometry = mesh.geometry,
         material = mesh.material,
         s = geometry.attributes.tangent === void 0,
@@ -1777,7 +1788,7 @@ var matrix42 = new Matrix4(),
         o = geometry.attributes.normal === void 0
       if (mesh.isPoints) {
         let c = 'PointsMaterial:' + material.uuid,
-          i = this.cache.get(c)
+          i = /** @type {THREE.PointsMaterial|undefined} */ (this.cache.get(c))
         ;(i ||
           ((i = new PointsMaterial()),
           Material.prototype.copy.call(i, material),
@@ -1788,7 +1799,7 @@ var matrix42 = new Matrix4(),
           (material = i))
       } else if (mesh.isLine) {
         let c = 'LineBasicMaterial:' + material.uuid,
-          i = this.cache.get(c)
+          i = /** @type {THREE.LineBasicMaterial|undefined} */ (this.cache.get(c))
         ;(i ||
           ((i = new LineBasicMaterial()),
           Material.prototype.copy.call(i, material),
@@ -1800,7 +1811,7 @@ var matrix42 = new Matrix4(),
       if (s || r || o) {
         let c = 'ClonedMaterial:' + material.uuid + ':'
         ;(s && (c += 'derivative-tangents:'), r && (c += 'vertex-colors:'), o && (c += 'flat-shading:'))
-        let i = this.cache.get(c)
+        let i = /** @type {Gl.Model["material"]|undefined} */ (this.cache.get(c))
         ;(i ||
           ((i = material.clone()),
           r && (i.vertexColors = !0),
@@ -1817,13 +1828,13 @@ var matrix42 = new Matrix4(),
     getMaterialType() {
       return MeshStandardMaterial
     }
-    loadMaterial(materials) {
+    loadMaterial(/** @type {number} */ materials) {
       let t = this,
         json = this.json,
         extensions = this.extensions,
         material = json.materials[materials],
-        o,
-        material2 = {},
+        /** @type {typeof THREE.MeshBasicMaterial|typeof THREE.MeshStandardMaterial|typeof THREE.MeshPhysicalMaterial} */ o,
+        /** @type {Gl.MaterialOptions} */ material2 = {},
         i = material.extensions || {},
         a = []
       if (i[T.KHR_MATERIALS_UNLIT]) {
@@ -1841,9 +1852,9 @@ var matrix42 = new Matrix4(),
           l.metallicRoughnessTexture !== void 0 &&
             (a.push(t.assignTexture(material2, 'metalnessMap', l.metallicRoughnessTexture)),
             a.push(t.assignTexture(material2, 'roughnessMap', l.metallicRoughnessTexture))),
-          (o = this._invokeOne(function (f) {
+          (o = /** @type {typeof THREE.MeshStandardMaterial|typeof THREE.MeshPhysicalMaterial} */ (this._invokeOne(function (f) {
             return f.getMaterialType && f.getMaterialType(materials)
-          })),
+          }))),
           a.push(
             Promise.all(
               this._invokeAll(function (f) {
@@ -1865,8 +1876,8 @@ var matrix42 = new Matrix4(),
           (material2.normalScale = new Vector2(1, 1)),
           material.normalTexture.scale !== void 0))
       ) {
-        let scale = material.normalTexture.scale
-        material2.normalScale.set(scale, scale)
+        let scale = /** @type {Gl.TextureInfo & {scale:number}} */ (material.normalTexture).scale
+        ;/** @type {THREE.Vector2} */ (material2.normalScale).set(scale, scale)
       }
       if (
         (material.occlusionTexture !== void 0 &&
@@ -1875,7 +1886,7 @@ var matrix42 = new Matrix4(),
           material.occlusionTexture.strength !== void 0 && (material2.aoMapIntensity = material.occlusionTexture.strength)),
         material.emissiveFactor !== void 0 && o !== MeshBasicMaterial)
       ) {
-        let emissiveFactor = material.emissiveFactor
+        let emissiveFactor = /** @type {number[]} */ (material.emissiveFactor)
         material2.emissive = new Color().setRGB(emissiveFactor[0], emissiveFactor[1], emissiveFactor[2], L)
       }
       return (
@@ -1896,16 +1907,16 @@ var matrix42 = new Matrix4(),
         })
       )
     }
-    createUniqueName(e) {
+    createUniqueName(/** @type {string} */ e) {
       let t = vt.sanitizeNodeName(e || '')
       return t in this.nodeNamesUsed ? t + '_' + ++this.nodeNamesUsed[t] : ((this.nodeNamesUsed[t] = 0), t)
     }
-    loadGeometries(e) {
+    loadGeometries(/** @type {Gl.Primitive[]} */ e) {
       let t = this,
         extensions = this.extensions,
         primitiveCache = this.primitiveCache
-      function r(c) {
-        return extensions[T.KHR_DRACO_MESH_COMPRESSION].decodePrimitive(c, t).then(function (i) {
+      function r(/** @type {Gl.Primitive} */ c) {
+        return extensions[T.KHR_DRACO_MESH_COMPRESSION].decodePrimitive(c, t).then(function (/** @type {THREE.BufferGeometry} */ i) {
           return Xt(i, c, t)
         })
       }
@@ -1921,8 +1932,8 @@ var matrix42 = new Matrix4(),
             ? (promise = r(primitive))
             : (promise = Xt(new BufferGeometry(), primitive, t)),
             primitive.mode === N.TRIANGLE_STRIP
-              ? (promise = promise.then((h) => Te(h, at)))
-              : primitive.mode === N.TRIANGLE_FAN && (promise = promise.then((h) => Te(h, ct))),
+              ? (promise = promise.then((/** @type {THREE.BufferGeometry} */ h) => Te(h, at)))
+              : primitive.mode === N.TRIANGLE_FAN && (promise = promise.then((/** @type {THREE.BufferGeometry} */ h) => Te(h, ct))),
             (primitiveCache[u] = {
               primitive,
               promise,
@@ -1932,7 +1943,7 @@ var matrix42 = new Matrix4(),
       }
       return Promise.all(o)
     }
-    loadMesh(meshes) {
+    loadMesh(/** @type {number} */ meshes) {
       let t = this,
         json = this.json,
         extensions = this.extensions,
@@ -1940,14 +1951,14 @@ var matrix42 = new Matrix4(),
         primitives = meshe.primitives,
         c = []
       for (let index = 0, a = primitives.length; index < a; index++) {
-        let u = primitives[index].material === void 0 ? en(this.cache) : this.getDependency('material', primitives[index].material)
+        let u = primitives[index].material === void 0 ? en(this.cache) : this.getDependency('material', /** @type {number} */ (primitives[index].material))
         c.push(u)
       }
       return (
         c.push(t.loadGeometries(primitives)),
         Promise.all(c).then(async function (i) {
-          let a = i.slice(0, i.length - 1),
-            u = i[i.length - 1],
+          let a = /** @type {Gl.Dependency["material"][]} */ (i.slice(0, i.length - 1)),
+            u = /** @type {THREE.BufferGeometry[]} */ (i[i.length - 1]),
             l = []
           for (let index2 = 0, p = u.length; index2 < p; index2++) {
             let g = u[index2],
@@ -1968,7 +1979,7 @@ var matrix42 = new Matrix4(),
                   'THREE.GLTFLoader: Missing skinIndex or skinWeight attributes. Skinning disabled.',
                 ),
                 (R = y && A ? new SkinnedMesh(g, _) : new Mesh(g, _)),
-                R.isSkinnedMesh === !0 && R.normalizeSkinWeights())
+                /** @type {THREE.SkinnedMesh<THREE.BufferGeometry,Gl.Dependency['material']>} */ (R).isSkinnedMesh === !0 && /** @type {THREE.SkinnedMesh<THREE.BufferGeometry,Gl.Dependency['material']>} */ (R).normalizeSkinWeights())
             } else if (primitive.mode === N.LINES) R = new LineSegments(g, _)
             else if (primitive.mode === N.LINE_STRIP) R = new Line(g, _)
             else if (primitive.mode === N.LINE_LOOP) R = new LineLoop(g, _)
@@ -1997,7 +2008,7 @@ var matrix42 = new Matrix4(),
         })
       )
     }
-    loadCamera(e) {
+    loadCamera(/** @type {number} */ e) {
       let t,
         camera = this.json.cameras[e],
         s = camera[camera.type]
@@ -2009,12 +2020,12 @@ var matrix42 = new Matrix4(),
         camera.type === 'perspective'
           ? (t = new PerspectiveCamera(ut.radToDeg(s.yfov), s.aspectRatio || 1, s.znear || 1, s.zfar || 2e6))
           : camera.type === 'orthographic' && (t = new OrthographicCamera(-s.xmag, s.xmag, s.ymag, -s.ymag, s.znear, s.zfar)),
-        camera.name && (t.name = this.createUniqueName(camera.name)),
-        I(t, camera),
-        Promise.resolve(t)
+        camera.name && (/** @type {THREE.Camera} */ (t).name = this.createUniqueName(camera.name)),
+        I(/** @type {THREE.Camera} */ (t), camera),
+        Promise.resolve(/** @type {THREE.Camera} */ (t))
       )
     }
-    loadSkin(e) {
+    loadSkin(/** @type {number} */ e) {
       let skin = this.json.skins[e],
         n = []
       for (let index = 0, r = skin.joints.length; index < r; index++) n.push(this._loadNodeShallow(skin.joints[index]))
@@ -2023,8 +2034,8 @@ var matrix42 = new Matrix4(),
           ? n.push(this.getDependency('accessor', skin.inverseBindMatrices))
           : n.push(null),
         Promise.all(n).then(function (s) {
-          let r = s.pop(),
-            o = s,
+          let r = /** @type {Gl.Attribute|null} */ (s.pop()),
+            o = /** @type {THREE.Bone[]} */ (s),
             c = [],
             i = []
           for (let index2 = 0, u = o.length; index2 < u; index2++) {
@@ -2039,7 +2050,7 @@ var matrix42 = new Matrix4(),
         })
       )
     }
-    loadAnimation(e) {
+    loadAnimation(/** @type {number} */ e) {
       let json = this.json,
         n = this,
         animation = json.animations[e],
@@ -2091,26 +2102,26 @@ var matrix42 = new Matrix4(),
         return (I(_, animation), _)
       })
     }
-    createNodeMesh(e) {
+    createNodeMesh(/** @type {number} */ e) {
       let json = this.json,
         n = this,
         node = json.nodes[e]
       return node.mesh === void 0
         ? null
         : n.getDependency('mesh', node.mesh).then(function (r) {
-            let o = n._getNodeRef(n.meshCache, node.mesh, r)
+            let o = n._getNodeRef(n.meshCache, /** @type {number} */ (node.mesh), r)
             return (
               node.weights !== void 0 &&
                 o.traverse(function (c) {
-                  if (c.isMesh)
-                    for (let index = 0, a = node.weights.length; index < a; index++)
-                      c.morphTargetInfluences[index] = node.weights[index]
+                  if (/** @type {THREE.Mesh} */ (c).isMesh)
+                    for (let index = 0, a = /** @type {number[]} */ (node.weights).length; index < a; index++)
+                      /** @type {THREE.Mesh & {morphTargetInfluences:number[]}} */ (c).morphTargetInfluences[index] = /** @type {number[]} */ (node.weights)[index]
                 }),
               o
             )
           })
     }
-    loadNode(e) {
+    loadNode(/** @type {number} */ e) {
       let json = this.json,
         n = this,
         node = json.nodes[e],
@@ -2125,7 +2136,7 @@ var matrix42 = new Matrix4(),
           f = a[2]
         f !== null &&
           u.traverse(function (h) {
-            h.isSkinnedMesh && h.bind(f, matrix42)
+            /** @type {THREE.SkinnedMesh} */ (h).isSkinnedMesh && /** @type {THREE.SkinnedMesh} */ (h).bind(f, matrix42)
           })
         for (let index2 = 0, p = l.length; index2 < p; index2++) u.add(l[index2])
         if (u.userData.pivot !== void 0 && l.length > 0) {
@@ -2141,7 +2152,7 @@ var matrix42 = new Matrix4(),
         return u
       })
     }
-    _loadNodeShallow(nodes) {
+    _loadNodeShallow(/** @type {number} */ nodes) {
       let json = this.json,
         extensions = this.extensions,
         s = this
@@ -2157,7 +2168,7 @@ var matrix42 = new Matrix4(),
         node.camera !== void 0 &&
           c.push(
             s.getDependency('camera', node.camera).then(function (a) {
-              return s._getNodeRef(s.cameraCache, node.camera, a)
+              return s._getNodeRef(s.cameraCache, /** @type {number} */ (node.camera), a)
             }),
           ),
         s
@@ -2204,7 +2215,7 @@ var matrix42 = new Matrix4(),
         this.nodeCache[nodes]
       )
     }
-    loadScene(e) {
+    loadScene(/** @type {number} */ e) {
       let extensions = this.extensions,
         scene = this.json.scenes[e],
         s = this,
@@ -2218,7 +2229,7 @@ var matrix42 = new Matrix4(),
           let f = i[index2]
           f.parent !== null ? group.add(Kt(f)) : group.add(f)
         }
-        let a = (u) => {
+        let a = (/** @type {THREE.Group} */ u) => {
           let map = new Map()
           for (let [f, h] of s.associations) (f instanceof Material || f instanceof Texture) && map.set(f, h)
           return (
@@ -2232,11 +2243,11 @@ var matrix42 = new Matrix4(),
         return ((s.associations = a(group)), group)
       })
     }
-    _createAnimationTracks(e, t, n, s, r) {
+    _createAnimationTracks(/** @type {Gl.Animated} */ e, /** @type {Gl.Attribute} */ t, /** @type {Gl.Attribute} */ n, /** @type {Gl.Sampler} */ s, /** @type {Gl.Target} */ r) {
       let o = [],
         c = e.name ? e.name : e.uuid,
         i = []
-      function a(h) {
+      function a(/** @type {Gl.Animated} */ h) {
         h.morphTargetInfluences && i.push(h.name ? h.name : h.uuid)
       }
       C[r.path] === C.weights ? (a(e), e.isGroup && e.children.forEach(a)) : i.push(c)
@@ -2264,25 +2275,25 @@ var matrix42 = new Matrix4(),
       }
       return o
     }
-    _getArrayFromAccessor(e) {
+    _getArrayFromAccessor(/** @type {Gl.Attribute} */ e) {
       let array = e.array
       if (e.normalized) {
-        let n = Qe(array.constructor),
+        let n = Qe(/** @type {THREE.TypedArrayConstructor} */ (array.constructor)),
           float32Array = new Float32Array(array.length)
         for (let index = 0, o = array.length; index < o; index++) float32Array[index] = array[index] * n
         array = float32Array
       }
       return array
     }
-    _createCubicSplineTrackInterpolant(e) {
-      ;((e.createInterpolant = function (n) {
+    _createCubicSplineTrackInterpolant(/** @type {Gl.Track} */ e) {
+      ;((e.createInterpolant = function (/** @type {THREE.TypedArray} */ n) {
         let s = this instanceof he ? We : Z
         return new s(this.times, this.values, this.getValueSize() / 3, n)
       }),
         (e.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline = !0))
     }
   }
-function an(geometry, geometry2, t) {
+function an(/** @type {THREE.BufferGeometry} */ geometry, /** @type {Gl.Primitive} */ geometry2, /** @type {Gl.Reader} */ t) {
   let attributes = geometry2.attributes,
     box3 = new Box3()
   if (attributes.POSITION !== void 0) {
@@ -2329,10 +2340,10 @@ function an(geometry, geometry2, t) {
   let sphere = new Sphere()
   ;(box3.getCenter(sphere.center), (sphere.radius = box3.min.distanceTo(box3.max) / 2), (geometry.boundingSphere = sphere))
 }
-function Xt(geometry, geometry2, t) {
+function Xt(/** @type {THREE.BufferGeometry} */ geometry, /** @type {Gl.Primitive} */ geometry2, /** @type {Gl.Reader} */ t) {
   let attributes = geometry2.attributes,
     s = []
-  function r(o, c) {
+  function r(/** @type {number} */ o, /** @type {string} */ c) {
     return t.getDependency('accessor', o).then(function (i) {
       geometry.setAttribute(c, i)
     })
@@ -2343,7 +2354,7 @@ function Xt(geometry, geometry2, t) {
   }
   if (geometry2.indices !== void 0 && !geometry.index) {
     let o = t.getDependency('accessor', geometry2.indices).then(function (c) {
-      geometry.setIndex(c)
+      geometry.setIndex(/** @type {THREE.BufferAttribute} */ (c))
     })
     s.push(o)
   }
@@ -2360,7 +2371,7 @@ function Xt(geometry, geometry2, t) {
     })
   )
 }
-async function bn(d, e = new Q(), t = readBinary) {
+async function bn(/** @type {string} */ d, e = new Q(), t = readBinary) {
   let n = d + '.glb'
   return e.parseAsync(await t(n), '')
 }

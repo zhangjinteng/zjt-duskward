@@ -389,7 +389,8 @@ var voice2 = {
     swing: 'dash',
     shot: 'pulse',
   },
-  qh = {
+  /** @type {Wm.Camera & Wm.Kit & Wm.Palette} */
+qh = {
     tint: [1, 0.119, 0.07],
     accent: [1, 0.73, 0.21],
     source: 'caster',
@@ -570,6 +571,7 @@ var jh = {
     ),
   },
   Ph = Ho(jh, 'gun_')
+/** @param {number} t */
 function Th(t) {
   let fraction = smoothStep01((t - 1.13) / 0.19),
     fraction2 = clamp((t - 1.52) / 0.79)
@@ -581,7 +583,7 @@ function Mg(t, o, s) {
       ...s,
       poseHeight: Th,
     }),
-    { rounds, hitStops } = e.skill
+    { rounds, hitStops } = /** @type {Wm.Motion & {rounds:Wm.Round[],hitStops:number[]}} */ (e.skill)
   for (let [c, action] of e.hits.entries())
     ((action.hand = rounds[c].hand === 'shield' ? 'left' : 'right'),
       (action.overhead = rounds[c].kind === 'drop'),

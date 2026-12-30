@@ -1,4 +1,11 @@
 // 笔触几何通过顶点属性和索引缓冲提交。每帧只绘制实际写入的范围，避免复用上帧残留数据。
+/** @import * as THREE from 'three' */
+/** @import * as Wm from '../skills/weapon-motions/contracts.ts' */
+/** @import * as Rig from './rig.ts' */
+/** @import * as Lib from '../animation/library.ts' */
+/** @import * as Fx from './contracts.ts' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
+/** @import * as IdleTypes from '../animation/idle.ts' */
 import {
   Cb as rn,
   Db as sn,
@@ -45,18 +52,18 @@ import {
 import { weaponRegistry, isDeferredWeapon, weaponLook } from '../config/rules.js'
 import { kt, Ct, dt, fe } from './brush-strokes/buffers.js'
 
-var Tt = (t, n, e) => smoothStep((t - n) / (e - n)),
-  vo = (t, n, e, o, r) => Tt(t, n, e) * Tt(t, r, o),
+var Tt = (/** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ e) => smoothStep((t - n) / (e - n)),
+  vo = (/** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ r) => Tt(t, n, e) * Tt(t, r, o),
   vector3 = new Vector3(0, 1, 0),
   vector32 = new Vector3(1, 0, 0)
-function vt(t) {
+function vt(/** @type {number} */ t) {
   let n = Math.imul((t + 1) | 0, 73244475)
   return ((n = Math.imul(n ^ (n >>> 16), 73244475)), ((n ^ (n >>> 16)) >>> 0) / 4294967296)
 }
 var Zt = 34,
   ko = 0.0015,
   array = new Array(2048)
-function Mo(seed) {
+function Mo(/** @type {number} */ seed) {
   let n = seed & (array.length - 1),
     position = (array[n] ??= {})
   if (position.seed === seed) return position
@@ -76,8 +83,9 @@ function Mo(seed) {
     position
   )
 }
+/** @typedef {InstanceType<typeof _n> & {t:number}} ActiveTrail */
 var _n = class {
-  constructor(n) {
+  constructor(/** @type {THREE.Object3D} */ n) {
     ;((this.group = new Group()),
       (this.group.name = 'Skill preview'),
       (this.light = new Ct(this.group, 2400)),
@@ -87,13 +95,13 @@ var _n = class {
       n.add(this.group),
       (this.rotation = new Quaternion()),
       (this.floorY = 0),
-      (this.vectors = []),
-      (this.frames = []),
-      (this.trailKeys = []),
-      (this.trailCache = new Map()),
-      (this.trailFrames = []))
+      (this.vectors = /** @type {THREE.Vector3[]} */ ([])),
+      (this.frames = /** @type {Wm.Frame[]} */ ([])),
+      (this.trailKeys = /** @type {Fx.Snapshot[]} */ ([])),
+      (this.trailCache = /** @type {Map<number,Fx.Snapshot>} */ (new Map())),
+      (this.trailFrames = /** @type {Fx.Snapshot[]} */ ([])))
   }
-  begin(n, track, o, reduced, strength, held) {
+  begin(/** @type {BoundariesTypes.TrailCamera} */ n, /** @type {Wm.Track|null} */ track, /** @type {number} */ o, /** @type {boolean|undefined} */ reduced, /** @type {number} */ strength, /** @type {number | false} */ held) {
     return track === this.track &&
       this.t === o &&
       this.reduced === reduced &&
@@ -107,7 +115,7 @@ var _n = class {
         (this.held = held),
         (this.vectorIndex = this.frameIndex = 0),
         track !== this.track && this.trailCache.clear(),
-        (this.track = track),
+        (/** @type {Wm.Track|null|undefined} */ (this.track) = /** @type {Wm.Track|null} */ (track)),
         (this.t = o),
         (this.reduced = reduced),
         (this.kick = 0),
@@ -129,12 +137,12 @@ var _n = class {
         for (let a = 3; a < count * stride; a += stride) ((data[a] *= n), (data[a + 1] *= n), (data[a + 2] *= n))
         n || (e.count = 0)
       }
-      ;((this.lamp.intensity *= n), (this.kick *= n))
+      ;((this.lamp.intensity *= n), (/** @type {number} */ (this.kick) *= n))
     }
     ;(this.light.end(), this.veil.end())
   }
   clear() {
-    ;((this.track = null), (this.group.visible = !1), (this.lamp.intensity = 0))
+    ;((this.track = /** @type {Wm.Track|null|undefined} */ (null)), (this.group.visible = !1), (this.lamp.intensity = 0))
   }
   dispose() {
     this.group.removeFromParent()
@@ -142,36 +150,36 @@ var _n = class {
     this.lamp.dispose()
   }
   v(n = 0, e = 0, o = 0) {
-    return (this.vectors[this.vectorIndex++] ??= new Vector3()).set(n, e, o)
+    return (this.vectors[/** @type {number} */ (this.vectorIndex)++] ??= new Vector3()).set(n, e, o)
   }
-  offset(n, e, o) {
+  offset(/** @type {THREE.Vector3Like} */ n, /** @type {THREE.Vector3Like} */ e, /** @type {number} */ o) {
     return this.v().copy(n).addScaledVector(e, o)
   }
-  floor(position, e = 0.016) {
+  floor(/** @type {IdleTypes.PlanarPoint} */ position, e = 0.016) {
     return this.v(position.x, this.floorY + e, position.z)
   }
-  point(n, e, o = this.v()) {
-    return this.track.point(n, e, o)
+  point(/** @type {number} */ n, /** @type {keyof Wm.Frame} */ e, o = this.v()) {
+    return /** @type {Fx.MotionTrack} */ (this.track).point(n, e, o)
   }
-  at(n) {
-    let e = this.frameIndex++
-    return (this.frames[e] = this.track.sample(n, this.frames[e]))
+  at(/** @type {number} */ n) {
+    let e = /** @type {number} */ (this.frameIndex)++
+    return (this.frames[e] = /** @type {Wm.Track} */ (this.track).sample(n, this.frames[e]))
   }
-  illuminate(n, e, intensity) {
+  illuminate(/** @type {THREE.Vector3Like} */ n, /** @type {Wm.RGB} */ e, /** @type {number} */ intensity) {
     intensity < this.lamp.intensity ||
       (this.lamp.position.copy(n), this.lamp.color.fromArray(e), (this.lamp.intensity = intensity))
   }
-  line(n, e, o, r, i) {
+  line(/** @type {THREE.Vector3Like} */ n, /** @type {THREE.Vector3Like} */ e, /** @type {number} */ o, /** @type {Wm.RGB} */ r, /** @type {number} */ i) {
     i >= 0.001 && o && this.light.line(n, e, o, r, i, kt.beam)
   }
-  glint(n, e, o, r) {
+  glint(/** @type {THREE.Vector3Like} */ n, /** @type {number} */ e, /** @type {Wm.RGB} */ o, /** @type {number} */ r) {
     r < 0.001 ||
       !e ||
       (this.light.flare(n, e * 0.8, e * 0.8, o, r * 0.24),
       this.light.flare(n, e * 0.74, e * 0.74, o, r, kt.star),
       this.light.flare(n, e * 1.8, e * 0.046, o, r * 0.87))
   }
-  flash(n, e, o, r) {
+  flash(/** @type {THREE.Vector3Like} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {Wm.RGB} */ r) {
     if (e < 0 || e > 0.46) return
     let i = (1 - easeOutCubic(e / 0.46)) * (this.reduced ? 0.26 : 1)
     if (
@@ -180,9 +188,9 @@ var _n = class {
       let a = o * (0.39 + 0.82 * easeOutCubic(e / 0.39))
       this.veil.flare(n, a, a, r, i, dt.impact, e)
     }
-    this.kick = Math.max(this.kick, o * i)
+    /** @type {number} */ (this.kick) = Math.max(/** @type {number} */ (this.kick), o * i)
   }
-  mist(n, e, o, r, i = 12) {
+  mist(/** @type {THREE.Vector3Like} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {Wm.RGB} */ r, i = 12) {
     if (!(e <= 0 || e >= 1.2 || !o || this.reduced))
       for (let index = 0; index < i; index++) {
         let angle = index * 2.4,
@@ -196,12 +204,12 @@ var _n = class {
       }
   }
   burst(
-    n,
-    e,
-    o,
-    r,
-    i,
-    { axis, spread = 1, lift = 0.35, gravity = 6, life = 0.86, size = 1, seed = 0 } = {},
+    /** @type {THREE.Vector3Like} */ n,
+    /** @type {number} */ e,
+    /** @type {Wm.RGB} */ o,
+    /** @type {number} */ r,
+    /** @type {number} */ i,
+    /** @type {NonNullable<Parameters<Wm.Fx["burst"]>[5]>} */ { axis, spread = 1, lift = 0.35, gravity = 6, life = 0.86, size = 1, seed = 0 } = {},
   ) {
     if (e <= 0 || e >= life || !size) return
     let m = this.v(),
@@ -223,12 +231,12 @@ var _n = class {
         x % 7 === 0 && this.light.flare(h, y * 5, y * 5, o, z * 0.56, kt.star))
     }
   }
-  wave(n, e, o, r, i, a = 1) {
+  wave(/** @type {THREE.Vector3Like} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ r, /** @type {Wm.RGB} */ i, a = 1) {
     if (e < 0 || e >= r) return
     let progress = e / r
     this.veil.disc(n, o * (0.08 + 0.92 * easeOutCubic(progress)), i, a * (1 - progress) ** 1.55, dt.surge, progress)
   }
-  arc(n, e, o, r, i, a, c, s, l = 48) {
+  arc(/** @type {THREE.Vector3Like} */ n, /** @type {THREE.Vector3Like} */ e, /** @type {number} */ o, /** @type {number} */ r, /** @type {number} */ i, /** @type {number} */ a, /** @type {Wm.RGB} */ c, /** @type {number} */ s, l = 48) {
     if (s < 0.001 || !o || !i || !a) return
     let p = this.v()
         .crossVectors(e, Math.abs(e.y) > 0.98 ? vector32 : vector3)
@@ -261,7 +269,8 @@ var _n = class {
         k.copy(b))
     }
   }
-  trail(n, e, o, r, i, a = 1, c = !1) {
+  /** @this {ActiveTrail} */
+  trail(/** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ r, /** @type {Wm.RGB} */ i, a = 1, c = !1) {
     if (this.t <= n || this.t >= e + o) return
     let s = Math.min(e, this.t),
       l = Math.max(n, this.t - o),
@@ -279,7 +288,7 @@ var _n = class {
       let M = this.trailCache.get(index)
       if (!M) {
         let z = this.trailCache.size
-        ;((M = this.track.sample(index / Zt, this.trailFrames[z])),
+        ;((M = /** @type {Wm.Track} */ (this.track).sample(index / Zt, this.trailFrames[z])),
           (M.offhandBase ??= new Vector3()),
           M.offhandBase.copy(M.shield).addScaledVector(M.normal, -M.base.distanceTo(M.tip)),
           (this.trailFrames[z] = M),
@@ -302,11 +311,11 @@ var _n = class {
         let trailKey = this.trailKeys[U - k + index3 - 1],
           F = (index3 === 0 ? S : index3 === 3 ? V : index3 === 1 ? 4 - 6 * T * T + 3 * V : 4 - 6 * R * R + 3 * S) / 6
         c
-          ? (h.addScaledVector(trailKey.shield, F), m.addScaledVector(trailKey.offhandBase, F))
+          ? (h.addScaledVector(trailKey.shield, F), m.addScaledVector(/** @type {THREE.Vector3} */ (trailKey.offhandBase), F))
           : (m.addScaledVector(trailKey.base, F), h.addScaledVector(trailKey.tip, F))
       }
       let to2 = Tt(M, 0.85, 1) * Tt(fraction, 0.27, 0)
-      to2 && h.lerp(c ? this.current.shield : this.current.tip, to2)
+      to2 && h.lerp(c ? /** @type {Wm.Frame} */ (this.current).shield : /** @type {Wm.Frame} */ (this.current).tip, to2)
       let E = Tt(M, 0, 0.46) * Tt(M, 1, 0.83 - fraction * 0.34),
         G = Math.sin(Math.PI * M) * (0.89 + 0.19 * M)
       ;(g.lerpVectors(m, h, 0.08),
@@ -452,7 +461,7 @@ var ct = {
     ['foot_l', 'ball_l'],
     ['thigh_l', 'thigh_twist_02_l'],
   ]
-function Er(t) {
+function Er(/** @type {Rig.Actor} */ t) {
   if (
     t.dashing ||
     t.pitch ||
@@ -473,7 +482,7 @@ function Er(t) {
       ? 1
       : 0
 }
-function Gr(position, n, e) {
+function Gr(/** @type {THREE.Vector3} */ position, /** @type {THREE.Vector3} */ n, /** @type {THREE.Vector3} */ e) {
   let o = e.length(),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
@@ -481,7 +490,7 @@ function Gr(position, n, e) {
     c = new Vector3(),
     s = new Vector3(),
     quaternion = new Quaternion()
-  function p(w, b, v, y) {
+  function p(/** @type {THREE.Vector3} */ w, /** @type {THREE.Quaternion} */ b, /** @type {THREE.Vector3} */ v, /** @type {number} */ y) {
     ;(c.copy(e).applyQuaternion(b), a.subVectors(w, c), vector33.subVectors(v, a))
     let M = vector33.length()
     if (
@@ -513,7 +522,7 @@ function Gr(position, n, e) {
       [0.213, 0.014, 0.15],
       [0.20847, 0.01549, 0.14137],
     ].map(([w, b, v]) => new Vector3(w, b, v * x).sub(n))
-  return (w, position2, rotation, y, M, z) => {
+  return (/** @type {THREE.Vector3} */ w, /** @type {THREE.Quaternion} */ position2, /** @type {THREE.Quaternion} */ rotation, /** @type {number|null|undefined} */ y, /** @type {THREE.Vector3} */ M, /** @type {THREE.Quaternion} */ z) => {
     if (y == null || w.y - y > 0.25) return
     let U = w.y,
       T = M.distanceTo(w),
@@ -536,12 +545,12 @@ function Gr(position, n, e) {
     w.y !== U && p(M, z, w, T)
   }
 }
-var kn = ([t, n, e, o]) => `vec4(${n},${e},${o},${t}.)`,
+var kn = (/** @type {readonly number[]} */ [t, n, e, o]) => `vec4(${n},${e},${o},${t}.)`,
   pe = {
     foot_l: [-0.0099426, 0.0823763, -0.1408767],
     foot_r: [-0.0098483, 0.0823823, 0.1408756],
   }
-function Cr(t, n, e, o, { x: r, z: i, weight = 1 }, c = 0, vector33 = new Vector3()) {
+function Cr(/** @type {Rig.Data} */ t, /** @type {number} */ n, /** @type {THREE.Matrix4} */ e, /** @type {keyof typeof ct} */ o, /** @type {IdleTypes.PlanarPoint&{weight?:number}} */ { x: r, z: i, weight = 1 }, c = 0, vector33 = new Vector3()) {
   let [l, p, f, u] = ct[o],
     m = n + l * 12
   vector33.set(
@@ -554,7 +563,7 @@ function Cr(t, n, e, o, { x: r, z: i, weight = 1 }, c = 0, vector33 = new Vector
     x = Math.max(0, f + c - vector33.y) * weight
   return ((e.elements[12] += h), (e.elements[13] += x), (e.elements[14] += g), vector33.set(h, x, g))
 }
-var Mn = (t) => `
+var Mn = (/** @type {boolean} */ t) => `
 if (${t ? '(section < .5 || abs(section - 4.) < .5)' : 'section < .5'} && position.y < .21 && bootPlant.x > 0.) {
   vec4 ankle = position.z < 0. ? ${kn(ct.foot_l)} : ${kn(ct.foot_r)};
   mat3x4 foot = boneRows(ankle.w);
@@ -575,7 +584,7 @@ if (${t ? '(section < .5 || abs(section - 4.) < .5)' : 'section < .5'} && positi
   jointRows = jointRows*(1.-weight)+level*weight;
 }
 `
-function Ao({ attributes: { position, section }, index }) {
+function Ao(/** @type {Rig.Skin} */ { attributes: { position, section }, index }) {
   let map = new Map(),
     uint32Array = new Uint32Array(position.count)
   for (let index2 = 0; index2 < position.count; index2++) {
@@ -584,7 +593,7 @@ function Ao({ attributes: { position, section }, index }) {
     ;(map.has(l) || map.set(l, index2), (uint32Array[index2] = map.get(l)))
   }
   let map2 = new Map()
-  function a(s, l) {
+  function a(/** @type {number} */ s, /** @type {number} */ l) {
     if (s === l) return
     let p = Math.min(s, l) * position.count + Math.max(s, l),
       f = (map2.get(p) ?? 0) + (s < l ? 1 : -1)
@@ -608,24 +617,24 @@ function Ao({ attributes: { position, section }, index }) {
   }
   return map3
 }
-function An(geometry) {
+function An(/** @type {Rig.Skin} */ geometry) {
   let { position, paletteIndex, paletteWeight, section } = geometry.attributes,
     { stride, array: array2 } = position.data,
     c = Ao(geometry),
-    s = [],
-    l = [],
+    /** @type {number[]} */ s = [],
+    /** @type {number[]} */ l = [],
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     u = new Vector3(),
     map = new Map(),
     h = [],
-    g = (v) => {
+    g = (/** @type {number} */ v) => {
       let y = v * stride,
         M = position.count + s.length / stride
       return (s.push(...array2.subarray(y, y + stride)), (s[s.length - stride + section.offset] = -1), M)
     }
-  function x(v, y) {
-    let M = (I, E) =>
+  function x(/** @type {number[]} */ v, /** @type {number[]} */ y) {
+    let M = (/** @type {number} */ I, /** @type {number} */ E) =>
       vector33.fromBufferAttribute(position, v[I % v.length]).distanceToSquared(vector34.fromBufferAttribute(position, y[E % y.length]))
     y.reverse()
     let z = v.map(g),
@@ -694,8 +703,8 @@ function An(geometry) {
     center.divideScalar(rim2.length).addScaledVector(normal, radius * 0.33)
     let T = [...influence].sort((I, E) => E[1] - I[1]).slice(0, 4),
       R = T.reduce((I, [, E]) => I + E, 0),
-      V = position.count + s.length / stride,
-      S = s.length
+      /** @type {number} */ V = position.count + s.length / stride,
+      /** @type {number} */ S = s.length
     ;(s.push(...new Float32Array(stride)),
       center.toArray(s, S + position.offset),
       normal.toArray(s, S + geometry.attributes.normal.offset),
@@ -719,11 +728,11 @@ var set = new Set([0, 1, 2, 3, 7, 12, 18, 19, 23, 31, 32, 33, 34, 35, 36]),
   pelvi = ct.pelvis[0],
   Fo = ct.spine_01[0],
   { smoothstep } = C
-function Sn({ section, uv: n }, e) {
+function Sn(/** @type {Rig.Attributes} */ { section, uv: n }, /** @type {number} */ e) {
   let o = section.getX(e)
   return o !== 0 && o !== 4 ? -1 : Math.floor(n.getX(e) * 7) + 7 * Math.floor(n.getY(e) * 6)
 }
-function Po({ attributes }) {
+function Po(/** @type {Rig.Skin} */ { attributes }) {
   let { position, paletteIndex, paletteWeight } = attributes
   for (let index = 0; index < position.count; index++) {
     let i = position.getY(index)
@@ -747,7 +756,7 @@ function Po({ attributes }) {
   }
 }
 var weakMap = new WeakMap()
-function jr(t) {
+function jr(/** @type {ArrayBuffer} */ t) {
   if (t.byteLength !== 2048 * 4096 * 2) throw new Error('Invalid Manny finish')
   let dataTexture = new DataTexture(new Uint8Array(t), 2048, 4096, on)
   return (
@@ -759,7 +768,7 @@ function jr(t) {
     dataTexture
   )
 }
-function Or(geometry, n) {
+function Or(/** @type {Rig.Skin} */ geometry, /** @type {ArrayBuffer|undefined} */ n) {
   let { data } = geometry.attributes.position,
     buffer = data.array.buffer,
     r = weakMap.get(buffer)
@@ -786,7 +795,7 @@ function Or(geometry, n) {
     index: geometry.index,
   })
 }
-var Vn = (t) => `
+var Vn = (/** @type {THREE.Texture|null|undefined} */ t) => `
 if (surface.w < .5 || abs(surface.w - 4.) < .5) {
   ${t ? 'vec2 enamel = texture2D(shellAtlas, shellUV).rg; float vIvory = enamel.r;' : ''}
   float lining = ${t ? '1. - enamel.g' : 'surface.w < -.5 ? 1. : 0.'};
@@ -936,14 +945,14 @@ bool hidden=(pulse.w==0.0 && section>8.5) || (pulse.w<.5 && inactiveProp())
   || (pulse.w==${he.bare}.0 && (heldSection || section>8.5));
 transformed=hidden ? vec3(0.0) : vec4(transformed,1.0)*jointRows;
 `,
-  Tn = (t) => `
+  Tn = (/** @type {string} */ t) => `
 if(${t}<.995) {
   float threshold=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
   if(threshold>${t})discard;
 }
 #include <alphatest_fragment>
 `
-function Kr(t, viewOpacity) {
+function Kr(/** @type {THREE.Material} */ t, /** @type {Lib.Uniform} */ viewOpacity) {
   let onBeforeCompile = t.onBeforeCompile,
     o = t.customProgramCacheKey()
   ;((t.customProgramCacheKey = () => o + '.obstruction'),
@@ -994,7 +1003,7 @@ float glow=smoothstep(.47,.82,(pigment.r-min(pigment.g,pigment.b))/max(.001,pigm
 totalEmissiveRadiance+=glow*vec3(1.0,.058+min(.6,pigment.g*.69),.008)*(3.8+.49*sin(fireTime*4.0+vViewPosition.y*5.0));
 diffuseColor.rgb*=1.18;
 `,
-  Eo = (t) => `
+  Eo = (/** @type {string} */ t) => `
 float contour=1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0);
 float rim=pow(contour,2.3);
 outgoingLight+=vec3(.28,.5,.86)*rim*max(.0,dot(normal,normalize(vec3(-.84,.67,.34))));
@@ -1030,12 +1039,12 @@ bool edgeMetal=pistol ? surface.w>7.5 : surface.w>.5 && surface.w<1.5;
 outgoingLight=accent*(.16+1.1*light+.4*facet)+halo*rim;
 if(edgeMetal)outgoingLight+=halo*1.46;
 `,
-  Lo = {
+  /** @type {Record<string,string>} */ Lo = {
     echo,
     previewEcho,
     wraith,
   }
-function Un(t, n, e, fireTime, material, i, a, c) {
+/** @template {THREE.MeshStandardMaterial|THREE.MeshDepthMaterial} T */ function Un(/** @type {T} */ t, /** @type {string} */ n, /** @type {THREE.DataTexture} */ e, /** @type {Lib.Uniform} */ fireTime, /** @type {Lib.Finish|undefined} */ material, /** @type {boolean} */ i, /** @type {THREE.Texture|null|undefined} */ a, /** @type {THREE.Texture|false|null|undefined} */ c) {
   let s = i && n !== 'depth'
   return (
     (t.customProgramCacheKey = () => 'duskward.' + (material?.key ?? n) + (c ? '.enamel' : i ? '.mannequin' : '')),
@@ -1121,7 +1130,7 @@ uniform float fireTime;
     t
   )
 }
-function Jr(t, n, e, o, r, i, a, c) {
+function Jr(/** @type {string} */ t, /** @type {(Pick<Lib.DrawMaps,'albedo'> & Partial<Lib.DrawMaps>)|undefined} */ n, /** @type {THREE.DataTexture} */ e, /** @type {Lib.Uniform} */ o, /** @type {Lib.Finish|undefined} */ r, /** @type {boolean} */ i, /** @type {THREE.Texture|null|undefined} */ a, /** @type {THREE.Texture|false|null|undefined} */ c) {
   let s = t === 'boss',
     transparent = t === 'echo' || t === 'previewEcho',
     meshStandardMaterial = new MeshStandardMaterial({
@@ -1136,7 +1145,7 @@ function Jr(t, n, e, o, r, i, a, c) {
     })
   return Un(meshStandardMaterial, t, e, o, r ?? (t === 'hero' ? Bo : void 0), i, a, c)
 }
-function ti(t, drape, e, o) {
+function ti(/** @type {THREE.DataTexture} */ t, /** @type {Lib.Finish['drape']} */ drape, /** @type {boolean} */ e, /** @type {THREE.Texture|false|null|undefined} */ o) {
   let r = drape && {
     key: drape.key + '.depth',
     drape,
@@ -1159,8 +1168,8 @@ function ti(t, drape, e, o) {
 var ue = 0.015,
   qo = 0.045,
   Wo = 0.04
-function En(t, n, e) {
-  let o = (a) => t.find((c) => c.bone === n[a]?.[0] * 8),
+function En(/** @type {Rig.Bone[]} */ t, /** @type {Rig.Bind} */ n, /** @type {string} */ e) {
+  let o = (/** @type {string} */ a) => /** @type {Rig.Bone} */ (t.find((c) => c.bone === /** @type {number} */ (n[a]?.[0]) * 8)),
     r = n['foot_' + e],
     toe = new Vector3().fromArray(n['ball_' + e], 1).sub(new Vector3().fromArray(r, 1))
   return {
@@ -1173,7 +1182,7 @@ function En(t, n, e) {
     heel: r[2],
   }
 }
-function Gn(t, n = ct) {
+function Gn(/** @type {Rig.Bone[]} */ t, /** @type {Rig.Bind} */ n = ct) {
   let e = En(t, n, 'l'),
     o = En(t, n, 'r'),
     vector33 = new Vector3(),
@@ -1187,20 +1196,20 @@ function Gn(t, n = ct) {
     u = new Vector3(),
     quaternion = new Quaternion(),
     quaternion2 = new Quaternion()
-  function g(F, B, A) {
+  function g(/** @type {Rig.Leg} */ F, /** @type {Float32Array} */ B, /** @type {number} */ A) {
     let q = A + F.ankle.bone,
       j = B[A + F.ankle.marker + 1],
       L = f.copy(F.toe).applyQuaternion(quaternion.fromArray(B, q)).y * B[q + 7]
     return j + Math.min(-F.heel, L - Wo)
   }
-  function x(F, B, A, q) {
+  function x(/** @type {THREE.Vector3} */ F, /** @type {Rig.Bone} */ B, /** @type {Float32Array} */ A, /** @type {number} */ q) {
     let j = q + B.bone
     ;(F.copy(B.center)
       .applyQuaternion(quaternion.fromArray(A, j))
       .multiplyScalar(-A[j + 7]),
       F.add(f.fromArray(A, j + 4)))
   }
-  function k(F, B, A, q, j) {
+  function k(/** @type {Rig.Bone} */ F, /** @type {Float32Array} */ B, /** @type {number} */ A, /** @type {THREE.Vector3Like} */ q, /** @type {THREE.Vector3Like} */ j) {
     let L = A + F.bone
     ;(quaternion.fromArray(B, L).premultiply(quaternion2).normalize().toArray(B, L),
       f
@@ -1210,7 +1219,7 @@ function Gn(t, n = ct) {
         .add(j)
         .toArray(B, L + 4))
   }
-  function w(F, B) {
+  function w(/** @type {number} */ F, /** @type {number} */ B) {
     if (p.y + l.y * F < B) {
       ;(f.set(0, 1, 0).projectOnPlane(s).normalize(), u.crossVectors(s, f))
       let A = u.dot(l)
@@ -1223,7 +1232,7 @@ function Gn(t, n = ct) {
     }
     p.addScaledVector(l, F)
   }
-  function b(F, B, A, q, j = 0, L = 0) {
+  function b(/** @type {Rig.Leg} */ F, /** @type {Float32Array} */ B, /** @type {number} */ A, /** @type {number} */ q, j = 0, L = 0) {
     ;(x(vector33, F.thigh, B, A), x(vector34, F.calf, B, A), a.fromArray(B, A + F.ankle.marker), (c.copy(a).y += q))
     let Z = vector34.distanceToSquared(vector33),
       rt = vector34.distanceToSquared(a)
@@ -1259,7 +1268,7 @@ function Gn(t, n = ct) {
       v(B, A + F.ball.bone + 4),
       v(B, A + F.ankle.marker))
   }
-  function v(F, B) {
+  function v(/** @type {Float32Array} */ F, /** @type {number} */ B) {
     ;((F[B] += f.x), (F[B + 1] += f.y), (F[B + 2] += f.z))
   }
   function y() {
@@ -1268,14 +1277,14 @@ function Gn(t, n = ct) {
         {
           length: 26,
         },
-        () => ({}),
+        () => /** @type {Rig.FootSample} */ ({}),
       ),
       cursor: 0,
       count: 0,
       clock: 0,
     }
   }
-  function M(F, B, A, q, j) {
+  function M(/** @type {Rig.FootHistory} */ F, /** @type {number} */ B, /** @type {number} */ A, /** @type {number} */ q, /** @type {number} */ j) {
     let L = 0.2 + 3.35 * C.smoothstep(q, 0.09, 0.14)
     F.clock += j
     for (let index = F.count; index > 0; index--) {
@@ -1290,7 +1299,7 @@ function Gn(t, n = ct) {
     }
   }
   let z = [e, o]
-  function U(F, B, A, q, j = 0, L = 0) {
+  function U(/** @type {Float32Array} */ F, /** @type {number} */ B, /** @type {number} */ A, /** @type {number} */ q, j = 0, L = 0) {
     b(z[A], F, B, q, j, L)
   }
   let quaternion3 = new Quaternion(),
@@ -1300,7 +1309,7 @@ function Gn(t, n = ct) {
     I = new Vector3(),
     E = new Quaternion(),
     G = 0.15
-  function W(position, position2, A, q) {
+  /** @param {number} [q] */ function W(/** @type {Rig.FootTransition} */ position, /** @type {Pick<Rig.Actor,'x'|'z'|'yaw'|'displayYaw'>} */ position2, /** @type {number} */ A, q) {
     let { current, from, fade, push, turning } = position,
       yaw2 = position2.displayYaw ?? position2.yaw
     ;(I.set(position.x - position2.x, 0, position.z - position2.z).applyAxisAngle(S, -yaw2), quaternion4.setFromAxisAngle(S, position.yaw - yaw2))
@@ -1310,7 +1319,7 @@ function Gn(t, n = ct) {
       lt = from[marker + 2] > from[marker2 + 2] ? e : o,
       fraction = C.clamp(0.13 + from[lt.ankle.marker + 2] * 0.58, 0.1, 0.42)
     if (turning) {
-      position.turnAge += q
+      position.turnAge += /** @type {number} */ (q)
       let angle = position2.yaw - yaw2,
         angle2 = Math.atan2(Math.sin(angle), Math.cos(angle))
       E.setFromAxisAngle(S, C.clamp(angle2, -0.32, 0.32))
@@ -1344,7 +1353,7 @@ function Gn(t, n = ct) {
       position.turnAge >= G &&
       (from.set(current), (position.x = position2.x), (position.z = position2.z), (position.yaw = yaw2), (position.swingLeft = !position.swingLeft), (position.turnAge = 0))
   }
-  function D(F, footClip, A, position, j, L, Z, rt) {
+  function D(/** @type {Rig.Plant} */ F, /** @type {Rig.Clip&Required<Pick<Rig.Clip,'footLocks'>>} */ footClip, /** @type {number} */ A, /** @type {IdleTypes.PoseActor} */ position, /** @type {number} */ j, /** @type {number} */ L, /** @type {number} */ Z, /** @type {number} */ rt) {
     let X = F.current,
       tt = C.clamp(A / footClip.seconds, 0, 1) * footClip.frames,
       it = F.footClip === footClip && Z < 0.1
@@ -1390,7 +1399,7 @@ function Gn(t, n = ct) {
           (lt.cursor = (lt.cursor + 1) % lt.samples.length)))
     }
   }
-  function K(F, B, A, q, j, L, Z, rt) {
+  function K(/** @type {Rig.Leg} */ F, /** @type {Float32Array} */ B, /** @type {number} */ A, /** @type {Float32Array} */ q, /** @type {number} */ j, /** @type {Float32Array} */ L, /** @type {number} */ Z, /** @type {number} */ rt) {
     let X = g(F, B, A)
     if (X >= -ue) return
     let tt = g(F, q, j),
@@ -1401,7 +1410,7 @@ function Gn(t, n = ct) {
     let lt = Math.min(-X, J) - X
     b(F, B, A, lt * C.smoothstep(et, ue, 2 * ue))
   }
-  function Y(F, B, A, q, j, L, Z) {
+  function Y(/** @type {Float32Array} */ F, /** @type {number} */ B, /** @type {Float32Array} */ A, /** @type {number} */ q, /** @type {Float32Array} */ j, /** @type {number} */ L, /** @type {number} */ Z) {
     ;(K(e, F, B, A, q, j, L, Z), K(o, F, B, A, q, j, L, Z))
   }
   return {
@@ -1421,7 +1430,7 @@ var gt = {
     axis: [0.499, 0.41, -0.764],
   },
 }
-function me({ centers, keys, count, bind, grip }) {
+function me(/** @type {Rig.Skeleton&{grip:Rig.Grip;bind:Rig.Bind}} */ { centers, keys, count, bind, grip }) {
   let i = (count - 1) * 8,
     a = count * 8 + keys.indexOf('tip') * 3,
     c = count * 8 + keys.indexOf('base') * 3,
@@ -1441,9 +1450,9 @@ function me({ centers, keys, count, bind, grip }) {
     quaternion3 = new Quaternion(),
     M = new Vector3(),
     z = new Vector3()
-  function U(V, S) {
+  function U(/** @type {number} */ V, /** @type {Rig.Data} */ S) {
     let I = new Vector3().fromArray(S).sub(new Vector3().fromArray(centers, V * 3))
-    return (E, G, W) => {
+    return (/** @type {THREE.Vector3} */ E, /** @type {Float32Array} */ G, /** @type {number} */ W) => {
       let D = W + V * 8
       return E.copy(I)
         .multiplyScalar(G[D + 7])
@@ -1459,7 +1468,7 @@ function me({ centers, keys, count, bind, grip }) {
       base: new Vector3(),
     }
   }
-  function R(V, S, I) {
+  function R(/** @type {{right:THREE.Vector3;left:THREE.Vector3;tip:THREE.Vector3;base:THREE.Vector3}} */ V, /** @type {Float32Array} */ S, /** @type {number} */ I) {
     let E = I + i
     return (
       quaternion3.fromArray(S, E).conjugate(),
@@ -1480,7 +1489,7 @@ function me({ centers, keys, count, bind, grip }) {
       Math.hypot(M.x, M.z)
     )
   }
-  return (V, S, I, E, G, W, to2, K = !0, Y) => {
+  return /** @param {number} [Y] */ (/** @type {Float32Array} */ V, /** @type {number} */ S, /** @type {Float32Array} */ I, /** @type {number} */ E, /** @type {Float32Array} */ G, /** @type {number} */ W, /** @type {number} */ to2, K = !0, Y) => {
     let F = Math.max(R(m, I, E), R(h, G, W))
     if ((u(w, V, S), quaternion.fromArray(V, S + i), m.right.lerp(h.right, to2), K && F < 0.23)) {
       ;(vector34.copy(m.left).lerp(h.left, to2).sub(m.right).applyQuaternion(quaternion), f(vector33, V, S).sub(w))
@@ -1520,7 +1529,7 @@ function me({ centers, keys, count, bind, grip }) {
 }
 function de() {
   let quaternion = new Quaternion()
-  return function (position, position2, r, i, a = 0) {
+  return function (/** @type {THREE.Quaternion} */ position, /** @type {THREE.Quaternion} */ position2, /** @type {number} */ r, /** @type {Float32Array|undefined} */ i, a = 0) {
     let c = position.dot(position2),
       s = c < 0 ? -1 : 1
     if (i) {
@@ -1541,7 +1550,7 @@ function de() {
     return (position.set(position.x * l + position2.x * p, position.y * l + position2.y * p, position.z * l + position2.z * p, position.w * l + position2.w * p).normalize(), position)
   }
 }
-var Qo = {
+/** @type {Record<string,string>} */ var Qo = {
     pelvis: 'hips',
     spine_05: 'chest',
     head: 'head',
@@ -1557,8 +1566,8 @@ var Qo = {
     ['foot_' + t, 'ball_' + t],
   ]),
   Xo = ['l', 'r'].flatMap((t) => {
-    let n = [],
-      e = (o, r) => n.push([o + '_' + t, r + '_' + t])
+    let /** @type {string[][]} */ n = [],
+      e = (/** @type {string} */ o, /** @type {string} */ r) => n.push([o + '_' + t, r + '_' + t])
     ;(e('upperarm', 'lowerarm'), e('lowerarm', 'hand'))
     for (let o of ['upperarm', 'lowerarm']) (e(o, o + '_twist_01'), e(o, o + '_twist_02'))
     for (let o of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
@@ -1567,10 +1576,10 @@ var Qo = {
     }
     return n
   })
-function Ho({ count, hands, centers, keys, bind }) {
+function Ho(/** @type {Rig.Skeleton} */ { count, hands, centers, keys, bind }) {
   if (!bind && (count !== Fe.length + 2 || hands?.left?.index !== ct.hand_l[0] || hands?.right?.index !== ct.hand_r[0]))
     return null
-  let i = bind ?? ct
+  let /** @type {Rig.Bind} */ i = bind ?? ct
   return (bind ? (bind.index_metacarpal_l ? [...Cn, ...Xo] : Cn) : Fe).map(([c, s]) => {
     let [l, p, f, u] = i[s],
       [m] = i[c],
@@ -1585,11 +1594,11 @@ function Ho({ count, hands, centers, keys, bind }) {
     }
   })
 }
-function Ln(t) {
+function Ln(/** @type {Rig.Skeleton} */ t) {
   let { count, stride } = t,
     o = Ho(t),
     r = o && Gn(o, t.bind),
-    i = t.grip && t.bind && me(t),
+    i = t.grip && t.bind && me(/** @type {Rig.Skeleton & {grip:Rig.Grip;bind:Rig.Bind}} */ (t)),
     a = Array.from(
       {
         length: count,
@@ -1602,7 +1611,7 @@ function Ln(t) {
     p = de(),
     vector33 = new Vector3(),
     vector34 = new Vector3()
-  function m(h, g, x, k, w, b, v, y) {
+  /** @param {Float32Array} [y] */ function m(/** @type {Float32Array} */ h, /** @type {number} */ g, /** @type {Float32Array} */ x, /** @type {number} */ k, /** @type {Float32Array} */ w, /** @type {number} */ b, /** @type {number} */ v, y) {
     if (v === 0 || v === 1) {
       let M = v === 0 ? x : w,
         z = v === 0 ? k : b
@@ -1644,7 +1653,7 @@ function Ln(t) {
             .add(vector33)
             .toArray(h, R + 4))
       }
-      ;(i?.(h, g, x, k, w, b, v), r.groundFeet(h, g, x, k, w, b, v))
+      ;(i?.(h, g, x, k, w, b, v), /** @type {ReturnType<typeof Gn>} */ (r).groundFeet(h, g, x, k, w, b, v))
     }
   }
   return {
@@ -1654,7 +1663,7 @@ function Ln(t) {
     adjustFoot: r?.adjustFoot,
   }
 }
-function qn({ count, keys, hands }) {
+function qn(/** @type {Rig.Skeleton} */ { count, keys, hands }) {
   if (hands?.right?.index !== ct.hand_r[0] || count <= ct.spine_01[0] || !keys.includes('hips')) return
   let o = ct.pelvis[0] * 8,
     r = count * 8,
@@ -1663,10 +1672,10 @@ function qn({ count, keys, hands }) {
     quaternion2 = new Quaternion(),
     vector33 = new Vector3(),
     vector34 = new Vector3()
-  function p(w, b) {
+  function p(/** @type {Float32Array} */ w, /** @type {number} */ b) {
     vector34.fromArray(w, b).applyQuaternion(quaternion).add(vector33).toArray(w, b)
   }
-  function f(w, b) {
+  function f(/** @type {Float32Array} */ w, /** @type {Float32Array} */ b) {
     quaternion.fromArray(w, o).multiply(quaternion2.fromArray(b, o).conjugate()).normalize()
     let v = 1 - C.smoothstep(Math.abs(quaternion.w), Math.cos(Math.PI / 4), Math.cos(Math.PI / 12))
     if (v) {
@@ -1679,10 +1688,10 @@ function qn({ count, keys, hands }) {
     m = r - 8,
     quaternion3 = new Quaternion(),
     quaternion4 = new Quaternion()
-  function x(w, b) {
+  function x(/** @type {Float32Array} */ w, /** @type {THREE.Quaternion} */ b) {
     return b.fromArray(w, u).conjugate().multiply(quaternion2.fromArray(w, m))
   }
-  function k(w, b, v, y) {
+  function k(/** @type {Float32Array} */ w, /** @type {Float32Array} */ b, /** @type {Float32Array} */ v, /** @type {number} */ y) {
     x(b, quaternion3).slerp(x(v, quaternion4), y).premultiply(quaternion2.fromArray(w, u)).normalize().toArray(w, m)
   }
   return {
@@ -1690,13 +1699,13 @@ function qn({ count, keys, hands }) {
     blade: k,
   }
 }
-function Wn(t, n, e, o, r) {
+function Wn(/** @type {Rig.Bind} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {ReturnType<typeof Gn>['adjustFoot']} */ o, /** @type {(data:Float32Array,index:number,amount:number)=>void} */ r) {
   let i = [n, e],
     a = [t.foot_l[0] * 8, t.foot_r[0] * 8],
     quaternion = new Quaternion(),
     vector33 = new Vector3(),
     vector34 = new Vector3()
-  function p(h, g, x) {
+  function p(/** @type {Float32Array} */ h, /** @type {number} */ g, /** @type {Rig.Data} */ x) {
     let k = a[g]
     return vector34
       .fromArray(x)
@@ -1704,12 +1713,12 @@ function Wn(t, n, e, o, r) {
       .multiplyScalar(h[k + 7])
       .add(vector33.fromArray(h, i[g]))
   }
-  function f(h, { side, sole, x: k, z: w }, b, v, y, M = y) {
+  function f(/** @type {Float32Array} */ h, /** @type {Rig.Pivot} */ { side, sole, x: k, z: w }, /** @type {number} */ b, /** @type {number} */ v, /** @type {number} */ y, M = y) {
     if (!y) return
     let position = p(h, side, sole)
     o(h, 0, side, (0.02 - position.y) * M, (b + k - position.x) * y, (v + w - position.z) * y)
   }
-  function u(h, g, position) {
+  function u(/** @type {Float32Array} */ h, /** @type {Rig.Pivot} */ g, /** @type {Rig.PivotStep} */ position) {
     let { side, entry } = g,
       { time } = position,
       v = C.smoothstep(time, entry.start, entry.plant) * (1 - C.smoothstep(time, entry.release, entry.end))
@@ -1721,7 +1730,7 @@ function Wn(t, n, e, o, r) {
     }
     f(h, g, position.endX, position.endZ, C.smoothstep(time, g.reach, g.land))
   }
-  function m(h, g, position) {
+  function m(/** @type {Float32Array} */ h, /** @type {Rig.Pivot} */ g, /** @type {Rig.PivotStep} */ position) {
     let { side, recovery } = g
     if (position.time < g.end) {
       let W = 1 - C.smoothstep(position.time, g.release, g.end),
@@ -1738,7 +1747,7 @@ function Wn(t, n, e, o, r) {
       G = 0.16 * C.smoothstep(Math.hypot(V, S), 0.1, 0.6) * 4 * I * (1 - I)
     o(h, 0, side, G, V * E, S * E)
   }
-  return (h, g, position) => {
+  return (/** @type {Float32Array} */ h, /** @type {Rig.Pivot} */ g, /** @type {Rig.PivotStep} */ position) => {
     if (position.entry) return u(h, g, position)
     if (position.recovery) return m(h, g, position)
     let { side, sole, x: b, z: v } = g,
@@ -1758,7 +1767,7 @@ var jo = ct.pelvis[0] * 8,
   Qn = ct.spine_01[0] * 8,
   cosine2 = Math.cos((30 * Math.PI) / 360),
   cosine3 = Math.cos((120 * Math.PI) / 360)
-function Oo(t, angle, e) {
+function Oo(/** @type {Float32Array} */ t, /** @type {number} */ angle, /** @type {number} */ e) {
   let cosine = Math.cos(angle),
     sine = Math.sin(angle),
     cosine4 = Math.cos(angle * 0.5),
@@ -1766,7 +1775,7 @@ function Oo(t, angle, e) {
     c = 1,
     s = c * (1 - cosine) - angle * 0.8,
     l = -c * sine
-  function p(f) {
+  function p(/** @type {number} */ f) {
     let u = t[f + 1],
       m = t[f + 2]
     ;((t[f + 1] = u * cosine - m * sine + s), (t[f + 2] = u * sine + m * cosine + l))
@@ -1784,7 +1793,7 @@ function Oo(t, angle, e) {
   }
   for (let f = e; f < t.length; f += 3) p(f)
 }
-function Do(t, n, e, o) {
+function Do(/** @type {Float32Array} */ t, /** @type {Float32Array} */ n, /** @type {Float32Array} */ e, /** @type {number} */ o) {
   for (let r = 0, i = 0; r < n.length; r += 3, i += 8) {
     let a = t[i],
       c = t[i + 1],
@@ -1815,13 +1824,13 @@ function Do(t, n, e, o) {
     for (let index = 0; index < 3; index++) ((e[o + 3] = t[i + 4 + index] - e[o] * v - e[o + 1] * y - e[o + 2] * M), (o += 4))
   }
 }
-function Lt(position, n, e, o, r, i, a) {
+function Lt(/** @type {Rig.Actor} */ position, /** @type {Rig.Marker} */ n, /** @type {Rig.Data} */ e, /** @type {Float32Array} */ o, /** @type {number} */ r, /** @type {number} */ i, /** @type {number} */ a) {
   let c = o[r] * e[0] + o[r + 1] * e[1] + o[r + 2] * e[2] + o[r + 3],
     s = o[r + 4] * e[0] + o[r + 5] * e[1] + o[r + 6] * e[2] + o[r + 7],
     l = o[r + 8] * e[0] + o[r + 9] * e[1] + o[r + 10] * e[2] + o[r + 11]
   ;(position[n] ??= new Vector3()).set(position.x + i * c + a * l, position.y + s, position.z + i * l - a * c)
 }
-function Yo(t, n, e, o) {
+function Yo(/** @type {Float32Array} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {readonly Rig.Socket[]} */ o) {
   let r = n + e * 12
   for (let { joint, transform } of o) {
     let c = n + joint * 12
@@ -1834,7 +1843,7 @@ function Yo(t, n, e, o) {
     }
   }
 }
-function Hn(t, n, e = null, o = null, r = null) {
+function Hn(/** @type {Rig.Rig} */ t, /** @type {Float32Array|null} */ n, /** @type {readonly Rig.Socket[]|null} */ e = null, /** @type {Lib.Deform|null} */ o = null, /** @type {Rig.MotionFactory|null} */ r = null) {
   let { clips, count, keys, stride, hands, strideBones } = t,
     f = count + (e?.length ?? 0),
     float32Array = new Float32Array(t.centers),
@@ -1862,21 +1871,21 @@ function Hn(t, n, e = null, o = null, r = null) {
     U = z + keys.indexOf('hips') * 3,
     T = z + keys.indexOf('leftFoot') * 3,
     R = z + keys.indexOf('rightFoot') * 3,
-    V = w && Wn(t.bind, T, R, adjustFoot, j),
+    V = w && Wn(/** @type {Rig.Bind} */ (t.bind), T, R, /** @type {ReturnType<typeof Gn>['adjustFoot']} */ (adjustFoot), j),
     S = z - 8,
     I = new Vector3().fromArray(float32Array, (count - 1) * 3),
     quaternion = new Quaternion(),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     quaternion2 = new Quaternion()
-  function K(Q, _) {
+  function K(/** @type {Float32Array} */ Q, /** @type {number} */ _) {
     return vector33.copy(I)
       .applyQuaternion(quaternion2.fromArray(Q, _))
       .multiplyScalar(Q[_ + 7])
   }
-  function Y(Q, _, O, $, nt, to2, at, P = !1, st) {
+  /** @param {Float32Array} [at] @param {number} [st] */ function Y(/** @type {Float32Array} */ Q, /** @type {Rig.Clip} */ _, /** @type {Float32Array} */ O, /** @type {number} */ $, /** @type {number} */ nt, /** @type {number} */ to2, at, P = !1, st) {
     if ((blend(Q, 0, O, $, O, nt, to2, at), !(to2 === 0 || to2 === 1))) {
-      if (hadBlade) return b(Q, 0, O, P ? nt : $, O, nt, to2, !0, st)
+      if (hadBlade) return /** @type {ReturnType<typeof me>} */ (b)(Q, 0, O, P ? nt : $, O, nt, to2, !0, st)
       weaponLook(_.weapon).gripBlend &&
         (vector34.copy(K(O, $ + S)).lerp(K(O, nt + S), to2),
         vector34.subVectors(K(Q, S), vector34),
@@ -1885,16 +1894,16 @@ function Hn(t, n, e = null, o = null, r = null) {
         (Q[S + 6] += vector34.z))
     }
   }
-  function F(Q, _, O, $) {
+  function F(/** @type {Float32Array} */ Q, /** @type {Rig.Clip} */ _, /** @type {number} */ O, /** @type {boolean} */ $) {
     $ && _.cycle && (_ = _.cycle)
     let nt = $ ? O % _.seconds : O,
       N = Math.min(1, Math.max(0, nt / _.seconds)) * _.frames,
       at = Math.min(Math.floor(N), _.frames - 1),
       P = _.offset + at * stride
-    ;(Y(Q, _, _.samples ?? n, P, P + stride, N - at), _.poseHeight && j(Q, 1, -_.poseHeight(nt)))
+    ;(Y(Q, _, /** @type {Float32Array} */ (_.samples ?? n), P, P + stride, N - at), _.poseHeight && j(Q, 1, -_.poseHeight(nt)))
   }
-  let B, A
-  function q(Q, _, O, $) {
+  let /** @type {Float32Array} */ B, /** @type {Float32Array} */ A
+  function q(/** @type {Rig.Walk} */ Q, /** @type {Float32Array} */ _, /** @type {number} */ O, /** @type {boolean|undefined} */ $) {
     if ((B || ((B = new Float32Array(stride * 2)), (A = B.subarray(stride))), !Q.weight)) {
       $ && F(float32Array2, clips[Q.idle], O, !0)
       return
@@ -1913,18 +1922,18 @@ function Hn(t, n, e = null, o = null, r = null) {
       $ ? F(A, clips[Q.idle], O, !0) : A.set(_),
       nt ? Y(float32Array2, clips[Q.tracks[0].clip], B, 0, stride, 1 - Q.weight) : float32Array2.set(A))
   }
-  function j(Q, _, O) {
+  function j(/** @type {Float32Array} */ Q, /** @type {number} */ _, /** @type {number} */ O) {
     for (let $ = 4 + _; $ < z; $ += 8) Q[$] += O
     for (let $ = z + _; $ < stride; $ += 3) Q[$] += O
   }
-  function L(Q, _ = float32Array2) {
+  function L(/** @type {Float32Array} */ Q, /** @type {Float32Array} */ _ = float32Array2) {
     for (let index = 0; index < 3; index++) (j(Q, index, _[U + index] - Q[U + index]), (Q[T + index] = _[T + index]), (Q[R + index] = _[R + index]))
     for (let strideBone of strideBones) {
       let $ = strideBone * 8
       for (let index2 = $; index2 < $ + 8; index2++) Q[index2] = _[index2]
     }
   }
-  function Z(Q) {
+  function Z(/** @type {Float32Array} */ Q) {
     if (!hands || z <= Qn) return L(Q)
     let _ = Math.abs(quaternion2.fromArray(Q, Qn).dot(quaternion.fromArray(float32Array2, jo)))
     if (_ >= cosine2) return L(Q)
@@ -1933,11 +1942,11 @@ function Hn(t, n, e = null, o = null, r = null) {
     ;(blend(A, 0, Q, 0, float32Array2, 0, fraction), L(Q, A))
   }
   let rt = qn(t),
-    X,
-    tt,
-    it,
-    J
-  function et(Q, _, O) {
+    /** @type {Float32Array} */ X,
+    /** @type {Float32Array} */ tt,
+    /** @type {Float32Array} */ it,
+    /** @type {Float32Array} */ J
+  function et(/** @type {Float32Array} */ Q, /** @type {Rig.Reaction} */ _, /** @type {number|undefined} */ O) {
     if (
       (X ||
         ((X = new Float32Array(stride * 3)),
@@ -1956,10 +1965,10 @@ function Hn(t, n, e = null, o = null, r = null) {
       blend(Q, 0, X, 0, X, stride, _.weight),
       hadBlade &&
         (_.planted && rt?.blade(Q, tt, it, _.weight),
-        b(Q, 0, X, 0, X, stride, _.weight, !0, _.planted ? O : void 0)),
+        /** @type {ReturnType<typeof me>} */ (b)(Q, 0, X, 0, X, stride, _.weight, !0, _.planted ? O : void 0)),
       _.planted && L(Q, tt))
   }
-  function lt(Q, _) {
+  function lt(/** @type {Float32Array} */ Q, /** @type {Rig.Recoil} */ _) {
     let O = _.age / _.duration,
       $ = _.strength * smoothStep(O / 0.19) * (1 - smoothStep((O - 0.32) / 0.68))
     ;(F(M, clips.hammer_dmg_f, 0.04 + O * 0.21, !1), M.set(Q, stride), blend(Q, 0, M, stride, M, 0, $))
@@ -1967,13 +1976,13 @@ function Hn(t, n, e = null, o = null, r = null) {
   // Ors supplies a complete pose from his own motion packs. Skip sampling
   // the discarded base animation but keep the same palette and world anchors.
   if (n === null && o) {
-    return (actor, _dt, palette, slot) => {
+    return (/** @type {Rig.Actor} */ actor, /** @type {number} */ _dt, /** @type {Float32Array} */ palette, /** @type {number} */ slot) => {
       const yaw = actor.displayYaw ?? actor.yaw
-      writePose(actor, palette, slot * f * 12, Math.cos(yaw), Math.sin(yaw), o(actor, null, t))
+      writePose(actor, palette, slot * f * 12, Math.cos(yaw), Math.sin(yaw), /** @type {NonNullable<Lib.Stage['bossDeform']> & ((a:Rig.Actor,x:null,t:Rig.Rig)=>Float32Array)} */ (o)(actor, null, t))
     }
   }
-  return function (actor2, O, $, nt) {
-    hadBlade = b && (actor2.visualWeapon ?? actor2.weapon) === 'nodachi' && !actor2.bare
+  return function (/** @type {Rig.Actor} */ actor2, /** @type {number} */ O, /** @type {Float32Array} */ $, /** @type {number} */ nt) {
+    hadBlade = /** @type {ReturnType<typeof me>|false} */ (b) && (actor2.visualWeapon ?? actor2.weapon) === 'nodachi' && !actor2.bare
     let N = actor2.footwork && clips[actor2.footwork.tracks[0].clip] ? actor2.footwork : null,
       movement = N ?? (actor2.stride ? clips[actor2.stride.clip] : null),
       P = weakMap2.get(actor2)
@@ -1987,7 +1996,7 @@ function Hn(t, n, e = null, o = null, r = null) {
         from: new Float32Array(stride * 2),
       }),
       weakMap2.set(actor2, P))
-    let motionPose = P.motion?.update(actor2, N, O),
+    let motionPose = P.motion?.update(/** @type {Rig.Actor & import("../characters/wardrobe/contracts.ts").MotionActor} */ (actor2), /** @type {(Rig.Walk & import("../characters/wardrobe/contracts.ts").Locomotion)|null} */ (N), O),
       ut = motionPose ?? actor2,
       clip = clips[ut.clip]
     if (!clip) throw new Error('Unknown ' + actor2.side + ' animation ' + ut.clip)
@@ -2004,7 +2013,7 @@ function Hn(t, n, e = null, o = null, r = null) {
         (P.step = P.push || P.entry || (clip === clips[w.idle] && !N)),
         (P.turning = yt && P.clip !== null),
         (P.turnAge = 0),
-        (P.swingLeft = actor2.displayYaw > P.lastYaw),
+        (P.swingLeft = /** @type {number} */ (actor2.displayYaw) > P.lastYaw),
         (P.x = P.lastX),
         (P.z = P.lastZ),
         (P.yaw = P.lastYaw)),
@@ -2027,7 +2036,7 @@ function Hn(t, n, e = null, o = null, r = null) {
       actor2.recoil && clip === clips.hammer_idle && !o?.handlesRecoil?.(actor2) && lt(P.current, actor2.recoil),
       N && !yt && N.weight > 0 && !actor2.fullBodyAccent
         ? Z(P.current)
-        : !N && movement && movement !== clip && (F(float32Array2, movement, actor2.stride.time, !0), L(P.current)),
+        : !N && movement && movement !== clip && (F(float32Array2, /** @type {Rig.Clip} */ (movement), /** @type {NonNullable<Rig.Actor["stride"]>} */ (actor2.stride).time, !0), L(P.current)),
       P.fade < 1)
     ) {
       if (((P.fade = Math.min(1, P.fade + (motionPose?.delta ?? O) / P.duration)), motionPose?.outgoing)) {
@@ -2036,10 +2045,10 @@ function Hn(t, n, e = null, o = null, r = null) {
       }
       ;(P.from.set(P.current, stride),
         Y(P.current, clip, P.from, 0, stride, smoothStep(P.fade), P.history, P.drawing, Gt),
-        P.step && P.fade < 1 && step(P, actor2, stride),
-        P.planted && N?.weight > 0 && !actor2.fullBodyAccent && Z(P.current))
+        P.step && P.fade < 1 && /** @type {ReturnType<typeof Gn>["step"]} */ (step)(P, actor2, stride),
+        P.planted && /** @type {number} */ (N?.weight) > 0 && !actor2.fullBodyAccent && Z(P.current))
     }
-    ;(P.turning && (P.from.set(P.current, stride), step(P, actor2, stride, O)),
+    ;(P.turning && (P.from.set(P.current, stride), /** @type {ReturnType<typeof Gn>["step"]} */ (step)(P, actor2, stride, O)),
       motionPose &&
         ((motionPose.fade = smoothStep(P.fade)), (motionPose.blendPoses = P.fade < 1 ? P.from : null), (actor2.motionPose = motionPose)))
     let jt = nt * f * 12,
@@ -2051,12 +2060,12 @@ function Hn(t, n, e = null, o = null, r = null) {
       clip4 = clips[_e.clip],
       De = (_e === ut ? smoothStep(P.fade) : 1 - smoothStep(P.fade)) * (1 - (N?.weight ?? 0))
     ;(clip4.footLocks && De > 0 && !actor2.motionState?.aerial && actor2.y <= 0.001
-      ? anchorFeet(P, clip4, _e.time, actor2, cosine, sine, motionPose?.delta ?? O, De)
+      ? /** @type {ReturnType<typeof Gn>["anchorFeet"]} */ (anchorFeet)(P, /** @type {Rig.Clip&Required<Pick<Rig.Clip,"footLocks">>} */ (clip4), _e.time, actor2, cosine, sine, motionPose?.delta ?? O, De)
       : (P.footClip = null),
-      clip4.pivot && actor2.pivotStep && V(P.current, clip4.pivot, actor2.pivotStep))
-    writePose(actor2, $, jt, cosine, sine, o?.(actor2, P.current, t) ?? P.current)
+      clip4.pivot && actor2.pivotStep && /** @type {ReturnType<typeof Wn>} */ (V)(P.current, clip4.pivot, actor2.pivotStep))
+    writePose(actor2, $, jt, cosine, sine, o?.(actor2, P.current, /** @type {Rig.Rig&Parameters<Lib.Deform>[2]} */ (t)) ?? P.current)
   }
-  function writePose(position, $, jt, St, Vt, re) {
+  function writePose(/** @type {Rig.Actor} */ position, /** @type {Float32Array} */ $, /** @type {number} */ jt, /** @type {number} */ St, /** @type {number} */ Vt, /** @type {Float32Array} */ re) {
     ;(Do(re, float32Array, $, jt), e && position.secondary && Yo($, jt, count, e))
     let ke = z
     for (let xt of keys) {
@@ -2066,16 +2075,16 @@ function Hn(t, n, e = null, o = null, r = null) {
       ;(position[xt]?.isVector3 || (position[xt] = new Vector3()),
         position[xt].set(position.x + St * _t + Vt * Ye, position.y + mo, position.z + St * Ye - Vt * _t))
     }
-    let Me = position.visualWeapon ?? position.weapon
+    let Me = /** @type {Rig.Weapon} */ (position.visualWeapon ?? position.weapon)
     if (weaponLook(Me).twinHands) {
-      let xt = jt + hands.left.index * 12,
-        _t = jt + hands.right.index * 12
-      ;(Lt(position, 'leftHand', hands.left.wrist, $, xt, St, Vt),
-        Lt(position, 'rightHand', hands.right.wrist, $, _t, St, Vt),
-        Lt(position, 'leftTip', hands.left.tip, $, xt, St, Vt),
-        Lt(position, 'rightTip', hands.right.tip, $, _t, St, Vt),
-        position.tip.copy(position.rightTip),
-        position.base.copy(position.rightHand))
+      let xt = jt + /** @type {Rig.Hands} */ (hands).left.index * 12,
+        _t = jt + /** @type {Rig.Hands} */ (hands).right.index * 12
+      ;(Lt(position, 'leftHand', /** @type {Rig.Hands} */ (hands).left.wrist, $, xt, St, Vt),
+        Lt(position, 'rightHand', /** @type {Rig.Hands} */ (hands).right.wrist, $, _t, St, Vt),
+        Lt(position, 'leftTip', /** @type {Rig.Hands} */ (hands).left.tip, $, xt, St, Vt),
+        Lt(position, 'rightTip', /** @type {Rig.Hands} */ (hands).right.tip, $, _t, St, Vt),
+        /** @type {THREE.Vector3} */ (position.tip).copy(/** @type {THREE.Vector3} */ (position.rightTip)),
+        /** @type {THREE.Vector3} */ (position.base).copy(/** @type {THREE.Vector3} */ (position.rightHand)))
     } else if (t.bladeMarkers?.[Me]) {
       let bladeMarker = t.bladeMarkers[Me],
         _t = jt + (count - 1) * 12
@@ -2087,12 +2096,12 @@ var $o = {
   base: [0, 0.1, 0],
   tip: [0.05, 1.23, 0],
 }
-function Ti(t, n) {
+function Ti(/** @type {Pick<Rig.GripRig,'bladeMarkers'>} */ t, /** @type {string} */ n) {
   return t.bladeMarkers?.[n] ?? $o
 }
 var jn = new Vector3(0, 1, 0),
   No = new Vector3(1, 1, 1)
-function ht(t, n, e) {
+function ht(/** @type {THREE.Matrix4} */ t, /** @type {Float32Array} */ n, /** @type {number} */ e) {
   return t.set(
     n[e],
     n[e + 1],
@@ -2112,12 +2121,12 @@ function ht(t, n, e) {
     1,
   )
 }
-function Be(nock) {
+function Be(/** @type {THREE.Vector3|null|undefined} */ nock) {
   let vector33 = new Vector3(),
     vector34 = new Vector3(),
     quaternion = new Quaternion(),
     quaternion2 = new Quaternion()
-  function i(a, c, s = 0) {
+  function i(/** @type {Rig.GripSamples} */ a, /** @type {number} */ c, s = 0) {
     let { grips, gripStride, frames } = a,
       u = c * frames,
       m = Math.min(Math.floor(u), frames - 1),
@@ -2135,25 +2144,25 @@ function Be(nock) {
     read: i,
   }
 }
-function Kt(t, n, e) {
+/** @param {THREE.Vector3} [e] */ function Kt(/** @type {Rig.Hand} */ t, /** @type {number} */ n, e) {
   let vector33 = new Vector3(),
     r = Be(e)
-  return (matrix, a, c, s, l) => {
-    ;(r.read(s, l, n),
+  return (/** @type {THREE.Matrix4} */ matrix, /** @type {Float32Array} */ a, /** @type {number} */ c, /** @type {Rig.PropClip|Rig.GripSamples} */ s, /** @type {number} */ l) => {
+    ;(r.read(/** @type {Rig.GripSamples} */ (s), l, n),
       ht(matrix, a, (c + t.index) * 12),
       vector33.fromArray(t.wrist).applyMatrix4(matrix),
       matrix.compose(r.position.add(vector33), r.rotation, No))
   }
 }
-function Jt(t, n) {
-  return (e, o, r) => ht(e, o, (r + t) * 12).multiply(n)
+function Jt(/** @type {number} */ t, /** @type {THREE.Matrix4} */ n) {
+  return (/** @type {THREE.Matrix4} */ e, /** @type {Float32Array} */ o, /** @type {number} */ r) => ht(e, o, (r + t) * 12).multiply(n)
 }
-function Re(t) {
+function Re(/** @type {Pick<Rig.Skeleton,'centers'>} */ t) {
   let quaternion = new Quaternion(),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     r = new Vector3()
-  return (matrix, a, c, s) => {
+  return (/** @type {THREE.Matrix4} */ matrix, /** @type {Float32Array} */ a, /** @type {number} */ c, /** @type {number} */ s) => {
     let l = c + s * 8
     quaternion.fromArray(a, l)
     let p = a[l + 7]
@@ -2164,28 +2173,28 @@ function Re(t) {
     )
   }
 }
-function On(t, n, e) {
+function On(/** @type {Rig.GripRig} */ t, /** @type {Rig.Hand} */ n, /** @type {THREE.Matrix4} */ e) {
   let o = t.count - 1,
     r = Jt(o, e),
     i = Re(t),
     matrix4 = new Matrix4(),
     vector33 = new Vector3(),
     vector34 = new Vector3()
-  function l(p, f, u) {
+  function l(/** @type {THREE.Vector3} */ p, /** @type {Float32Array} */ f, /** @type {number} */ u) {
     ;(p.setFromMatrixPosition(e).applyMatrix4(i(matrix4, f, u, o)), p.applyMatrix4(i(matrix4, f, u, n.index).invert()))
   }
-  return (p, f, u, m, h) => {
+  return (/** @type {THREE.Matrix4} */ p, /** @type {Float32Array} */ f, /** @type {number} */ u, /** @type {Rig.PropClip|Rig.GripSamples} */ m, /** @type {number} */ h) => {
     if ((r(p, f, u), !m?.samples)) return
-    let g = h * m.frames,
-      x = Math.min(Math.floor(g), m.frames - 1),
-      k = m.offset + x * t.stride
+    let g = h * /** @type {number} */ (m.frames),
+      x = Math.min(Math.floor(g), /** @type {number} */ (m.frames) - 1),
+      k = /** @type {number} */ (m.offset) + x * t.stride
     ;(l(vector33, m.samples, k),
       l(vector34, m.samples, k + t.stride),
       ht(matrix4, f, (u + n.index) * 12),
       p.setPosition(vector33.lerp(vector34, g - x).applyMatrix4(matrix4)))
   }
 }
-function Dn(t, n, e, o) {
+function Dn(/** @type {Rig.GripRig} */ t, /** @type {Rig.Side} */ n, /** @type {THREE.Vector3|null|undefined} */ e, /** @type {THREE.Matrix4|null|undefined} */ o) {
   let hand = t.hands[n],
     i = n === 'left',
     a = !i && o && new Quaternion().setFromRotationMatrix(o),
@@ -2203,24 +2212,24 @@ function Dn(t, n, e, o) {
     quaternion4 = new Quaternion(),
     b = e && new Vector3(),
     v = Be(e && new Vector3()),
-    y,
-    M,
-    z,
-    U,
-    T
-  return (matrix, V, S, I, E, G) => {
+    /** @type {Rig.GripActor|null|undefined} */ y,
+    /** @type {number} */ M,
+    /** @type {Rig.Sample|undefined} */ z,
+    /** @type {boolean|number|undefined} */ U,
+    /** @type {boolean} */ T
+  return /** @param {Rig.Sample} [E] @param {Rig.PropClip} [G] */ (/** @type {THREE.Matrix4} */ matrix, /** @type {Float32Array} */ V, /** @type {number} */ S, /** @type {Rig.GripActor|undefined} */ I, E, G) => {
     let motionPose = I?.motionPose
     if (!motionPose) {
       y = null
       return
     }
-    let D = i && G.gripStride
+    let D = i && /** @type {Rig.PropClip} */ (G).gripStride
     ;((y !== I || M !== motionPose.serial) &&
       (float32Array.fill(0),
       (T = y === I && motionPose.serial === M + 1),
       (U = T && (D || E !== z || U)),
       T && v.rotation.copy(quaternion4),
-      U && (v.position.copy(k), v.nock?.copy(b)),
+      U && (v.position.copy(k), v.nock?.copy(/** @type {THREE.Vector3} */ (b))),
       (y = I),
       (M = motionPose.serial),
       (z = E)),
@@ -2233,36 +2242,36 @@ function Dn(t, n, e, o) {
       blendPoses = motionPose.blendPoses,
       to2 = 1 - motionPose.fade
     if (U) {
-      let A = D && motionPose.outgoing && t.clips[motionPose.outgoing.clip]
-      ;(A?.gripStride && v.read(A, C.clamp(motionPose.outgoing.time / A.seconds, 0, 1)),
+      let A = /** @type {Rig.GripClip|undefined} */ (D && motionPose.outgoing && t.clips[motionPose.outgoing.clip])
+      ;(A?.gripStride && v.read(A, C.clamp(/** @type {NonNullable<Rig.Motion["outgoing"]>} */ (motionPose.outgoing).time / A.seconds, 0, 1)),
         k.lerp(v.position, to2),
         blendPoses || quaternion4.slerp(v.rotation, to2),
-        e?.lerp(v.nock, to2))
+        e?.lerp(/** @type {THREE.Vector3} */ (v.nock), to2))
     }
     let B = blendPoses && (K || U)
     ;(B &&
       (quaternion.setFromRotationMatrix(matrix4).normalize(),
-      K && quaternion4.fromArray(blendPoses, t.stride + m).multiply(a),
-      K || D ? quaternion2.fromArray(blendPoses, t.stride + u) : quaternion2.copy(quaternion),
+      K && quaternion4.fromArray(/** @type {Float32Array} */ (blendPoses), t.stride + m).multiply(/** @type {THREE.Quaternion} */ (a)),
+      K || D ? quaternion2.fromArray(/** @type {Float32Array} */ (blendPoses), t.stride + u) : quaternion2.copy(quaternion),
       quaternion4.premultiply(quaternion2.conjugate()),
-      K && (!T || motionPose.outgoing) ? quaternion3.fromArray(blendPoses, m).multiply(a) : quaternion3.copy(v.rotation),
-      quaternion3.premultiply(quaternion2.fromArray(blendPoses, u).conjugate()),
+      K && (!T || motionPose.outgoing) ? quaternion3.fromArray(/** @type {Float32Array} */ (blendPoses), m).multiply(/** @type {THREE.Quaternion} */ (a)) : quaternion3.copy(v.rotation),
+      quaternion3.premultiply(quaternion2.fromArray(/** @type {Float32Array} */ (blendPoses), u).conjugate()),
       quaternion4
         .copy(p(quaternion3, quaternion4, motionPose.fade, float32Array))
         .premultiply(quaternion)
         .normalize()),
       (U || B) && matrix.compose(vector33.add(k), quaternion4, vector34),
-      b?.copy(e))
+      b?.copy(/** @type {THREE.Vector3} */ (e)))
   }
 }
-function Yn(t, n, e) {
+function Yn(/** @type {Rig.ReadHand} */ t, /** @type {Rig.ReadHand} */ n, /** @type {boolean} */ e) {
   let matrix4 = new Matrix4(),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     a = new Vector3(),
     quaternion = new Quaternion(),
     quaternion2 = new Quaternion()
-  return (l, p, f) => {
+  return (/** @type {THREE.Matrix4} */ l, /** @type {Float32Array} */ p, /** @type {number} */ f) => {
     ;(t(l, p, f), n(matrix4, p, f), vector33.setFromMatrixPosition(l), vector34.setFromMatrixPosition(matrix4).sub(vector33))
     let u = vector34.length(),
       m = 1 - C.smoothstep(u, e ? 0.84 : 0.24, e ? 0.95 : 0.36)
@@ -2275,14 +2284,14 @@ function Yn(t, n, e) {
       l.premultiply(matrix4.makeRotationFromQuaternion(quaternion2)).setPosition(vector33))
   }
 }
-function $n(t, n, e) {
+function $n(/** @type {THREE.Mesh[]} */ t, /** @type {Rig.ReadHand|null} */ n, /** @type {Rig.Joints|undefined} */ e) {
   let o = [new Vector3(0, -0.75, -0.213), new Vector3(0, 0.75, -0.213)],
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     matrix4 = new Matrix4()
-  return (c, s, l, p) => {
+  return /** @param {THREE.Matrix4} [s] @param {Float32Array} [l] @param {number} [p] */ (/** @type {THREE.Vector3} */ c, s, l, p) => {
     if (s && c.z < -0.22) {
-      ;(e ? vector34.lerpVectors(e.index_02_r, e.middle_02_r, 0.5) : (n(matrix4, l, p), vector34.setFromMatrixPosition(matrix4)),
+      ;(e ? vector34.lerpVectors(e.index_02_r, e.middle_02_r, 0.5) : (/** @type {Rig.ReadHand} */ (n)(matrix4, /** @type {Float32Array} */ (l), /** @type {number} */ (p)), vector34.setFromMatrixPosition(matrix4)),
         vector34.applyMatrix4(matrix4.copy(s).invert()))
       let f = vector34.distanceTo(c),
         u = 1 - (e ? C.smoothstep(f, 0.28, 0.39) : C.smoothstep(f, 0.16, 0.26))
@@ -2297,12 +2306,12 @@ function $n(t, n, e) {
     }
   }
 }
-function Ue(t, n, e, o, r) {
+function Ue(/** @type {Record<string,Rig.Clip>} */ t, /** @type {Rig.Clip} */ n, /** @type {number} */ e, /** @type {Rig.Walk} */ o, /** @type {(clip:Rig.Clip,time:number,weight:number)=>void} */ r) {
   let i = 0
   for (let track of o.tracks) !o.weight || !track.weight || ((i += track.weight), r(t[track.clip], track.time, track.weight / i))
   ;(!i || o.weight < 0.999) && r(n, e, i ? 1 - o.weight : 1)
 }
-function Nn(t, gripStride) {
+function Nn(/** @type {Record<string,Rig.Clip>} */ t, /** @type {number} */ gripStride) {
   let vector33 = new Vector3(),
     quaternion = new Quaternion(),
     vector34 = new Vector3(),
@@ -2313,13 +2322,13 @@ function Nn(t, gripStride) {
       grips: float32Array,
       gripStride,
     }
-  function s(l, p, to2) {
-    ;(i.read(l, (p % l.seconds) / l.seconds),
+  function s(/** @type {Rig.Clip} */ l, /** @type {number} */ p, /** @type {number} */ to2) {
+    ;(i.read(/** @type {Rig.GripClip} */ (l), (p % l.seconds) / l.seconds),
       vector33.lerp(i.position, to2),
       quaternion.slerp(i.rotation, to2),
       i.nock && vector34.lerp(i.nock, to2))
   }
-  return (l, p, f, u) => {
+  return (/** @type {Rig.Clip} */ l, /** @type {number} */ p, /** @type {Rig.Walk|null|undefined} */ f, /** @type {Rig.Motion|null|undefined} */ u) => {
     if (!f?.full || u?.recovering) return l
     let m = u ? (t[f.idle] ?? l) : l
     return !f.weight && m === l
@@ -2327,12 +2336,12 @@ function Nn(t, gripStride) {
       : (Ue(t, m, u?.time ?? p, f, s), vector33.toArray(float32Array), quaternion.toArray(float32Array, 3), gripStride === 10 && vector34.toArray(float32Array, 7), c)
   }
 }
-function Kn(t, n = !1) {
+function Kn(/** @type {readonly THREE.BufferGeometry[]} */ t, n = !1) {
   let e = t[0].index !== null,
     set3 = new Set(Object.keys(t[0].attributes)),
     set4 = new Set(Object.keys(t[0].morphAttributes)),
-    i = {},
-    a = {},
+    /** @type {Rig.MeshMorphs} */ i = {},
+    /** @type {Record<string,Rig.Attribute[][]>} */ a = {},
     morphTargetsRelative = t[0].morphTargetsRelative,
     bufferGeometry = new BufferGeometry()
   bufferGeometry.morphTargetsRelative = morphTargetsRelative
@@ -2392,7 +2401,7 @@ function Kn(t, n = !1) {
           ),
           null
         )
-      if (geometry.morphAttributes[h].length !== t[0].morphAttributes[h].length)
+      if (/** @type {Rig.MeshMorphs} */ (geometry.morphAttributes)[h].length !== /** @type {Rig.MeshMorphs} */ (t[0].morphAttributes)[h].length)
         return (
           console.error(
             'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' +
@@ -2403,7 +2412,7 @@ function Kn(t, n = !1) {
           ),
           null
         )
-      ;(a[h] === void 0 && (a[h] = []), a[h].push(geometry.morphAttributes[h]), m++)
+      ;(a[h] === void 0 && (a[h] = []), a[h].push(/** @type {Rig.MeshMorphs} */ (geometry.morphAttributes)[h]), m++)
     }
     if (m !== set4.size)
       return (
@@ -2416,7 +2425,7 @@ function Kn(t, n = !1) {
       )
     if (n) {
       let h
-      if (e) h = geometry.index.count
+      if (e) h = /** @type {THREE.BufferAttribute} */ (geometry.index).count
       else if (geometry.attributes.position !== void 0) h = geometry.attributes.position.count
       else
         return (
@@ -2434,7 +2443,7 @@ function Kn(t, n = !1) {
     let p = 0,
       f = []
     for (let u = 0; u < t.length; ++u) {
-      let m = t[u].index
+      let m = /** @type {THREE.BufferAttribute} */ (t[u].index)
       for (let h = 0; h < m.count; ++h) f.push(m.getX(h) + p)
       p += t[u].attributes.position.count
     }
@@ -2456,7 +2465,7 @@ function Kn(t, n = !1) {
   for (let p in a) {
     let f = a[p][0].length
     if (f !== 0) {
-      ;((bufferGeometry.morphAttributes = bufferGeometry.morphAttributes || {}), (bufferGeometry.morphAttributes[p] = []))
+      ;((bufferGeometry.morphAttributes = bufferGeometry.morphAttributes || {}), (/** @type {Rig.MeshMorphs} */ (bufferGeometry.morphAttributes)[p] = []))
       for (let u = 0; u < f; ++u) {
         let m = []
         for (let g = 0; g < a[p].length; ++g) m.push(a[p][g][u])
@@ -2470,17 +2479,17 @@ function Kn(t, n = !1) {
             ),
             null
           )
-        bufferGeometry.morphAttributes[p].push(h)
+        ;/** @type {Rig.MeshMorphs} */ (bufferGeometry.morphAttributes)[p].push(h)
       }
     }
   }
   return bufferGeometry
 }
-function Zn(t) {
+function Zn(/** @type {Rig.Attribute[]} */ t) {
   let n,
     e,
     o,
-    gpuType = -1,
+    /** @type {number|undefined} */ gpuType = -1,
     i = 0
   for (let l = 0; l < t.length; ++l) {
     let p = t[l]
@@ -2514,24 +2523,24 @@ function Zn(t) {
       )
     i += p.count * e
   }
-  let a = new n(i),
-    bufferAttribute = new BufferAttribute(a, e, o),
+  let a = new /** @type {THREE.TypedArrayConstructor} */ (n)(i),
+    bufferAttribute = new BufferAttribute(a, /** @type {number} */ (e), o),
     s = 0
   for (let l = 0; l < t.length; ++l) {
     let p = t[l]
     if (p.isInterleavedBufferAttribute) {
-      let f = s / e
+      let f = s / /** @type {number} */ (e)
       for (let index = 0, m = p.count; index < m; index++)
-        for (let index2 = 0; index2 < e; index2++) {
+        for (let index2 = 0; index2 < /** @type {number} */ (e); index2++) {
           let component = p.getComponent(index, index2)
           bufferAttribute.setComponent(index + f, index2, component)
         }
     } else a.set(p.array, s)
-    s += p.count * e
+    s += p.count * /** @type {number} */ (e)
   }
-  return (gpuType !== void 0 && (bufferAttribute.gpuType = gpuType), bufferAttribute)
+  return (gpuType !== void 0 && (bufferAttribute.gpuType = /** @type {THREE.AttributeGPUType} */ (gpuType)), bufferAttribute)
 }
-function Gi(geometry, n) {
+function Gi(/** @type {THREE.BufferGeometry} */ geometry, /** @type {number} */ n) {
   if (n === rn)
     return (
       console.warn('THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles.'),
@@ -2544,7 +2553,7 @@ function Gi(geometry, n) {
         attribute = geometry.getAttribute('position')
       if (attribute !== void 0) {
         for (let index2 = 0; index2 < attribute.count; index2++) i.push(index2)
-        ;(geometry.setIndex(i), (index = geometry.getIndex()))
+        ;(geometry.setIndex(i), (index = /** @type {THREE.BufferAttribute} */ (geometry.getIndex())))
       } else
         return (
           console.error(
@@ -2575,16 +2584,16 @@ function Gi(geometry, n) {
 var Wt = 0.0155,
   ge = new Vector3(0, 1, 0),
   Zo = new Vector3(1, 1, 1)
-function Jn(t, n, e) {
+function Jn(/** @type {THREE.Matrix4} */ t, /** @type {Float32Array} */ n, /** @type {number} */ e) {
   let elements = t.elements
   for (let index = 0; index < 3; index++)
     ((n[e++] = elements[index]), (n[e++] = elements[index + 4]), (n[e++] = elements[index + 8]), (n[e++] = elements[index + 12]))
 }
-function to(t, n, e, o) {
+function to(/** @type {Rig.GripRig} */ t, /** @type {Rig.Side} */ n, /** @type {number} */ e, /** @type {number} */ o) {
   let hand = t.hands[n],
     i = new Vector3().fromArray(gt[n].center),
     a = new Vector3().fromArray(gt[n].axis).normalize(),
-    c = t.gripPose[n].map(([V, S]) => ({
+    c = /** @type {NonNullable<Rig.GripRig['gripPose']>} */ (t.gripPose)[n].map(([V, S]) => ({
       index: V,
       relative: new Matrix4().fromArray(S),
     })),
@@ -2603,8 +2612,8 @@ function to(t, n, e, o) {
     quaternion2 = new Quaternion(),
     quaternion3 = new Quaternion(),
     quaternion4 = new Quaternion(),
-    z
-  function U(V, S, I, E, G) {
+    /** @type {number} */ z
+  function U(/** @type {Float32Array} */ V, /** @type {number} */ S, /** @type {THREE.Vector3} */ I, /** @type {THREE.Vector3} */ E, /** @type {number} */ G) {
     ;(ht(matrix4, V, (S + hand.index) * 12), vector33.fromArray(hand.wrist).applyMatrix4(matrix4), m.copy(a).transformDirection(matrix4))
     let W = m.dot(E),
       D = W < 0 ? -1 : 1,
@@ -2627,10 +2636,10 @@ function to(t, n, e, o) {
       B
     )
   }
-  function T(V, S, I) {
+  function T(/** @type {THREE.Quaternion} */ V, /** @type {THREE.Vector3} */ S, /** @type {THREE.Vector3} */ I) {
     ;(quaternion2.premultiply(V), vector34.applyQuaternion(V), h.copy(S).addScaledVector(I, z), g.addVectors(vector33, vector34).sub(h))
   }
-  function R(V, S, to2, E = 0) {
+  function R(/** @type {Float32Array} */ V, /** @type {number} */ S, /** @type {number} */ to2, E = 0) {
     if ((E && (to2 *= 1 - E * C.smoothstep(g.length(), 0.026, 0.055)), !!to2)) {
       ;(quaternion3.identity().slerp(quaternion2, to2),
         matrix4.premultiply(matrix42.makeRotationFromQuaternion(quaternion3)),
@@ -2661,7 +2670,7 @@ function to(t, n, e, o) {
     shift: g,
   }
 }
-function Ko(t, n, e) {
+function Ko(/** @type {ReturnType<typeof to>} */ t, /** @type {ReturnType<typeof to>} */ n, /** @type {number|undefined} */ e) {
   let o = e && Math.cos(e * 0.5),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
@@ -2669,7 +2678,7 @@ function Ko(t, n, e) {
     quaternion = new Quaternion(),
     quaternion2 = new Quaternion(),
     matrix4 = new Matrix4()
-  return (p, f, u, m) => {
+  return (/** @type {THREE.Matrix4} */ p, /** @type {THREE.Vector3} */ f, /** @type {THREE.Vector3} */ u, /** @type {number} */ m) => {
     ;(vector33.subVectors(n.wrist, t.wrist), vector34.subVectors(n.socket, t.socket))
     let h = vector33.dot(u),
       g = vector33.lengthSq() - vector34.lengthSq()
@@ -2679,18 +2688,18 @@ function Ko(t, n, e) {
     let k = m * C.smoothstep(Math.abs(h), 0.07, 0.13) * C.smoothstep(a.dot(vector33), 0.7, 0.87)
     k &&
       (quaternion.setFromUnitVectors(a, vector33),
-      e && quaternion.w < o ? quaternion2.identity().slerp(quaternion, (k * e) / (2 * Math.acos(quaternion.w))) : quaternion2.identity().slerp(quaternion, k),
+      e && quaternion.w < /** @type {number} */ (o) ? quaternion2.identity().slerp(quaternion, (k * e) / (2 * Math.acos(quaternion.w))) : quaternion2.identity().slerp(quaternion, k),
       p.premultiply(matrix4.makeRotationFromQuaternion(quaternion2)),
       u.applyQuaternion(quaternion2),
       t.rotate(quaternion2, f, u),
       n.rotate(quaternion2, f, u))
   }
 }
-function eo(t, n, e, o, r, i = !1, a = null, c) {
+function eo(/** @type {Rig.GripRig} */ t, /** @type {THREE.Object3D} */ n, /** @type {Rig.Side} */ e, /** @type {number} */ o, /** @type {number} */ r, /** @type {boolean} */ i = !1, /** @type {Rig.Data|null|undefined} */ a = null, /** @type {number|undefined} */ c) {
   if (!t.gripPose) return
   let s = to(t, e, o, r),
     l = i && to(t, 'left', o, r),
-    p = i && Ko(s, l, c),
+    p = i && Ko(s, /** @type {ReturnType<typeof to>} */ (l), c),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     m = new Vector3(),
@@ -2699,30 +2708,30 @@ function eo(t, n, e, o, r, i = !1, a = null, c) {
   return (
     a && g.fromArray(a),
     n.updateMatrix(),
-    (x, k, w) => {
+    (/** @type {Float32Array} */ x, /** @type {number} */ k, /** @type {THREE.Matrix4} */ w) => {
       ;(matrix4.multiplyMatrices(w, n.matrix), vector34.copy(ge).transformDirection(matrix4), vector33.copy(g).applyMatrix4(matrix4))
       let b = s.measure(x, k, vector33, vector34, 0.08),
         v = r > 0.6 ? 0.1 + 0.08 * (1 - b) : 0.1,
         y = l && l.measure(x, k, vector33, vector34, v)
       ;(!b && !y) ||
         (m.setFromMatrixPosition(w),
-        b && y && p(w, vector33, vector34, b * y),
+        b && y && /** @type {ReturnType<typeof Ko>} */ (p)(w, vector33, vector34, b * y),
         b && (m.addScaledVector(s.shift, b), s.apply(x, k, b)),
         y &&
-          (m.addScaledVector(l.shift, y * (1 - b)),
-          b && (l.shift.sub(s.shift), l.shift.addScaledVector(vector34, -l.shift.dot(vector34))),
-          l.apply(x, k, y, b)),
+          (m.addScaledVector(/** @type {ReturnType<typeof to>} */ (l).shift, y * (1 - b)),
+          b && (/** @type {ReturnType<typeof to>} */ (l).shift.sub(s.shift), /** @type {ReturnType<typeof to>} */ (l).shift.addScaledVector(vector34, -/** @type {ReturnType<typeof to>} */ (l).shift.dot(vector34))),
+          /** @type {ReturnType<typeof to>} */ (l).apply(x, k, y, b)),
         w.setPosition(m))
     }
   )
 }
-function no(t) {
+function no(/** @type {Pick<Rig.GripRig,'hands'>} */ t) {
   let matrix4 = new Matrix4(),
     { right, left } = t.hands,
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     a = new Vector3()
-  function c(s, l, p) {
+  function c(/** @type {Float32Array} */ s, /** @type {number} */ l, /** @type {Record<Rig.Side,THREE.Vector3>|null|undefined} */ p) {
     p
       ? (vector34.copy(p.right), a.copy(p.left))
       : (ht(matrix4, s, (l + right.index) * 12),
@@ -2738,12 +2747,12 @@ function no(t) {
     left: a,
   }
 }
-function qt(t, n, e) {
+function qt(/** @type {Rig.Contact} */ t, /** @type {Rig.Contact} */ n, /** @type {number} */ e) {
   if (!e) return Object.assign(t, n)
   let o = n.weight * (1 - e)
   ;((t.weight = t.weight * e + o), t.weight && (t.height += ((n.height - t.height) * o) / t.weight))
 }
-function Jo(t, n, e, o) {
+function Jo(/** @type {Rig.GripRig} */ t, /** @type {Rig.Clip&{samples:Float32Array}} */ n, /** @type {THREE.Vector3} */ e, /** @type {ReturnType<typeof Re>} */ o) {
   let vector33 = new Vector3(),
     vector34 = new Vector3(),
     a = new Vector3(),
@@ -2778,18 +2787,18 @@ function Jo(t, n, e, o) {
   }
   return float32Array
 }
-function tr(t, n, e, o, r) {
+function tr(/** @type {Rig.GripRig} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {THREE.Matrix4|null|undefined} */ o, /** @type {THREE.Vector3|false} */ r) {
   let matrix4 = new Matrix4(),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     s = new Vector3(),
     l = Re(t),
-    p = r && new WeakMap()
-  function f(T, R) {
+    p = /** @type {WeakMap<Rig.Clip,Float32Array>} */ (r && new WeakMap())
+  /** @param {THREE.Vector3|false} [R] */ function f(/** @type {Rig.Side} */ T, R) {
     let V = t.hands[T].index,
       S = new Vector3().fromArray(gt[T].center),
       I = new Vector3().fromArray(gt[T].axis)
-    return (E, G, W, D, K) => {
+    return (/** @type {Rig.Contact} */ E, /** @type {Float32Array} */ G, /** @type {number} */ W, /** @type {boolean} */ D, /** @type {number} */ K) => {
       ;(D ? l(matrix4, G, W, V) : ht(matrix4, G, (W + V) * 12), R && (E.facing = s.copy(R).transformDirection(matrix4).dot(vector34)))
       let Y = Math.abs(s.copy(I).transformDirection(matrix4).dot(vector34))
       ;(s.copy(S).applyMatrix4(matrix4).sub(vector33), (E.height = C.clamp(s.dot(vector34), n + 0.04, e - 0.04)))
@@ -2801,71 +2810,71 @@ function tr(t, n, e, o, r) {
   let u = f('right', r),
     m = f('left'),
     h = {
-      right: {},
-      left: {},
+      right: /** @type {Rig.Contact} */ ({}),
+      left: /** @type {Rig.Contact} */ ({}),
       guide: 0,
     },
     g = {
-      right: {},
-      left: {},
+      right: /** @type {Rig.Contact} */ ({}),
+      left: /** @type {Rig.Contact} */ ({}),
       guide: 0,
     },
     x = {
-      right: {},
-      left: {},
+      right: /** @type {Rig.Contact} */ ({}),
+      left: /** @type {Rig.Contact} */ ({}),
     },
     k = {
-      right: {},
-      left: {},
+      right: /** @type {Rig.Contact} */ ({}),
+      left: /** @type {Rig.Contact} */ ({}),
     },
-    w,
-    b
-  function v({ right, left }, V, S, I) {
+    /** @type {Rig.Motion|null|undefined} */ w,
+    /** @type {number|undefined} */ b
+  /** @param {Pick<Rig.Pair,'right'|'left'>} pair @param {Float32Array} V @param {number} S @param {THREE.Matrix4} [I] */ function v({ right, left }, V, S, I) {
     let E = !I
-    ;((I ??= l(matrix4, V, S, t.count - 1).multiply(o)),
+    ;((I ??= l(matrix4, V, S, t.count - 1).multiply(/** @type {THREE.Matrix4} */ (o))),
       vector33.setFromMatrixPosition(I),
       vector34.copy(ge).transformDirection(I),
       u(right, V, S, E, e < 0.1 ? 0.27 : 0.16),
       m(left, V, S, E, 0.11 + (1 - right.weight) * 0.09))
   }
-  function y(T, R, V) {
+  function y(/** @type {Rig.Pair} */ T, /** @type {Rig.Clip&{samples:Float32Array}} */ R, /** @type {number} */ V) {
     if (!T.right.weight) return
-    p.has(R) || p.set(R, Jo(t, R, r, l))
-    let S = p.get(R),
+    p.has(R) || p.set(R, Jo(t, R, /** @type {THREE.Vector3} */ (r), l))
+    let S = /** @type {Float32Array} */ (p.get(R)),
       I = V * R.frames,
       E = Math.min(Math.floor(I), R.frames - 1)
     ;((T.left.weight = C.lerp(S[E], S[E + 1], I - E)),
       (T.guide = Math.max(T.left.weight, 1 - C.smoothstep(T.right.facing, 0.998, 1))))
   }
-  function M(T, R, V, fraction) {
+  function M(/** @type {Rig.Contact} */ T, /** @type {Rig.Contact} */ R, /** @type {Rig.Contact} */ V, /** @type {number} */ fraction) {
     R.weight < 1 || V.weight < 1 || ((T.weight = 1), (T.height = C.lerp(R.height, V.height, fraction)))
   }
-  function z(T, R) {
+  function z(/** @type {Rig.Clip} */ T, /** @type {number} */ R) {
     let V = R * T.frames,
       S = Math.min(Math.floor(V), T.frames - 1),
       I = T.offset + S * t.stride
-    return (v(x, T.samples, I), v(k, T.samples, I + t.stride), V - S)
+    return (v(x, /** @type {Float32Array} */ (T.samples), I), v(k, /** @type {Float32Array} */ (T.samples), I + t.stride), V - S)
   }
-  function U(T, R, V) {
+  function U(/** @type {Rig.Clip} */ T, /** @type {number} */ R, /** @type {number} */ V) {
     let S = z(T, (R % T.seconds) / T.seconds)
     ;(qt(k.right, x.right, S), qt(k.left, x.left, S), qt(h.right, k.right, 1 - V), qt(h.left, k.left, 1 - V))
   }
-  return (T, R, V, S, I, E) => {
+  return (/** @type {Float32Array} */ T, /** @type {number} */ R, /** @type {THREE.Matrix4} */ V, /** @type {Rig.GripActor} */ S, /** @type {Rig.Clip} */ I, /** @type {number} */ E) => {
     let motionPose = S.motionPose,
       W = o && motionPose?.blendPoses
-    if (W && (motionPose.outgoing || w !== motionPose || b !== motionPose.serial))
-      if (!motionPose.outgoing && w === motionPose && b + 1 === motionPose.serial)
+    if (W && (/** @type {Rig.Motion} */ (motionPose).outgoing || w !== motionPose || b !== /** @type {Rig.Motion} */ (motionPose).serial))
+      if (!/** @type {Rig.Motion} */ (motionPose).outgoing && w === motionPose && /** @type {number} */ (b) + 1 === /** @type {Rig.Motion} */ (motionPose).serial)
         (Object.assign(g.right, h.right), Object.assign(g.left, h.left), (g.guide = h.guide))
       else {
         ;(v(g, W, 0), (g.guide = 0))
-        let Y = r && motionPose.outgoing && t.clips[motionPose.outgoing.clip]
-        Y?.socketPack && Y.samples && y(g, Y, Math.min(1, motionPose.outgoing.time / Y.seconds))
+        let Y = /** @type {Rig.Clip|undefined} */ (r && /** @type {Rig.Motion} */ (motionPose).outgoing && t.clips[/** @type {Rig.Motion} */ (motionPose).outgoing.clip])
+        Y?.socketPack && Y.samples && y(g, /** @type {Rig.Clip&{samples:Float32Array}} */ (Y), Math.min(1, /** @type {NonNullable<Rig.Motion["outgoing"]>} */ (/** @type {Rig.Motion} */ (motionPose).outgoing).time / Y.seconds))
       }
     let footwork = S.footwork,
       K = o && I.samples && !S.impactPose?.weight
     if (((h.guide = 0), K && footwork?.full && footwork.weight && !motionPose?.recovering && (!motionPose || motionPose.clip === S.clip)))
-      Ue(t.clips, t.clips[footwork.idle], motionPose?.time ?? S.time, footwork, U)
-    else if ((W ? v(h, W, t.stride) : v(h, T, R, V), K && r && I.socketPack)) y(h, I, E)
+      Ue(t.clips, t.clips[/** @type {Rig.Walk} */ (footwork).idle], motionPose?.time ?? S.time, /** @type {Rig.Walk} */ (footwork), U)
+    else if ((W ? v(h, W, t.stride) : v(h, T, R, V), K && r && I.socketPack)) y(h, /** @type {Rig.Clip&{samples:Float32Array}} */ (I), E)
     else if (K && h.right.weight < 1 && h.left.weight < 1) {
       let Y = z(I, E)
       ;(M(h.right, x.right, k.right, Y), M(h.left, x.left, k.left, Y))
@@ -2873,16 +2882,16 @@ function tr(t, n, e, o, r) {
     return (
       I.keepPrimaryGrip && (h.right.weight = 1),
       W &&
-        (qt(h.right, g.right, motionPose.fade),
-        qt(h.left, g.left, motionPose.fade),
-        (h.guide = C.lerp(g.guide, h.guide, motionPose.fade))),
+        (qt(h.right, g.right, /** @type {Rig.Motion} */ (motionPose).fade),
+        qt(h.left, g.left, /** @type {Rig.Motion} */ (motionPose).fade),
+        (h.guide = C.lerp(g.guide, h.guide, /** @type {Rig.Motion} */ (motionPose).fade))),
       (w = motionPose),
       (b = motionPose?.serial),
       h
     )
   }
 }
-function oo(t, n, e, o, r) {
+function oo(/** @type {Rig.GripRig} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {THREE.Matrix4|null|undefined} */ o, /** @type {THREE.Vector3|false} */ r) {
   let i = tr(t, n, e, o, r),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
@@ -2891,15 +2900,15 @@ function oo(t, n, e, o, r) {
     quaternion = new Quaternion(),
     matrix4 = new Matrix4(),
     u = new Vector3()
-  return (m, h, g, x, k, w) => {
+  return (/** @type {Float32Array} */ m, /** @type {number} */ h, /** @type {THREE.Matrix4} */ g, /** @type {Rig.GripActor} */ x, /** @type {Rig.Clip} */ k, /** @type {number} */ w) => {
     let { right, left, guide } = i(m, h, g, x, k, w),
-      handGrips = x.handGrips
+      handGrips = /** @type {Record<Rig.Side,THREE.Vector3>} */ (x.handGrips)
     if (!right.weight && !left.weight) return
     ;(vector33.setFromMatrixPosition(g), vector34.copy(ge).transformDirection(g), u.copy(vector34))
     let z = right.weight * left.weight
     if (
       (guide &&
-        (ht(matrix4, m, (h + t.hands.right.index) * 12), u.lerp(s.copy(r).transformDirection(matrix4), guide).normalize()),
+        (ht(matrix4, m, (h + t.hands.right.index) * 12), u.lerp(s.copy(/** @type {THREE.Vector3} */ (r)).transformDirection(matrix4), guide).normalize()),
       z)
     ) {
       s.subVectors(handGrips.left, handGrips.right)
@@ -2942,9 +2951,9 @@ var er = {
     aimed: !0,
   },
 }
-function ro(t, n, e, o) {
+function ro(/** @type {Rig.Joints} */ t, /** @type {Rig.Side} */ n, /** @type {THREE.Vector3} */ e, /** @type {keyof typeof er} */ o) {
   let { setback, depth, rake, aimed } = er[o],
-    s = (G) => t[G + '_' + n[0]],
+    s = (/** @type {string} */ G) => t[G + '_' + n[0]],
     l = s('hand'),
     p = s('index_01'),
     f = s('pinky_01'),
@@ -2967,7 +2976,7 @@ function ro(t, n, e, o) {
     S = new Vector3(),
     quaternion = new Quaternion(),
     matrix4 = new Matrix4()
-  return (G, W) => {
+  return (/** @type {THREE.Matrix4} */ G, /** @type {boolean|undefined} */ W) => {
     ;(vector33.lerpVectors(u, m, 0.5), vector34.subVectors(p, f))
     let D = vector34.length()
     ;(vector34.normalize(), y.subVectors(vector33, l))
@@ -3028,21 +3037,21 @@ var Ee = {
       emissiveIntensity: 1.85,
     },
   },
-  ft = (t, n, e) => new un().scale(t, n, e),
-  Qt = (t, n) => new mn(t, n, 5, 32),
-  At = (t, n, e) => new fn(t, t, n, 10).translate(0, e, 0),
+  ft = (/** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ e) => new un().scale(t, n, e),
+  Qt = (/** @type {number} */ t, /** @type {number} */ n) => new mn(t, n, 5, 32),
+  At = (/** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ e) => new fn(t, t, n, 10).translate(0, e, 0),
   Rt = 0.09,
   qe = 1,
   io = 0.08,
   fo = 0.72,
-  We = [0, 0.014, 0.104],
+  /** @type {[number,number,number]} */ We = [0, 0.014, 0.104],
   Mt = {
     height: 0.084,
     center: 0.232,
     radius: 0.236,
   }
-function bt(t, depth, e = 0.003) {
-  let o = new pn(t.map(([r, i]) => new Vector2(r, i)))
+function bt(/** @type {number[][]} */ t, /** @type {number} */ depth, e = 0.003) {
+  let o = new pn(t.map((/** @type {readonly number[]} */ [r, i]) => new Vector2(r, i)))
   return new hn(o, {
     depth,
     bevelThickness: e,
@@ -3050,7 +3059,7 @@ function bt(t, depth, e = 0.003) {
     bevelSegments: 1,
   }).translate(0, 0, -depth / 2)
 }
-function we(t, n = qe, e = 1, o = 0.217) {
+function we(/** @type {Rig.Part} */ t, n = qe, e = 1, o = 0.217) {
   ;(t('ebony', At(Wt, o + 0.118, (0.118 - o) / 2)),
     t('gold', ft(0.041, 0.069, 0.041).translate(0, -o, 0)),
     t(
@@ -3090,7 +3099,7 @@ function we(t, n = qe, e = 1, o = 0.217) {
     t('ebony', ft(0.064, 0.094, 0.055).translate(0, 0.112, 0)),
     t('ember', ft(0.027, 0.048, 0.073).translate(0, 0.112, 0)))
 }
-function Bt(t) {
+function Bt(/** @type {Rig.Part} */ t) {
   ;(t('ebony', At(Wt, 0.186, -0.039)),
     t('gold', At(0.021, 0.014, -0.128)),
     t(
@@ -3127,7 +3136,7 @@ function Bt(t) {
     ),
       t('gold', ft(0.018, 0.047, 0.067).translate(n * 0.033, 0.09, 0.013)))
 }
-function te(t) {
+function te(/** @type {Rig.Part} */ t) {
   let n = [
     [0, 0.51],
     [-0.16, 0.406],
@@ -3169,7 +3178,7 @@ function te(t) {
     t('ebony', ft(0.108, 0.183, 0.07).translate(0, 0.014, 0.091)),
     t('ice', ft(0.058, 0.118, 0.087).translate(...We)))
 }
-function Xt(t) {
+function Xt(/** @type {Rig.Part} */ t) {
   t('ebony', At(Wt, 0.38, 0))
   for (let n of [-1, 1]) {
     let e = [
@@ -3192,24 +3201,24 @@ function Xt(t) {
       ))
   }
 }
-function ee(t, n, e) {
+function ee(/** @type {Rig.Part} */ t, /** @type {number} */ n, /** @type {number} */ e) {
   t('ebony', At(Wt, n + e, (n - e) / 2))
   for (let o of [n, n - 0.14, -e + 0.1]) t('gold', At(0.032, 0.046, o))
   t('gold', ft(0.042, 0.111, 0.042).translate(0, -e, 0))
 }
-function Qe(t) {
+function Qe(/** @type {Rig.Part} */ t) {
   ;(ee(t, 0.857, 0.78),
     t('gold', Qt(0.147, 0.017).translate(0, 1.018, 0)),
     t('silver', Qt(0.168, 0.008).rotateY(1.15).translate(0, 1.018, 0)),
     t('ice', ft(0.069, 0.128, 0.069).translate(0, 1.018, 0)))
 }
-function Xe(t) {
+function Xe(/** @type {Rig.Part} */ t) {
   ;(ee(t, 1.11, 0.81),
     t('silver', ft(0.079, 0.272, 0.034).translate(0, 1.305, 0)),
     t('ice', ft(0.026, 0.211, 0.044).translate(0, 1.29, 0)))
 }
 var po = 1.02
-function He(t) {
+function He(/** @type {Rig.Part} */ t) {
   ;(ee(t, 1.03, po),
     t(
       'silver',
@@ -3229,7 +3238,7 @@ function He(t) {
     ),
     t('ice', ft(0.058, 0.067, 0.383).rotateX(0.188).translate(0, 1.023, 0.322)))
 }
-function je(t) {
+function je(/** @type {Rig.Part} */ t) {
   ;(ee(t, 0.89, 0.78),
     t(
       'ebony',
@@ -3255,7 +3264,7 @@ function je(t) {
     ),
       t('ice', ft(0.035, 0.143, 0.097).translate(n * 0.175, 0.908, 0)))
 }
-function Ge(t) {
+function Ge(/** @type {Rig.Part} */ t) {
   ;(ee(t, 0.626, 0.19),
     t(
       'silver',
@@ -3276,12 +3285,12 @@ function Ge(t) {
     t('ember', ft(0.053, 0.128, 0.075).translate(0, 0.58, 0.205)))
 }
 var map4 = new Map([[we, qe]])
-function ye(t, n, e) {
-  let o = (r) => we(r, t, n, e)
+/** @param {number} [e] */ function ye(/** @type {number} */ t, /** @type {number} */ n, e) {
+  let o = (/** @type {Rig.Part} */ r) => we(r, t, n, e)
   return (map4.set(o, t), o)
 }
 var xe = ye(0.31, 0.59),
-  Ht = Object.freeze({
+  /** @type {Readonly<Record<string,Rig.Draw>>} */ Ht = Object.freeze({
     sword: we,
     katana: ye(1.06, 0.59, 0.3),
     greatsword: ye(1.334, 1.78, 0.5),
@@ -3294,13 +3303,13 @@ var xe = ye(0.31, 0.59),
     hammer: je,
     knife: xe,
     doubleknife: xe,
-    rock: (t) => t('silver', ft(0.077, 0.072, 0.081)),
+    rock: (/** @type {Rig.Part} */ t) => t('silver', ft(0.077, 0.072, 0.081)),
   })
-function nr(t, n) {
+function nr(/** @type {Rig.Group} */ t, /** @type {Rig.Group} */ n) {
   let matrix4 = new Matrix4()
   return (
     n.updateMatrix(),
-    (o, r) => {
+    (/** @type {Rig.Markers} */ o, /** @type {THREE.Matrix4} */ r) => {
       ;(matrix4.multiplyMatrices(r, t.parent.matrix).multiply(t.matrix),
         o.base.set(0, Rt, 0).applyMatrix4(matrix4),
         o.tip.set(0, Rt + qe, 0).applyMatrix4(matrix4),
@@ -3309,9 +3318,9 @@ function nr(t, n) {
     }
   )
 }
-function or(t, n, e, o) {
+function or(/** @type {Rig.ModelRig} */ t, /** @type {Float32Array} */ n, /** @type {THREE.Group} */ e, /** @type {THREE.Group} */ o) {
   let r
-  return (i, a) => {
+  return (/** @type {Float32Array} */ i, /** @type {number} */ a) => {
     r ??= Le(t, n, 'left', !0)
     let c = (a * (t.count + t.sockets.length) + t.count) * 12
     ;(ht(e.matrix, i, c),
@@ -3319,12 +3328,12 @@ function or(t, n, e, o) {
       (e.matrixWorldNeedsUpdate = o.matrixWorldNeedsUpdate = !0))
   }
 }
-function rr(t, n) {
+function rr(/** @type {Rig.Group} */ t, /** @type {Rig.Group} */ n) {
   let matrix4 = new Matrix4()
   return (
     t.updateMatrix(),
     n.updateMatrix(),
-    (o, r) => {
+    (/** @type {Rig.Anchors} */ o, /** @type {THREE.Matrix4} */ r) => {
       ;(matrix4.multiplyMatrices(r, t.parent.matrix).multiply(t.matrix),
         o.base.set(0, Rt, 0).applyMatrix4(matrix4),
         o.tip.set(0, Rt + fo, 0).applyMatrix4(matrix4),
@@ -3345,15 +3354,15 @@ var ir = new Map([
   [Ht.rock, [0, 0, 0.081]],
   [Bt, [0, Mt.height, Mt.center + Mt.radius]],
 ])
-function sr(t, n) {
+function sr(/** @type {Rig.Item[]} */ t, /** @type {THREE.Vector3|undefined} */ n) {
   let matrix4 = new Matrix4(),
     o = t.map(({ anchor, item, draw }) => {
       item.updateMatrix()
       let vector33 = new Vector3(),
         vector34 = new Vector3()
       map4.has(draw)
-        ? ((vector33.y = Rt), (vector34.y = Rt + map4.get(draw)))
-        : draw !== Xt && (vector34.fromArray(draw.tip ?? ir.get(draw)), draw === Bt && (vector33.y = Mt.height))
+        ? ((vector33.y = Rt), (vector34.y = Rt + /** @type {number} */ (map4.get(draw))))
+        : draw !== Xt && (vector34.fromArray(draw.tip ?? /** @type {Rig.Data} */ (ir.get(draw))), draw === Bt && (vector33.y = Mt.height))
       let l = draw === te || draw === Xt || draw === Bt,
         direction = l ? new Vector3(0, 0, 1) : vector34.clone().sub(vector33).normalize(),
         f = l ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0)
@@ -3366,7 +3375,7 @@ function sr(t, n) {
         up: f,
       }
     })
-  return (r, i) => {
+  return (/** @type {Rig.Anchors} */ r, /** @type {THREE.Matrix4} */ i) => {
     let a = o.length > 2 && o[2].anchor.visible ? o[2] : o[0]
     ;(matrix4.multiplyMatrices(i, a.anchor.matrix).multiply(a.item.matrix),
       r.base.copy(n ?? a.base).applyMatrix4(matrix4),
@@ -3379,7 +3388,7 @@ function sr(t, n) {
     ;(r.normal.copy(s.direction).transformDirection(matrix4), r.up.copy(s.up).transformDirection(matrix4))
   }
 }
-function Le(t, n, e, o = !1) {
+function Le(/** @type {Rig.ModelRig} */ t, /** @type {Float32Array} */ n, /** @type {Rig.Side} */ e, o = !1) {
   let hand = t.hands[e],
     i = Hn(t, n),
     float32Array = new Float32Array(t.count * 12),
@@ -3393,20 +3402,20 @@ function Le(t, n, e, o = !1) {
     s.invert().multiply(new Matrix4().makeTranslation(position))
   )
 }
-function ar(t, n) {
-  let map = new Map()
+function ar(/** @type {Rig.Draw} */ t, /** @type {Rig.Materials|undefined} */ n) {
+  let /** @type {Map<Rig.Tint,THREE.BufferGeometry[]>} */ map = new Map()
   t((r, i) => {
-    ;(map.has(r) || map.set(r, []), map.get(r).push(i.index ? i.toNonIndexed() : i))
+    ;(map.has(r) || map.set(r, []), /** @type {THREE.BufferGeometry[]} */ (map.get(r)).push(i.index ? i.toNonIndexed() : i))
   })
   let group = new Group()
   for (let [r, i] of map) {
     let a = n?.(r, Ee[r]) ?? new MeshStandardMaterial(Ee[r]),
-      mesh = new Mesh(Kn(i), a)
+      mesh = new Mesh(/** @type {THREE.BufferGeometry} */ (Kn(i)), a)
     ;((mesh.castShadow = !0), (mesh.receiveShadow = !0), group.add(mesh))
   }
   return group
 }
-var so = new Map([
+var /** @type {Map<string|undefined,number>} */ so = new Map([
   ['枪与剑', 0],
   ['剑与盾', Math.PI / 2],
   ['双剑', Math.PI / 2],
@@ -3415,10 +3424,10 @@ var so = new Map([
   ['镰刀', 0],
   ['大剑', Math.PI],
 ])
-function lr(t) {
-  return so.has(t) ? new Matrix4().makeRotationY(-Math.PI / 2).multiply(new Matrix4().makeRotationX(so.get(t))) : null
+function lr(/** @type {string|undefined} */ t) {
+  return so.has(t) ? new Matrix4().makeRotationY(-Math.PI / 2).multiply(new Matrix4().makeRotationX(/** @type {number} */ (so.get(t)))) : null
 }
-var cr = new Map([
+/** @type {Map<Rig.Draw,Rig.Handle>} */ var cr = new Map([
   [He, [0.125 - po, 0.84, !0]],
   [Xe, [-0.685, 0.93, !0]],
   [Qe, [-0.655, 0.68, !0]],
@@ -3429,7 +3438,7 @@ var cr = new Map([
   [Ht.greatsword, [-0.46, 0.045, !0]],
   [Ht.katana, [-0.27, 0.045, !0]],
 ])
-function fr(t, n) {
+function fr(/** @type {string} */ t, /** @type {string} */ n) {
   if (t.endsWith('_dynamictwinaxe_equip')) return [0.38, 1]
   if (t.endsWith('_dynamictwinaxe_unequip')) return [0, 0.48]
   if (t.endsWith('_dynamicgreatsword_getsword')) return [0.52, 1]
@@ -3440,21 +3449,21 @@ function fr(t, n) {
   return t.includes('_get_' + e + '_') ? [0.5, 1] : t.includes('_put_' + e + '_') ? [0, 0.5] : [0, 1]
 }
 var pr = new Set(['dual-swords', 'dual-axes', 'doubleknife']),
-  hr = (t) => we(t, fo, 0.88),
+  hr = (/** @type {Rig.Part} */ t) => we(t, fo, 0.88),
   ao = new Quaternion(0.012, 0.67226, 0.08372, 0.73547).normalize(),
   lo = new Vector3(-0.04, -0.01, -0.085)
-function ur({ attach, offhand, main, shield }, r) {
+function ur(/** @type {Rig.Prop} */ { attach, offhand, main, shield }, /** @type {string} */ r) {
   let i = r.replace(/[-_]shield$/, '')
   ;(main(i), pr.has(i) && attach('left', Ht[i], offhand(0.32)), r.endsWith('shield') && shield())
 }
-function co({ attach, palm }, e) {
+function co(/** @type {Rig.Prop} */ { attach, palm }, /** @type {boolean} */ e) {
   ;(attach('right', Ht.katana, palm('right', 0.32), [0, e ? 0.5 : 1]),
     attach('left', xe, palm('left', 0.32), [e ? 0.91 : 0, 1]),
     e && attach('right', xe, palm('right', 0.32), [0.91, 1]))
 }
-var mr = {
+/** @type {Record<string, Rig.Model>} */ var mr = {
   fists() {},
-  bow({ info, geometry, gripStride, attach, palm, joints }) {
+  bow(/** @type {Rig.Prop} */ { info, geometry, gripStride, attach, palm, joints }) {
     let a = geometry ? [-1, 1].map(() => new Mesh(At(0.003, 1, 0), new MeshStandardMaterial(Ee.ice))) : [],
       c = $n(a, joints ? null : palm('right'), joints),
       vector33 = new Vector3(0, 0, -0.213)
@@ -3465,17 +3474,17 @@ var mr = {
       geometry && p.add(...a),
       {
         nock: vector33,
-        finishGrip: (u, m) => c(vector33, p.parent.matrix, u, m),
+        finishGrip: /** @param {Float32Array} [u] @param {number} [m] */ (u, m) => c(vector33, p.parent.matrix, u, m),
       }
     )
   },
-  gunner({ info, attach }) {
+  gunner(/** @type {Rig.Prop} */ { info, attach }) {
     ;(attach('right', Bt, Kt(info.hands.right, 0)).position.set(-0.025, 0, -0.01),
       attach('left', Bt, Kt(info.hands.left, 7)).position.set(0.025, 0, -0.01))
   },
-  'knife-katana': (t) => co(t, !1),
-  'katana-to-knives': (t) => co(t, !0),
-  'gun-sword'({ info, poses, gripStride, attach, offhand, main }) {
+  'knife-katana': (/** @type {Rig.Prop} */ t) => co(t, !1),
+  'katana-to-knives': (/** @type {Rig.Prop} */ t) => co(t, !0),
+  'gun-sword'(/** @type {Rig.Prop} */ { info, poses, gripStride, attach, offhand, main }) {
     let a = main('sword'),
       c = attach('left', Bt, offhand())
     return (
@@ -3486,19 +3495,19 @@ var mr = {
       }
     )
   },
-  'sword-shield'({ main, shield }) {
+  'sword-shield'(/** @type {Rig.Prop} */ { main, shield }) {
     return {
       anchors: rr(main('sword', hr), shield()),
     }
   },
 }
-function dr(t, n) {
-  let e = {
+function dr(/** @type {Rig.Trace|undefined} */ t, /** @type {ReturnType<typeof no>|null} */ n) {
+  let e = /** @type {Rig.Anchors} */ ({
     shield: new Vector3(),
     normal: new Vector3(),
     up: new Vector3(),
-  }
-  return (o, r) => {
+  })
+  return (/** @type {Rig.Markers} */ o, /** @type {THREE.Matrix4} */ r) => {
     if (
       ((e.base = o.base),
       (e.tip = o.tip),
@@ -3507,50 +3516,50 @@ function dr(t, n) {
         (o.rightTip ??= new Vector3()).copy(n.right).applyMatrix4(r),
         !t))
     ) {
-      ;(o.rightHand ? o.base.copy(o.rightHand) : o.base.copy(n.wrist).applyMatrix4(r), o.tip.copy(o.rightTip))
+      ;(o.rightHand ? o.base.copy(o.rightHand) : o.base.copy(/** @type {ReturnType<typeof no>} */ (n).wrist).applyMatrix4(r), o.tip.copy(/** @type {THREE.Vector3} */ (o.rightTip)))
       return
     }
-    ;(t(e, r), n || (o.leftTip ??= new Vector3()).copy(e.shield))
+    ;(/** @type {Rig.Trace} */ (t)(e, r), n || (o.leftTip ??= new Vector3()).copy(e.shield))
   }
 }
 var gr = () => new Matrix4().makeRotationZ(Math.PI / 2)
-function Ki(t, info, poses, o = {}, { geometry = !0, combat = !1, model, clock, joints } = {}) {
+function Ki(/** @type {string} */ t, /** @type {Rig.ModelRig} */ info, /** @type {Float32Array} */ poses, /** @type {Rig.PropClip} */ o = {}, /** @type {Rig.ModelOptions} */ { geometry = !0, combat = !1, model, clock, joints } = {}) {
   let group = new Group()
   group.name = 'preview-' + t
-  let p = [],
+  let /** @type {Rig.Item[]} */ p = [],
     { pack, id: u = '', gripStride } = o,
-    h = t === o.weapon && o.previewProp,
+    h = /** @type {Rig.PropClip['previewProp']} */ (t === o.weapon && o.previewProp),
     g = h ? void 0 : model,
     x = h?.socket ?? (t === 'hammer' ? gr() : lr(o.socketPack ?? pack)),
     k = gripStride ? Nn(info.clips, gripStride) : null,
     vector33 = new Vector3(),
     vector34 = new Vector3()
-  function v(side, draw, sample, window) {
+  /** @param {number[]} [window] @returns {Rig.Group} */ function v(/** @type {Rig.Side} */ side, /** @type {Rig.Draw} */ draw, /** @type {Rig.Sample} */ sample, window) {
     let group2 = new Group()
     group2.matrixAutoUpdate = !1
     let rt = h ? model?.previewMaterials?.[t] : void 0,
-      item = geometry ? (g?.(t, side, clock) ?? ar(draw, rt)) : new Group()
+      item = geometry ? (g?.(/** @type {Rig.Weapon} */ (t), side, /** @type {Lib.Uniform} */ (clock)) ?? ar(draw, rt)) : new Group()
     return (
       group2.add(item),
       group.add(group2),
-      p.push({
+      p.push(/** @type {Rig.Item} */ ({
         anchor: group2,
         item,
         draw,
         sample,
         side,
         window,
-      }),
-      item
+      })),
+      /** @type {Rig.Group} */ (item)
     )
   }
-  function y(A, q) {
+  function y(/** @type {Rig.Side} */ A, /** @type {number} */ q) {
     return Le(info, poses, A).multiply(new Matrix4().makeRotationX(q))
   }
-  function M(A, q = 0) {
+  function M(/** @type {Rig.Side} */ A, q = 0) {
     return Jt(info.hands[A].index, y(A, q))
   }
-  function z(A) {
+  function z(/** @type {string} */ A) {
     if (x && !joints && t === 'gun-sword') return On(info, info.hands.right, x)
     if (x) return Jt(info.count - 1, x)
     let q = M('right', A === 'spear' ? io : 0.32)
@@ -3561,7 +3570,7 @@ function Ki(t, info, poses, o = {}, { geometry = !0, combat = !1, model, clock, 
   function U(A = 0) {
     return gripStride ? Kt(info.hands.left, 0) : M('left', A)
   }
-  function T(A, q = h?.draw ?? Ht[A]) {
+  function T(/** @type {string} */ A, /** @type {Rig.Draw} */ q = h?.draw ?? Ht[A]) {
     if (!q) throw new Error('Unknown preview prop ' + t)
     return v('right', q, z(A))
   }
@@ -3613,15 +3622,15 @@ function Ki(t, info, poses, o = {}, { geometry = !0, combat = !1, model, clock, 
       item.updateMatrix()
       let J = tt ? new Vector3(...tt) : new Vector3(0, draw === Xt ? 0 : -0.035, 0)
       if (((A.grip = J.applyMatrix4(item.matrix)), joints)) {
-        let et = draw === Xt ? 'bow' : draw === Bt ? 'caster' : 'standard'
+        let /** @type {keyof typeof er} */ et = draw === Xt ? 'bow' : draw === Bt ? 'caster' : 'standard'
         A.align = ro(joints, side, A.grip, et)
       }
     }
   }
-  function Y(A) {
+  function Y(/** @type {Rig.PropClip} */ A) {
     o = A
     for (let q of p)
-      (q.palm && (q.sample = o.gripStride ? q.tracked : q.palm),
+      (q.palm && (q.sample = o.gripStride ? /** @type {Rig.Sample} */ (q.tracked) : q.palm),
         (q.active = q.window ?? fr(o.id ?? '', q.side)))
   }
   Y(o)
@@ -3634,11 +3643,11 @@ function Ki(t, info, poses, o = {}, { geometry = !0, combat = !1, model, clock, 
     anchors: anchors2,
     markers: markers ?? (combat ? dr(anchors2, B) : void 0),
     offhand,
-    update(A, q = 0, j = 0, L) {
+    /** @param {Rig.GripActor} [L] */ update(/** @type {Float32Array} */ A, q = 0, j = 0, L) {
       let Z = q * (info.count + info.sockets.length),
         rt = o.seconds ? clamp(j / o.seconds) : 0,
         motionPose = L?.motionPose,
-        it = (motionPose ? motionPose.clip === L.clip : combat) && k && o.gripStride ? k(o, j, L?.footwork, motionPose) : o
+        it = (motionPose ? motionPose.clip === /** @type {Rig.GripActor} */ (L).clip : combat) && k && o.gripStride ? k(/** @type {Rig.Clip} */ (o), j, L?.footwork, motionPose) : o
       B?.sample(A, Z, L?.handGrips)
       for (let J of p) {
         let {
@@ -3654,10 +3663,10 @@ function Ki(t, info, poses, o = {}, { geometry = !0, combat = !1, model, clock, 
         } = J
         if (((anchor.visible = active !== null && rt >= active[0] && rt <= active[1]), !anchor.visible)) continue
         ;(sample(anchor.matrix, A, Z, it, it === o ? rt : 0), transition?.(anchor.matrix, A, Z, L, sample, o))
-        let P = o.releasesBlades || (motionPose?.fade < 1 && J.released)
+        let P = o.releasesBlades || (/** @type {number} */ (motionPose?.fade) < 1 && J.released)
         !joints && gripStride && finishGrip?.(A, Z)
         let handGrip = L?.handGrips?.[side2]
-        if (pair && handGrip) pair(A, Z, anchor.matrix, L, o, rt)
+        if (pair && handGrip) pair(A, Z, anchor.matrix, /** @type {Rig.GripActor} */ (L), /** @type {Rig.Clip} */ (o), rt)
         else if (align) J.released = align(anchor.matrix, P)
         else if (handGrip && grip) {
           vector33.copy(grip).applyMatrix4(anchor.matrix).sub(handGrip)
@@ -3673,20 +3682,20 @@ function Ki(t, info, poses, o = {}, { geometry = !0, combat = !1, model, clock, 
     dispose() {
       ;(group.removeFromParent(),
         group.traverse((mesh) => {
-          mesh.isMesh && (mesh.geometry.dispose(), mesh.material.dispose())
+          /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>} */ (mesh).isMesh && (/** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>} */ (mesh).geometry.dispose(), /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>} */ (mesh).material.dispose())
         }))
     },
   }
 }
-function Ji(geometry) {
+function Ji(/** @type {THREE.BufferGeometry} */ geometry) {
   let section = geometry.attributes.section
-  return geometry.index.array.findIndex((e) => {
+  return /** @type {THREE.BufferAttribute} */ (geometry.index).array.findIndex((/** @type {number} */ e) => {
     let o = section.getX(e)
     return o !== 0 && o !== 4
   })
 }
-var ho = (t) => 'review_' + t
-function yr(t, n, position) {
+var ho = (/** @type {string} */ t) => 'review_' + t
+function yr(/** @type {readonly (readonly number[])[]|undefined} */ t, /** @type {number} */ n, /** @type {Pick<IdleTypes.PoseActor,"x"|"y"|"z"|"yaw">} */ position) {
   if (!t) {
     position.x = position.y = position.z = position.yaw = 0
     return
@@ -3707,9 +3716,9 @@ function yr(t, n, position) {
 }
 var xr = 13.5,
   wr = new Set(['gunner', 'fists']),
-  vr = (t) => weaponRegistry.has(t) && !isDeferredWeapon(t),
+  vr = (/** @type {Rig.Weapon} */ t) => weaponRegistry.has(t) && !isDeferredWeapon(t),
   angle3 = Math.PI / 10
-function br(t, n, e, o, r, angle, angle2, from, s, l = 1, p = 1 / 0) {
+function br(/** @type {readonly Rig.Actor[]} */ t, /** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {number} */ r, /** @type {number} */ angle, /** @type {number} */ angle2, /** @type {number} */ from, /** @type {boolean} */ s, l = 1, p = 1 / 0) {
   let sine = Math.sin(angle),
     cosine = Math.cos(angle),
     sine2 = Math.sin(angle2),
@@ -3732,7 +3741,7 @@ function br(t, n, e, o, r, angle, angle2, from, s, l = 1, p = 1 / 0) {
   }
   return x
 }
-function _r(t, n, angle, angle2, r) {
+function _r(/** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ angle, /** @type {number} */ angle2, /** @type {number} */ r) {
   let i = t * Math.sin(angle) + n * Math.cos(angle),
     a = t * Math.cos(angle) - n * Math.sin(angle),
     c = Math.sqrt(Math.max(0, xr ** 2 - a * a)) - i,
@@ -3742,25 +3751,25 @@ function _r(t, n, angle, angle2, r) {
   return s - fraction * fraction
 }
 var uo = class {
-  constructor(n) {
+  constructor(/** @type {Rig.Review} */ n) {
     ;((this.clip = n),
-      (this.hero = createActor(0, 'hero', 0, 0, 0)),
+      (this.hero = /** @type {Rig.Actor & {weapon:Rig.Weapon;motionPreview:boolean}} */ (createActor(0, 'hero', 0, 0, 0))),
       (this.hero.weapon = n.weapon),
       (this.hero.previewClip = n),
       (this.hero.motionPreview = !!n.grips || /_target_0\d$/.test(n.id) || !vr(n.weapon)),
       (this.boss = createActor(1, 'boss', 0, -18, 0)),
       (this.actors = [this.hero]),
-      (this.events = []),
+      (this.events = /** @type {BoundariesTypes.TrailContact[]} */ ([])),
       (this.clock = this.visualTime = 0))
     let e = n.travel?.map((r) => r[2]) ?? [0]
     ;((this.base = Math.min(0, ...e)), (this.height = Math.max(...e) - this.base))
-    let o = (r) => {
+    let o = (/** @type {number} */ r) => {
       let i = n.travel?.map((a) => a[r]) ?? [0]
       return (Math.min(...i) + Math.max(...i)) / 2
     }
     ;((this.centerX = o(1)), (this.centerZ = o(3)), this.seek(0))
   }
-  seek(n) {
+  seek(/** @type {number} */ n) {
     let { hero, clip } = this
     ;((this.clock = clamp(n, 0, clip.seconds)),
       yr(clip.travel, this.clock, hero),
@@ -3769,7 +3778,7 @@ var uo = class {
       (hero.y += (clip.lift ?? 0) - this.base),
       setClip(hero, ho(clip.id), this.clock))
   }
-  focusHeight(n) {
+  focusHeight(/** @type {number} */ n) {
     return (
       1.01 + this.height * 0.17 + n * 0.66 + (this.clip.lift ?? 0) * 0.34 + (this.clip.framing?.focus ?? 0)
     )
@@ -3777,7 +3786,7 @@ var uo = class {
   frameHeight() {
     return (wr.has(this.hero.weapon) ? 3.15 : 3.95) + this.height * 0.43 + (this.clip.framing?.height ?? 0)
   }
-  castZoom(n, e, o, position, i, a = !1) {
+  castZoom(/** @type {number} */ n, /** @type {number} */ e, /** @type {number} */ o, /** @type {BoundariesTypes.Position} */ position, /** @type {number} */ i, a = !1) {
     if (!a && this.actors.length < 2) return i
     let c = this.hero.x + position.x,
       s = this.hero.z + position.z,
@@ -3785,7 +3794,7 @@ var uo = class {
       p = this.frameHeight() * Math.max(1, 1.03 / n) * 0.5
     return br(this.actors, n, c, l, s, e, o, i * p, a) / p
   }
-  frame(camera, angle, angle2, r, position) {
+  frame(/** @type {THREE.PerspectiveCamera} */ camera, /** @type {number} */ angle, /** @type {number} */ angle2, /** @type {number} */ r, /** @type {BoundariesTypes.Position} */ position) {
     let a = this.hero.x + (position?.x ?? 0),
       c = this.hero.z + (position?.z ?? 0),
       s = this.focusHeight(this.hero.y) + (position?.y ?? 0),
@@ -3800,33 +3809,33 @@ var uo = class {
       camera.updateMatrixWorld())
   }
 }
-function hs(t, n, e) {
+function hs(/** @type {THREE.Group} */ t, /** @type {readonly (readonly [keyof Wm.Frame,string])[]} */ n, /** @type {number} */ e) {
   let o = Array.from(
       {
         length: e,
       },
       () => {
-        let m = {
+        let /** @type {Partial<Record<keyof Wm.Frame,THREE.Vector3>> & {root:THREE.Vector3; time?:number}} */ m = {
           root: new Vector3(),
         }
         for (let [h] of n) m[h] = new Vector3()
-        return m
+        return /** @type {Wm.Frame & {time:number}} */ (m)
       },
     ),
     r = n.some(([m]) => m === 'shield'),
     quaternion = new Quaternion(),
-    a,
+    /** @type {Wm.Track} */ a,
     c = 0,
     s = 0,
-    l = (m) => o[(c + m) % o.length]
-  function p(m, h, time, x) {
+    l = (/** @type {number} */ m) => o[(c + m) % o.length]
+  function p(/** @type {THREE.Vector3Like|null} */ m, /** @type {Wm.Track} */ h, /** @type {number} */ time, /** @type {THREE.Quaternion} */ x) {
     if (((a = h), quaternion.copy(x), !m)) return
     ;(!s || l(s - 1).time !== time) && (s === o.length ? (c = (c + 1) % o.length) : s++)
     let k = l(s - 1)
     ;((k.time = time), k.root.copy(m))
-    for (let [w, b] of n) m[b] ? k[w].copy(m[b]) : a.point(time, w, k[w]).applyQuaternion(t.quaternion).add(m)
+    for (let [w, b] of n) /** @type {THREE.Vector3Like & Record<string,THREE.Vector3Like>} */ (m)[b] ? k[w].copy(/** @type {THREE.Vector3Like & Record<string,THREE.Vector3Like>} */ (m)[b]) : /** @type {Fx.MotionTrack} */ (a).point(time, w, k[w]).applyQuaternion(t.quaternion).add(m)
   }
-  function f(m, h, g) {
+  function f(/** @type {number} */ m, /** @type {keyof Wm.Frame} */ h, /** @type {THREE.Vector3} */ g) {
     let x = 0,
       k = s - 1
     for (; k - x > 1;) {
@@ -3838,7 +3847,7 @@ function hs(t, n, e) {
       v = w === b ? 0 : Math.max(0, Math.min(1, (m - w.time) / (b.time - w.time)))
     return g.lerpVectors(w[h], b[h], v).sub(t.position).applyQuaternion(quaternion)
   }
-  function u(m, h) {
+  function u(/** @type {number} */ m, /** @type {Wm.Frame|undefined} */ h) {
     let g = a.sample(m, h)
     f(m, 'root', g.root)
     for (let [x] of n) f(m, x, g[x])

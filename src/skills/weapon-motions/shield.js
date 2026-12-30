@@ -1,4 +1,5 @@
 // 剑盾入口。延迟读取四类数据，保持技能、图标、说明和声音使用同一片段标识。
+// 笔触循环从 0 开始存顶点，index 非零时才读取上一段，结束后保留末端顶点。
 import { defineGetters } from '../../core/exports.ts'
 import {
   c as T,
@@ -15,8 +16,8 @@ import { bt, Jt, ue, tt, Vt, at, ao, kt, Us } from './choreography.js'
 import { ct } from './projectile.js'
 
 /** @import * as Wm from './contracts.ts' */
-/** @type {Wm.IllustratedCatalog} */
-var mp = {}
+// 由下一行 defineGetters 一次性注册各延迟属性。
+var mp = /** @type {Wm.IllustratedCatalog} */ ({})
 defineGetters(mp, {
   details: () => shieldSkillInfo,
   icons: () => ji,
@@ -25,18 +26,26 @@ defineGetters(mp, {
 })
 
 // ── 剑盾动作配色与独立演出。时刻以片段起始为零，收尾与预览共用采样。
-var W = [1, 0.306, 0.038],
+var /** @type {Wm.RGB} */ W = [1, 0.306, 0.038],
+  /** @type {Wm.RGB} */
   C = [1, 0.59, 0.147],
+  /** @type {Wm.RGB} */
   Y = [1, 0.84, 0.52],
+  /** @type {Wm.RGB} */
   R = [0.34, 0.89, 1],
+  /** @type {Wm.RGB} */
   U = [0.026, 0.255, 1],
+  /** @type {Wm.RGB} */
   $ = [0.012, 0.82, 0.89],
+  /** @type {Wm.RGB} */
   wt = [0.29, 0.076, 1]
+/** @param {Wm.Fx} t @param {number} o */
 function mt(t, o, s = C) {
   if (!o) return
   let { base, tip } = t.current
   ;(t.line(base, tip, 0.092, s, 0.64 * o), t.line(base, tip, 0.016, Y, 2 * o), t.glint(tip, 0.18, s, o))
 }
+/** @param {Wm.Fx} t @param {number} o @param {number} s */
 function _t(t, o, s, e = C) {
   if (!o) return
   let { shield, normal, up: c } = t.current,
@@ -44,6 +53,7 @@ function _t(t, o, s, e = C) {
     l = t.offset(shield, normal, 0.09)
   ;(t.veil.plane(l, a, c, s, s, e, o, T.seal, t.t * 0.46), t.glint(l, 0.4, R, o * 0.87))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function Io(t, o, s, e = 1) {
   ;(t.burst(o, s, C, 91, 6.4 * e, {
     seed: 48,
@@ -58,9 +68,11 @@ function Io(t, o, s, e = 1) {
       size: e * 0.8,
     }))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function ot(t, o, s, e, n = U) {
   e && (t.light.disc(o, s, n, e, vt.flare), t.light.disc(o, s * 0.58, R, e * 0.22, vt.flare))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e @param {number} n @param {Wm.RGB} r @param {number} c */
 function Nt(t, o, s, e, n, r, c, a = 1) {
   if (!n || t.reduced) return
   let l = t.v(),
@@ -85,6 +97,7 @@ var Ye = 0.552,
   Zr = 0.806,
   ws = 1.144,
   Qr = [-1, 0, 1]
+/** @param {Pick<Wm.Vector,"x"|"y"|"z">} position @param {number} o @param {number} s */
 function qr(position, o, s) {
   let e = 0.036 * Math.abs(o),
     n = k(s, Zr + e, ws + e),
@@ -96,7 +109,7 @@ function qr(position, o, s) {
 }
 function M4() {
   let t = Qr.map((o) => createActor(103 + o, 'hero', 0, 0, Math.PI))
-  return (o) => {
+  return /** @param {Wm.Preview} o */ (o) => {
     let clock = o.clock
     for (let index = 0; index < t.length; index++) {
       let actor = t[index],
@@ -111,6 +124,7 @@ function M4() {
     }
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {number} r */
 function k4(t, o, s, e, n, r) {
   let c = t.v().subVectors(s, o),
     a = c.length(),
@@ -151,6 +165,7 @@ function k4(t, o, s, e, n, r) {
   }
   t.light.line(o, s, 0.087, U, n * e * 0.29)
 }
+/** @param {Wm.Fx} t @param {number} o @param {Wm.Vector} s */
 function V4(t, o, s) {
   let { t: e } = t,
     n = Math.abs(o) * 0.036,
@@ -195,6 +210,7 @@ function V4(t, o, s) {
     }),
     t.mist(m, d, 0.93, U, 7))
 }
+/** @param {Wm.Fx} t */
 function S4(t) {
   let {
       t: o,
@@ -231,6 +247,7 @@ var Aa = {
     distance: 1.95,
     lead: 3.02,
   },
+  /** @param {number} t */
   focus(t) {
     let o = k(t, Zr, 1.39)
     return {
@@ -243,6 +260,7 @@ var Aa = {
 }
 var Ke = 0.666,
   fe = 0.86,
+  /** @type {Wm.RGB} */
   I1 = [1, 0.055, 0.014],
   Ra = [
     [-1.64, 1.89],
@@ -251,7 +269,7 @@ var Ke = 0.666,
   ]
 function L4() {
   let t = Ra.map(([spawnX, spawnZ], index) => createActor(106 + index, 'hero', spawnX, spawnZ, 0))
-  return (o) => {
+  return /** @param {Wm.Preview} o */ (o) => {
     let clock = o.clock
     for (let [e, actor] of t.entries()) {
       let r = k(clock, fe - 0.04, fe + 0.18)
@@ -262,6 +280,7 @@ function L4() {
     }
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function z4(t, o, s) {
   let e = t.offset(o, vector33, 2.09 + 0.16 * k(t.t, 0.81, 0.98)),
     n = 0.34 * s
@@ -278,6 +297,7 @@ function z4(t, o, s) {
   ;(t.light.line(t.offset(e, t.light.up, -n * 0.51), t.offset(e, t.light.up, n * 0.51), 0.069, Y, s * 2.7),
     t.glint(e, n * 0.57, I1, s))
 }
+/** @param {Wm.Fx} t */
 function Z4(t) {
   let {
       t: o,
@@ -301,9 +321,9 @@ function Z4(t) {
           b = t.v().lerpVectors(shield2, d, g)
         b.y += 0.52 * Math.sin(g * Math.PI)
         let w = t.offset(b, vector33, 0.26 * Math.sin(_ * Math.PI))
-        ;(index && t.veil.ribbon(u, b, w, f, W, h, (index - 1) / 36, _), (u = b), (f = w))
+        ;(index && t.veil.ribbon(/** @type {Wm.Vector} */ (u), b, w, /** @type {Wm.Vector} */ (f), W, h, (index - 1) / 36, _), (u = b), (f = w))
       }
-      t.glint(u, 0.17, Y, h)
+      t.glint(/** @type {Wm.Vector} */ (u), 0.17, Y, h)
     }
     if (
       (t.burst(d, o - fe, I1, 42, 4.2, {
@@ -342,6 +362,7 @@ var Fa = {
 }
 var Je = 1.064,
   C1 = 1.54,
+  /** @type {Wm.RGB} */
   Xe = [0.049, 0.94, 0.46],
   spawnX2 = 1.85,
   spawnZ2 = 0.65,
@@ -349,10 +370,11 @@ var Je = 1.064,
   spawnZ3 = 3.25,
   Da = 0.64
 function Q4() {
-  let actor = createActor(110, 'hero', spawnX2, spawnZ2, 0)
+  /** @type {Wm.Actor} */
+let actor = createActor(110, 'hero', spawnX2, spawnZ2, 0)
   actor.previewTarget = !1
   let actor2 = createActor(111, 'hero', spawnX3, spawnZ3, Math.atan2(spawnX2 - spawnX3, spawnZ2 - spawnZ3))
-  return (s, e) => {
+  return /** @param {Wm.Preview} s @param {boolean} e */ (s, e) => {
     let clock = s.clock
     ;((actor.opacity = 0.4 * M(clock, 0, 0.32, 2.61, 3.24)), setClip(actor, 'idle_combat', clock, !0))
     let time = clock - Da + 0.386
@@ -362,6 +384,7 @@ function Q4() {
     ;((s.hero.pitch = e ? 0 : -0.078 * c), (s.hero.flash = 0.28 * c), (s.actors[1] = actor), (s.actors[2] = actor2))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function q4(t, o, s, e) {
   let n = t.offset(o, vector33, 1),
     r = 0.57 + 0.17 * s + 0.14 * e
@@ -374,8 +397,8 @@ function q4(t, o, s, e) {
       u = t.v().lerpVectors(h, n, 0.23)
     ;((u.y += 2.04 + 0.12 * Math.cos(angle * 5)),
       index &&
-        (t.veil.quad(c, h, u, a, Xe, 0.43 * s, T.glass, (index - 1) / 26 - 1, d * 2 - 1, e),
-        t.line(a, u, 0.014, R, s * 1.24)),
+        (t.veil.quad(/** @type {Wm.Vector} */ (c), h, u, /** @type {Wm.Vector} */ (a), Xe, 0.43 * s, T.glass, (index - 1) / 26 - 1, d * 2 - 1, e),
+        t.line(/** @type {Wm.Vector} */ (a), u, 0.014, R, s * 1.24)),
       (c = h),
       (a = u))
   }
@@ -386,6 +409,7 @@ function q4(t, o, s, e) {
     t.light.line(d, p, 0.056, Xe, s * 3.1)
   }
 }
+/** @param {Wm.Fx} t */
 function j4(t) {
   let {
       t: o,
@@ -422,8 +446,8 @@ function j4(t) {
       let w = t.offset(position, vector33, 0.089 * sine),
         y = Math.exp(-Math.abs(a - m) * 11) * i
       ;(index2 &&
-        (t.veil.ribbon(h, position, w, u, index ? $ : C, c * 0.49 + y, (index2 - 1) / 44, m),
-        t.line(h, position, 0.011, R, sine * (c * 0.67 + 2.34 * y))),
+        (t.veil.ribbon(/** @type {Wm.Vector} */ (h), position, w, /** @type {Wm.Vector} */ (u), index ? $ : C, c * 0.49 + y, (index2 - 1) / 44, m),
+        t.line(/** @type {Wm.Vector} */ (h), position, 0.011, R, sine * (c * 0.67 + 2.34 * y))),
         (h = position),
         (u = w))
     }
@@ -465,13 +489,15 @@ var Ha = {
 }
 var vs = 0.69,
   A1 = 1.162
+/** @param {Pick<Wm.Vector,"x"|"y"|"z">} position @param {number} o */
 function Ir(position, o) {
   let s = k(o, vs, A1)
   ;((position.x = 0.23), (position.y = 0.48 * Math.sin(s * Math.PI)), (position.z = 1.59 + 2.74 * easeOutCubic((o - vs) / 0.61)))
 }
 function P4() {
-  let actor = createActor(111, 'hero', 0, 0, Math.PI)
-  return (o) => {
+  /** @type {Wm.Actor} */
+let actor = createActor(111, 'hero', 0, 0, Math.PI)
+  return /** @param {Wm.Preview} o */ (o) => {
     let clock = o.clock
     ;(Ir(actor, clock),
       (actor.opacity = 0.41 * M(clock, 0, 0.22, 1.33, 1.566)),
@@ -479,6 +505,7 @@ function P4() {
       (o.actors[1] = actor))
   }
 }
+/** @param {Wm.Fx} t */
 function T4(t) {
   let {
       t: o,
@@ -626,12 +653,14 @@ function Cr(t, o, s, e, n, r, c) {
   }
   a.glint(s, 0.29 * t.size, accent, p * fraction)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {Wm.RGB} n @param {number} r @param {number} c @param {number} a */
 function es(t, o, s, e, n, r, c, a) {
   if (!r || e <= 0) return
   let position = t.v().subVectors(s, o).normalize(),
     i = t.v(-position.z, 0, position.x)
   ;(i.lengthSq() < 0.001 && (i.x = 1), i.normalize())
   let d = t.v().crossVectors(position, i).multiplyScalar(Math.abs(position.y))
+  /** @param {Wm.Vector} h @param {Wm.Vector} u @param {number} f @param {number} m @param {number} _ @param {number} g @param {boolean} b */
   function p(h, u, f, m, _, g, b) {
     if (!m) {
       let V = e * g
@@ -656,6 +685,7 @@ function es(t, o, s, e, n, r, c, a) {
   }
   p(o, s, c * 71, 4, a, 1.14, !1)
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e @param {number} n @param {Wm.RGB} r */
 function bo(t, o, s, e, n, r, c = 9) {
   if (!(s <= 0 || !n))
     for (let index = 0; index < c; index++) {
@@ -665,6 +695,7 @@ function bo(t, o, s, e, n, r, c = 9) {
       es(t, o, d, 0.024, r, n, index + 1, 0.14 * i)
     }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function Co(t, o, s, e) {
   if (s <= 0 || s > 1.18 || t.reduced) return
   let n = t.v(),
@@ -689,8 +720,10 @@ function Co(t, o, s, e) {
 }
 
 // ── 剑盾常规连招。按每次挥击配置颜色与签名特效，汇成 Ja 表。
-var Ga = [1, 0.055, 0.029],
+var /** @type {Wm.RGB} */ Ga = [1, 0.055, 0.029],
+  /** @type {Wm.RGB} */
   I4 = [0.93, 0.084, 0.39]
+/** @param {number} t @param {number} o @returns {Wm.DrawSlash} */
 function ys(t, o) {
   return (s) => {
     let { fx: e, point, forward, tint, accent, age, power } = s,
@@ -703,6 +736,7 @@ function ys(t, o) {
     ;(e.veil.plane(f, h, u, p, p, tint, d, T.seal, age * 1.22), e.arc(f, forward, 0.89 * p, o + age, 4.12, 0.028, accent, d))
   }
 }
+/** @param {number} t @param {number} o @param {number} s @param {number} e @returns {Wm.DrawSlash} */
 function Ao(t, o, s, e, n = 0.09) {
   return (r) => {
     let { fx: c, point, forward, age, size, tint } = r
@@ -720,6 +754,7 @@ function Ao(t, o, s, e, n = 0.09) {
       }
   }
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawSlash} */
 function Os(t, o) {
   return ({ fx: s, point, age, tint, power }) => {
     if (age <= 0 || age >= 0.91) return
@@ -729,6 +764,7 @@ function Os(t, o) {
       ot(s, a, t, power * k(age, 0.62, 0) * 0.5, tint))
   }
 }
+/** @param {number} t @param {number} o @returns {Wm.DrawSlash} */
 function Ms(t, o) {
   return (s) => {
     let { fx: e, point, forward, age, power, size, tint, accent } = s,
@@ -746,6 +782,7 @@ function Ms(t, o) {
     ;(e.light.line(f, u, 0.043, accent, p * 1.63), e.glint(u, 0.22 * size, accent, p))
   }
 }
+/** @param {number} t @returns {Wm.DrawSlash} */
 function Vn(t, o = 0) {
   return ({ fx: s, point, side, tint, accent, age, power }) => {
     let i = age - o,
@@ -761,6 +798,7 @@ function Vn(t, o = 0) {
       }))
   }
 }
+/** @param {number} t @param {number} o @param {number} s @param {number} e @returns {Wm.DrawSlash} */
 function R1(t, o, s, e) {
   return (n) => {
     let { fx: r, age, frame, size } = n,
@@ -773,9 +811,11 @@ function R1(t, o, s, e) {
       ue(n, p, d * 0.91, h + Math.PI, s * TAU * 0.87, o * 0.79, 0.19, i * 0.88, n.accent))
   }
 }
+/** @param {Wm.Slash} options */
 function Ln({ fx: t, power, charge, tint, accent, hand, progress }) {
   hand === 'shield' ? _t(t, charge * power, 0.42 + progress * 0.24, accent) : mt(t, charge * power, tint)
 }
+/** @param {Wm.Slash} t */
 function Ua(t) {
   if ((Ln(t), !t.last)) return
   let { fx: o, point, age, side, forward, power } = t,
@@ -786,6 +826,7 @@ function Ua(t) {
     io(t, i, o.offset(point, forward, 0.72), d, (age + 0.01) * 3.84, 0.28, a * power, l > 0 ? C : Y, 0.99)
   }
 }
+/** @param {Wm.Slash} t */
 function Sn(t) {
   let { fx: o, age, frame, power, tint, charge, point, last, index } = t
   if (last) {
@@ -800,6 +841,7 @@ function Sn(t) {
     io(t, d, o.offset(frame.shield, vector33, 0.23), frame.shield, (age + 0.31) / 0.31, 0.123, 1, C)
   } else mt(o, charge, R)
 }
+/** @param {Wm.Slash} t */
 function Oa(t) {
   let { fx: o, point, age, forward, tint, last, power, side } = t
   if ((Ln(t), !last || age <= 0 || age > 0.91)) return
@@ -817,6 +859,7 @@ function Oa(t) {
     }
   }
 }
+/** @param {Wm.Slash} t */
 function Wa(t) {
   let { fx: o, age, charge, power, point, frame, tint, index, last } = t,
     d = o.offset(frame.tip, vector33, 0.55),
@@ -824,6 +867,7 @@ function Wa(t) {
   ;(es(o, shield, last ? d : o.current.tip, last ? 0.022 : 0.011, tint, charge * power, 57 + index, 0.127),
     last && age > 0 && o.wave(o.floor(point), age - 0.093, 2.47, 0.59, R))
 }
+/** @param {Wm.Slash} t */
 function Ea(t) {
   let { fx: o, frame, point, age, charge, power, tint, accent, last } = t
   if ((_t(o, charge * power, last ? 0.72 : 0.51, tint), !last || o.reduced)) return
@@ -842,6 +886,7 @@ function Ea(t) {
     ;(o.glint(g, 0.154, accent, p), o.line(o.offset(g, f, -_), o.offset(g, f, _), 0.021, accent, p * 1.38))
   }
 }
+/** @param {Wm.Slash} t */
 function Ya(t) {
   Ln(t)
   let { fx: o, frame, age, point, index, tint, time, power } = t
@@ -853,6 +898,7 @@ function Ya(t) {
     io(t, i, h, point, (age + 0.27) * 2.91, 0.195, d, p < 0 ? tint : Y)
   }
 }
+/** @param {Wm.Slash} t */
 function Ka(t) {
   let { fx: o, frame, windup, age, charge, tint, power } = t,
     shield = o.current.shield,
@@ -967,7 +1013,7 @@ var battle2 = {
     at(Vt(0.91, 1.52, 0.71), kt(0.073, Vt(-0.69, 1.62, 0.88))),
   ),
 }
-var C4 = {
+var /** @type {Wm.Camera & Wm.Kit & Wm.Palette} */ C4 = {
     tint: [1, 0.38, 0.055],
     accent: [0.1, 0.79, 1],
     shielded: !0,
@@ -1209,6 +1255,7 @@ var C4 = {
   ])
 
 // ── 剑盾技能演出。si 收集以片段定义的命中、镜头和投射参数。
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {Wm.Vector} e @param {number} n @param {Wm.RGB} r @param {Wm.RGB} c @param {number} a */
 function ko(t, o, s, e, n, r, c, a, l = 20) {
   if (a < 0.001) return
   let i = t.v().subVectors(e, o),
@@ -1232,6 +1279,7 @@ function ko(t, o, s, e, n, r, c, a, l = 20) {
       (u = g))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e @param {number} n @param {Wm.RGB} r @param {Wm.RGB} c @param {number} a */
 function $e(t, o, s, e, n, r, c, a) {
   if (e < 0.001 || a < 0.001) return
   let l = t.v().subVectors(s, o).normalize(),
@@ -1246,14 +1294,16 @@ function $e(t, o, s, e, n, r, c, a) {
     let angle = n + (index * Math.PI) / 2,
       m = t.offset(p, i, e * Math.cos(angle)).addScaledVector(d, e * Math.sin(angle))
     ;(index &&
-      (t.light.quad(o, h, s, m, r, a * (index % 2 ? 0.2 : 0.64), vt.flare),
+      (t.light.quad(o, /** @type {Wm.Vector} */ (h), s, m, r, a * (index % 2 ? 0.2 : 0.64), vt.flare),
       t.light.line(o, m, e * 0.057, c, a * 0.7),
       t.light.line(m, s, e * 0.081, index % 2 ? c : r, a * (index % 2 ? 1.64 : 0.93))),
       (h = m))
   }
   ;(t.light.line(o, s, e * 0.65, r, a * 0.95), t.glint(s, e * 0.55, c, a * 0.92))
 }
+/** @type {Wm.RGB} */
 var Ne = [0.018, 0.95, 0.71]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function A4(t, o, s) {
   let n = 1.46 + 2.38 * k(t.t, 0.62, 0.16)
   for (let a of [-1, 1])
@@ -1273,6 +1323,7 @@ function A4(t, o, s) {
       t.arc(o, c, 0.87, l + 0.1, 1.26, 0.016, C, s * 1.83, 24))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Frame} o @param {number} s */
 function R4(t, o, s) {
   let fraction = easeOutCubic(s / 0.59),
     n = k(s, 0.46, 0.042),
@@ -1292,6 +1343,7 @@ function R4(t, o, s) {
     ;((f.z += h * Math.sin(progress * 6 + angle) * 3), $e(t, position, f, h, angle + s * 7, a % 2 ? U : Ne, R, n))
   }
 }
+/** @param {Wm.Fx} t */
 function Xa(t) {
   let {
       t: o,
@@ -1333,8 +1385,10 @@ function Xa(t) {
     t.wave(t.floor(a.root), n, 2.23, 0.48, U),
     t.mist(t.floor(a.root), n, 1.42, [0.019, 0.204, 0.29]))
 }
-var zn = [0.048, 0.56, 1],
+var /** @type {Wm.RGB} */ zn = [0.048, 0.56, 1],
+  /** @type {Wm.RGB} */
   Ar = [0.086, 0.131, 1]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function F4(t, o, s) {
   for (let index = -6; index <= 6; index++) {
     let n = Math.abs(index),
@@ -1367,6 +1421,7 @@ function F4(t, o, s) {
       }))
   }
 }
+/** @param {Wm.Fx} t */
 function $a(t) {
   let {
       t: o,
@@ -1407,6 +1462,7 @@ function $a(t) {
     }),
     n > 0 && F4(t, c, n))
 }
+/** @param {Wm.Fx} t @param {number} o @param {number} s @param {Wm.RGB} e @param {Wm.RGB} n */
 function Zn(t, o, s, e, n) {
   let r = t.t - o
   if (r < -0.085 || r >= 0.47) return
@@ -1434,6 +1490,7 @@ function Zn(t, o, s, e, n) {
     }))
 }
 var F1 = [0.249, 0.381, 0.548, 0.7, 0.873, 1.01, 1.184, 1.346, 1.5, 1.645, 1.819, 1.969]
+/** @param {Wm.Fx} t @param {Wm.Vector} o */
 function D4(t, o) {
   let s = k(t.t, 2.12, 2.97)
   for (let index = 0; index < 6; index++) {
@@ -1462,6 +1519,7 @@ function D4(t, o) {
     }
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Frame} o @param {number} s */
 function H4(t, o, s) {
   let e = M(s, -0.17, 0.018, 0.21, 0.86)
   if (!e) return
@@ -1478,6 +1536,7 @@ function H4(t, o, s) {
   }
   t.glint(r, 0.33, Y, e)
 }
+/** @param {Wm.Fx} t */
 function Na(t) {
   let {
       t: o,
@@ -1518,8 +1577,9 @@ function Na(t) {
   ;(t.mist(t.floor(t.at(3.61).root), o - 3.62, 1.78, [0.17, 0.096, 0.025]),
     t.trail(4.36, 4.66, 0.179, 0.29, C, 0.61))
 }
-var me = [0.74, 0.37, 1],
+var /** @type {Wm.RGB} */ me = [0.74, 0.37, 1],
   targetTimes = [0.25, 0.38, 0.55, 0.7, 0.875, 1.01, 1.175, 1.35, 1.5, 1.65, 1.825, 1.975, 2.15, 2.272, 2.45, 2.6]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function B4(t, o, s) {
   for (let index = 0; index < 3; index++) {
     let n
@@ -1529,10 +1589,11 @@ function B4(t, o, s) {
         angle = (index * TAU) / 3 + c * 4.5 - t.t * 6,
         i = 0.79 * (1 - c) + 0.2,
         d = t.v(i * Math.cos(angle), i * Math.sin(angle), -0.31 + c * 2.4).add(o)
-      ;(index2 && t.line(n, d, 0.014 * sine, index % 2 ? me : wt, sine * s * 1.85), (n = d))
+      ;(index2 && t.line(/** @type {Wm.Vector} */ (n), d, 0.014 * sine, index % 2 ? me : wt, sine * s * 1.85), (n = d))
     }
   }
 }
+/** @param {Wm.Fx} t */
 function xa(t) {
   let { root } = t.current,
     s = M(t.t, 0.063, 0.34, 2.52, 2.92)
@@ -1556,7 +1617,7 @@ function xa(t) {
       26,
     )
   }
-  let e = targetTimes.at(-1),
+  let e = /** @type {number} */ (targetTimes.at(-1)),
     n = t.t - e,
     { tip: tip2, forward: forward2 } = t.at(e),
     a = M(n, -0.03, 0.076, 0.13, 0.58)
@@ -1579,9 +1640,10 @@ function xa(t) {
     t.trail(2.77, 3.24, 0.19, 0.39, wt, 0.67),
     t.trail(3.26, 3.62, 0.18, 0.22, me, 0.51))
 }
-var _e = [1, 0.064, 0.226],
+var /** @type {Wm.RGB} */ _e = [1, 0.064, 0.226],
   qn = 0.444,
   D1 = 0.491
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e */
 function G4(t, o, s, e) {
   let n = D1 - qn,
     r = M(e, -n, 0.008, 0.092, 0.394)
@@ -1625,6 +1687,7 @@ function G4(t, o, s, e) {
     ;(g.copy(position), u.copy(m), f.copy(_))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function U4(t, o, s) {
   if (t.reduced || s < 0 || s > 0.58) return
   let e = t.v(),
@@ -1643,6 +1706,7 @@ function U4(t, o, s) {
       t.glint(e, 0.048 * l, Y, l * 1.3))
   }
 }
+/** @param {Wm.Fx} t */
 function ti(t) {
   let {
       t: o,
@@ -1680,8 +1744,10 @@ function ti(t) {
     }),
     U4(t, tip2, e))
 }
-var Pn = [1, 0.032, 0.012],
+var /** @type {Wm.RGB} */ Pn = [1, 0.032, 0.012],
+  /** @type {Wm.RGB} */
   jn = [1, 0.116, 0.014]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function O4(t, o, s) {
   for (let index = 0; index < 15; index++) {
     let n = s - 0.065 * I(index + 25),
@@ -1701,6 +1767,7 @@ function O4(t, o, s) {
       t.glint(p, 0.079, W, r))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function W4(t, o, s, e) {
   if (t.reduced) return
   let n = t.v(),
@@ -1717,6 +1784,7 @@ function W4(t, o, s, e) {
       index % 4 === 0 && t.light.flare(n, 0.094, 0.079, Pn, p * 0.54))
   }
 }
+/** @param {Wm.Fx} t */
 function oi(t) {
   let {
       t: o,
@@ -1868,6 +1936,7 @@ var si = [
 // ── 剑盾空中连段、投盾、蓄力与集结。ui 内每个 targetAnchors 条目对应一次采样。
 var Tn = [0.201, 0.72, 0.94, 1.284, 1.53, 1.796],
   In = 2.614
+/** @param {Wm.Fx} t @param {number} o @param {Wm.Vector} s @param {Wm.Vector} e */
 function E4(t, o, s, e) {
   let n = Tn[o],
     r = t.t - n,
@@ -1920,6 +1989,7 @@ function E4(t, o, s, e) {
       t.mist(from, h, 0.91, wt, 6))
   }
 }
+/** @param {Wm.Fx} t */
 function ei(t) {
   let {
       t: o,
@@ -1954,7 +2024,9 @@ function ei(t) {
     Co(t, n, r, 1.14),
     t.mist(n, r, 2.1, U, 19))
 }
+/** @type {Wm.RGB} */
 var xe = [0.83, 0.082, 1]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function Y4(t, o, s) {
   let e = 0.108 + 0.79 * k(t.t, 0.54, 0.18)
   for (let index = 0; index < 3; index++) {
@@ -1973,6 +2045,7 @@ function Y4(t, o, s) {
       t.light.line(i, d, 0.012, index2 % 4 ? xe : C, 2.82 * Math.sin(r * Math.PI) * s)
     }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function K4(t, o, s) {
   if (!(s < 0 || s >= 0.84))
     for (let e = 0; e < 36; e += t.reduced ? 3 : 1) {
@@ -2001,6 +2074,7 @@ function K4(t, o, s) {
         t.light.line(w, b, g * 0.82, S, c))
     }
 }
+/** @param {Wm.Fx} t */
 function ni(t) {
   let {
       t: o,
@@ -2047,6 +2121,7 @@ function ni(t) {
       seed: 372,
     }))
 }
+/** @param {Wm.Fx} t @param {number} o */
 function J4(t, o) {
   let {
       t: s,
@@ -2073,14 +2148,15 @@ function J4(t, o) {
           S = t.v(a * w, y - b, V).add(c),
           L = t.v(a * w, y + b, V).add(c)
         ;(index2 &&
-          (t.veil.quad(u, S, L, f, h, o * 0.92, T.silk, (index2 - 1) / 26, _, i),
-          t.line(f, L, 0.007, index % 2 ? C : R, o * sine * 1.96)),
+          (t.veil.quad(/** @type {Wm.Vector} */ (u), S, L, /** @type {Wm.Vector} */ (f), h, o * 0.92, T.silk, (index2 - 1) / 26, _, i),
+          t.line(/** @type {Wm.Vector} */ (f), L, 0.007, index % 2 ? C : R, o * sine * 1.96)),
           (u = S),
           (f = L))
       }
-      index % 3 === 0 && t.glint(f, 0.068, Y, o * 0.92)
+      index % 3 === 0 && t.glint(/** @type {Wm.Vector} */ (f), 0.068, Y, o * 0.92)
     }
 }
+/** @param {Wm.Fx} t @param {number} o */
 function X4(t, o) {
   for (let index = 0; index < 7; index++) {
     let e = o + index * 0.052,
@@ -2104,6 +2180,7 @@ function X4(t, o) {
     ot(t, r, 0.87, c * 0.2, U)
   }
 }
+/** @param {Wm.Fx} t */
 function ri(t) {
   let {
       t: o,
@@ -2141,6 +2218,7 @@ function ri(t) {
     Io(t, c, r, 1.05),
     X4(t, n))
 }
+/** @param {Wm.Fx} t @param {number} o @param {keyof Wm.Frame} s @param {number} angle @param {Wm.RGB} n @param {number} r */
 function H1(t, o, s, angle, n, r) {
   let c = t.t - o
   if (c < -0.058 || c > 0.71) return
@@ -2166,6 +2244,7 @@ function H1(t, o, s, angle, n, r) {
     }),
     t.wave(t.floor(a), c, 1.43 * r, 0.43, n, 0.67 * r))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function ci(t, o, s, e) {
   let n = M(s, -0.086, 0.032, 0.14, 0.67)
   if (!n) return
@@ -2183,11 +2262,12 @@ function ci(t, o, s, e) {
       _ = t.v(u, f, m).add(o),
       g = t.v(u + 0.34 * e * sine, f - 0.22 * sine, m - 0.34 * sine).add(o)
     ;(index &&
-      (t.veil.quad(a, g, _, l, r, n * 1.09, T.silk, (index - 1) / 40, d), t.line(l, _, 0.018, r, n * sine * 2.53)),
+      (t.veil.quad(/** @type {Wm.Vector} */ (a), g, _, /** @type {Wm.Vector} */ (l), r, n * 1.09, T.silk, (index - 1) / 40, d), t.line(/** @type {Wm.Vector} */ (l), _, 0.018, r, n * sine * 2.53)),
       (a = g),
       (l = _))
   }
 }
+/** @param {Wm.Fx} t */
 function ai(t) {
   let {
       t: o,
@@ -2220,7 +2300,9 @@ function ai(t) {
     }),
     t.mist(t.floor(a), c * 1.16, 1.44, $))
 }
+/** @type {Wm.RGB} */
 var t1 = [1, 0.042, 0.072]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function $4(t, o, s) {
   if (!(t.reduced || s < 0 || s > 0.92))
     for (let index = 0; index < 51; index++) {
@@ -2243,6 +2325,7 @@ function $4(t, o, s) {
       ;(t.light.line(_, g, u * 0.37, t1, 1.96), t.light.line(_, h, u * 0.15, C, 2.23))
     }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function N4(t, o, s) {
   let e = M(s, -0.04, 0.022, 0.081, 0.46)
   if (!e) return
@@ -2259,13 +2342,14 @@ function N4(t, o, s) {
         m = t.v(h, u, f).add(o),
         _ = t.v(h, u - (0.12 + 0.2 * fraction) * sine, f - 0.42 * sine).add(o)
       ;(index2 &&
-        (t.veil.quad(c, _, m, a, t1, e * 0.95, T.silk, (index2 - 1) / 44, i, index),
-        t.line(a, m, 0.018, index ? W : Y, e * sine * (index ? 1.8 : 3.1))),
+        (t.veil.quad(/** @type {Wm.Vector} */ (c), _, m, /** @type {Wm.Vector} */ (a), t1, e * 0.95, T.silk, (index2 - 1) / 44, i, index),
+        t.line(/** @type {Wm.Vector} */ (a), m, 0.018, index ? W : Y, e * sine * (index ? 1.8 : 3.1))),
         (c = _),
         (a = m))
     }
   }
 }
+/** @param {Wm.Fx} t */
 function ii(t) {
   let {
       t: o,
@@ -2290,8 +2374,10 @@ function ii(t) {
     N4(t, tip2, r),
     $4(t, tip2, r))
 }
-var o1 = [0.029, 0.95, 0.39],
+var /** @type {Wm.RGB} */ o1 = [0.029, 0.95, 0.39],
+  /** @type {Wm.RGB} */
   Rr = [0.49, 1, 0.68]
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function x4(t, o, s, e) {
   let n = 0.24 + 1.18 * e,
     r = 2.56 * e
@@ -2306,10 +2392,11 @@ function x4(t, o, s, e) {
         f = r * Math.sin(1.57 * p),
         m = t.v(u * Math.sin(angle), f, u * Math.cos(angle)).add(o),
         sine = Math.sin(p * Math.PI)
-      ;(index2 && (t.line(i, m, 0.009, l, sine * s * 1.39), t.line(i, m, 0.057, l, sine * s * 0.23)), (i = m))
+      ;(index2 && (t.line(/** @type {Wm.Vector} */ (i), m, 0.009, l, sine * s * 1.39), t.line(/** @type {Wm.Vector} */ (i), m, 0.057, l, sine * s * 0.23)), (i = m))
     }
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function tp(t, o, s) {
   for (let e = 0; e < 19; e += t.reduced ? 3 : 1) {
     let n = (t.t - 0.37) / (0.38 + 0.34 * I(e + 317)),
@@ -2328,6 +2415,7 @@ function tp(t, o, s) {
     t.light.flare(i, d * 2, d * 2, o1, 0.29 * r)
   }
 }
+/** @param {Wm.Fx} t */
 function li(t) {
   let {
       t: o,
@@ -2357,15 +2445,18 @@ function li(t) {
 var ns = 0.758,
   Fr = 1.014,
   Vo = 1.304
+/** @param {Wm.Track} t @param {number} o */
 function di(t, o) {
   if (o === 1) {
     let shield = t.sample(ns).shield
     return pi(shield.clone(), shield, t.sample(Vo).shield, Fr)
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e */
 function Dr(t, o, s, e) {
   return pi(t.v(), o, s, e)
 }
+/** @param {Wm.Vector} t @param {Wm.Vector} o @param {Wm.Vector} s @param {number} e */
 function pi(t, o, s, e) {
   let n = clampRef((e - ns) / (Vo - ns)),
     angle = Math.PI * n,
@@ -2377,6 +2468,7 @@ function pi(t, o, s, e) {
     position
   )
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {Wm.Vector} s */
 function op(t, o, s) {
   let { t: e } = t,
     n = Dr(t, o, s, e),
@@ -2404,13 +2496,14 @@ function op(t, o, s) {
       y = t.offset(b, a, w),
       V = t.offset(b, a, -w)
     ;(index &&
-      (t.veil.quad(f, y, V, m, U, u, T.silk, (index - 1) / 39, g),
-      t.line(f, y, 0.013, R, w * u * 4.37),
-      t.line(m, V, 0.008, C, w * u * 4.29)),
+      (t.veil.quad(/** @type {Wm.Vector} */ (f), y, V, /** @type {Wm.Vector} */ (m), U, u, T.silk, (index - 1) / 39, g),
+      t.line(/** @type {Wm.Vector} */ (f), y, 0.013, R, w * u * 4.37),
+      t.line(/** @type {Wm.Vector} */ (m), V, 0.008, C, w * u * 4.29)),
       (f = y),
       (m = V))
   }
 }
+/** @param {Wm.Fx} t */
 function hi(t) {
   let { t: o } = t,
     s = M(o, 0.134, 0.48, 0.701, 0.815),
@@ -2442,6 +2535,7 @@ function hi(t) {
       seed: 17,
     }))
 }
+/** @param {string} label @param {string} o @param {string} s @param {(fx: Wm.Fx) => void} draw @param {number} turn @param {number} pitch @param {number} distance @param {number} lead @param {readonly number[]} hits @param {number} [charge] */
 function ge(label, o, s, draw, turn, pitch, distance, lead, hits, charge) {
   return {
     label,
@@ -2512,7 +2606,7 @@ var ui = [
 ]
 
 // ── 剑盾近战火花、挥斩、格挡与追击的绘制与时间表。
-var rs = [0.024, 0.79, 0.58],
+var /** @type {Wm.RGB} */ rs = [0.024, 0.79, 0.58],
   Cn = [
     [1.03, -0.87, 1.45],
     [1.38, 0.52, 0.94],
@@ -2522,12 +2616,14 @@ var rs = [0.024, 0.79, 0.58],
   mi = 2.94,
   s1 = 0.21,
   fi = 0.386
+/** @param {Wm.Track} t */
 function _i(t) {
   let root = t.sample(0.82).root,
     s = Cn.map(([time, angle], index) => {
       let sine = Math.sin(angle),
         cosine = Math.cos(angle),
-        actor = createActor(114 + index, 'hero', 0, 0, angle + Math.PI)
+        /** @type {Wm.Actor} */
+actor = createActor(114 + index, 'hero', 0, 0, angle + Math.PI)
       return {
         time,
         x: sine,
@@ -2535,7 +2631,7 @@ function _i(t) {
         enemy: actor,
       }
     })
-  return (e, n) => {
+  return /** @param {Wm.Preview} e @param {boolean} n */ (e, n) => {
     let clock = e.clock
     e.actors.length = 1
     let c = 0
@@ -2558,6 +2654,7 @@ function _i(t) {
     ;((e.hero.pitch = n ? 0 : -0.05 * c), (e.hero.flash = c * 0.2))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} from @param {number} s @param {number} e */
 function sp(t, from, s, e) {
   let r, c
   for (let index = 0; index <= 56; index++) {
@@ -2584,9 +2681,9 @@ function sp(t, from, s, e) {
     if (
       ((m.y += d * s),
       index &&
-        (t.veil.quad(r, f, m, c, rs, e * (0.51 + 0.42 * h), T.glass, l - 1 / 28, l, 1),
-        t.line(c, m, 0.014 + 0.02 * h, R, (1.52 + h) * e),
-        t.line(r, f, 0.032 + 0.048 * h, rs, (1.51 + h) * e),
+        (t.veil.quad(/** @type {Wm.Vector} */ (r), f, m, /** @type {Wm.Vector} */ (c), rs, e * (0.51 + 0.42 * h), T.glass, l - 1 / 28, l, 1),
+        t.line(/** @type {Wm.Vector} */ (c), m, 0.014 + 0.02 * h, R, (1.52 + h) * e),
+        t.line(/** @type {Wm.Vector} */ (r), f, 0.032 + 0.048 * h, rs, (1.51 + h) * e),
         index % 7 === 0 || index === 1))
     ) {
       let _ = t.offset(m, vector33, 0.23 * s)
@@ -2595,6 +2692,7 @@ function sp(t, from, s, e) {
     ;((r = f), (c = m))
   }
 }
+/** @param {Wm.Fx} t @param {number} o @param {number} angle @param {number} e @param {Wm.Vector} n */
 function ep(t, o, angle, e, n) {
   let r = t.t - o
   if (r < -s1 || r > 0.6) return
@@ -2629,6 +2727,7 @@ function ep(t, o, angle, e, n) {
     t.light.line(m, f, 0.022, R, 2.36 * u),
     t.glint(f, 0.133, R, u))
 }
+/** @param {Wm.Fx} t */
 function Br(t) {
   let {
       t: o,
@@ -2660,6 +2759,7 @@ function Br(t) {
       t.glint(l, 0.028 + I(index + 97) * 0.06, index % 2 ? rs : C, a * 0.86))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function np(t, o, s) {
   if (s <= -0.09 || s > 0.53) return
   let fraction = easeOutCubic(s / 0.53),
@@ -2675,12 +2775,13 @@ function np(t, o, s) {
       u = t.v(0.55 * Math.sin(angle), 0.94 + Math.sin(angle) * r, h - 0.93 + fraction).add(o),
       f = t.v().lerpVectors(u, c, 0.48 * Math.sin(Math.PI * d))
     ;(index &&
-      (t.veil.ribbon(a, f, u, l, W, n, (index - 1) / 96, d),
-      t.line(l, u, 0.029, C, n * 1.7 * Math.sin(Math.PI * d))),
+      (t.veil.ribbon(/** @type {Wm.Vector} */ (a), f, u, /** @type {Wm.Vector} */ (l), W, n, (index - 1) / 96, d),
+      t.line(/** @type {Wm.Vector} */ (l), u, 0.029, C, n * 1.7 * Math.sin(Math.PI * d))),
       (a = f),
       (l = u))
   }
 }
+/** @param {Wm.Fx} t */
 function gi(t) {
   let {
       t: o,
@@ -2716,6 +2817,7 @@ function gi(t) {
       t.light.line(n, d, 0.023 * l, C, 1.82 * l)
     }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e */
 function bi(t, o, s, e) {
   let n = t.reduced ? 0 : t.t
   for (let index = 0; index < (t.reduced ? 1 : 4); index++) {
@@ -2731,6 +2833,7 @@ function bi(t, o, s, e) {
     ;(es(t, o, i, u, h, f, 120 + index * 17, p), es(t, i, d, u * 0.73, h, f, 56 + index * 29, p * 1.43))
   }
 }
+/** @param {Wm.Fx} t */
 function wi(t) {
   let {
       t: o,
@@ -2804,6 +2907,7 @@ function wi(t) {
     life: 1.06,
   })
 }
+/** @param {Wm.Fx} t @param {number} o */
 function rp(t, o) {
   let { root } = t.current,
     e = k(t.t, 0.5, 1.23),
@@ -2821,6 +2925,7 @@ function rp(t, o) {
       t.light.line(n, r, 0.012 + l * 0.046, index % 3 ? U : C, o * (0.32 + l * 0.81) * Math.sin(Math.PI * p)))
   }
 }
+/** @param {Wm.Fx} t @param {number} o */
 function cp(t, o) {
   let { tip, forward, base } = t.current,
     r = M(o, -0.09, 0.01, 0.19, 0.75)
@@ -2840,12 +2945,13 @@ function cp(t, o) {
         _ = t.v().lerpVectors(l, a, u),
         from = t.v(Math.cos(angle) * m, Math.sin(angle) * m, 0).add(_)
       ;(_.lerp(from, 0.58),
-        index2 && t.veil.quad(d, _, from, p, index === 2 ? C : $, r, T.silk, (index2 - 1) / 36, u, index),
+        index2 && t.veil.quad(/** @type {Wm.Vector} */ (d), _, from, /** @type {Wm.Vector} */ (p), index === 2 ? C : $, r, T.silk, (index2 - 1) / 36, u, index),
         (d = _),
         (p = from))
     }
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Frame} o @param {number} s */
 function ap(t, o, s) {
   if (s < -0.075 || s >= 0.94) return
   let e = t.floor(o.tip, 0.046),
@@ -2868,6 +2974,7 @@ function ap(t, o, s) {
         t.mist(t.offset(i, axis, 0.88), (s - 0.035) * 1.42, 0.92, [0.106, 0.195, 0.3], 7))
     }
 }
+/** @param {Wm.Fx} t */
 function vi(t) {
   let {
       t: o,
@@ -2918,6 +3025,7 @@ function vi(t) {
     t.mist(t.floor(t.at(1.46).root), o - 1.4, 1.32, U),
     t.trail(2.26, 2.51, 0.155, 0.21, C, 0.63))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e @param {number} n @param {number} r @param {Wm.RGB} c @param {number} a */
 function Gr(t, o, s, e, n, r, c, a) {
   let l, i
   for (let index = 0; index <= 56; index++) {
@@ -2931,11 +3039,12 @@ function Gr(t, o, s, e, n, r, c, a) {
       w = t.v().lerpVectors(b, o, _ * 0.34)
     ;((w.y -= 0.16 * _),
       index &&
-        (t.veil.ribbon(l, w, b, i, c, a, (index - 1) / 56, h), t.line(i, b, 0.004 + 0.013 * _, R, a * _ * 1.7)),
+        (t.veil.ribbon(/** @type {Wm.Vector} */ (l), w, b, /** @type {Wm.Vector} */ (i), c, a, (index - 1) / 56, h), t.line(/** @type {Wm.Vector} */ (i), b, 0.004 + 0.013 * _, R, a * _ * 1.7)),
       (l = w),
       (i = b))
   }
 }
+/** @param {Wm.Fx} t */
 function yi(t) {
   let {
       t: o,
@@ -3009,6 +3118,7 @@ function yi(t) {
       }))
   }
 }
+/** @param {Wm.Fx} t @param {Wm.RGB} o @param {Wm.RGB} s @param {number} e @param {Wm.Ribbon} n */
 function ki(t, o, s, e, n) {
   if (e < 0.002) return
   let r = t.v(),
@@ -3027,6 +3137,7 @@ function ki(t, o, s, e, n) {
     ;(r.copy(a), c.copy(l))
   }
 }
+/** @param {Wm.Fx} t @param {number} o */
 function Vi(t, o) {
   let { t: s } = t,
     e = M(s, 0.23, 0.3, 0.4, 0.606)
@@ -3055,6 +3166,7 @@ function Vi(t, o) {
       seed: 64,
     }))
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s @param {number} e @param {number} n */
 function Mi(t, o, s, e, n) {
   let r = e === 1,
     c = r ? U : W,
@@ -3096,9 +3208,11 @@ function Mi(t, o, s, e, n) {
       index % 6 === 1 && t.glint(h, 0.09, a, n))
   }
 }
+/** @param {Wm.Frame} options */
 function Ur({ root, tip }) {
   return Math.atan2(tip.y - root.y - 0.6, tip.z - root.z)
 }
+/** @param {Wm.Fx} t @param {number} o @param {number} s */
 function Si(t, o, s) {
   let {
     t: e,
@@ -3135,10 +3249,12 @@ function Si(t, o, s) {
   }
 }
 var hits2 = [0.31, 0.75, 1.01, 1.647],
-  Or = hits2.at(-1)
+  Or = /** @type {number} */ (hits2.at(-1))
+/** @param {number} t */
 function Li(t) {
   return k(t, 1.411, 1.779)
 }
+/** @param {number} t @param {Wm.Preview} o */
 function ip(t, o) {
   let s = k(t, 0.455, 0.91),
     e = k(t, 0.97, 1.422),
@@ -3155,6 +3271,7 @@ function ip(t, o) {
     distance: 1.075 + 0.07 * s + 0.34 * e + 0.19 * n - 0.53 * r,
   }
 }
+/** @param {Wm.Fx} t @param {Wm.Vector} o @param {number} s */
 function lp(t, o, s) {
   if (t.t <= 0.996 || s > 1.635) return
   let e = t.v(0.27, 0, 0.963),
@@ -3229,6 +3346,7 @@ function lp(t, o, s) {
     }
   }
 }
+/** @param {Wm.Fx} t @param {number} o @param {Wm.Vector} s */
 function dp(t, o, s) {
   let e = M(o, -0.189, -0.067, 0.038, 0.286)
   if (!e) return
@@ -3236,6 +3354,7 @@ function dp(t, o, s) {
     r = k(o, -0.151, 0),
     c = k(o, 0.024, 0.29),
     a = t.v().lerpVectors(t.current.tip, s, k(o, -0.062, 0)),
+    /** @type {Wm.Curve} */
     l = (i, d) => {
       let p = c + d * (1 - c)
       ;(i.lerpVectors(tip, a, p), (i.y += 1.18 * Math.sin(p * Math.PI) * r))
@@ -3252,6 +3371,7 @@ function dp(t, o, s) {
       36,
     ))
 }
+/** @param {Wm.Fx} t */
 function pp(t) {
   let {
       t: o,
@@ -3309,13 +3429,15 @@ var zi = {
   },
   hits: hits2,
   pauses: [0.522, 0.89, 1.453],
-  chargeAt: 'tip',
+  chargeAt: /** @type {const} */ ('tip'),
   focus: ip,
   draw: pp,
 }
 
 // ── 剑盾片段说明与音色表，按片段名匹配配音模式。
+/** @type {Wm.Catalog['details']} */
 var shieldSkillInfo = shieldSkillInfoData
+/** @param {readonly number[]} t */
 function Qi(t) {
   return t.flatMap((o, index) => [
     [o - 0.051, 'wind', [0.106, 0.12, 0.148][index % 3], 1.44 + 0.19 * Math.cos(index * 1.97), index % 2 ? 0.31 : -0.3],
@@ -3487,8 +3609,9 @@ var hp = {
     ],
   },
 }
+/** @param {string} t */
 function up(t) {
-  return hp[t.slice(13)]
+  return hp[/** @type {keyof typeof hp} */ (t.slice(13))]
 }
 var qi = {
   pitch: 1,
@@ -3732,11 +3855,12 @@ var ji = {
     ['star', 74, 190, 0.35],
   ],
 }
+/** @param {string} label @param {string} o @param {string} s @param {(fx: Wm.Fx) => void} draw @param {Wm.Camera} view @param {readonly number[]} hits */
 function G1(label, o, s, draw, view, hits, c = {}) {
   return {
     hits,
     ...c,
-    chargeAt: draw === Br ? 'shield' : 'tip',
+    chargeAt: /** @type {Wm.Socket} */ (draw === Br ? 'shield' : 'tip'),
     label,
     clip: 'sword_shield_skill_' + o,
     icon: '/app/motions/sword-shield/' + s + '.svg',
@@ -3744,6 +3868,7 @@ function G1(label, o, s, draw, view, hits, c = {}) {
     view,
   }
 }
+/** @type {Wm.Motion[]} */
 var fp = [
   G1(
     'Shield rush',

@@ -8,6 +8,7 @@ import { wn, P1 } from './audio.js'
 import { Ho, as } from './combo.js'
 
 /** @import * as Wm from './contracts.ts' */
+/** @param {Wm.Motion} t */
 function t3(t) {
   if (t?.clip !== 'fists_grz_skill_q') return t
   let offhand2 = [0, 1],
@@ -25,13 +26,18 @@ function t3(t) {
     order: t.order,
   }
 }
-var jc = [0.44, 0.085, 1],
+var /** @type {Wm.RGB} */ jc = [0.44, 0.085, 1],
+  /** @type {Wm.RGB} */
   s3 = [0.038, 0.52, 1],
+  /** @type {Wm.RGB} */
   De = [0.48, 0.91, 1],
+  /** @type {Wm.RGB} */
   e3 = [1, 0.61, 0.115],
+  /** @type {Wm.RGB} */
   l5 = [0.115, 0.079, 0.096]
+/** @param {Wm.Fx} t @param {number} o @param {number} s @param {number} e @param {number} n */
 function o3(t, o, s, e, n) {
-  let r = o < 0 ? 'tip' : 'shield',
+  let /** @type {Wm.Socket} */ r = o < 0 ? 'tip' : 'shield',
     c = o < 0 ? jc : s3,
     a = o < 0 ? e3 : De,
     l = t.current[r],
@@ -76,8 +82,9 @@ function o3(t, o, s, e, n) {
   }
   t.arc(l, t.current.forward, f, h, 5.98, 0.022, De, e * n)
 }
+/** @param {Wm.Fx} t @param {number} o @param {number} s @param {boolean|undefined} e @param {boolean} n @param {number} r @param {number} c @param {number} seed */
 function d5(t, o, s, e, n, r, c, seed) {
-  let l = s < 0 ? 'tip' : 'shield',
+  let /** @type {Wm.Socket} */ l = s < 0 ? 'tip' : 'shield',
     i = t.point(o, l),
     axis = t
       .v()
@@ -132,6 +139,7 @@ function d5(t, o, s, e, n, r, c, seed) {
     seed,
   })
 }
+/** @param {Wm.Finale} t */
 function p5(t) {
   let { fx: o, age, point, frame, power } = t,
     c = age - _o
@@ -172,6 +180,7 @@ function p5(t) {
     }
   }
 }
+/** @param {Wm.Fx} t */
 function n3(t) {
   let o = Yo(t, tn),
     { age, power, end } = o,
@@ -185,7 +194,7 @@ function n3(t) {
   }
   ;(zc(o), Nn(o), p5(o))
 }
-/** @type {(event: Wm.WeaponEvent) => Wm.Feedback | null} */
+/** @type {(event: Wm.WeaponEvent & {index:number}) => Wm.Feedback | null} */
 function r3(t) {
   if ((t.weapon ?? t.actor?.weapon) !== 'fists') return null
   let o = Ca(t)
@@ -195,7 +204,7 @@ function r3(t) {
     side = effect?.skill?.clip === t.technique ? effect?.hands?.[e] : void 0
   return (side != null && (o.side = side), o)
 }
-var h5 = {
+var /** @type {Record<string,string>} */ h5 = {
     slash: 'jab-1',
     lance: 'drive-1',
     flare: 'drive-3',
@@ -212,12 +221,15 @@ var h5 = {
     fists_grz_skill_r: ['release'],
     fists_air_combo: ['drive-3', 'jab-2', 'drive-1', 'drive-4'],
   }
+/** @param {Wm.Motion} options @param {number} s */
 function f5({ targetAnchors: targetAnchors2, offhand: offhand2 }, s) {
   return targetAnchors2 ? (targetAnchors2[s] === 'shield' ? -1 : 1) : offhand2 ? (offhand2.includes(s) ? -1 : 1) : s % 2 ? -1 : 1
 }
+/** @param {Wm.Motion & { voice: Wm.Voice }} t */
 function c3(t, o = '/app/motions/thunder/') {
   let { clip, charge, contacts = t.hits, style } = t,
     c = t.soundLayers?.(t) ?? []
+  /** @param {number} i @param {string} d @param {number} level @param {number} rate @param {number} pan @param {Partial<Wm.Timing>} [f] */
   function a(i, d, level, rate, pan, f) {
     c.push({
       at: i,
@@ -229,12 +241,12 @@ function c3(t, o = '/app/motions/thunder/') {
       ...f,
     })
   }
-  let l = charge ? 'release' : (h5[style] ?? 'drive-1')
+  let l = charge ? 'release' : (h5[/** @type {keyof typeof h5} */ (style)] ?? 'drive-1')
   for (let [beat, d] of contacts.entries()) {
     let p = beat === contacts.length - 1,
       h = f5(t, beat),
       u = beat % 3 === 2 && d - contacts[beat - 1] > 0.28 ? 'drive-2' : 'jab-' + (1 + (beat % 3)),
-      f = u5[clip]?.[beat] ?? (p ? l : u),
+      f = u5[/** @type {keyof typeof u5} */ (clip)]?.[beat] ?? (p ? l : u),
       m = !f.startsWith('jab-'),
       _ = p ? (m ? 0.68 : 0.53) : m ? 0.53 : 0.45,
       g = p ? (charge ? 0.95 : 1) : [1.04, 0.99, 1.08, 0.95][beat % 4],
@@ -264,7 +276,7 @@ function c3(t, o = '/app/motions/thunder/') {
     charge,
   }
 }
-var m5 = [
+var /** @type {[string,number,number,number?][]} */ m5 = [
     ['drive-2', 0.6, 0.98],
     ['drive-1', 0.58, 1.07],
     ['drive-3', 0.54, 1.02],
@@ -278,8 +290,11 @@ var m5 = [
     0.207, 0.237, 0.16, 0.194, 0.251, 0.179, 0.144, 0.255, 0.174, 0.164, 0.26, 0.135, 0.198, 0.254, 0.191,
     0.231, 0.135, 0.196, 0.226, 0.234, 0.254, 0.154,
   ]
+/** @param {Pick<Wm.Motion,"landingTimes">} skill */
 function i3({ landingTimes }, o = '/app/motions/thunder/') {
+  /** @type {Wm.Timing[]} */
   let s = []
+  /** @param {number} d @param {string} p @param {number} level @param {number} rate @param {number} pan @param {Partial<Wm.Timing>} [m] */
   function e(d, p, level, rate, pan, m) {
     s.push({
       at: d,
@@ -291,7 +306,7 @@ function i3({ landingTimes }, o = '/app/motions/thunder/') {
       ...m,
     })
   }
-  let n = Qs.at(-1)[0]
+  let n = /** @type {typeof Qs[number]} */ (Qs.at(-1))[0]
   ;(e(0.48, 'current', 0.117, 1, 0, {
     sync: !0,
     atmosphere: !0,
@@ -374,6 +389,7 @@ var Pc = 'fists/gdc/',
     rate: 0.95,
     impact: !0,
   },
+  /** @type {Record<string, string[]>} */
   _5 = {
     plate: ['fists/plate-1.mp3', 'fists/plate-2.mp3'],
     hide: ['fists/hide-1.mp3', 'fists/hide-2.mp3'],
@@ -393,6 +409,7 @@ function d3(t) {
       ],
     },
     e = 0
+  /** @type {Wm.PlayImpact} */
   function n(c, a, { impact, kind }) {
     let { armored, side, weight } = impact,
       pan = 0.085 * side,
@@ -419,6 +436,7 @@ function d3(t) {
       0.007,
     )
   }
+  /** @param {Wm.CueSink} c @param {Wm.WeaponEvent} a */
   function r(c, a) {
     a.kind === 'parry' && a.perfect
       ? c.play({
@@ -428,7 +446,7 @@ function d3(t) {
           gate: 0.16,
           impact: !0,
         })
-      : a.impact && n(c, l3, a)
+      : a.impact && n(c, l3, /** @type {Wm.WeaponEvent & {impact:Wm.Feedback}} */ (a))
   }
   return {
     score,
@@ -450,18 +468,23 @@ function p3(t, voice, s) {
             Pc,
           ),
     n = t.contacts ?? t.hits,
+    /** @type {Wm.Timing[][]} */
     r = n.map(() => []),
+    /** @type {Wm.Section[] | undefined} */
     c = s?.map(() => ({
       cues: [],
     }))
   for (let cue of score.cues)
     if ((cue.beat != null && r[cue.beat].push(cue), c)) {
-      let d = n.find((p) => p >= cue.at) ?? n.at(-1)
-      c[s.findLastIndex((p) => p <= d)].cues.push(cue)
+      let d = n.find((p) => p >= cue.at) ?? /** @type {number} */ (n.at(-1))
+      c[/** @type {readonly number[]} */ (s).findLastIndex((p) => p <= d)].cues.push(cue)
     }
   let advance = P1(t, score, c)
+  /** @param {{punch: Wm.PlayImpact}} [i] */
   function l(i) {
+    /** @type {number | undefined} */
     let d
+    /** @param {Wm.CueSink} u @param {Wm.PlayRange} event */
     function p(u, { section, from, to: _ }) {
       let { cues } = c?.[section] ?? score
       for (let index = from; index < _; index++) {
@@ -470,9 +493,10 @@ function p3(t, voice, s) {
           u.play(cue2)
       }
     }
+    /** @param {Wm.CueSink} u @param {Wm.WeaponEvent & {impact: Wm.Feedback; index:number}} f */
     function h(u, f) {
       d = f.index
-      for (let m of r[d]) m.impact ? i.punch(u, m, f) : u.play(m, m.at - n[d])
+      for (let m of r[d]) m.impact ? /** @type {NonNullable<typeof i>} */ (i).punch(u, m, f) : u.play(m, m.at - n[d])
     }
     return {
       score,

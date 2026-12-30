@@ -1,19 +1,26 @@
 // 对战应答、语音队列与重复控制。
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as RuntimeTypes from '../../combat/runtime.ts' */
 import { distanceXZ, yawTo } from '../../combat/unit.js'
 import { _a } from './mirror-panes.js'
 import { ea } from './forge-materials.js'
 import { Rc } from './signature.js'
 
+/** @returns {(battle:DuelTypes.BattleView, cue:PresentationTypes.DialogueCue)=>void} */
 function sy() {
   let t = 0,
     e = !1,
-    n,
-    a
+    /** @type {RuntimeTypes.Heading | null | undefined} */ n,
+    /** @type {number} */ a
   return ({ unit, foe, combat }, s) => {
     let { cast, warning, tactics } = foe.mind
     if (!cast?.flank) {
       let escapes = tactics.escapes,
-        x = escapes.at(-1)
+        x = /** @type {number} */ (escapes.at(-1))
       ;((t = escapes.length >= 2 && x === escapes.at(-2) ? x : 0), (e = !t && escapes.length === 3 && escapes[0] === x), (n = null))
       return
     }
@@ -30,12 +37,12 @@ function sy() {
       !n || !cast.next)
     )
       return
-    let { x: f, z: d, yaw } = n
+    let { x: f, z: d, yaw } = /** @type {RuntimeTypes.Heading} */ (n)
     n = null
     let h = (unit.z - d) * Math.sin(yaw) - (unit.x - f) * Math.cos(yaw)
     if (Math.abs(h) < 0.85) return
     let m = Math.sign(h)
-    if (m !== Math.sign(cast.bias)) {
+    if (m !== Math.sign(/** @type {number} */ (cast.bias))) {
       cast.landed || s('switch')
       return
     }
@@ -44,18 +51,19 @@ function sy() {
       (a = m))
   }
 }
+/** @returns {PresentationTypes.Observer} */
 function Sv() {
   let t = sy(),
-    e,
-    n,
+    /** @type {number} */ e,
+    /** @type {number} */ n,
     a = 0,
-    i,
-    r,
-    o,
+    /** @type {number} */ i,
+    /** @type {number} */ r,
+    /** @type {DuelTypes.Pattern | null} */ o,
     s = -1 / 0,
     c = -1 / 0,
     l = 0
-  return (u, f, d) => {
+  return (/** @type {DuelTypes.BattleView} */ u, f, d) => {
     let { combat, unit, foe } = u,
       mind = foe.mind
     if (combat.result || ea(mind) || mind.decision || mind.verdict || foe.health <= 0.1 * foe.maxHealth) return
@@ -107,7 +115,7 @@ function Sv() {
     if (mind.serial !== l && ((l = mind.serial), b?.serial === l && b.id !== 'attack')) {
       let T = P ? -1 : -2,
         C = mind.memory.at(T - 1)
-      C?.serial === l - 2 && b.start - C.start <= 14 && _a(b, C) && _a(b, mind.memory.at(T)) && d('repeat')
+      C?.serial === l - 2 &&  /** @type {DuelTypes.Recording} */ (b).start - C.start <= 14 && _a(/** @type {DuelTypes.Recording} */ (b), C) && _a(/** @type {DuelTypes.Recording} */ (b), /** @type {DuelTypes.Recording} */ (mind.memory.at(T))) && d('repeat')
     }
     for (let T of f) {
       if (
@@ -126,14 +134,15 @@ function Sv() {
         ? (combat.clock - c <= 12 && !Rc(mind.mindgame, combat.rules.tier) && d('counter'), (c = combat.clock))
         : (combat.clock - s <= 12 && d('block'), (s = combat.clock))
     }
-    ;((o = mind.stage === 'predict' ? mind.cast.move : null), (r = foe.health))
+    ;((o = mind.stage === 'predict' ? /** @type {DuelTypes.Cast} */ (mind.cast).move : null), (r = foe.health))
   }
 }
+/** @param {DuelTypes.Beat} t @param {DuelTypes.BattleView['combat']} e */
 function cy(t, e) {
   let lead = t.move.lead,
     a = Math.ceil(0.2 / e.tick)
   if (lead.length < a) return !1
-  let position = lead.at(-1)
+  let position = /** @type {DuelTypes.Sample} */ (lead.at(-1))
   for (let index = 0; index < a; index++) {
     let position2 = lead[lead.length - 1 - index]
     if (
@@ -145,21 +154,23 @@ function cy(t, e) {
   }
   return !0
 }
-function ly(t, e, n, a) {
+/** @param {DuelTypes.Beat[]} t @param {DuelTypes.BattleView['combat']} e @param {PresentationTypes.DialogueCue} a */
+function ly(t, e, /** @type {boolean} */ n, a) {
   let i = t.filter((r) => !r.trap && !r.broken && r.next === r.move.hits.length)
   n && i.length === 3
     ? a('combo')
-    : i.some((r, index) => index && i[index - 1].index === r.index - 1 && cy(r, e)) && a('perfect')
+    : i.some((r, /** @type {number} */ index) => index && i[index - 1].index === r.index - 1 && cy(r, e)) && a('perfect')
 }
-function uy(position, position2) {
+function uy(/** @type {IdleTypes.PlanarPoint} */ position, /** @type {RuntimeTypes.Heading} */ position2) {
   let n = position.x - position2.x,
     a = position.z - position2.z
   return n * Math.sin(position2.yaw) + a * Math.cos(position2.yaw) < -0.5 * Math.hypot(n, a)
 }
+/** @returns {PresentationTypes.Observer} */
 function Pv() {
-  let t,
-    e,
-    n,
+  let /** @type {DuelTypes.Beat[] | null | undefined} */ t,
+    /** @type {DuelTypes.Mind['execution'] | undefined} */ e,
+    /** @type {DuelTypes.Mind['aerial'] | undefined} */ n,
     a = !1
   return ({ combat, foe, unit }, s, c) => {
     let mind = foe.mind
@@ -239,7 +250,7 @@ var af = {
   respect: [79.4006, 2.3983],
   read: [81.9189, 3.9215],
 }
-var Tv = {
+var /** @type {Record<string, string>} */ Tv = {
   left: 'Always to your left.',
   right: 'Always to your right.',
   retreat: 'How much farther do you intend to run?',
@@ -310,7 +321,7 @@ var Av = '/app/motions/audio/morrow/dialogue.mp3',
     'predict',
     'warn',
   ])
-function Fc(t, e) {
+function Fc(/** @type {DuelTypes.BattleView} */ t, /** @type {string} */ e) {
   let { foe, result: result2 } = t,
     mind = foe.mind
   return result2 ||
@@ -326,7 +337,7 @@ function Fc(t, e) {
       ? (e === 'inversion' && mind.phase < 1.31 - 0.025) || (e === 'aerial' && mind.phase >= 1.88)
       : !0
 }
-function hy(t, e, n, a, i) {
+function hy(/** @type {PresentationTypes.Speaking} */ t, /** @type {DuelTypes.BattleView} */ e, /** @type {THREE.PerspectiveCamera} */ n, /** @type {number} */ a, /** @type {boolean} */ i) {
   let { boss: boss2, hero } = e,
     s = boss2.x - hero.x,
     c = boss2.z - hero.z,
@@ -334,7 +345,7 @@ function hy(t, e, n, a, i) {
     u = s * elements[0] + c * elements[2],
     f = c * elements[0] - s * elements[2],
     magnitude = Math.hypot(u, f)
-  function p(m, v) {
+  function p(/** @type {AudioParam} */ m, /** @type {number} */ v) {
     i ? (m.value = v) : m.setTargetAtTime(v, a, 0.055)
   }
   let pan = t.pan
@@ -345,20 +356,20 @@ function hy(t, e, n, a, i) {
     pan?.positionX ? 1 : 1 / (1 + 0.025 * Math.max(0, magnitude - 5))
   )
 }
-function createDuelDialogue(t, e, n) {
+function createDuelDialogue(/** @type {PresentationTypes.Mixer} */ t, /** @type {THREE.PerspectiveCamera} */ e, /** @type {Pick<ReturnType<typeof import('./audio.js').Nf>, 'speech'>} */ n) {
   let a = Sv(),
     i = Pv(),
-    set = new Set(),
-    buffer,
-    s,
-    c,
-    l,
-    u,
+    /** @type {Set<string>} */ set = new Set(),
+    /** @type {AudioBuffer | null | undefined} */ buffer,
+    /** @type {Promise<void> | null | undefined} */ s,
+    /** @type {PresentationTypes.Speaking | null | undefined} */ c,
+    /** @type {(PresentationTypes.SpokenLine & {rank:number}) | null} */ l,
+    /** @type {PresentationTypes.SpokenLine | null} */ u,
     f = -1 / 0,
     d = 0
-  function p(g, y = 0) {
+  function p(/** @type {string} */ g, y = 0) {
     if (u || set.has(g)) return
-    let rank = fy[g] ?? 1,
+    let rank = fy[/** @type {keyof typeof fy} */ (g)] ?? 1,
       M = rank >= 6 ? 5 : 11
     y < f + M ||
       ((!l || rank > l.rank) &&
@@ -368,9 +379,9 @@ function createDuelDialogue(t, e, n) {
           age: 0,
         }))
   }
-  function h(g, y) {
+  function h(/** @type {DuelTypes.BattleView} */ g, /** @type {DuelTypes.DuelEvent[]} */ y) {
     for (let k of y)
-      ((py.has(k.cue) || k.kind === 'parry') && (d = 0.22),
+      ((py.has(/** @type {string} */ (k.cue)) || k.kind === 'parry') && (d = 0.22),
         (k.cue === 'plunge' ||
           k.cue === 'vanish' ||
           k.cue === 'ingress' ||
@@ -379,28 +390,28 @@ function createDuelDialogue(t, e, n) {
           ((l = null), u && (u.interrupted = !0)))
     ;(l && !Fc(g, l.id) && (l = null), u && !Fc(g, u.id) && (u.interrupted = !0))
     let clock = g.combat.clock,
-      M = (k) => p(k, clock)
+      M = (/** @type {string} */ k) => p(k, clock)
     ;(a(g, y, M), i(g, y, M))
   }
   function m() {
     if (!c) return
     let { source, gain } = c
     if (t.voices.delete(source)) {
-      let currentTime = t.ctx.currentTime
+      let currentTime = /** @type {AudioContext} */ (t.ctx).currentTime
       ;(gain.cancelScheduledValues(currentTime), gain.setTargetAtTime(0, currentTime, 0.014), source.stop(currentTime + 0.075))
     }
     ;(n.speech(0), (c = null))
   }
-  function v(g, y) {
-    let { ctx, voices } = t
-    if (!buffer || voices.size >= 22 || u.age >= y - 0.12 || (!u.resuming && u.age > 0.15)) return
+  function v(/** @type {number} */ g, /** @type {number} */ y) {
+    let { ctx, voices } = /** @type {PresentationTypes.Mixer & {ctx:AudioContext}} */ (t)
+    if (!buffer || voices.size >= 22 ||  /** @type {PresentationTypes.SpokenLine} */ (u).age >= y - 0.12 || (!/** @type {PresentationTypes.SpokenLine} */ (u).resuming && /** @type {PresentationTypes.SpokenLine} */ (u).age > 0.15)) return
     let bufferSource = ctx.createBufferSource(),
       gain = ctx.createGain(),
       pan = ctx.createPanner?.() ?? ctx.createStereoPanner?.()
     ;(pan?.positionX && ((pan.panningModel = 'HRTF'), (pan.refDistance = 5), (pan.rolloffFactor = 0.13)),
       (bufferSource.buffer = buffer),
       bufferSource.connect(gain),
-      pan ? (gain.connect(pan), pan.connect(t.dialogue)) : gain.connect(t.dialogue))
+      pan ? (gain.connect(pan), pan.connect(/** @type {GainNode} */ (t.dialogue))) : gain.connect(/** @type {GainNode} */ (t.dialogue)))
     let currentTime = ctx.currentTime,
       gain2 = gain.gain
     ;((gain2.value = 0),
@@ -408,15 +419,15 @@ function createDuelDialogue(t, e, n) {
         source: bufferSource,
         gain: gain2,
         pan,
-        at: currentTime - u.age,
+        at: currentTime - /** @type {PresentationTypes.SpokenLine} */ (u).age,
         fresh: !0,
       }),
       (bufferSource.onended = () => voices.delete(bufferSource)),
       voices.add(bufferSource))
-    let C = y - u.age
-    ;(n.speech(Math.max(0.05, C - 0.48)), bufferSource.start(currentTime, g + u.age, C), (u.started = !0))
+    let C = y - /** @type {PresentationTypes.SpokenLine} */ (u).age
+    ;(n.speech(Math.max(0.05, C - 0.48)), bufferSource.start(currentTime, g + /** @type {PresentationTypes.SpokenLine} */ (u).age, C), (/** @type {PresentationTypes.SpokenLine} */ (u).started = !0))
   }
-  function x(g, y) {
+  function x(/** @type {DuelTypes.BattleView} */ g, /** @type {number} */ y) {
     if (!y) return
     let w = t.audible && t.speech && t.levels.voices > 0
     if (
@@ -435,7 +446,7 @@ function createDuelDialogue(t, e, n) {
             s = null
           },
         )),
-      u && (u.age = c ? Math.max(0, t.ctx.currentTime - c.at) : u.age + y),
+      u && (u.age = c ? Math.max(0, /** @type {AudioContext} */ (t.ctx).currentTime - c.at) : u.age + y),
       l)
     ) {
       l.age += y
@@ -445,7 +456,7 @@ function createDuelDialogue(t, e, n) {
         b = M === 'final' && (g.unit.action || g.unit.ultimate)
       !Fc(g, M) || P || b
         ? (l = null)
-        : age >= (dy[M] ?? 0.17) &&
+        : age >= (dy[/** @type {keyof typeof dy} */ (M)] ?? 0.17) &&
           (d <= 0.04 || age >= 0.36) &&
           (!w || buffer || age >= 0.6) &&
           ((u = {
@@ -454,15 +465,15 @@ function createDuelDialogue(t, e, n) {
           }),
           (l = null),
           set.add(M),
-          (f = g.combat.clock + af[M][1]))
+          (f = g.combat.clock + af[/** @type {keyof typeof af} */ (M)][1]))
     }
     if (u) {
-      let [M, k] = af[u.id]
+      let [M, k] = af[/** @type {keyof typeof af} */ (u.id)]
       if (u.interrupted || !Fc(g, u.id) || u.age >= k) (m(), (u = null))
       else if (!w)
-        (c && ((u.age = Math.max(0, t.ctx.currentTime - c.at)), (u.started = !1), (u.resuming = !0)), m())
+        (c && ((u.age = Math.max(0, /** @type {AudioContext} */ (t.ctx).currentTime - c.at)), (u.started = !1), (u.resuming = !0)), m())
       else if ((u.started || v(M, k), c)) {
-        let currentTime = t.ctx.currentTime,
+        let currentTime = /** @type {AudioContext} */ (t.ctx).currentTime,
           P = hy(c, g, e, currentTime, c.fresh),
           b = d > 0 && t.levels.effects ? 0.58 : 0.95
         ;(c.gain.setTargetAtTime(P * b, currentTime, c.fresh || b < 0.9 ? 0.013 : 0.053), (c.fresh = !1))
@@ -477,7 +488,7 @@ function createDuelDialogue(t, e, n) {
       ;((l = null), (d = 0))
     },
     pause() {
-      ;(c && ((u.age = t.ctx.currentTime - c.at), (u.started = !1), (u.resuming = !0)), m())
+      ;(c && ((/** @type {PresentationTypes.SpokenLine} */ (u).age = /** @type {AudioContext} */ (t.ctx).currentTime - c.at), (/** @type {PresentationTypes.SpokenLine} */ (u).started = !1), (/** @type {PresentationTypes.SpokenLine} */ (u).resuming = !0)), m())
     },
     dispose() {
       ;(m(), (u = l = null), (buffer = s = null), t.samples?.delete(Av))
@@ -524,7 +535,7 @@ var my = new Set(['tell', 'perfectLock', 'airLock', 'toll', 'heartbeat', 'huntWa
     'shed',
     'forge',
   ]),
-  Cv = {
+  /** @type {Record<string, string>} */ Cv = {
     commit: 'cast',
     swing: 'cast',
     huntCut: 'cast',
@@ -559,16 +570,16 @@ var my = new Set(['tell', 'perfectLock', 'airLock', 'toll', 'heartbeat', 'huntWa
   wy = [1.14, 1.21, 1.07],
   _v = [0.89, 0.95],
   yy = [1.07, 1.13, 1.02]
-function Xo(t) {
+function Xo(/** @type {number} */ t) {
   return Number.isFinite(t) ? Math.max(-1, Math.min(1, t)) : 0
 }
-function Lv(t) {
+function Lv(/** @type {string} */ t) {
   return Object.hasOwn(Cv, t) ? Cv[t] : null
 }
-function Rv(t) {
+function Rv(/** @type {string} */ t) {
   return my.has(t) ? 0 : vy.has(t) ? 1 : gy.has(t) ? 3 : 2
 }
-function Fv(position, position2, n) {
+function Fv(/** @type {IdleTypes.PlanarPoint & {y?:number}} */ position, /** @type {IdleTypes.PlanarPoint & {y?:number}} */ position2, /** @type {THREE.PerspectiveCamera} */ n) {
   let a = position.x - position2.x,
     i = position.z - position2.z,
     r = (position.y ?? 0) - (position2.y ?? 0),
@@ -591,7 +602,7 @@ function Fv(position, position2, n) {
     rearScale,
   }
 }
-function nf(t, e) {
+function nf(/** @type {{distance:number;z:number}} */ t, /** @type {boolean} */ e) {
   if (!t || t.distance <= 0.5) return 1
   let n = Math.max(0, t.distance - 4),
     a = 1 / (1 + 0.012 * n)
@@ -602,7 +613,7 @@ function nf(t, e) {
   }
   return a
 }
-function Dv(t, e, n = 0, a = !1) {
+function Dv(/** @type {number} */ t, /** @type {number} */ e, n = 0, a = !1) {
   if (t === 0) return 1
   let i = 1
   return (
@@ -616,14 +627,14 @@ function Dv(t, e, n = 0, a = !1) {
     i
   )
 }
-function ja(t, e, n, a) {
+function ja(/** @type {PresentationTypes.Streak} */ t, /** @type {string} */ e, /** @type {number} */ n, /** @type {number} */ a) {
   return (
     t.key === e && n - t.at < a ? (t.streak = (t.streak + 1) % 3) : ((t.key = e), (t.streak = 0)),
     (t.at = n),
     t.streak
   )
 }
-function Iv(t, sample, gain, a, i, r) {
+function Iv(/** @type {string} */ t, /** @type {string} */ sample, /** @type {number} */ gain, /** @type {number} */ a, /** @type {PresentationTypes.Streak} */ i, /** @type {number} */ r) {
   let rate = a
   if (t === 'deflect') {
     let s = ja(i, 'deflect', r, 0.7)
@@ -641,7 +652,7 @@ function Iv(t, sample, gain, a, i, r) {
     rate,
   }
 }
-function Bv(t, e, n) {
+function Bv(/** @type {PresentationTypes.Located} */ t, /** @type {PresentationTypes.Streak} */ e, /** @type {number} */ n) {
   if (
     !t ||
     !!!(
@@ -704,7 +715,7 @@ function Bv(t, e, n) {
     }
   )
 }
-function Ev(t, e, n, a) {
+function Ev(/** @type {string} */ t, /** @type {PresentationTypes.Located} */ e, /** @type {PresentationTypes.Streak} */ n, /** @type {number} */ a) {
   if (t === 'evade') {
     let c = !!(e?.airPursuit || e?.airborne),
       l = e?.mirrorExit ? 'evadeMirror' : c ? 'evadeAir' : 'evade',
@@ -744,7 +755,7 @@ function Ev(t, e, n, a) {
     }
   )
 }
-function rf(t, e, n, a) {
+function rf(/** @type {string} */ t, /** @type {PresentationTypes.Located} */ e, /** @type {PresentationTypes.Streak} */ n, /** @type {number} */ a) {
   if (t === 'slam') {
     if (e?.outcome === 'parried')
       return {
@@ -768,7 +779,7 @@ function rf(t, e, n, a) {
     }
     return null
   }
-  if (e?.mirrorLand || e?.pane >= 0) {
+  if (e?.mirrorLand || /** @type {number} */ (e?.pane) >= 0) {
     let i = ja(n, 'mirrorLand', a, 2)
     return {
       sample: 'airLand',
@@ -795,7 +806,7 @@ function rf(t, e, n, a) {
   }
   return null
 }
-function of(position, e, n, a) {
+function of(/** @type {DuelTypes.DuelEvent} */ position, /** @type {boolean} */ e, /** @type {{parry:PresentationTypes.Streak,hurt:PresentationTypes.Streak}} */ n, /** @type {number} */ a) {
   let i = !!(position.fullLunge || position.heavy || position.slam),
     r = !!(position.airPursuit || position.airborne),
     s = (Number.isFinite(position.x) && Number.isFinite(position.z)) || i || r || !!position.mirrorExit || !!position.lunge || !!position.native
@@ -903,17 +914,17 @@ var Wv = {
     perfectEnd: 0.22,
   },
   sf = 60 / 78,
-  cf = (t) => 2 ** (t / 12),
+  cf = (/** @type {number} */ t) => 2 ** (t / 12),
   Gv = [0, 0, 3, -2].map(cf),
   ky = [0, -1, -5, -7].map(cf),
   Ov = [-6, 1, -3, 4, 6].map(cf),
-  qv = {
+  /** @type {Record<string,[sample:string,gain:number,rate:number]>} */ qv = {
     quickstep: ['huntEvade', 0.19, 1.07],
     deflect: ['deflect', 0.285, 1.14],
     brace: ['bind', 0.27, 0.89],
     turnblade: ['huntClash', 0.36, 0.92],
   },
-  Uv = {
+  /** @type {Record<string,[sample:string,gain:number,rate:number]>} */ Uv = {
     adapt: ['feint', 0.22, 1.24],
     adaptFailed: ['shatter', 0.22, 1.28],
     signatureSlip: ['huntEvade', 0.21, 1.18],
@@ -940,28 +951,29 @@ function Si() {
     at: -1 / 0,
   }
 }
-function createResponseCues(t) {
+function createResponseCues(/** @type {PresentationTypes.Mixer} */ t) {
   let e = 0,
     n = 0,
-    a,
+    /** @type {AudioParam | undefined} */ a,
     i = -1,
     r = -1,
     o = -1,
     s = -1,
-    c = null,
-    l = null,
-    u = null,
+    /** @type {number | null} */ c = null,
+    /** @type {number | null} */ l = null,
+    /** @type {number | null} */ u = null,
     f = Si(),
     d = Si(),
     p = Si(),
     h = Si(),
     map = new Map()
-  function v(z, P = 1, b = 0, T, C) {
+  /** @param {PresentationTypes.Located} [T] @param {PresentationTypes.HallPlay} [C] */
+  function v(/** @type {string} */ z, P = 1, b = 0, T, C) {
     if (!(!t.audible || !(z === 'pulse' ? t.levels.music : t.levels.effects)))
-      return t.hall?.play(z, Wv[z], P, b, T, C)
+      return t.hall?.play(z, Wv[/** @type {keyof typeof Wv} */ (z)], P, b, T, C)
   }
   function x() {
-    ;(a?.setTargetAtTime(0, t.ctx.currentTime, 0.018), (a = void 0))
+    ;(a?.setTargetAtTime(0, /** @type {AudioContext} */ (t.ctx).currentTime, 0.018), (a = void 0))
   }
   function g() {
     ;(x(), (e = n = 0))
@@ -984,7 +996,7 @@ function createResponseCues(t) {
   function w() {
     ;(y(), t.hall?.choke?.('all', 0.014))
   }
-  function M(z, P = 0, b = 0, position) {
+  function M(/** @type {string} */ z, P = 0, b = 0, /** @type {PresentationTypes.Located} */ position) {
     let C = Xo(P),
       S = t.ctx?.currentTime ?? 0
     if (Object.hasOwn(qv, z)) {
@@ -1069,7 +1081,7 @@ function createResponseCues(t) {
       if (position && Number.isFinite(position.x) && Number.isFinite(position.z)) {
         let L = rf('step', position, h, S)
         if (L) {
-          let A = !!(position.mirrorLand || position.pane >= 0),
+          let A = !!(position.mirrorLand || /** @type {number} */ (position.pane) >= 0),
             R = t.hall?.play(
               L.sample,
               L.gain,
@@ -1102,7 +1114,7 @@ function createResponseCues(t) {
         : void 0
     )
   }
-  function k(z, P) {
+  function k(/** @type {number} */ z, /** @type {boolean} */ P) {
     if (!P) return g()
     if (z <= 0 || ((e -= z), e > 0)) return
     ;((a = v('pulse', Gv[n])), (n = (n + 1) % Gv.length))

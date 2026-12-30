@@ -1,5 +1,6 @@
 import type { FrameHooks } from '../src/core/frame-loop.ts'
-import type { GraphicsPreset } from '../src/config/graphics.ts'
+import type { DeviceLost, DisposableScene, ResolutionController } from './boundaries.ts'
+import type { BattleCamera, LionRenderOptions, WardenRenderOptions } from './platform.ts'
 import type { Fight } from '../src/core/progress.ts'
 import { createCameraRig } from '../src/rendering/camera.js'
 import { createResolutionController } from '../src/rendering/adaptive-resolution.js'
@@ -8,7 +9,7 @@ import type { BossId, FrameInput } from './combat.ts'
 import { finite, flag, natural, oneOf, positive, read, shape, type Checked } from './guards.ts'
 
 export interface Scene {
-  readonly graphics: { readonly preset: GraphicsPreset }
+  readonly graphics: ResolutionController & DisposableScene
   reset(): void
   prepare(): void | Promise<void>
   sync(): void | boolean
@@ -19,7 +20,17 @@ export interface Scene {
 
 export type GraphicsScene = BossId | 'classes'
 export type PlayableFight = Fight & { boss: { id: BossId } }
-export type CombatViewFactory = (...args: unknown[]) => Promise<unknown>
+type LionViewFactory = typeof import('../src/rendering/lion-gpu.js').createCombatView
+type WardenViewFactory = typeof import('../src/rendering/warden-gpu.js').createCombatView
+// Each lazy module accepts a distinct argument list. The wrapper appends
+// the device-loss callback after the scene-specific arguments.
+export type CombatViewArguments =
+  | [canvas: HTMLCanvasElement, options: LionRenderOptions]
+  | [canvas: HTMLCanvasElement, camera: BattleCamera, params: URLSearchParams, options: WardenRenderOptions]
+export type CombatViewFactory = (...args: CombatViewArguments) => ReturnType<LionViewFactory | WardenViewFactory>
+export type CombatViewModuleFactory = (
+  ...args: [...CombatViewArguments, onLoss: DeviceLost]
+) => ReturnType<CombatViewFactory>
 export interface RendererRequest<T extends Scene> {
   readonly canvas: HTMLCanvasElement
   readonly choice: PlayableFight

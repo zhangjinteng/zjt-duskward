@@ -135,7 +135,7 @@ function Ot(tint, accent, s, e, n = !1) {
     },
   }
 }
-/** @type {(points: readonly Wm.Point[] | Readonly<Partial<Record<number, Wm.Point>>>, draw: (flight: Wm.Flight) => void) => Wm.Firing} */
+/** @type {(points: readonly Wm.Point[] | Readonly<Record<number, Wm.Point>>, draw: (flight: Wm.Flight) => void) => Wm.Firing} */
 function Qt(t, o) {
   return {
     aim(s, e) {
@@ -145,6 +145,7 @@ function Qt(t, o) {
       let flight = skill.contacts[c] - skill.hits[c],
         d = c === skill.hits.length - 1,
         p = skill.shots || c % 2,
+        /** @type {Wm.Socket} */
         h = p ? 'shield' : 'tip',
         origin = frame[h],
         axis = s.v().subVectors(point, origin).normalize(),
@@ -220,6 +221,7 @@ function dt(
     V = clampRef(w / flight),
     S = clampRef((w - linger) / flight),
     L = Math.min(0.53, origin.distanceTo(end) * 0.28),
+    /** @type {Wm.Curve} */
     Z = (F, H) => {
       let G = S + (V - S) * H,
         J = 4 * G * (1 - G),
@@ -243,20 +245,21 @@ function dt(
   }
   u.glint(P, Q * 2.12, accent, y * 0.81)
 }
-/** @type {(...targets: Wm.Target[]) => Wm.Spawn} */
+/** @type {(...targets: Wm.Target[]) => (track:Wm.Track,motion:Pick<Wm.AimedMotion,"hits"|"contacts"|"impactPoint"|"hitResponse">)=>ReturnType<Wm.Spawn>} */
 function Tt(...t) {
   return (o, s) => {
     let e = t.map(({ beats, lift, push, offset = 0, delay = 0 }, index) => {
       let d = beats.map((beat) => s.contacts[beat] + delay),
         p = d[0],
-        h = d.at(-1),
-        u = o.sample(s.hits[beats.at(-1)]),
+        h = /** @type {number} */ (d.at(-1)),
+        u = o.sample(s.hits[/** @type {number} */ (beats.at(-1))]),
         f = beats.map((beat) => s.impactPoint(o, beat)),
-        position = f.at(-1).clone().sub(u.root).setY(0).normalize(),
+        position = /** @type {Wm.Vector} */ (f.at(-1)).clone().sub(u.root).setY(0).normalize(),
         position2 = position.clone().cross(vector33)
       for (let b of f) b.addScaledVector(position2, offset).setY(Math.max(0, b.y - 1.55))
+      /** @type {Wm.Actor} */
       let actor = createActor(114 + index, 'hero', 0, 0, Math.atan2(-position.x, -position.z))
-      return (b, w) => {
+      return /** @type {ReturnType<Wm.Spawn>} */ (b, w) => {
         let clock = b.clock,
           V = clock - h,
           S = Math.min(b.clip.seconds, h + 0.92)

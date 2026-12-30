@@ -1,4 +1,6 @@
 // 按当前技能分批准备音效，切换战斗时取消旧加载。静音和重置都应覆盖尚未播放的提示。
+/** @import * as App from '../../types/index.ts' */
+/** @import * as Wm from '../skills/weapon-motions/contracts.ts' */
 import { b as ct } from './sample-bank.js'
 import { keyName } from '../input/keyboard.js'
 import { nextFrame } from '../core/next-frame.ts'
@@ -9,6 +11,11 @@ import { a as J, b as K } from '../skills/attack-preview.js'
 import { c as it, e as at } from './mixer.js'
 import { a as airUltimateClip, b as weaponClips } from '../config/clip-names.js'
 import { isHero, isPrimaryEcho, clamp, q as TAU } from '../animation/idle.ts'
+/**
+ * @param {number} t
+ * @param {string} e
+ * @param {number} level
+ */
 function O(t, e, level, impact = !1) {
   return {
     at: t,
@@ -32,16 +39,22 @@ var W = {
     O(2.026, 'cinders', 0.248232),
   ],
 }
-var lt = {
+var /** @type {Partial<Record<App.Weapon, { skills: readonly Wm.Motion[]; voice: Wm.Voice }>>} */ lt = {
     nodachi: ot,
     'gun-sword': Z,
   },
   set = new Set(['charge', 'split', 'cut', 'dive', 'finish']),
   set2 = new Set(['hit', 'heavy', 'bolt']),
   set3 = new Set(['swing', 'arc', 'sky'])
+/**
+ * @param {NonNullable<typeof lt[App.Weapon]>} t
+ * @param {string} e
+ * @param {boolean} a
+ */
 function _t(t, e, a) {
-  let i = t.skills.find((skill) => skill.clip === e),
-    beats = [],
+  let i = /* Each configured weapon clip is registered in its motion library. */
+    /** @type {Wm.Motion} */ (t.skills.find((skill) => skill.clip === e)),
+    /** @type {App.SoundBeat[]} */ beats = [],
     score = X(
       {
         ...i,
@@ -70,12 +83,21 @@ function _t(t, e, a) {
     }
   )
 }
+/**
+ * @param {App.SoundBeat[]} t
+ * @returns {App.SoundSelection['beat']}
+ */
 function wt(t) {
   return (e, a) => {
     let i = e.hits?.length ?? 0
     if (!(i < 2 || e.aerial)) return t[Math.round((a * (t.length - 1)) / (i - 1))]
   }
 }
+/**
+ * @param {string} t
+ * @param {App.SoundResolver} e
+ * @returns {App.SoundSelection | undefined}
+ */
 function kt(t, e) {
   if (t === 'arc') {
     let beat = e('gun_sword_combo_attack_shoot_all').beats[1],
@@ -90,14 +112,14 @@ function kt(t, e) {
       beat: (c) => (!c.retreat && c.shotStart != null ? beat3 : null),
     }
   }
-  let a = weaponClips['gun-sword'][t]
+  let a = /** @type {Partial<Record<string, string>>} */ (weaponClips['gun-sword'])[t]
   if (!a) return
   let { score, beats } = e(a)
   if (t === 'attack') {
     let beat4 = e('gun_sword_combo_attack_shoot_all').beats[0],
       c = [beats[0], beats[2], beat4, beats[3]]
     return {
-      beat: (action) => c[action.beat],
+      beat: (action) => c[/** @type {number} */ (action.beat)],
     }
   }
   return t === 'undertow'
@@ -110,6 +132,12 @@ function kt(t, e) {
         beat: () => beats[0],
       }
 }
+/**
+ * @param {App.Weapon} t
+ * @param {string} e
+ * @param {App.SoundResolver} a
+ * @returns {App.SoundSelection | undefined}
+ */
 function bt(t, e, a) {
   if (!lt[t]) return
   if (t === 'gun-sword') return kt(e, a)
@@ -120,13 +148,13 @@ function bt(t, e, a) {
       beat: (l) => (l.second == null ? beat : beat2),
     }
   }
-  let i = weaponClips[t]?.[keyName(e)]
+  let i = /** @type {Partial<Record<App.Weapon, Partial<Record<string, string>>>>} */ (weaponClips)[t]?.[keyName(e)]
   if (!i) return
   let { score, beats } = a(i)
   if (e === 'attack') {
     let beats2 = a('nodachi_combo_attack_air_all').beats
     return {
-      beat: (n) => beats[J.indexOf(n.clip)] ?? beats2[K.indexOf(n.clip)],
+      beat: (n) => beats[/** @type {readonly (string | undefined)[]} */ (J).indexOf(n.clip)] ?? beats2[/** @type {readonly (string | undefined)[]} */ (K).indexOf(n.clip)],
     }
   }
   return score.charge
@@ -138,16 +166,25 @@ function bt(t, e, a) {
         beat: wt(beats),
       }
 }
+/**
+ * @param {App.Weapon} t
+ * @param {App.SoundLoadout} e
+ * @param {boolean} a
+ */
 function St(t, e, a) {
-  let map = new Map(),
-    scores = [],
-    map2 = new Map()
+  let /** @type {Map<string, App.SoundSelection>} */ map = new Map(),
+    /** @type {App.SoundScore[]} */ scores = [],
+    /** @type {Map<string, App.SoundSection>} */ map2 = new Map()
+  /**
+   * @param {string} l
+   * @returns {App.SoundSection}
+   */
   function c(l) {
     if (!map2.has(l)) {
-      let u = _t(lt[t], l, a)
+      let u = _t(/** @type {NonNullable<typeof lt[App.Weapon]>} */ (lt[t]), l, a)
       ;(map2.set(l, u), scores.push(u.score))
     }
-    return map2.get(l)
+    return /** @type {App.SoundSection} */ (map2.get(l))
   }
   let trinity
   for (let skill of e.skills) {
@@ -178,16 +215,25 @@ function St(t, e, a) {
     trinity,
   }
 }
+/**
+ * @param {App.Weapon} t
+ * @param {App.SoundLoadout} e
+ * @returns {App.SoundTrack}
+ */
 function ft(t, e, a = !1) {
   if (t === 'gunner') return Y(e, a)
   let { scores, tracks, trinity } = St(t, e, a),
-    set4 = new Set(),
-    n = [],
-    l,
-    u,
-    m,
-    k,
-    o
+    /** @type {Set<Wm.WeaponEvent>} */ set4 = new Set(),
+    /** @type {{cue: App.SoundCue; due: number}[]} */ n = [],
+    /** @type {App.SoundAction | null | undefined} */ l,
+    /** @type {boolean | 0 | null | undefined} */ u,
+    /** @type {App.SoundTrinity | null | undefined} */ m,
+    /** @type {number} */ k,
+    /** @type {number} */ o
+  /**
+   * @param {App.SoundBeat | null | undefined} g
+   * @param {number} w
+   */
   function d(g, w) {
     if (g)
       for (let leadItem of g.lead)
@@ -196,21 +242,35 @@ function ft(t, e, a = !1) {
           due: w + leadItem.at - g.release,
         })
   }
+  /**
+   * @param {number} g
+   * @param {App.SoundSink} w
+   */
   function s(g, w) {
     let M = 0
     for (let h of n) h.due <= g ? w.play(h.cue) : (n[M++] = h)
     n.length = M
   }
+  /**
+   * @param {App.SoundTrinity | null | undefined} g
+   * @param {number} w
+   * @param {Wm.WeaponEvent[]} M
+   * @param {App.SoundSink} h
+   */
   function y(g, w, M, h) {
     if ((g && g !== m && ((m = g), (o = 0)), !m)) return
     g && (k = w - g.t)
     let I = g?.t ?? w - k,
-      S = m.aerial ? trinity.air : trinity.ground
+      S = m.aerial ? /** @type {NonNullable<typeof trinity>} */ (trinity).air : /** @type {NonNullable<typeof trinity>} */ (trinity).ground
     for (; o < S.length && S[o].at <= I;) h.play(S[o++])
-    if (!m.aerial && trinity.landing.length && M.some((q) => q.weapon === t && q.kind === 'finish' && q.impact))
-      for (let landingItem of trinity.landing) h.play(landingItem, landingItem.at - trinity.landing[0].at)
+    if (!m.aerial && /** @type {NonNullable<typeof trinity>} */ (trinity).landing.length && M.some((q) => q.weapon === t && q.kind === 'finish' && q.impact))
+      for (let landingItem of /** @type {NonNullable<typeof trinity>} */ (trinity).landing) h.play(landingItem, landingItem.at - /** @type {NonNullable<typeof trinity>} */ (trinity).landing[0].at)
     !g && o === S.length && (m = null)
   }
+  /**
+   * @param {App.CueFrame} g
+   * @param {App.SoundSink} w
+   */
   function T(g, w) {
     set4.clear()
     let { clock, attack, events } = g,
@@ -219,7 +279,7 @@ function ft(t, e, a = !1) {
     y(q, clock, events, w)
     let p = attack ?? (g.result === '胜利' ? l : null),
       action = S && p && tracks.get(p.id),
-      score = action?.score
+      score = /** @type {App.SoundSelection | null | undefined} */ (action)?.score
     if (
       attack !== l &&
       ((l = attack),
@@ -227,14 +287,14 @@ function ft(t, e, a = !1) {
       action && attack?.hits && attack.hits.forEach(({ at: b }, index) => d(action.beat(attack, index), attack.start + b)),
       attack && score?.charge)
     ) {
-      let cue = score.cues[0]
+      let cue = /** @type {App.ChargedScore} */ (score).cues[0]
       n.push({
         cue,
-        due: attack.start + cue.at,
+        due: /** @type {App.SoundAction} */ (attack).start + cue.at,
       })
     }
     let x = attack && score?.charge && attack.release == null
-    ;(x ? w.charge(score.pitch, Math.min(1, (clock - attack.start) / action.fullCharge)) : u && w.charge(null, null),
+    ;(x ? w.charge(/** @type {App.ChargedScore} */ (score).pitch, Math.min(1, (clock - /** @type {App.SoundAction} */ (attack).start) / /** @type {{fullCharge: number}} */ (action).fullCharge)) : u && w.charge(null, null),
       (u = x),
       s(clock, w))
     for (let event of events) {
@@ -244,14 +304,14 @@ function ft(t, e, a = !1) {
         set4.add(event)
         continue
       }
-      if (!action || !isHero(actor) || (event.skill && event.skill !== p.id) || (!set3.has(kind) && !set2.has(kind))) continue
-      let R = action.beat(p, index)
+      if (!action || !isHero(actor) || (event.skill && event.skill !== /** @type {App.SoundAction} */ (p).id) || (!set3.has(kind) && !set2.has(kind))) continue
+      let R = action.beat(/** @type {App.SoundAction} */ (p), index)
       if (R) {
         if ((set4.add(event), set3.has(kind))) {
-          p.hits || (d(R, p.start + (p.impact ?? 0)), s(clock, w))
+          /** @type {App.SoundAction} */ (p).hits || (d(R, /** @type {App.SoundAction} */ (p).start + (/** @type {App.SoundAction} */ (p).impact ?? 0)), s(clock, w))
           continue
         }
-        if (kind === 'bolt' && !p.hits) for (let leadItem of R.lead) w.play(leadItem)
+        if (kind === 'bolt' && !/** @type {App.SoundAction} */ (p).hits) for (let leadItem of R.lead) w.play(leadItem)
         if (a) {
           for (let shotItem of R.shot) (kind !== 'bolt' || shotItem.name !== 'pulse') && w.play(shotItem)
           if (event.impact)
@@ -273,6 +333,13 @@ var map3 = new Map(
     t,
   ]),
 )
+/**
+ * @param {App.SoundWeapon} t
+ * @param {readonly string[] | undefined} e
+ * @param {App.SoundWeapon | null | undefined} a
+ * @param {App.SoundSurface | undefined} i
+ * @returns {App.SoundTrack}
+ */
 function ut(t, e, a, i) {
   if (!a) return $(t, e, i)
   let f = e?.map((n) => n.replace(/^other_/, '')),
@@ -287,6 +354,12 @@ function ut(t, e, a, i) {
     covers: (n) => r.covers(n) || c.covers(n),
   }
 }
+/**
+ * @param {App.SoundWeapon} t
+ * @param {readonly string[] | undefined} e
+ * @param {App.SoundSurface | undefined} a
+ * @returns {App.SoundTrack}
+ */
 function $(t, e, a, paired = !1) {
   let f = t.id,
     skills = t.skills.filter((skill) => !(paired && skill.id === 'ult') && (!e || e.includes(skill.inputSlot ?? keyName(skill.id)))),
@@ -299,33 +372,38 @@ function $(t, e, a, paired = !1) {
       },
       !!c,
     ),
-    map = new Map(),
-    map2 = new Map(),
+    /** @type {Map<string | undefined, App.LoadedTrack>} */ map = new Map(),
+    /** @type {Map<string, App.ChargedScore>} */ map2 = new Map(),
     scores = [...n.scores]
   c && scores.push(c.score)
-  let k
+  let /** @type {boolean | undefined} */ k
+  /** @param {App.SoundTechnique | undefined} s */
   function o(s) {
     if (!s || map.has(s.skill.clip)) return
     let { audio } = s,
-      T = c && !s.support ? audio.swings(c, s.impactAudio?.(a)) : audio
-    ;(map.set(audio.clip, T), scores.push(T.score), audio.score.charge && map2.set(s.clip, audio.score), o(s.air))
+      T = c && !s.support ? /** @type {App.BindStrike} */ (audio.swings)(c, s.impactAudio?.(/** @type {App.SoundSurface} */ (a))) : audio
+    ;(map.set(audio.clip, T), scores.push(T.score), audio.score.charge && map2.set(s.clip, /** @type {App.ChargedScore} */ (audio.score)), o(s.air))
   }
   for (let skill of skills) {
     if (!skill.technique) continue
     let y = t.techniques?.find((technique) => technique.skill.clip === skill.technique)
     o(y ?? map3.get(skill.technique))
   }
+  /**
+   * @param {App.CueFrame} s
+   * @param {App.SoundSink} y
+   */
   function d(s, y) {
     let { hero, events } = s,
       w = s.weapon === f && map2.get(hero.clip),
       M = w && (w.drone ? hero.time <= w.charge : hero.time < w.charge)
     ;(k && !M && y.charge(null, null),
       n.update(s, y),
-      M && y.charge(w.pitch, hero.time / w.charge, w.drone),
+      M && y.charge(/** @type {App.ChargedScore} */ (w).pitch, hero.time / /** @type {App.ChargedScore} */ (w).charge, /** @type {App.ChargedScore} */ (w).drone),
       (k = M))
     for (let event of events)
       if (!(!event.actor || !(isHero(event.actor) || isPrimaryEcho(event.actor)))) {
-        if (event.kind === 'skillAudio') map.get(event.technique)?.play(y, event)
+        if (event.kind === 'skillAudio') map.get(event.technique)?.play(y, /** @type {App.TrackEvent & Wm.Playback} */ (event))
         else if (event.weapon === f) {
           let I = event.impact && map.get(event.technique)?.contact
           I ? I(y, event, s.clock) : c?.play(y, event, s.clock)
@@ -351,6 +429,13 @@ var { exp, sin, tanh } = Math,
     chain: 0.48,
     hum: 1,
   }
+/**
+ * @param {keyof typeof pt} t
+ * @param {number} e
+ * @param {number} a
+ * @param {number} i
+ * @param {number} f
+ */
 function xt(t, e, a, i, f) {
   let r = TAU * (47 * e + 0.81 * (1 - exp(-68 * e)))
   if (t === 'depth')
@@ -392,6 +477,10 @@ function xt(t, e, a, i, f) {
   let c = (0.57 + 0.43 * sin(92 * e + 2.61 * sin(248 * e))) ** 4
   return (1.9 * i + 1.17 * f) * (c + 0.16) * exp(-10 * e) + 1.49 * a * exp(-29 * e)
 }
+/**
+ * @param {AudioContext} t
+ * @param {keyof typeof pt | 'pulse' | 'nova'} e
+ */
 function H(t, e) {
   if (e === 'pulse' || e === 'nova') return at(t, e)
   let a = 32e3,
@@ -425,8 +514,12 @@ function H(t, e) {
   }
   return buffer
 }
+/**
+ * @param {AudioContext} audio
+ * @param {AudioNode} [destination]
+ */
 function mt(audio, destination = audio.destination) {
-  let set4 = new Set(),
+  let /** @type {Set<App.SoundSource>} */ set4 = new Set(),
     dynamicsCompressor = audio.createDynamicsCompressor()
   ;((dynamicsCompressor.threshold.value = -15),
     (dynamicsCompressor.knee.value = 12),
@@ -435,8 +528,9 @@ function mt(audio, destination = audio.destination) {
     (dynamicsCompressor.release.value = 0.17))
   let gain = audio.createGain()
   ;((gain.gain.value = 0.82), dynamicsCompressor.connect(gain).connect(destination))
-  let r,
+  let /** @type {App.SoundSource | null | undefined} */ r,
     c = !1
+  /** @param {App.SoundSource} o */
   function n(o) {
     let currentTime = audio.currentTime,
       { source, gain: gain2 } = o
@@ -446,9 +540,15 @@ function mt(audio, destination = audio.destination) {
       set4.delete(o),
       o === r && (r = null))
   }
+  /** @param {(source: App.SoundSource) => boolean} [o] */
   function l(o) {
     for (let set4Item of set4) (!o || o(set4Item)) && n(set4Item)
   }
+  /**
+   * @param {(App.SoundCue & {loop?: false}) | App.LoopCue} o
+   * @param {AudioBuffer | undefined} buffer
+   * @returns {App.SoundSource | undefined}
+   */
   function u(o, buffer, currentTime = audio.currentTime, y = 1, T = 1, g = 0) {
     if (c || !buffer) return
     o.offset == null &&
@@ -456,7 +556,7 @@ function mt(audio, destination = audio.destination) {
         ...o,
         offset: 0,
       })
-    let { offset, rate = 1, loop = !1 } = o,
+    let { offset, rate = 1, loop = !1 } = /** @type {typeof o & {offset: number}} */ (o),
       I = g * rate
     if (I >= Math.min(buffer.duration - offset, o.gate ?? 1 / 0)) return
     if (set4.size >= 36) {
@@ -475,18 +575,18 @@ function mt(audio, destination = audio.destination) {
       gain3 = gain2.gain
     if (((gain3.value = 0), o.recorded)) gain3.value = o.level * T
     else if (!loop) {
-      let b = U(o, buffer.duration, bufferSource.playbackRate.value),
+      let b = U(/** @type {Wm.Timing} */ (o), buffer.duration, bufferSource.playbackRate.value),
         V = b * 0.72 - g / y,
         D = V < 0 ? Math.exp(V / (b * 0.05)) : 1
       ;(gain3.setValueAtTime(0, currentTime),
-        gain3.linearRampToValueAtTime(o.level * T * D, currentTime + 0.002),
+        gain3.linearRampToValueAtTime(/** @type {number} */ (o.level) * T * D, currentTime + 0.002),
         gain3.setTargetAtTime(0, currentTime + Math.max(0.002, V), b * 0.05))
     }
     bufferSource.connect(gain2)
     let _ = o.pan && audio.createStereoPanner?.()
     _
-      ? ((_.pan.value = o.pan),
-        o.name === 'wind' && _.pan.linearRampToValueAtTime(-o.pan, currentTime + 0.18 / fraction),
+      ? ((_.pan.value = /** @type {number} */ (o.pan)),
+        o.name === 'wind' && _.pan.linearRampToValueAtTime(-/** @type {number} */ (o.pan), currentTime + 0.18 / fraction),
         gain2.connect(_).connect(dynamicsCompressor))
       : gain2.connect(o.recorded ? destination : dynamicsCompressor)
     let x = {
@@ -507,6 +607,11 @@ function mt(audio, destination = audio.destination) {
       x
     )
   }
+  /**
+   * @param {AudioBuffer | undefined} o
+   * @param {number | null} pitch
+   * @param {number | null} level
+   */
   function m(o, pitch, level) {
     if (level == null) {
       r && n(r)
@@ -517,7 +622,7 @@ function mt(audio, destination = audio.destination) {
       (r ??= u(
         {
           name: 'hum',
-          rate: pitch * 0.71,
+          rate: /** @type {number} */ (pitch) * 0.71,
           offset: 0,
           loop: !0,
         },
@@ -526,10 +631,10 @@ function mt(audio, destination = audio.destination) {
       !r || (level === r.level && pitch === r.pitch))
     )
       return
-    ;((r.level = level), (r.pitch = pitch))
+    ;((/** @type {App.SoundSource} */ (r).level = level), (/** @type {App.SoundSource} */ (r).pitch = /** @type {number} */ (pitch)))
     let currentTime = audio.currentTime
-    ;(r.gain.setTargetAtTime(0.036 + 0.154 * level, currentTime, 0.043),
-      r.source.playbackRate.setTargetAtTime(pitch * (0.71 + 0.55 * level), currentTime, 0.064))
+    ;(/** @type {App.SoundSource} */ (r).gain.setTargetAtTime(0.036 + 0.154 * level, currentTime, 0.043),
+      /** @type {App.SoundSource} */ (r).source.playbackRate.setTargetAtTime(/** @type {number} */ (pitch) * (0.71 + 0.55 * level), currentTime, 0.064))
   }
   function k() {
     c || ((c = !0), l(), dynamicsCompressor.disconnect(), gain.disconnect())
@@ -541,7 +646,7 @@ function mt(audio, destination = audio.destination) {
     dispose: k,
   }
 }
-var At = {
+var /** @type {Record<string, App.SampleVolume>} */ At = {
   wind: {
     gain: 0.42,
     overlap: 0.24,
@@ -604,9 +709,18 @@ var At = {
     overlap: 0.25,
   },
 }
+/**
+ * @param {AudioContext} t
+ * @param {AudioNode | undefined} e
+ */
 function ht(t, e) {
   let a = mt(t, e),
-    map = new Map()
+    /** @type {Map<App.SampleVolume, number>} */ map = new Map()
+  /**
+   * @param {App.SoundCue} c
+   * @param {AudioBuffer | undefined} n
+   * @param {number} l
+   */
   function f(c, n, l) {
     if (!n) return
     let u = !c.impact && !c.recorded && !c.sync && At[c.name.replace(/_\d+\.mp3$/, '')]
@@ -635,7 +749,7 @@ var Ct = {
     charge() {},
   },
   dt = [0.3, 1.2],
-  F = 'shear'
+  /** @type {'shear'} */ F = 'shear'
 /**
  * @param {import('../../types/index.ts').CueMixer} t
  * @param {'body' | 'hide' | 'plate' | 'glass'} [e]
@@ -643,16 +757,20 @@ var Ct = {
  * @returns {import('../../types/index.ts').CombatAudio}
  */
 function createCombatAudio(t, e, a) {
-  let map = new Map(),
-    map2 = new Map(),
-    set4 = new Set(),
+  let /** @type {Map<string, AudioBuffer>} */ map = new Map(),
+    /** @type {Map<string, { at: number; attempt: number }>} */ map2 = new Map(),
+    /** @type {Set<string>} */ set4 = new Set(),
     abortController = new AbortController(),
-    n,
-    l,
-    u,
-    m,
-    k,
-    o
+    /** @type {App.SoundTrack | null} */ n,
+    /** @type {ReturnType<typeof ht> | undefined} */ l,
+    /** @type {boolean} */ u,
+    /** @type {Promise<void[]> | null | undefined} */ m,
+    /** @type {boolean} */ k,
+    /** @type {AbortController | null} */ o
+  /**
+   * @param {string} p
+   * @param {App.SoundTrack} v
+   */
   async function d(p, v, _ = 0) {
     let x = await t.sampleFile(p, abortController.signal)
     n === v &&
@@ -660,13 +778,17 @@ function createCombatAudio(t, e, a) {
         ? map.set(p, x)
         : _ < dt.length &&
           map2.set(p, {
-            at: t.ctx.currentTime + dt[_],
+            at: /** @type {AudioContext} */ (t.ctx).currentTime + dt[_],
             attempt: _ + 1,
           }))
   }
   function s() {
-    for (let [p, v] of map2) t.ctx.currentTime < v.at || (map2.delete(p), d(p, n, v.attempt))
+    for (let [p, v] of map2) /** @type {AudioContext} */ (t.ctx).currentTime < v.at || (map2.delete(p), d(p, /** @type {App.SoundTrack} */ (n), v.attempt))
   }
+  /**
+   * @param {string[]} p
+   * @param {AbortSignal} v
+   */
   async function y(p, v) {
     let _ = performance.now()
     for (let x of p) {
@@ -680,7 +802,7 @@ function createCombatAudio(t, e, a) {
         if (v.aborted) return
         _ = performance.now()
       }
-      map.set(x, H(t.ctx, x))
+      map.set(x, H(/** @type {AudioContext} */ (t.ctx), /** @type {Parameters<typeof H>[1]} */ (x)))
     }
   }
   function T() {
@@ -691,6 +813,11 @@ function createCombatAudio(t, e, a) {
     for (let set4Item of set4) map.has(set4Item) || (set4Item.endsWith('.mp3') ? p.push(d(set4Item, n)) : v.push(set4Item))
     return (v.length && ((o = new AbortController()), p.push(y(v, o.signal))), (m = Promise.all(p)), m)
   }
+  /**
+   * @param {App.SoundWeapon} p
+   * @param {readonly string[]} [v]
+   * @param {App.SoundWeapon | null} [_]
+   */
   function g(p, v, _) {
     ;(S(), (u = !!v), (n = ut(p, v, _, e)))
     for (let score of n.scores) {
@@ -699,15 +826,15 @@ function createCombatAudio(t, e, a) {
     }
     return (ct(t, set4), T())
   }
-  let w = {
+  let /** @type {App.SoundSink} */ w = {
     play(p, v = 0) {
       if (!t.levels.effects) return
       let _ = map.get(p.name),
-        x = t.ctx.currentTime + v
-      if (_) l.play(p, _, x)
+        x = /** @type {AudioContext} */ (t.ctx).currentTime + v
+      if (_) /** @type {ReturnType<typeof ht>} */ (l).play(p, _, x)
       else if (p.contact && p.impact) {
         let { level, pan, rate = 1 } = p
-        l.play(
+        ;/** @type {ReturnType<typeof ht>} */ (l).play(
           {
             name: F,
             level,
@@ -724,12 +851,18 @@ function createCombatAudio(t, e, a) {
       l?.charge(map.get(_), p, t.levels.effects ? v : null)
     },
   }
+  /**
+   * @param {App.Weapon} p
+   * @param {App.CueOutput} v
+   * @param {App.TrackEvent} _
+   */
   function M(p, v, _) {
-    return (u && !isHero(_.actor)) || a?.covers(_) || n.covers(_)
+    return (u && !isHero(_.actor)) || a?.covers(_) || /** @type {App.SoundTrack} */ (n).covers(_)
   }
   function h() {
     ;(k && l?.stop(), (k = !1))
   }
+  /** @param {App.CueFrame} p */
   function I(p) {
     n &&
       (t.audible && t.levels.effects ? (m || T(), map2.size && s(), (k = !0)) : h(),

@@ -1,4 +1,9 @@
 // 音频通道绑定与战斗界面。
+/** @import * as PlatformTypes from '../../../types/platform.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as DuelTypes from './duel.ts' */
 import { skillShortcut } from '../../ui/skill-description.js'
 import { c as Ss, e as Xd, h as Kd } from '../../audio/playback.js'
 import { outfits } from '../../config/outfits.js'
@@ -8,25 +13,25 @@ import { signals } from './audio.js'
 import { preload } from './hit-feedback.js'
 import { textContent } from './readout.js'
 
-function h6(audio, e, n) {
+function h6(/** @type {AudioContext} */ audio, /** @type {AudioNode} */ e, /** @type {PlatformTypes.AudioHost} */ n) {
   if (!n?.Audio || !audio?.createMediaElementSource) return
   let gain = audio.createGain()
   gain.connect(e)
   let i = Ss(n, audio, gain, c),
-    map = new Map()
+    /** @type {Map<string, BoundariesTypes.MusicTrack>} */ map = new Map()
   for (let [l, u] of Object.entries(Xd))
     map.set(l, {
       ...u,
       onEnded: c,
     })
   let o = !1,
-    s = null
+    /** @type {(() => void) | null | undefined} */ s = null
   function c() {
     let l = s
     ;((s = null), l?.())
   }
   return {
-    handles: (l) => l === 'music_combat' || l === 'music_rage' || l === 'music_victory',
+    handles: (/** @type {string} */ l) => l === 'music_combat' || l === 'music_rage' || l === 'music_victory',
     get starting() {
       return i.starting
     },
@@ -36,6 +41,7 @@ function h6(audio, e, n) {
     select() {},
     duck() {},
     phase() {},
+     /** @param {boolean} l @param {() => void} [u] */
     finish(l, u) {
       if (o) return
       o = !0
@@ -59,10 +65,11 @@ function h6(audio, e, n) {
 }
 var id = class extends AudioMixer {
   stopShots() {
-    ;(super.stopShots(), this.hall?.reset())
+    ;(super.stopShots(), /** @type {PresentationTypes.Mixer} */ (this).hall?.reset())
   }
 }
-function m6(t) {
+/** @returns {PresentationTypes.Mixer} */
+function m6(/** @type {import('../../core/loadout.ts').Weapon} */ t) {
   return new id({
     effectMix: Kd,
     signals,
@@ -76,7 +83,7 @@ function m6(t) {
     createMusic: h6,
   })
 }
-function v6(t, e) {
+function v6(/** @type {BoundariesTypes.KeyBindings} */ t, /** @type {ContractsTypes.CueState} */ e) {
   if (typeof document > 'u')
     return {
       update() {},
@@ -95,7 +102,7 @@ function v6(t, e) {
       dispose() {},
     }
   let a = document.getElementById('frame') ?? hudElement,
-    element = null
+    /** @type {HTMLStyleElement|null} */ element = null
   document.head &&
     ((element = document.createElement('style')),
     (element.dataset.morrowHud = ''),
@@ -121,13 +128,13 @@ function v6(t, e) {
     buttonElement.append(document.createElement('kbd'), document.createElement('span')))
   let l = document.getElementById('dock') ?? hudElement,
     u = t,
-    f = null,
-    d = null,
-    p = (w, textContent2) => {
+    /** @type {PresentationTypes.Family} */ f = null,
+    /** @type {PresentationTypes.Bindings} */ d = null,
+    p = (/** @type {HTMLElement} */ w, /** @type {string} */ textContent2) => {
       w.textContent !== textContent2 && (w.textContent = textContent2)
     }
   function h() {
-    let w = (z) => skillShortcut(u, z)[0],
+    let w = (/** @type {string} */ z) => skillShortcut(u, z)[0],
       M = f ? d?.labelFor('attack', f) : skillShortcut(u, 'attack').join(' / ')
     e.attackCue = M ? 'Strike \xB7 ' + M : '斩击'
     let k = (f ? d?.labelFor('guard', f) : w('guard')) || '防御'
@@ -138,7 +145,7 @@ function v6(t, e) {
   function m(w = u) {
     ;((u = w), h())
   }
-  function v(w, M) {
+  function v(/** @type {PresentationTypes.Family} */ w, /** @type {PresentationTypes.Bindings} */ M) {
     ;((f = w || null), (d = M || null), h())
   }
   function x() {
@@ -146,16 +153,17 @@ function v6(t, e) {
     for (let w of o) w.classList.remove('chosen')
     ;((buttonElement.hidden = !0), (divElement2.dataset.skip = ''), p(divElement2, ''))
   }
-  function g(w, M = '', skip = '', z = null) {
+  function g(/** @type {DuelTypes.BattleView} */ w, M = '', skip = '', /** @type {import('./crossing.ts').Prompt | null} */ z = null) {
     ;(z && buttonElement.parentNode !== l && l.append(buttonElement), Kp(buttonElement, z))
     let { foe, combat } = w,
       mind = foe.mind,
       C = !!mind.split && !combat.result
     if (((divElement.hidden = !C), C)) {
-      divElement.classList.toggle('closing', mind.split.stage === 'commit' || mind.split.stage === 'strike')
-      let { stage, frame: frame2, times } = mind.split,
+      divElement.classList.toggle('closing', /** @type {DuelTypes.Split} */ (mind.split).stage === 'commit' || /** @type {DuelTypes.Split} */ (mind.split).stage === 'strike')
+      let { stage, frame: frame2, times } = /** @type {DuelTypes.Split} */ (mind.split),
         A = times.strike - frame2 - 1
       divElement.classList.toggle('striking', stage === 'strike' && A * combat.tick <= combat.rules.parryWindow)
+      /** @type {Partial<DuelTypes.Skill> | null} */
       let action = w.unit.action
       for (let [F, D] of o.entries()) D.classList.toggle('chosen', action?.id === 'guard' && action.lane === F)
     }

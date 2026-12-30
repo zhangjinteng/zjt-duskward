@@ -1,4 +1,8 @@
+/** @import * as E from './contracts.ts' */
 // 依地表高度更新招式范围和痕迹。
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
 import { C as Xt, o as Ke, q as st } from '../../animation/lion.js'
 import { c as Yo } from '../../effects/impact.js'
 import { seededRandom } from '../../core/random.ts'
@@ -28,7 +32,7 @@ import { clamp, distanceBetween, smoothStep, q as TAU } from '../../animation/id
 import { In } from './animation-data.js'
 import { Te, Fo, pn, $t, _o, fn, Br, Xe, Ce, Gr, d0, u0, h0, dn } from './hazard-materials.js'
 
-function Dr(n, e) {
+function Dr(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e) {
   let { innerRing, outerRing, radius } = e,
     matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     s = seededRandom(8241),
@@ -38,7 +42,7 @@ function Dr(n, e) {
       {
         length: dn,
       },
-      () => ({
+      () => /** @type {E.Ejecta} */ ({
         age: 10,
       }),
     ),
@@ -50,9 +54,10 @@ function Dr(n, e) {
     pointLight = new PointLight(16747317, 0, 11, 2)
   n.add(pointLight)
   let g = 0,
+    /** @type {E.Attack|null} */
     m,
     c = 0
-  function f(T, S, z, P, strength, vertical, yaw, angle, stone = !1, C = 0) {
+  function f(/** @type {number} */ T, /** @type {number} */ S, /** @type {number} */ z, /** @type {string} */ P, /** @type {number} */ strength, /** @type {number} */ vertical, /** @type {number} */ yaw, /** @type {number} */ angle, stone = !1, C = 0) {
     let j = l[g++ % dn]
     if (
       (Object.assign(j, {
@@ -75,7 +80,7 @@ function Dr(n, e) {
     let intensity = 96 * strength * strength * (matches ? 0.23 : 1)
     pointLight.intensity < intensity && (pointLight.position.set(T, S + 1.16, z), pointLight.color.copy(j.hue), (pointLight.intensity = intensity))
   }
-  function y(T, S, z, P, V) {
+  function y(/** @type {string} */ T, /** @type {IdleTypes.PlanarPoint} */ S, /** @type {number} */ z, /** @type {number} */ P, /** @type {boolean} */ V) {
     for (let index = 0; index < P; index++) {
       let k = (index * TAU) / P,
         position2 = st(S, k, z)
@@ -83,7 +88,7 @@ function Dr(n, e) {
         f(position2.x, 0.08, position2.z, T, 0.49, 0.64, k + (V ? Math.PI : 0), 1.19, !1, 0.056 * (index % 3))
     }
   }
-  function v(T) {
+  function v(/** @type {E.Attack} */ T) {
     let shade = T.shade
     for (let index = 0; index < 6; index++) {
       let P = index * 2.4,
@@ -97,7 +102,7 @@ function Dr(n, e) {
       }
     }
   }
-  function u(T, position2) {
+  function u(/** @type {E.Attack|undefined} */ T, /** @type {IdleTypes.PlanarPoint} */ position2) {
     if (!T || u0.has(T.key)) return
     if (T.shade) return v(T)
     if (T.key === 'halo') return y(T.key, Ke, (innerRing + outerRing) * 0.5, 16, !1)
@@ -127,18 +132,18 @@ function Dr(n, e) {
       }
     }
   }
-  function w(T, position2, z, P, V) {
+  function w(/** @type {E.Attack} */ T, /** @type {BoundariesTypes.Position} */ position2, /** @type {number} */ z, /** @type {number} */ P, /** @type {boolean} */ V) {
     f(position2.x, position2.y + 0.075, position2.z, T.key, P, 0.06, z, 1.95, V)
   }
-  function b(T, S) {
+  function b(/** @type {number} */ T, /** @type {E.Frame} */ S) {
     let attack = S.attack
     ;((impulse2.age += T), (pointLight.intensity *= Math.exp(-12 * T)))
     for (let P of l) P.age < 1.5 && (P.age += T)
     if ((attack !== m && ((c = 0), (m = attack)), attack?.key === 'fault-line' && attack.live)) {
-      let P = attack.length / attack.count
-      for (; c < attack.count && c <= attack.progress * (attack.count + 2);) {
-        let position2 = st(attack.origin, attack.direction, (c++ + 0.5) * P)
-        distanceBetween(Ke, position2) <= radius && f(position2.x, 0.08, position2.z, 'fault-line', 0.51, 0.46, attack.direction, TAU)
+      let P = /** @type {E.Attack} */ (attack).length / /** @type {E.Attack} */ (attack).count
+      for (; c < /** @type {E.Attack} */ (attack).count && c <= /** @type {E.Attack} */ (attack).progress * (/** @type {E.Attack} */ (attack).count + 2);) {
+        let position2 = st(/** @type {E.Attack} */ (attack).origin, /** @type {E.Attack} */ (attack).direction, (c++ + 0.5) * P)
+        distanceBetween(Ke, position2) <= radius && f(position2.x, 0.08, position2.z, 'fault-line', 0.51, 0.46, /** @type {E.Attack} */ (attack).direction, TAU)
       }
     }
     if (
@@ -154,10 +159,10 @@ function Dr(n, e) {
         (c++, y(attack.key, Ke, innerRing - 0.19, 12, !1), f(0, 0.08, 0, 'duskfall', 1.51, 0.21, attack.direction, TAU, !0)),
       attack?.key === 'black-rain' && attack.rain)
     )
-      for (; c < attack.waves && attack.elapsed >= attack.wind + c * attack.interval;) {
-        for (let P = c; P < attack.rain.length; P += attack.waves) {
-          let position3 = attack.rain[P]
-          f(position3.x, 0.059, position3.z, attack.key, 0.45, 0.95, 0, TAU)
+      for (; c < /** @type {E.Attack} */ (attack).waves && /** @type {E.Attack} */ (attack).elapsed >= /** @type {E.Attack} */ (attack).wind + c * /** @type {E.Attack} */ (attack).interval;) {
+        for (let P = c; P < /** @type {E.Attack} */ (attack).rain.length; P += /** @type {E.Attack} */ (attack).waves) {
+          let position3 = /** @type {E.Attack} */ (attack).rain[P]
+          f(position3.x, 0.059, position3.z, /** @type {E.Attack} */ (attack).key, 0.45, 0.95, 0, TAU)
         }
         c++
       }
@@ -195,7 +200,7 @@ var g0 = new Set([
     'skewer',
   ]),
   m0 = new Set(['fault-line', 'thunderhead', 'molt', 'black-marble', 'halo', 'duskfall'])
-function y0(n, { radius }) {
+function y0(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ { radius }) {
   let shaderMaterial = new ShaderMaterial({
       transparent: !0,
       depthWrite: !1,
@@ -279,7 +284,7 @@ function y0(n, { radius }) {
     t = Xe(n, 'Impact fractures', new ge(2, 2).rotateX(-Math.PI / 2), shaderMaterial, 6)
   return ((t.renderOrder = 2), t)
 }
-function Er(n, e, o) {
+function Er(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {E.Ground} */ o) {
   let { radius } = e,
     r = y0(n, e),
     a = Xe(
@@ -296,7 +301,7 @@ function Er(n, e, o) {
       {
         length: a.instanceMatrix.count,
       },
-      () => ({
+      () => /** @type {E.StoneChip} */ ({
         age: 10,
       }),
     ),
@@ -304,7 +309,7 @@ function Er(n, e, o) {
       {
         length: r.instanceMatrix.count,
       },
-      () => ({
+      () => /** @type {E.Crack} */ ({
         age: 10,
       }),
     ),
@@ -314,10 +319,10 @@ function Er(n, e, o) {
     matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     g = 0,
     m = 0
-  function c(position2, b, x, T) {
+  function c(/** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ b, /** @type {number} */ x, /** @type {boolean} */ T) {
     f(position2.x, position2.z, b, 0.42 + 2.52 * x, 2, T)
   }
-  function f(w, b, angle, reach, slash, palette) {
+  function f(/** @type {number} */ w, /** @type {number} */ b, /** @type {number} */ angle, /** @type {number} */ reach, /** @type {number|boolean} */ slash, /** @type {number|boolean} */ palette) {
     Object.assign(i[m++ % i.length], {
       age: 0,
       x: w,
@@ -361,7 +366,7 @@ function Er(n, e, o) {
       })
     }
   }
-  function y(w, position2) {
+  function y(/** @type {E.Attack|undefined} */ w, /** @type {IdleTypes.PlanarPoint} */ position2) {
     if (!w) return
     let x = g0.has(w.key),
       T = $t.has(w.key)
@@ -381,7 +386,7 @@ function Er(n, e, o) {
       T ? 0.094 : x ? 0.036 : 0.06
     )
   }
-  function v(w, b) {
+  function v(/** @type {number} */ w, /** @type {readonly E.Hit[]} */ b) {
     for (let position2 of b) {
       if (position2.technique) {
         let S = Yo(position2)
@@ -449,24 +454,25 @@ function Er(n, e, o) {
 }
 var x0 = new Set(['gold-claw', 'hunt-swipe']),
   w0 = new Set(['headlong', 'cutoff', 'hunt-rush'])
-function Or(n, e, o, t) {
+function Or(/** @type {E.Ground} */ n, /** @type {E.Fractures} */ e, /** @type {E.Bursts} */ o, /** @type {E.Layout['floorAt']} */ t) {
   let matches = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
     position2 = {
       x: 0,
       y: 0,
       z: 0,
     },
+    /** @type {E.Attack|null} */
     s,
-    i,
-    p,
-    l,
-    h,
-    d,
-    g
+    /** @type {number} */ i,
+    /** @type {number} */ p,
+    /** @type {boolean} */ l,
+    /** @type {boolean} */ h,
+    /** @type {boolean} */ d,
+    /** @type {boolean} */ g
   function m() {
     ;((s = null), (p = i = 0))
   }
-  function c(v, u) {
+  function c(/** @type {E.Attack|undefined} */ v, /** @type {E.Frame} */ u) {
     return !u.profile || !v || !n.paws
       ? !1
       : v === s
@@ -480,7 +486,7 @@ function Or(n, e, o, t) {
             : ((s = v), (g = !0), (p = 3), (i = h ? 0.55 : d ? 0.46 : 0.16), !0))
   }
   function f() {
-    let { tip, velocity } = n.slash(),
+    let { tip, velocity } = /** @type {{tip:THREE.Vector3;velocity:THREE.Vector3}} */ (n.slash()),
       w = t(tip.x, tip.z)
     if (w === null || tip.y > w + 0.066) {
       g || (p = 0)
@@ -488,10 +494,10 @@ function Or(n, e, o, t) {
     }
     if (g) {
       ;((g = !1), (position2.x = tip.x), (position2.y = w), (position2.z = tip.z))
-      let S = s.hunting ? 0.31 : 0.68
-      if ((n.scatter(position2, velocity.x, velocity.z, S * (matches ? 0.45 : 1), !0), !s.hunting)) {
+      let S = /** @type {E.Attack} */ (s).hunting ? 0.31 : 0.68
+      if ((n.scatter(position2, velocity.x, velocity.z, S * (matches ? 0.45 : 1), !0), !/** @type {E.Attack} */ (s).hunting)) {
         let angle = Math.atan2(velocity.x, velocity.z)
-        if ((o.paw(s, position2, angle, S, !1), !matches)) return 0.032
+        if ((o.paw(/** @type {E.Attack} */ (s), position2, angle, S, !1), !matches)) return 0.032
       }
       return
     }
@@ -506,7 +512,7 @@ function Or(n, e, o, t) {
       ;((position2.x = tip.x), (position2.z = tip.z), n.scrape(position2, b, x, magnitude, 0.92, !0), matches || n.scatter(position2, b, x, 0.29, !0))
     }
   }
-  function y(v, u) {
+  function y(/** @type {number} */ v, /** @type {E.Frame} */ u) {
     if (!p) return 0
     let { paws: paws2 } = n,
       { boss, battle } = u
@@ -519,16 +525,16 @@ function Or(n, e, o, t) {
     let T = 0
     for (let index = 0; index < 2; index++) {
       let z = 1 << index,
-        P = paws2[index]
+        P = /** @type {NonNullable<E.Ground["paws"]>} */ (paws2)[index]
       if (!(z & p) || !P.planted || (d && P.plantAge > 0.07)) continue
       p &= ~z
       let { sole, side, drop } = P,
-        F = l && !s.hunting,
+        F = l && !/** @type {E.Attack} */ (s).hunting,
         C = (F ? 1 : l ? 0.77 : d ? 0.52 : 0.8) * (0.87 + 0.13 * Math.min(1, drop * 0.16)),
         j = boss.yaw + side * (d ? 0.73 : 0.44),
         W = C * (matches ? 0.68 : 1),
-        I = s.key === 'black-noon' || s.key === 'compass-rose'
-      ;(e.gouge(sole, j, W, I), d || o.paw(s, sole, j, C * (g ? 0.8 : 0.6), g && F && !matches))
+        I = /** @type {E.Attack} */ (s).key === 'black-noon' || /** @type {E.Attack} */ (s).key === 'compass-rose'
+      ;(e.gouge(sole, j, W, I), d || o.paw(/** @type {E.Attack} */ (s), sole, j, C * (g ? 0.8 : 0.6), g && F && !matches))
       let magnitude = Math.hypot(sole.x - u.player.x, sole.z - u.player.z)
       ;(g && !matches && (T = 0.094 * C * Math.min(1, 7 / Math.max(1, magnitude))), (g = !1))
     }
@@ -543,7 +549,7 @@ function Or(n, e, o, t) {
     }
   )
 }
-function Yr(n, e) {
+function Yr(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e) {
   let shaderMaterial = new ShaderMaterial({
       transparent: !0,
       depthWrite: !1,
@@ -591,7 +597,7 @@ function Yr(n, e) {
       {
         length: t,
       },
-      () => ({
+      () => /** @type {E.Scrape} */ ({
         life: 0,
       }),
     ),
@@ -599,7 +605,7 @@ function Yr(n, e) {
     color = new Color(),
     p = 0,
     l = 0
-  function h(c, f, y, v, u, w, b, x = !1) {
+  function h(/** @type {number} */ c, /** @type {number} */ f, /** @type {number|null} */ y, /** @type {number} */ v, /** @type {number} */ u, /** @type {number} */ w, /** @type {number} */ b, /** @type {boolean|number} */ x = !1) {
     y === null ||
       b < 0.001 ||
       (object3D.position.set(c, y + 0.028, f),
@@ -609,7 +615,7 @@ function Yr(n, e) {
       r.setMatrixAt(l, object3D.matrix),
       r.setColorAt(l++, color.setRGB(b, +x, c + f)))
   }
-  function d(position2, f, y, v, force, claw = !1) {
+  function d(/** @type {E.Position} */ position2, /** @type {number} */ f, /** @type {number} */ y, /** @type {number} */ v, /** @type {number} */ force, claw = !1) {
     let position3 = a[p++ % t]
     ;((position3.life = position3.duration = 0.48 + force * 0.75),
       (position3.x = position2.x - f * 0.5),
@@ -620,7 +626,7 @@ function Yr(n, e) {
       (position3.claw = claw),
       (position3.force = force))
   }
-  function g(c) {
+  function g(/** @type {number} */ c) {
     for (let position2 of a) {
       if (position2.life <= 0) continue
       let y = Math.max(0, position2.life - c) / position2.duration
@@ -651,10 +657,10 @@ function v0() {
       () => e(),
     ),
     uint8Array = new Uint8Array(64 ** 2)
-  function r(s, i) {
+  function r(/** @type {number} */ s, /** @type {number} */ i) {
     let p = Math.floor(s),
       l = Math.floor(i),
-      h = (d, g) => o[(d & 63) + 64 * (g & 63)]
+      h = (/** @type {number} */ d, /** @type {number} */ g) => o[(d & 63) + 64 * (g & 63)]
     return ze.lerp(ze.lerp(h(p, l), h(p + 1, l), s - p), ze.lerp(h(p, l + 1), h(p + 1, l + 1), s - p), i - l)
   }
   for (let index = 0; index < uint8Array.length; index++) {
@@ -700,12 +706,12 @@ function b0() {
       }`,
   })
 }
-function Xr(n, e, o) {
+function Xr(/** @type {THREE.Scene} */ n, /** @type {E.Layout} */ e, /** @type {()=>number} */ o) {
   let t = Array.from(
       {
         length: 56,
       },
-      () => ({
+      () => /** @type {E.Shard} */ ({
         life: 0,
       }),
     ),
@@ -713,7 +719,7 @@ function Xr(n, e, o) {
       {
         length: 128,
       },
-      () => ({
+      () => /** @type {E.Shard} */ ({
         life: 0,
       }),
     ),
@@ -732,7 +738,7 @@ function Xr(n, e, o) {
     l = [12886924, 16307626, 11175024, 9729128, 7231317],
     h = 0,
     d = 0
-  function g(position2, y, v, u, w = !1) {
+  function g(/** @type {E.Position} */ position2, /** @type {number} */ y, /** @type {number} */ v, /** @type {number} */ u, w = !1) {
     let b = w ? 1 : Math.ceil(3.5 * u),
       x = Math.ceil((w ? 3 : 12) * u),
       angle = Math.atan2(y, v)
@@ -758,7 +764,7 @@ function Xr(n, e, o) {
         (position3.tone = z ? 0.81 + o() * 0.33 : l[Math.floor(o() * l.length)]))
     }
   }
-  function m(f) {
+  function m(/** @type {number} */ f) {
     let y = 0,
       v = Math.exp(-f * 3.4)
     for (let position2 of t) {
@@ -825,7 +831,7 @@ var Jt = 40,
       {
         length: Jt,
       },
-      () => ({
+      () => /** @type {E.TrailPoint} */ ({
         p: new Vector3(),
       }),
     ),
@@ -892,10 +898,10 @@ var Jt = 40,
     gl_FragColor=vec4(color,light*min(1.,opacity));
     #include <colorspace_fragment>
   }`
-function Nr(n, e) {
+function Nr(/** @type {THREE.Scene} */ n, /** @type {number} */ e) {
   let bufferGeometry = new BufferGeometry(),
     t = e * (Jt + 2)
-  function r(f, y) {
+  function r(/** @type {string} */ f, /** @type {number} */ y) {
     let bufferAttribute = new BufferAttribute(new Float32Array(t * 2 * y), y)
     return (bufferAttribute.setUsage(Re), bufferGeometry.setAttribute(f, bufferAttribute), bufferAttribute)
   }
@@ -930,7 +936,7 @@ function Nr(n, e) {
     n.add(mesh))
   let vector3 = new Vector3(),
     g = 0
-  function m(f, y, v, u) {
+  function m(/** @type {E.TrailPoint[]} */ f, /** @type {number} */ y, /** @type {number} */ v, /** @type {number} */ u) {
     if (y < 2) return
     let w = v + (u + 1) * 0.023
     for (let index2 = -1; index2 <= y; index2++) {
@@ -942,7 +948,7 @@ function Nr(n, e) {
         (a.setXYZ(g, position2.x, position2.y, position2.z), s.setXYZ(g, vector3.x, vector3.y, vector3.z), i.setXYZW(g++, index3 ? V : -V, z, light, w))
     }
   }
-  function c(f) {
+  function c(/** @type {number} */ f) {
     ;((shaderMaterial.uniforms.seconds.value += f),
       (mesh.visible = g > 0),
       mesh.visible && (bufferGeometry.setDrawRange(0, (g / 2 - 1) * 6), (a.needsUpdate = s.needsUpdate = i.needsUpdate = !0)),

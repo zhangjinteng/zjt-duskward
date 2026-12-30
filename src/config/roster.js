@@ -128,9 +128,9 @@ const weapons = {
 /** @param {number} value */
 const padTime = (value) => String(value).padStart(2, '0')
 
-/** @param {number} seconds */
+/** @param {number} [seconds] */
 function formatTime(seconds) {
-  if (!Number.isFinite(seconds) || seconds < 0) return '—'
+  if (!/** @type {(v: number | undefined) => v is number} */ (Number.isFinite)(seconds) || seconds < 0) return '—'
   const hundredths = Math.floor(seconds * 100 + 1e-8)
   return (
     padTime(Math.floor(hundredths / 6000)) +
@@ -147,13 +147,19 @@ function formatTime(seconds) {
  * @returns {import('../../types/index.ts').Selection}
  */
 function resolveSelection(query, saved = {}) {
+  /**
+   * @template {object} T
+   * @param {T} choices
+   * @param {...import('../../types/index.ts').SavedLoadout['opener']} values
+   * @returns {keyof T & string}
+   */
   const firstValid = (choices, ...values) =>
-    values.find((value) => Object.hasOwn(choices, value)) ?? Object.keys(choices)[0]
+    /** @type {keyof T & string} */ (values.find((value) => Object.hasOwn(choices, /** @type {PropertyKey} */ (value))) ?? Object.keys(choices)[0])
   const boss = [query.get('boss'), saved?.boss]
     .map((id) => bosses.find((entry) => entry.id === id && entry.load))
     .find(Boolean)
   return {
-    boss: boss ?? bosses[0],
+    boss: /** @type {import('../../types/index.ts').Selection['boss']} */ (boss ?? bosses[0]),
     tier: firstValid(difficulties, query.get('mode'), saved?.tier),
     weapon: firstValid(weapons, query.get('weapon'), saved?.loadout?.opener, saved?.weapon),
   }

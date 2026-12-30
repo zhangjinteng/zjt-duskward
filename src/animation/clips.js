@@ -86,7 +86,7 @@ function validateClips(catalog, rig, strict = !1) {
  */
 async function loadClipSamples(catalog, read) {
   let tracks = catalog.clips.flatMap(({ id: o, frames, gripStride }) => {
-    let c = (r, a) => [o + r, (frames + 1) * a * Float32Array.BYTES_PER_ELEMENT],
+    let c = /** @returns {[path:string, bytes:number]} */ (/** @type {string} */ r, /** @type {number} */ a) => [o + r, (frames + 1) * a * Float32Array.BYTES_PER_ELEMENT],
       p = [c('.poses', catalog.stride)]
     return (gripStride && p.push(c('.grips', gripStride)), p)
   })
@@ -105,7 +105,7 @@ async function loadClipSamples(catalog, read) {
  * @returns {Record<string, import('../../types/index.ts').Motion & import('../../types/index.ts').DecodedClip>}
  */
 function mapClips({ stride, clips }, take) {
-  let mapped = {}
+  let /** @type {Record<string, import('./library.ts').Decoded>} */ mapped = {}
   for (let clip of clips) {
     let sampleCount = clip.frames + 1,
       samples = take(sampleCount * stride),

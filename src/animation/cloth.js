@@ -1,4 +1,5 @@
 // 布料各点沿骨架运动后受距离约束，偏移量在蒙皮之后叠加到顶点。
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
 import { Ic as Vector3 } from '../vendor/three-webgl.js'
 var columns = 16,
   rows = 7,
@@ -22,7 +23,7 @@ var columns = 16,
       return new Vector3(Math.sin(angle) * (0.227 + 0.15 * m), belt - m * K, 0.04 + Math.cos(angle) * (0.19 + 0.054 * m))
     },
   ),
-  j = []
+  /** @type {{i:number; j:number; rest:number; stiffness:number}[]} */ j = []
 for (let index = columns; index < h; index++) {
   let p = index % columns === columns - 1 ? index + 1 - columns : index + 1
   for (let [a, stiffness] of [
@@ -74,9 +75,9 @@ function B() {
     vector32 = new Vector3(),
     vector33 = new Vector3(),
     float32Array2 = new Float32Array(12),
-    R,
+    /** @type {BoundariesTypes.ClothPose|undefined} */ R,
     v = 0
-  function V(o, d, s) {
+  function V(/** @type {BoundariesTypes.Position} */ o, /** @type {BoundariesTypes.Position} */ d, /** @type {number} */ s) {
     vector32.subVectors(d, o)
     let r = 1 / Math.max(1e-6, vector32.lengthSq())
     for (let index2 = columns; index2 < h; index2++) {
@@ -87,7 +88,7 @@ function B() {
       u < s * s && a[index2].addScaledVector(vector3, s / Math.sqrt(u + 1e-9) - 1)
     }
   }
-  function G(o, d) {
+  function G(/** @type {BoundariesTypes.ClothPose} */ o, /** @type {number} */ d) {
     for (let index2 = columns; index2 < h; index2++) {
       let r = a[index2]
       ;(vector3.subVectors(r, m[index2]).multiplyScalar(0.958).clampLength(0, 0.17),

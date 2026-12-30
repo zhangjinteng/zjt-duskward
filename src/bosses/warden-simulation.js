@@ -1,3 +1,8 @@
+/** @import { LiveUnit, PoseActor, PlanarPoint, Tier, Weapon } from '../../types/index.ts' */
+/** @import { Battle, Fighter, Rules, Content, HeroPose } from '../combat/runtime.ts' */
+/** @import { BossMove, BossPlan, Warden, WardenActor, WardenMind, WardenOptions, WardenFactory, InitWarden,
+ * WardenCast, WardenPattern, WardenChoice, WardenContext, WardenAttack, WardenBrain, RingBattle,
+ * Pending, Spin, Leap, Eruption, Sweep, Wave, Crossing, MotionPath, Sample } from '../combat/warden.ts' */
 // 按难度组合闪避、跳跃取消和场地规则，再由模拟推进首领与玩家状态。远程普攻的韧性倍率在此单独覆盖。
 import {
   createWardenAttack,
@@ -68,14 +73,16 @@ import {
 import { createActor } from '../animation/idle.ts'
 import { isMobilityAction } from '../combat/mobility.ts'
 import { difficultyRules, defaultWeapon } from '../config/rules.js'
+/** @param {WardenOptions} [options] */
 function Kr({ tier = 'easy', loadout = ['nodachi', null], seed = 1 } = {}) {
-  let setup = Cr[tier]
+  let setup = Cr[/** @type {keyof typeof Cr} */ (tier)]
   return nr({
     setup,
     seed,
     loadout,
   })
 }
+/** @param {InitWarden} options */
 function nr({ setup, seed, loadout, library = X }) {
   if (!setup) throw new RangeError('Unknown difficulty')
   let combatSimulation = new CombatSimulation({
@@ -110,10 +117,11 @@ function nr({ setup, seed, loadout, library = X }) {
     combatSimulation
   )
 }
+/** @param {BossPlan} options */
 function Nr({ pursuit, landing }) {
   let t = jr(pursuit),
     a = 0
-  return (n, i, o) => {
+  return /** @param {WardenActor} n @param {Warden} i @param {number} [o] */ (n, i, o) => {
     let c = n.y
     if ((copyActorPose(n, i), landing))
       if (o == null) a = 0
@@ -126,34 +134,39 @@ function Nr({ pursuit, landing }) {
 }
 var Mt = 1e-9,
   WardenBattle = class extends FighterPresentation {
+    /** @type {Warden|undefined} */
     #r
+    /** @type {ReturnType<typeof Nr>|undefined} */
     #n
     #a
     #t = 0
-    constructor(r = 'easy', t = defaultWeapon, a = null, n = Kr) {
+    /** @param {Tier} [r] @param {Weapon} [t] @param {Weapon|null} [a] @param {WardenFactory} [n] */
+    constructor(r = 'easy', t = /** @type {Weapon} */ (defaultWeapon), a = null, n = Kr) {
       ;(super(), (this.#a = n), this.reset(r, t, a))
     }
-    reset(difficulty = this.difficulty, primary = this.primary, a = arguments.length > 1 ? null : this.alternate) {
+    /** @param {Tier} [difficulty] @param {Weapon} [primary] @param {Weapon|null} [a] */
+    reset(difficulty = /** @type {Tier} */ (this.difficulty), primary = this.primary, a = arguments.length > 1 ? null : this.alternate) {
       let battle = this.#a({
         tier: difficulty,
         loadout: [primary, a],
       })
-      ;(this.attach(battle, battle.unit('p1')),
-        (this.#r = battle.foes(this.unit)[0]),
-        (this.#n = Nr(battle.content.bosses.get(this.#r.boss))),
+      ;(this.attach(battle, /** @type {Fighter} */ (battle.unit('p1'))),
+        (this.#r = /** @type {Warden} */ (battle.foes(this.unit)[0])),
+        (/** @type {ReturnType<typeof Nr>} */ (this.#n) = Nr(battle.content.bosses.get(/** @type {Warden} */ (this.#r).boss))),
         (this.difficulty = difficulty),
-        (this.boss = createActor(1, 'boss', 0, 0, 0)),
+        (this.boss = /** @type {WardenActor} */ (createActor(1, 'boss', 0, 0, 0))),
         (this.visualTime = 0),
         (this.#t = 0),
-        (this.actors = []),
+        (this.actors = /** @type {PoseActor[]} */ ([])),
         this.#e())
     }
     get foe() {
-      return this.#r
+      return /** @type {Warden} */ (this.#r)
     }
     get active() {
       return this.combat.state.engaged
     }
+    /** @param {boolean} r */
     set active(r) {
       this.combat.state.engaged = !!r
     }
@@ -161,20 +174,20 @@ var Mt = 1e-9,
       return this.combat.result
     }
     get stagger() {
-      return this.#r.poise
+      return /** @type {Warden} */ (this.#r).poise
     }
     get stun() {
-      return this.#r.stun
+      return /** @type {Warden} */ (this.#r).stun
     }
     get dangers() {
       return this.combat.state.hazards
     }
     get hazards() {
-      return this.combat.content.bosses.get(this.#r.boss).hazards
+      return this.combat.content.bosses.get(/** @type {Warden} */ (this.#r).boss).hazards
     }
     get hard() {
       if (this.difficulty === 'easy') return null
-      let enemy = this.#r
+      let enemy = /** @type {Warden} */ (this.#r)
       return {
         phase: enemy.mind.phase,
         armored: enemy.armor < 1,
@@ -183,29 +196,32 @@ var Mt = 1e-9,
       }
     }
     get readout() {
-      let enemy = this.#r,
-        bossStatus = readBossStatus(this.combat, enemy, enemy.clock, this.unit)
+      let enemy = /** @type {Warden} */ (this.#r),
+        /** @type {ReturnType<typeof readBossStatus> & {phase?: number | null}} */ bossStatus = readBossStatus(this.combat, enemy, enemy.clock, this.unit)
       return ((bossStatus.staggered &&= !this.charging), (bossStatus.phase = enemy.mind.phase ?? null), bossStatus)
     }
     get nextBoss() {
-      return this.#r.wake
+      return /** @type {Warden} */ (this.#r).wake
     }
+    /** @param {number} wake */
     set nextBoss(wake) {
-      this.#r.wake = wake
+      /** @type {Warden} */ (this.#r).wake = wake
     }
+    /** @param {number} r @param {number} t */
     stand(r, t) {
-      ;((this.unit.z = r), (this.#r.z = t), this.#e())
+      ;((this.unit.z = r), (/** @type {Warden} */ (this.#r).z = t), this.#e())
     }
+    /** @param {number} [tick] @param {PlanarPoint} [t] */
     step(tick = this.combat.tick, t = zeroDirection) {
       let { tick: tick2 } = this.combat
-      ;((this.visualTime += tick), (this.#t += tick))
-      let n = this.owing(t)
+      ;((/** @type {number} */ (this.visualTime) += tick), (this.#t += tick))
+      let /** @type {import("../../types/index.ts").FrameInput|null|undefined} */ n = this.owing(t)
       for (; this.#t + Mt >= tick2;) {
         this.#t = Math.max(0, this.#t - tick2)
-        let { x: i, z: o, yaw } = this.hero,
+        let { x: i, z: o, yaw } = /** @type {HeroPose} */ (this.hero),
           unit = this.unit,
           u = unit.hitstop > 0,
-          p = this.#r.hitstop > 0 ? 0 : tick2
+          p = /** @type {Warden} */ (this.#r).hitstop > 0 ? 0 : tick2
         ;(this.combat.step([n]),
           (n = this.spent(n)),
           this.#e(p),
@@ -220,21 +236,23 @@ var Mt = 1e-9,
             ))
       }
     }
+    /** @param {number} [r] */
     #e(r) {
-      let unit = this.#r,
+      let unit = /** @type {Warden} */ (this.#r),
         a = this.reflect({
           unit,
-          actor: this.boss,
+          actor: /** @type {WardenActor} */ (this.boss),
         })
-      ;(this.#n(this.boss, unit, r),
-        (this.boss.hp = this.combat.vitality(unit)),
-        (this.boss.phase = unit.mind.phase ?? 1),
-        (this.boss.flash = this.combat.flashes.of(unit)),
-        (this.boss.recoil = unit.recoil),
-        (this.actors.length = 0),
-        this.actors.push(this.hero, this.boss, ...a))
+      ;(/** @type {ReturnType<typeof Nr>} */ (this.#n)(/** @type {WardenActor} */ (this.boss), unit, r),
+        (/** @type {WardenActor} */ (this.boss).hp = this.combat.vitality(unit)),
+        (/** @type {WardenActor} */ (this.boss).phase = unit.mind.phase ?? 1),
+        (/** @type {WardenActor} */ (this.boss).flash = this.combat.flashes.of(unit)),
+        (/** @type {WardenActor} */ (this.boss).recoil = unit.recoil),
+        (/** @type {PoseActor[]} */ (this.actors).length = 0),
+        /** @type {PoseActor[]} */ (this.actors).push(/** @type {HeroPose} */ (this.hero), /** @type {WardenActor} */ (this.boss), ...a))
     }
   }
+/** @param {WardenMind} e @param {LiveUnit} position @param {number} t */
 function G(e, position, t) {
   let orbit = e.orbit
   if (!orbit || orbit.id !== position.id) {
@@ -261,13 +279,15 @@ function G(e, position, t) {
     (orbit.speed = orbit.duration ? orbit.speed + (c - orbit.speed) * clamp(7 * t) : c),
     (orbit.duration = Math.min(1, orbit.duration + t)))
 }
+/** @param {WardenMind} e @param {LiveUnit} r */
 function ar(e, r) {
   let orbit = e.orbit
   return orbit?.id === r.id && orbit?.duration >= 0.65
 }
+/** @param {WardenMind} e @param {LiveUnit} position @param {number} t */
 function K(e, position, t) {
   if (!ar(e, position)) return position
-  let orbit = e.orbit,
+  let orbit = /** @type {NonNullable<WardenMind['orbit']>} */ (e.orbit),
     n = e.nightmare ? 0.94 : 0.68,
     fraction = clamp((orbit.speed * t * n) / lengthXZ(position.x, position.z), -1.1, 1.1),
     o = cosAngle(fraction),
@@ -277,6 +297,7 @@ function K(e, position, t) {
     z: position.z * o - position.x * c,
   }
 }
+/** @param {{unit:LiveUnit;foe:Warden}} actors @param {string} t */
 function Yr({ unit, foe: foe2 }, t) {
   let a = unit.x - foe2.x,
     n = unit.z - foe2.z,
@@ -304,7 +325,7 @@ var ir = qr([
     ['caldera', 'wave', 'counter', 'eruption', 'plunge', 'crossing', 'sweep'],
     ['caldera', 'crossing', 'plunge', 'wave', 'sweep', 'eruption', 'counter', 'plunge'],
   ]),
-  St = [
+  /** @type {WardenChoice[]} */ St = [
     ...wardenPatternsWithoutSpin,
     {
       id: 'sweep',
@@ -327,13 +348,14 @@ var ir = qr([
       id: 'wave',
     },
   ],
-  $r = (e) => e === 'wave' || e === 'crossing',
-  vr = (e) => e === 'breaker' || e === 'charge' || e === 'pursuit'
+  /** @type {(key:string) => boolean} */ $r = (e) => e === 'wave' || e === 'crossing',
+  /** @type {(key:string) => boolean} */ vr = (e) => e === 'breaker' || e === 'charge' || e === 'pursuit'
+/** @param {WardenMind} e @param {string} r */
 function br(e, r) {
   let [t, a] = e.recent
   return r !== t && r !== a && !($r(r) && $r(t)) && !(vr(r) && vr(t))
 }
-var rt = Tr(({ id: e, travel }, { mind, orbit }) => {
+var rt = Tr(/** @param {WardenChoice} move @param {WardenContext} context */ ({ id: e, travel }, { mind, orbit }) => {
   if (!br(mind, e)) return 0
   let n = mind.recent.indexOf(e),
     i = n < 0 ? 1 : (n - 1) * 0.16,
@@ -341,6 +363,12 @@ var rt = Tr(({ id: e, travel }, { mind, orbit }) => {
     c = e === 'plunge' || e === 'crossing' || e === 'eruption' || e === 'wave'
   return i * o * (orbit && c ? 2.5 : 1)
 })
+/** @param {WardenMind} mind
+ * @param {Warden} origin
+ * @param {LiveUnit} target
+ * @param {number} a
+ * @param {number} n
+ * @param {boolean} i */
 function Wt(mind, origin, target, a, n, i) {
   if (mind.pattern === 0 && mind.phase > 1) return mind.phase === 2 ? 'refuge' : 'caldera'
   if ((mind.untilSpin === void 0 && (mind.untilSpin = 1 + er(n, 0, 'ors-spin', 3)), mind.untilSpin <= 0 && a <= 12.5))
@@ -356,10 +384,10 @@ function Wt(mind, origin, target, a, n, i) {
   if (mind.pattern > 0 && i) {
     for (let l of ['counter', 'wave']) if (br(mind, l) && c.some((u) => u.id === l)) return l
   }
-  return rt.next(mind, c, Fr(n, 'ors'), {
+  return /** @type {WardenChoice} */ (rt.next(mind, c, Fr(n, 'ors'), {
     mind,
     orbit: ar(mind, target),
-  }).id
+  })).id
 }
 var S = {
   enter: ir.enter,
@@ -368,6 +396,11 @@ var S = {
     ...rt.create(),
     recent: [],
   }),
+  /** @param {WardenMind} e
+   * @param {Warden} origin
+   * @param {LiveUnit} target
+   * @param {number} a
+   * @param {boolean} [n] */
   next(e, origin, target, a, n = !1) {
     let distance = distanceXZ(origin, target)
     if (!e.hard) {
@@ -377,9 +410,10 @@ var S = {
     let o = Wt(e, origin, target, distance, a, n)
     return S.record(e, o)
   },
+  /** @param {WardenMind} e @param {string} r */
   record(e, r) {
     return (
-      r !== 'whirlwind' && e.untilSpin > 0 && e.untilSpin--,
+      r !== 'whirlwind' && /** @type {number} */ (e.untilSpin) > 0 && /** @type {number} */ (e.untilSpin)--,
       e.pattern++,
       e.recent.unshift(r),
       e.recent.length > 5 && e.recent.pop(),
@@ -387,6 +421,7 @@ var S = {
     )
   },
 }
+/** @param {number[][]} e */
 function or(e) {
   return e.map(([r, t, a, n]) => [r, t * 1.25, a * 1.25, n * 1.25])
 }
@@ -472,13 +507,19 @@ var cr = {
     ]),
   },
   et = Math.max(..._.path.map((e) => e[3]))
+/** @param {Required<MotionPath>} e @param {number} r @param {number} t */
 function Bt(e, r, t) {
   let { takeoff, landing, path } = e,
-    o = path.at(-1)[3],
+    o = /** @type {number[]} */ (path.at(-1))[3],
     c = Math.min(1, r / (o - landing + takeoff)),
     l = (t - takeoff) / (landing - takeoff)
   return t * c + (r - o * c) * clamp(l)
 }
+/** @param {Battle} e
+ * @param {Sample} position
+ * @param {Sweep|Eruption} t
+ * @param {MotionPath} a
+ * @param {number} n */
 function N(e, position, t, a, n) {
   let { path } = a,
     o = 1
@@ -488,22 +529,23 @@ function N(e, position, t, a, n) {
     fraction = clamp((n - c[0]) / (l[0] - c[0])),
     p = lerp(c[1], l[1], fraction),
     M = lerp(c[3], l[3], fraction),
-    T = a === _ ? M * t.scale : Bt(a, t.reach, M),
+    T = a === _ ? M * /** @type {Sweep} */ (t).scale : Bt(/** @type {Required<MotionPath>} */ (a), /** @type {Eruption & {reach:number}} */ (t).reach, M),
     fr = cosAngle(t.yaw),
     dr = sinAngle(t.yaw)
   ;((position.x = t.from.x + fr * p + dr * T),
     (position.z = t.from.z + fr * T - dr * p),
     (position.y = lerp(c[2], l[2], fraction)),
-    e.arena?.(e, position))
+    e.arena?.(e, /** @type {LiveUnit} */ (position)))
 }
+/** @param {Battle} battle @param {Warden} origin @param {Eruption} t @param {number} a */
 function nt(battle, origin, t, a) {
   if (t.reach === void 0) {
-    let target = battle.state.hazards.find((hazard) => hazard.owner === origin.id && hazard.id === t.mark)
+    let target = /** @type {import('../combat/warden.ts').Hazard} */ (battle.state.hazards.find((hazard) => hazard.owner === origin.id && hazard.id === t.mark))
     if (((origin.yaw = yawTo(origin, target)), origin.clock < t.lock))
       return setAnimationClip(origin, 'hammer_guard_all', origin.clock - t.start)
     let distance = distanceXZ(origin, target)
     ;((t.reach = Math.max(0, distance - (distance < target.radius ? 1.65 : 3.05 * 1.25))),
-      (t.long = t.reach > tt.path.at(-1)[3]),
+      (t.long = t.reach > /** @type {number[]} */ (tt.path.at(-1))[3]),
       (t.yaw = origin.yaw))
   }
   let n = t.long ? cr : tt,
@@ -511,8 +553,9 @@ function nt(battle, origin, t, a) {
   if (origin.clock < i) return setAnimationClip(origin, 'hammer_guard_all', origin.clock - t.start)
   let o = 1 + Math.min(0, a) / (t.impact - i)
   ;(setAnimationClip(origin, n.clip, n.contact * o + Math.max(0, a)),
-    !t.landed && (N(battle, origin, t, n, o * n.path.at(-1)[0]), (t.landed = a >= 0)))
+    !t.landed && (N(battle, origin, t, n, o * /** @type {number[]} */ (n.path.at(-1))[0]), (t.landed = a >= 0)))
 }
+/** @param {Warden} position @param {Leap} r @param {number} t @param {number} a */
 function lr(position, r, t, a) {
   let fraction = clamp((position.clock - r.start) / (t - r.start)),
     fraction2 = clamp((fraction - 0.08) / 0.92),
@@ -523,10 +566,11 @@ var origin2 = {
   x: 0,
   z: 0,
 }
+/** @param {PlanarPoint} target @param {number} r */
 function jt(target, r) {
   let t = 6.2 + D(r, 0, 'ors-radius') * 1.6,
     distance = distanceXZ(origin2, target),
-    n = (l) => acosAngle(clamp((distance * distance + t * t - l * l) / (2 * Math.max(0.01, distance) * t), 0, 1)),
+    n = /** @param {number} l */ (l) => acosAngle(clamp((distance * distance + t * t - l * l) / (2 * Math.max(0.01, distance) * t), 0, 1)),
     i = D(r, 0, 'ors-side') < 0.5 ? -1 : 1,
     o = lerp(n(6), n(9), D(r, 0, 'ors-refuge')),
     angle = distance < 0.1 ? i * 2 * o : yawTo(origin2, target) + i * o
@@ -535,6 +579,7 @@ function jt(target, r) {
     z: cosAngle(angle) * t,
   }
 }
+/** @param {RingBattle} battle @param {Warden} enemy @param {Leap} t @param {Fighter} origin */
 function it(battle, enemy, t, origin) {
   let target = jt(origin, battle.state.seed),
     { nightmare } = enemy.mind,
@@ -560,17 +605,20 @@ var { clip, contact, seconds } = whirlwindMotion,
   sr = 2.33,
   Y = 0.83,
   lt = 1.63
+/** @param {PlanarPoint} position @param {Spin} r */
 function ot(position, r) {
   ;((position.x = lerp(r.from.x, position.x, r.entryScale)), (position.z = lerp(r.from.z, position.z, r.entryScale)))
 }
+/** @param {Battle} e @param {Warden} r @param {Spin} t @param {PlanarPoint} a */
 function mt(e, r, t, a) {
   createHazard(e, r, t, 'strike', a, 3.25, 16, t.follow, {
     strike: t.index,
     swing: !0,
   })
 }
+/** @param {Battle} e @param {Warden} origin @param {Spin} t */
 function Dt(e, origin, t) {
-  let target = e.unit(origin.target),
+  let target = /** @type {Fighter} */ (e.unit(/** @type {string} */ (origin.target))),
     n = shortestAngleDelta(origin.yaw, yawTo(origin, target)),
     i = Math.abs(n) > 1.82,
     o = origin.mind.nightmare ? 0.88 : 0.72
@@ -593,6 +641,7 @@ function Dt(e, origin, t) {
     (t.follow += seconds),
     mt(e, origin, t, t.to))
 }
+/** @param {RingBattle} battle @param {Warden} position @param {Spin} t */
 function Ot(battle, position, t) {
   let path = {
       from: {
@@ -601,9 +650,9 @@ function Ot(battle, position, t) {
       },
       yaw: position.yaw,
     },
-    unit = {
+    unit = /** @type {Sample} */ ({
       solid: !0,
-    }
+    })
   ;(sampleWardenTravel(battle, unit, path, hammerTravel, from),
     (path.from.x = position.x - unit.x),
     (path.from.z = position.z - unit.z),
@@ -620,6 +669,7 @@ function Ot(battle, position, t) {
       strike: t.index,
     }))
 }
+/** @param {Warden} actor @param {Spin} r */
 function Rt(actor, r) {
   let fraction = clamp(1 - (r.follow - actor.clock) / seconds),
     fraction2 = smoothStep01(fraction)
@@ -631,6 +681,7 @@ function Rt(actor, r) {
     time = contact + (r.index - 1 + n + fraction) * Pt
   setAnimationClip(actor, clip, time)
 }
+/** @param {Battle} e @param {Warden} actor @param {Spin} t */
 function At(e, actor, t) {
   actor.clock >= t.follow && (t.landed ??= actor.clock)
   let a = actor.clock - (t.landed ?? t.follow),
@@ -640,16 +691,16 @@ function At(e, actor, t) {
     setAnimationClip(actor, clip, time),
     (actor.trail = clamp(1 - Math.abs(a) * 3.5)))
 }
-var wardenAttack = createWardenAttack({
+var wardenAttack = createWardenAttack(/** @type {WardenAttack<Spin>} */ ({
   id: whirlwindMotion.move,
   clip,
   wind: 1.21,
   recovery: 4 * seconds + Y + lt,
   prepare(e, origin, t, target) {
     ;((t.sweeps = origin.mind.nightmare ? 5 : 3), (t.index = 0), (t.follow = t.impact))
-    let target2 = {
+    let target2 = /** @type {Sample} */ ({
       solid: !0,
-    }
+    })
     ;(sampleWardenTravel(e, target2, t, hammerTravel, contact),
       (t.entryScale = clamp((distanceXZ(origin, target) - 1.35) / Math.max(0.01, distanceXZ(origin, target2)))),
       ot(target2, t),
@@ -667,7 +718,7 @@ var wardenAttack = createWardenAttack({
     ;((actor.trail = clamp(1 + (n + 0.23) * 4)),
       !(actor.clock < t.follow) && (t.index++, t.index === t.sweeps ? Ot(e, actor, t) : Dt(e, actor, t)))
   },
-})
+}))
 var target3 = {
     x: 0,
     z: 0,
@@ -675,10 +726,17 @@ var target3 = {
   contact2 = 0.746,
   ut = 1.334,
   $ = 0.633,
-  F = (position, angle, t) => ({
+  /** @type {(position:PlanarPoint, yaw:number, length:number) => PlanarPoint} */ F = (position, angle, t) => ({
     x: position.x + sinAngle(angle) * t,
     z: position.z + cosAngle(angle) * t,
   })
+/** @param {RingBattle} battle
+ * @param {Warden} r
+ * @param {WardenCast} t
+ * @param {PlanarPoint} position
+ * @param {number} yaw
+ * @param {number} i
+ * @param {boolean} [silent] */
 function v(battle, r, t, position, yaw, i, silent = !1) {
   let l = position.x * sinAngle(yaw) + position.z * cosAngle(yaw),
     u = Math.max(0, Math.abs(position.x * cosAngle(yaw) - position.z * sinAngle(yaw)) - 1.17),
@@ -694,6 +752,12 @@ function v(battle, r, t, position, yaw, i, silent = !1) {
     },
   })
 }
+/** @param {RingBattle} e
+ * @param {Warden} r
+ * @param {WardenCast} t
+ * @param {PlanarPoint} a
+ * @param {number} n
+ * @param {number} i */
 function qt(e, r, t, a, n, i) {
   let o = Math.floor(n / 2)
   for (let index = 0; index < n; index++) {
@@ -701,7 +765,7 @@ function qt(e, r, t, a, n, i) {
     v(e, r, t, a, l, i, index !== o)
   }
 }
-var wardenAttack2 = createWardenAttack({
+var wardenAttack2 = createWardenAttack(/** @type {WardenAttack<Leap>} */ ({
     id: 'plunge',
     clip: 'hammer_jump_attack',
     wind: 1.05,
@@ -735,8 +799,8 @@ var wardenAttack2 = createWardenAttack({
           (t.end = i + (actor.mind.nightmare ? 0.62 : 0.1)))
       }
     },
-  }),
-  wardenAttack3 = createWardenAttack({
+  })),
+  wardenAttack3 = createWardenAttack(/** @type {WardenAttack<Eruption>} */ ({
     id: 'eruption',
     clip: cr.clip,
     wind: 1.65,
@@ -753,8 +817,8 @@ var wardenAttack2 = createWardenAttack({
     animate(e, r, t, a, n) {
       ;(nt(e, r, t, n), n >= 0 && (r.armor = 1))
     },
-  }),
-  wardenAttack4 = createWardenAttack({
+  })),
+  wardenAttack4 = createWardenAttack(/** @type {WardenAttack<Crossing>} */ ({
     id: 'crossing',
     clip: 'hammer_attack_hammerdown_all',
     wind: 0.99,
@@ -775,8 +839,8 @@ var wardenAttack2 = createWardenAttack({
       let i = enemy.mind.nightmare || enemy.mind.phase === 3 ? 3 : 2
       qt(e, enemy, t, t.pivot, i, t.follow)
     },
-  }),
-  Ct = createWardenAttack({
+  })),
+  Ct = createWardenAttack(/** @type {WardenAttack<Sweep>} */ ({
     id: 'sweep',
     clip: _.clip,
     wind: 0.75,
@@ -803,13 +867,13 @@ var wardenAttack2 = createWardenAttack({
             : setAnimationClip(actor, 'hammer_attack_basic_b', 0.617 + n - $)
       if (n < 0 || t.follow) return
       t.follow = t.impact + $
-      let target = e.unit(actor.target)
+      let target = /** @type {Fighter} */ (e.unit(/** @type {string} */ (actor.target)))
       ;((actor.yaw = yawTo(actor, target)),
         createHazard(e, actor, t, 'strike', F(actor, actor.yaw, 1.62 * 1.25), 3.28, 31, t.follow, {
           strike: 1,
         }))
     },
-  }),
+  })),
   Ut = createWardenAttack({
     id: 'counter',
     clip: 'hammer_attack_basic_b',
@@ -830,13 +894,14 @@ var wardenAttack2 = createWardenAttack({
         n >= 0 && (actor.armor = 1))
     },
   })
+/** @param {RingBattle} battle @param {Warden} origin @param {Wave} t @param {number} a @param {number} n */
 function ht(battle, origin, t, a, n) {
   let o = battle.rules.ring + distanceXZ(origin, target3) + 11.4 * battle.tick
   createHazard(battle, origin, t, 'wave', origin, o, a, n, {
     end: n + o / 11.4,
   })
 }
-var Vt = createWardenAttack({
+var Vt = createWardenAttack(/** @type {WardenAttack<Wave>} */ ({
   id: 'wave',
   clip: 'hammer_attack_hammerdown_all',
   wind: 1.07,
@@ -857,10 +922,12 @@ var Vt = createWardenAttack({
       t.follow || ((t.follow = t.impact + ut), ht(e, actor, t, 41, t.follow))
     }
   },
-})
+}))
+/** @param {Warden} origin @param {Leap} r */
 function pt(origin, r) {
   ;((origin.shelter = !0), (r.to = target3), distanceXZ(origin, target3) > 0.01 && (origin.yaw = yawTo(origin, target3)))
 }
+/** @param {Warden} actor @param {Leap} r @param {number} t */
 function ft(actor, r, t) {
   let a = Math.min(r.impact - r.start - contact2, r.key === 'refuge' ? 1.6 : 1 / 0),
     n = actor.clock - r.start
@@ -874,7 +941,7 @@ function ft(actor, r, t) {
       ? setAnimationClip(actor, 'hammer_jump_all', (0.9667 * n) / a)
       : setAnimationClip(actor, 'hammer_guard_all', n - a, !0)
 }
-var It = createWardenAttack({
+var It = createWardenAttack(/** @type {WardenAttack<Leap>} */ ({
     id: 'refuge',
     clip: 'hammer_attack_hammerdown_all',
     wind: 2,
@@ -894,8 +961,8 @@ var It = createWardenAttack({
             ? setAnimationClip(actor, 'hammer_idle', n - 1.33, !0)
             : n > 0.33 && setAnimationClip(actor, 'hammer_attack_hammerdown_end', n - 0.33)))
     },
-  }),
-  Ht = createWardenAttack({
+  })),
+  Ht = createWardenAttack(/** @type {WardenAttack<Leap>} */ ({
     id: 'caldera',
     clip: 'hammer_attack_hammerdown_all',
     wind: 2.03,
@@ -922,7 +989,7 @@ var It = createWardenAttack({
             ? setAnimationClip(actor, 'hammer_attack_basic_b', n - 0.963)
             : n > 0.42 && setAnimationClip(actor, 'hammer_guard_all', n - 0.42)))
     },
-  }),
+  })),
   moves = [wardenAttack2, Ct, Ut, wardenAttack3, wardenAttack4, Vt, Ht, It, wardenAttack, ...wardenAttacks]
 var Jt = {
   easy: {
@@ -941,6 +1008,7 @@ var Jt = {
     rest: 0.29,
   },
 }
+/** @param {Battle} battle @param {Warden} position @param {Fighter} prey */
 function Lt(battle, position, prey) {
   let { mind } = position,
     n = battle.vitality(position),
@@ -962,6 +1030,7 @@ function Lt(battle, position, prey) {
     prey,
   })
 }
+/** @param {Battle} battle @param {Warden} origin @param {Fighter} target @param {number} delta */
 function Xt(battle, origin, target, delta) {
   turnTowards(origin, target, delta * 12)
   let distance = distanceXZ(origin, target)
@@ -969,8 +1038,9 @@ function Xt(battle, origin, target, delta) {
   ;(moveWithinArena(battle, origin, origin.yaw, Math.min(distance - 2.1, delta * (4.3 + origin.mind.phase * 0.5))),
     advanceLoopingClip(origin, hammerMotion.clip, delta))
 }
-var gt = {
+var /** @type {WardenBrain} */ gt = {
     healthMarks: Object.freeze([2 / 3, 1 / 3]),
+    /** @param {RingBattle} battle */
     create({ rules: { tier }, state: { seed } }) {
       return {
         ...S.create(),
@@ -982,14 +1052,16 @@ var gt = {
         serial: 0,
       }
     },
+    /** @param {Battle} e @param {Warden} enemy */
     cancel(e, enemy) {
       ;(enemy.cast?.key === 'refuge' && !enemy.mind.refugeResolved && (enemy.mind.pattern = 0),
         removeHazards(e, enemy),
         (enemy.armor = 1),
         (enemy.shelter = !1))
     },
+    /** @param {RingBattle} battle @param {Warden} unit @param {number} delta */
     step(battle, unit, delta) {
-      let target = acquireTarget(battle, unit)
+      let target = /** @type {Fighter | null} */ (acquireTarget(battle, unit))
       if (!target) return advanceLoopingClip(unit, 'hammer_idle', delta)
       ;(battle.rules.solo && G(unit.mind, target, delta),
         !unit.cast && unit.clock >= unit.wake && Lt(battle, unit, target),
@@ -1011,10 +1083,11 @@ var gt = {
     hazards: threatInfo,
     moves,
   })
-var b = B.brains.default,
+var b = /** @type {WardenBrain} */ (B.brains.default),
   wt = ['plunge', 'rush', 'breaker'],
   set = new Set([...wt, 'charge', 'sweep']),
   set2 = new Set([...set, 'spin', 'kick'])
+/** @param {string|undefined} e @param {Warden} origin @param {LiveUnit} target @param {number} a */
 function Gt(e, origin, target, a) {
   if (e === 'sweep' || e === 'sweep-advance') return a <= 7.5 ? 'sweep' : null
   if (e === 'counter' || e === 'wave' || e === 'crossing' || e === 'plunge') return e
@@ -1025,6 +1098,7 @@ function Gt(e, origin, target, a) {
       ? e
       : null
 }
+/** @param {Warden} foe2 @param {LiveUnit} unit @param {string} t @param {number} a */
 function Kt(foe2, unit, t, a) {
   switch (t) {
     case 'rush': {
@@ -1045,9 +1119,11 @@ function Kt(foe2, unit, t, a) {
       )
   }
 }
+/** @param {Warden} enemy */
 function kt(enemy) {
   ;((enemy.mind.single = !0), (enemy.wake += 0.45), enemy.mind.untilSpin === 0 && (enemy.mind.untilSpin = 1))
 }
+/** @param {Battle} battle @param {Warden} unit @param {number} delta */
 function Nt(battle, unit, delta) {
   let { mind } = unit,
     pending = mind.pending
@@ -1056,7 +1132,7 @@ function Nt(battle, unit, delta) {
     ((mind.pending = null), battle.vitality(unit) <= mind.healthMarks[mind.phase - 1])
   )
     return
-  let target = acquireTarget(battle, unit)
+  let target = /** @type {Fighter | null} */ (acquireTarget(battle, unit))
   if (!target || (pending && target.marks > 0 && target.marks === battle.content.pairing?.marks.max)) return
   if (pending && unit.ticks < pending.ready)
     return ((mind.pending = pending), G(mind, target, delta), advanceLoopingClip(unit, B.idle, delta), updateHazards(battle, unit, target), !0)
@@ -1064,7 +1140,7 @@ function Nt(battle, unit, delta) {
     c = pending ? Kt(unit, target, pending.key, distance) : Ar(battle.state.seed, 0, 'ors-opener', wt),
     l = Gt(c, unit, target, distance)
   if ((!pending && !l && (l = distance < 4.8 ? 'sweep' : 'plunge'), !l)) {
-    pending.chain > 1 && kt(unit)
+    /** @type {Pending} */ (pending).chain > 1 && kt(unit)
     return
   }
   ;(S.record(mind, l),
@@ -1072,23 +1148,27 @@ function Nt(battle, unit, delta) {
     L(battle, unit, l, {
       prey: target,
     }),
-    (unit.cast.chain = pending ? pending.chain + 1 : 1),
-    pending?.early && (unit.cast.previousEarly = !0))
+    (/** @type {WardenCast} */ (unit.cast).chain = pending ? pending.chain + 1 : 1),
+    pending?.early && (/** @type {WardenCast} */ (unit.cast).previousEarly = !0))
 }
+/** @param {Battle} e @param {Warden} r @param {WardenCast} t */
 function Qt(e, r, t) {
   if (t.early || t.impact - r.clock <= 0.36) return
-  let action = e.unit(r.target)?.action
-  isMobilityAction(action?.id) && action.start > t.warningAt && (t.early = !0)
+  let action = /** @type {Fighter} */ (e.unit(/** @type {string} */ (r.target)))?.action
+  isMobilityAction(action?.id) && /** @type {import("../combat/runtime.ts").Action} */ (action).start > /** @type {number} */ (t.warningAt) && (t.early = !0)
 }
-var Yt = {
+var /** @type {WardenBrain} */ Yt = {
     ...b,
+    /** @param {RingBattle} e @param {Warden} r */
     create(e, r) {
       let t = b.create(e, r)
       return (t.nightmare && (r.floor = 1), t)
     },
+    /** @param {RingBattle} e @param {Warden} enemy */
     cancel(e, enemy) {
       ;((enemy.cast?.chain || enemy.mind.pending) && (enemy.mind.single = !0), (enemy.mind.pending = null), b.cancel(e, enemy))
     },
+    /** @param {RingBattle} e @param {Warden} fighter @param {number} t */
     step(e, fighter, t) {
       if (!fighter.cast && Nt(e, fighter, t)) return
       let { mind, cast } = fighter
@@ -1096,16 +1176,16 @@ var Yt = {
         (cast?.chain && cast.chain < 3 && Qt(e, fighter, cast),
         b.step(e, fighter, t),
         !cast && fighter.cast && (!mind.single && set.has(fighter.cast.key) && (fighter.cast.chain = 1), (mind.single = !1)),
-        fighter.cast?.chain && (fighter.cast.warningAt ??= e.unit(fighter.target).clock),
+        fighter.cast?.chain && (fighter.cast.warningAt ??= /** @type {Fighter} */ (e.unit(/** @type {string} */ (fighter.target))).clock),
         !cast?.chain || fighter.cast || fighter.stun || e.result)
       )
         return
-      if (cast.chain === 3 || !set2.has(cast.key)) return kt(fighter)
-      let o = cast.early && cast.previousEarly ? (mind.nightmare ? 12 : 15) : 0
+      if (/** @type {WardenCast & {chain:number}} */ (cast).chain === 3 || !set2.has(/** @type {WardenCast & {chain:number}} */ (cast).key)) return kt(fighter)
+      let o = /** @type {WardenCast & {chain:number}} */ (cast).early && /** @type {WardenCast & {chain:number}} */ (cast).previousEarly ? (mind.nightmare ? 12 : 15) : 0
       mind.pending = {
-        chain: cast.chain,
-        key: cast.key,
-        early: !!cast.early,
+        chain: /** @type {WardenCast & {chain:number}} */ (cast).chain,
+        key: /** @type {WardenCast & {chain:number}} */ (cast).key,
+        early: !!/** @type {WardenCast & {chain:number}} */ (cast).early,
         ready: fighter.ticks + 1 + o,
       }
     },
@@ -1127,6 +1207,7 @@ var Yt = {
       },
     },
   })
+/** @param {Partial<Rules>&{tier:Tier}} e @param {number} health @param {number} poise */
 function createSetup(e, health, poise) {
   return Object.freeze({
     rules: {
@@ -1153,12 +1234,13 @@ var normalRules = {
     ['hard', createSetup(difficultyRules.hard, 2400, 435)],
     ['nightmare', createSetup(difficultyRules.nightmare, 3050, 515)],
   ])
+/** @param {Omit<BossPlan,'moves'>&{moves:ReadonlyMap<string,BossMove>}} e @returns {WardenFactory} */
 function simulationFor(e) {
   let library = Object.freeze({
     ...X,
-    bosses: Dr([e]),
+    bosses: Dr([/** @type {BossPlan} */ (e)]),
   })
-  return ({ tier = 'easy', loadout = ['nodachi', null], seed = 1 } = {}) =>
+  return /** @param {WardenOptions} [options] */ ({ tier = 'easy', loadout = ['nodachi', null], seed = 1 } = {}) =>
     nr({
       setup: difficultySetups.get(tier),
       seed,
@@ -1168,9 +1250,10 @@ function simulationFor(e) {
 }
 var normalSimulation = simulationFor(B),
   hardSimulation = simulationFor(yt)
+/** @param {WardenOptions} [e] */
 function createWardenSimulation(e = {}) {
   if (!e.tier || e.tier === 'easy') return normalSimulation(e)
   let r = hardSimulation(e)
-  return ((r.unit('warden').z = -5.5), (r.unit('p1').z = 2.5), r)
+  return ((/** @type {Warden} */ (r.unit('warden')).z = -5.5), (/** @type {Fighter} */ (r.unit('p1')).z = 2.5), r)
 }
 export { WardenBattle, WardenBattle as a, createWardenSimulation, createWardenSimulation as b }

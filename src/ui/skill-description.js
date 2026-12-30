@@ -1,15 +1,17 @@
 // 将技能配置、武器和按键映射转成说明条目。冷却、保护和格挡信息取自技能本身。
 import { b as h } from '../skills/fusion.js'
 import { keyLabel } from '../input/keyboard.js'
-var y = (e, t) =>
+var y = /** @param {import('../../types/index.ts').Threats} e @param {'safeInside' | 'parry' | 'clearance'} t */ (e, t) =>
     Object.values(e)
       .filter((r) => r[t])
       .map((r) => r.name)
       .join(' \xB7 '),
+  /** @type {Array<[string, 'clearance' | 'safeInside']>} */
   b = [
     ['Jump', 'clearance'],
     ['Stay inside', 'safeInside'],
   ]
+/** @param {import('../../types/index.ts').Threats} e */
 function x(e) {
   return b
     .map(([t, r]) => [t, y(e, r)])
@@ -23,16 +25,20 @@ function x(e) {
  * @returns {string[]}
  */
 function skillShortcut(e, t) {
-  let r = e.keysFor(t).filter(Boolean)
+  let r = /** @type {string[]} */ (e.keysFor(t).filter(Boolean))
   return r.includes('ShiftLeft') && r.includes('ShiftRight') ? ['Shift'] : r.map(keyLabel)
 }
+/**
+ * @param {import('../../types/index.ts').SkillTiming} e
+ * @param {import('../../types/index.ts').Tier} [t]
+ */
 function m(e, t) {
   return t
     ? (e[t] ?? e.hard).toFixed(2) + 's'
     : 'Easy ' + e.easy.toFixed(2) + 's / Hard ' + e.hard.toFixed(2) + 's'
 }
 /**
- * @param {import('../../types/index.ts').DisplaySkill} e
+ * @param {import('../../types/index.ts').PreviewSkill} e
  * @param {boolean} t
  * @param {import('../../types/index.ts').Tier} [r]
  * @param {import('../../types/index.ts').Threats} [p]
@@ -50,6 +56,7 @@ function describeSkill(e, t, r, p = {}) {
       protection,
       parry,
     } = e,
+    /** @type {import('../../types/index.ts').SkillDescription['facts']} */
     facts = []
   if (
     (S === 'ult'

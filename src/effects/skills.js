@@ -1,4 +1,6 @@
 // 根据招式阶段与当前姿态计算特效位置。切换武器或重绘时保持动作时间与挂点采样一致。
+/** @import * as ContractsTypes from '../skills/weapon-motions/contracts.ts' */
+/** @import * as THREE from 'three' */
 import {
   hammerSkillInfoData,
 } from './hammer-descriptions.ts'
@@ -154,14 +156,14 @@ var Qe = {
     description: 'Hold your ground and send out cutting waves. Line up enemies for the piercing finish.',
   },
 }
-var ee = {}
+var ee = /** @type {ContractsTypes.IllustratedCatalog} */ ({})
 defineGetters(ee, {
   details: () => Qe,
   icons: () => Te,
   skills: () => Ye,
   voice: () => We,
 })
-function Mt(d, t, i) {
+function Mt(/** @type {ContractsTypes.Slash} */ d, /** @type {number} */ t, /** @type {number} */ i) {
   let { fx: e, charge, windup, forward, size, index } = d
   if (!charge) return
   let { base, tip } = e.current,
@@ -181,8 +183,8 @@ function Mt(d, t, i) {
         .addScaledVector(g, -0.26 * r * f))
   })
 }
-function xt(d, t, i) {
-  return (e) => {
+function xt(/** @type {number} */ d, /** @type {number} */ t, /** @type {number} */ i) {
+  return (/** @type {ContractsTypes.Slash} */ e) => {
     let { age, size, fx: s, swing, point, last, side, forward } = e
     if ((Mt(e, d, i), age <= 0 || age > 0.81)) return
     let u = s.offset(point, swing, -0.71 * size),
@@ -200,8 +202,8 @@ function xt(d, t, i) {
     }
   }
 }
-function Et(d, t) {
-  return (i) => {
+function Et(/** @type {number} */ d, /** @type {number} */ t) {
+  return (/** @type {ContractsTypes.Slash} */ i) => {
     let { fx: e, age, power, size, point, forward, side, tint, last } = i,
       u = e.floor(point, 0.045)
     Mt(i, -1.32, t * 0.23)
@@ -224,8 +226,8 @@ function Et(d, t) {
     }
   }
 }
-function Yt(d, t) {
-  return (i) => {
+function Yt(/** @type {number} */ d, /** @type {number} */ t) {
+  return (/** @type {ContractsTypes.Slash} */ i) => {
     let {
         fx: e,
         point,
@@ -251,8 +253,8 @@ function Yt(d, t) {
       pt(i, m, point, side, age - 0.28, 0.17, 0.023))
   }
 }
-function qt(d, t, i) {
-  return (e) => {
+function qt(/** @type {number} */ d, /** @type {number} */ t, /** @type {number} */ i) {
+  return (/** @type {ContractsTypes.Slash} */ e) => {
     let { fx: a, age, frame, side, size, charge, forward, last, power, accent } = e
     Mt(e, i, 0.91)
     let fraction = easeOutCubic(age / 0.78),
@@ -273,7 +275,7 @@ function qt(d, t, i) {
     }
   }
 }
-function Ce(d) {
+function Ce(/** @type {ContractsTypes.Slash} */ d) {
   let { last, fx: i, point, side, age, size } = d
   Mt(d, 0.52, 1.84)
   let l = i.offset(point, vector3, last ? 4.93 : 1.41).addScaledVector(side, 0.76)
@@ -283,8 +285,8 @@ function Ce(d) {
       ;(pt(d, point, n, d.forward, age - 0.086, 0.24, 0.037), pt(d, l, n, side, age - 0.16, 0.35, 0.033))
     }
 }
-function Jt(d, t) {
-  return (i) => {
+function Jt(/** @type {number} */ d, /** @type {number} */ t) {
+  return (/** @type {ContractsTypes.Slash} */ i) => {
     let { fx: e, point, age, index, forward, last, size, accent, power } = i,
       u = d * (index % 2 ? -1 : 1)
     Mt(i, u, 1.19)
@@ -300,28 +302,28 @@ function Jt(d, t) {
     e.glint(r, 0.28 * size, accent, power * y(age, 0.234, 0.31, 0.359, 0.58))
   }
 }
-var Nt = [
+var /** @type {[ContractsTypes.RGB,ContractsTypes.RGB]} */ Nt = [
     [1, 0.069, 0.019],
     [1, 0.59, 0.15],
   ],
-  Xt = [
+  /** @type {[ContractsTypes.RGB,ContractsTypes.RGB]} */ Xt = [
     [0.92, 0.016, 0.043],
     [1, 0.31, 0.12],
   ],
-  Tt = [
+  /** @type {[ContractsTypes.RGB,ContractsTypes.RGB]} */ Tt = [
     [0.86, 0.032, 0.19],
     [1, 0.52, 0.48],
   ],
-  Oe = [
+  /** @type {[ContractsTypes.RGB,ContractsTypes.RGB]} */ Oe = [
     [0.99, 0.015, 0.068],
     [0.56, 0.39, 1],
   ],
-  $t = [
+  /** @type {[ContractsTypes.RGB,ContractsTypes.RGB]} */ $t = [
     [1, 0.16, 0.051],
     [1, 0.76, 0.35],
   ]
-function Lt(d, t, i, e) {
-  return (a) => {
+function Lt(/** @type {number} */ d, /** @type {number} */ t, /** @type {number} */ i, /** @type {number} */ e) {
+  return (/** @type {ContractsTypes.Slash} */ a) => {
     let { fx: o, point, forward, size, age, power, accent } = a,
       u = y(age, -0.12, 0.056, 0.22, 0.82)
     if (!u) return
@@ -350,8 +352,8 @@ function Lt(d, t, i, e) {
     }
   }
 }
-function mt(d, t) {
-  return (i) => {
+function mt(/** @type {number} */ d, /** @type {number} */ t) {
+  return (/** @type {ContractsTypes.Slash} */ i) => {
     let { fx: e, point, size, power, forward, side, tint, accent, age } = i,
       u = y(age, -0.083, 0.024, 0.158, 0.58)
     if (!u) return
@@ -370,7 +372,7 @@ function mt(d, t) {
     }
   }
 }
-function Ke(d) {
+function Ke(/** @type {ContractsTypes.Slash} */ d) {
   let { fx: t, age, frame, size, accent, tint } = d,
     l = y(age, -0.5, -0.22, 0.015, 0.38)
   if (!l) return
@@ -390,7 +392,7 @@ var gt = B(1.09, 1.66, 0.76, -0.59),
   wt = B(-1.36, 1.65, 1.34, -0.63),
   qe = Lt(3, 1.25, 2.4, 0.26),
   jt = B(-0.77, 1.41, 1.14, -0.89),
-  J = (d, t) => B(d, t, 4.35, 0.39, 0.7),
+  J = (/** @type {number} */ d, /** @type {number} */ t) => B(d, t, 4.35, 0.39, 0.7),
   H = {
     risingCuts: R(Nt, xt(1.34, 0.78, 1.12), gt, ft, A(te, D(0.09, gt))),
     breakingSlash: R(Xt, Et(0.93, 2.62), it, wt, A(mt(2.9, 1.17), D(0.06, wt))),
@@ -618,7 +620,7 @@ var We = {
     distance: 1.31,
     lead: 0.4,
   },
-  Ye = he(Ee, [
+  /** @type {ContractsTypes.Motion[]} */ Ye = he(Ee, [
     {
       clip: 'nodachi_skill_01',
       label: 'Rising cuts',
@@ -784,14 +786,14 @@ defineGetters(ie, {
   skills: () => ho,
   voice: () => co,
 })
-var Rt = [
+var /** @type {ContractsTypes.Profile} */ Rt = [
     [-0.31, 0.12],
     [-0.21, 0.29],
     [0.18, 0.27, 0.73],
     [0.29, 0.11],
   ],
-  At = [0.12, 0.071, 0.17]
-function oe(d, t, i, e, a, o) {
+  /** @type {ContractsTypes.RGB} */ At = [0.12, 0.071, 0.17]
+function oe(/** @type {ContractsTypes.Brush} */ d, /** @type {THREE.Vector3} */ t, /** @type {THREE.Vector3} */ i, /** @type {number} */ e, /** @type {number} */ a, /** @type {number} */ o) {
   let { fx: s, tint, power, size } = d,
     p = 0.55 + 0.093 * (o % 4),
     g = e * (p - e) * a * size,
@@ -802,8 +804,8 @@ function oe(d, t, i, e, a, o) {
   ;(N(s, r, i, Rt, 5, h * u, o + e * 5, At, tint, u * power),
     s.veil.flare(r, 0.49 * h, 0.51 * h, tint, power * u * 0.81, vt.mist, o))
 }
-function $(d, t, i, e, a = 0) {
-  return (o) => {
+function $(/** @type {number} */ d, /** @type {number} */ t, /** @type {number} */ i, /** @type {number} */ e, a = 0) {
+  return (/** @type {ContractsTypes.Melee} */ o) => {
     let { age, fx: l, ground, tint, size, last, index, wind, power } = o,
       m = last ? d : 3 + index,
       _ = y(age, -wind, -0.073, -0.024, 0.17)
@@ -831,8 +833,8 @@ function $(d, t, i, e, a = 0) {
     }
   }
 }
-function Zt(d, t, i) {
-  return (e) => {
+function Zt(/** @type {number} */ d, /** @type {number} */ t, /** @type {number} */ i) {
+  return (/** @type {ContractsTypes.Melee} */ e) => {
     let { fx: a, age, ground, point, last, index, side, wind, tint } = e,
       tip = a.current.tip,
       h = a.offset(tip, vector3, 2.71)
@@ -849,8 +851,8 @@ function Zt(d, t, i) {
     }
   }
 }
-function bt(d, t, i, e = !1) {
-  return (a) => {
+function bt(/** @type {number} */ d, /** @type {number} */ t, /** @type {number} */ i, e = !1) {
+  return (/** @type {ContractsTypes.Melee} */ a) => {
     let {
       fx: o,
       age,
@@ -881,6 +883,7 @@ function bt(d, t, i, e = !1) {
     }
   }
 }
+/** @type {ContractsTypes.DrawMelee} */
 function je(d) {
   let { fx: t, point, side, forward, tint, age, power } = d
   for (let index = -2; index <= 2; index++) {
@@ -894,9 +897,9 @@ function je(d) {
       N(t, u, r, Rt, 5, 0.73 * n, 0.31, At, tint, n * power))
   }
 }
-var Ht = [0.72, 0.96, 1],
-  Je = [0.18, 0.22, 0.33]
-function Re(d) {
+var /** @type {ContractsTypes.RGB} */ Ht = [0.72, 0.96, 1],
+  /** @type {ContractsTypes.RGB} */ Je = [0.18, 0.22, 0.33]
+function Re(/** @type {ContractsTypes.Melee} */ d) {
   let { fx: t, point, age, size, power, ground, tint, accent } = d,
     n = V(age, -0.31, 0.012),
     p = y(age, -0.48, -0.22, -0.047, 0.09)
@@ -951,13 +954,13 @@ function Re(d) {
     t.wave(ground, age - 0.14, 3.21 * size, 1.07, tint, power),
     t.mist(ground, age, size * 2.91, Je, 18))
 }
-var Ae = [
+var /** @type {ContractsTypes.Profile} */ Ae = [
     [-0.54, 0.39, 0.87],
     [-0.46, 0.54, 1.15],
     [0.41, 0.54],
     [0.54, 0.42, 0.94],
   ],
-  Ne = [
+  /** @type {ContractsTypes.Profile} */ Ne = [
     [-1.42, 0],
     [-1.34, 0.57, 1],
     [-1.17, 0.72, 1.48],
@@ -969,7 +972,7 @@ var Ae = [
     [1.34, 0.57, 1],
     [1.42, 0],
   ],
-  Xe = [
+  /** @type {ContractsTypes.Profile} */ Xe = [
     [0, 0.17],
     [0.9, 0.16],
     [1.13, 0.25, 1.1],
@@ -978,13 +981,14 @@ var Ae = [
     [2.57, 0.24, 1],
     [2.86, 0],
   ],
-  F = [0.91, 0.037, 0.004],
-  O = [1, 0.347, 0.038],
-  Pt = [0.18, 0.023, 0.017],
-  $e = [1, 0.81, 0.39]
+  /** @type {ContractsTypes.RGB} */ F = [0.91, 0.037, 0.004],
+  /** @type {ContractsTypes.RGB} */ O = [1, 0.347, 0.038],
+  /** @type {ContractsTypes.RGB} */ Pt = [0.18, 0.023, 0.017],
+  /** @type {ContractsTypes.RGB} */ $e = [1, 0.81, 0.39]
+/** @type {ContractsTypes.Spawn} */
 function He(d, t) {
   let { hits } = t,
-    e = hits.at(-1),
+    e = /** @type {number} */ (hits.at(-1)),
     tip = d.sample(e).tip,
     tip2 = d.sample(hits[0]).tip,
     s = [createActor(112, 'hero', tip2.x, tip2.z, 0.17), createActor(113, 'hero', tip.x, tip.z, -2.1)]
@@ -1014,6 +1018,7 @@ function He(d, t) {
     }
   }
 }
+/** @type {ContractsTypes.DrawMelee} */
 function Pe(d) {
   let { fx: t, age, point, index, power, last, ground } = d
   if (last) {
@@ -1031,7 +1036,7 @@ function Pe(d) {
       seed: 64 * index,
     }))
 }
-function to(d) {
+function to(/** @type {ContractsTypes.Finale} */ d) {
   let { fx: t, age, skill, power } = d,
     o = t.t,
     s = y(o, 0.43, 0.81, 1.97, 2.41)
@@ -1062,7 +1067,7 @@ function to(d) {
   }
   t.illuminate(t.current.tip, F, power * s * (1.4 + l))
 }
-function eo(d) {
+function eo(/** @type {ContractsTypes.Finale} */ d) {
   let { fx: t, age, ground, power, skill, tint, accent } = d,
     c = V(age, -0.71, -0.29)
   for (let n = 0; n < 12; n += t.reduced ? 2 : 1) {
@@ -1081,7 +1086,7 @@ function eo(d) {
     t.light.line(f, b, 0.08, accent, u * power * 0.46)
   }
 }
-function oo(d) {
+function oo(/** @type {ContractsTypes.Finale} */ d) {
   let { fx: t, age, ground, power } = d,
     o = y(age, -0.68, -0.32, 0.109, 0.48)
   if (!o) return
@@ -1105,7 +1110,7 @@ function oo(d) {
   }
   t.illuminate(n, F, r * 2.12)
 }
-function ao(d, t, i, e, a) {
+function ao(/** @type {ContractsTypes.Finale} */ d, /** @type {THREE.Vector3} */ t, /** @type {number} */ i, /** @type {number} */ e, /** @type {number} */ a) {
   let { fx: o, ground, power } = d,
     c = y(i, 0, 0.064, 0.54, 1.37) * power
   if (!c) return
@@ -1134,7 +1139,7 @@ function ao(d, t, i, e, a) {
       p.copy(g))
   }
 }
-function ro(d) {
+function ro(/** @type {ContractsTypes.Finale} */ d) {
   let { fx: t, age, ground, power } = d,
     o = y(age, 0, 0.096, 0.48, 1.27)
   if (!o) return
@@ -1162,7 +1167,7 @@ function ro(d) {
       t.arc(ground, vector3, l - 0.51 * fraction, -p, 1.94, 0.044, O, o * power * 1.72, 32))
   }
 }
-function so(d, t, i, e, a) {
+function so(/** @type {ContractsTypes.Finale} */ d, /** @type {THREE.Vector3} */ t, /** @type {THREE.Vector3} */ i, /** @type {number} */ e, /** @type {number} */ a) {
   let { fx: o, power } = d
   if (o.reduced) return
   let l = 0.71 + 0.49 * st(a + 86),
@@ -1180,7 +1185,7 @@ function so(d, t, i, e, a) {
     o.light.line(_, g, h * 0.93, F, power * c * 0.91, ht.shaft, 0, 1),
     o.glint(m, h * 0.69, O, power * c))
 }
-function io(d) {
+function io(/** @type {ContractsTypes.Finale} */ d) {
   let { fx: t, age, ground, power } = d
   if (age < 0 || age > 1.47) return
   ro(d)
@@ -1237,6 +1242,7 @@ function io(d) {
     }),
     t.illuminate(t.offset(ground, vector3, 0.58), F, power * 3.47 * y(age, 0, 0.041, 0.16, 0.82)))
 }
+/** @type {ContractsTypes.Cast} */
 function De(d, t, i) {
   let e = ve(d, i),
     { age, ground, power } = e,
@@ -1244,8 +1250,8 @@ function De(d, t, i) {
     c = 1.27 + easeOutCubic((age + 1.61) / 1.23) + 0.29 * easeOutCubic(age / 0.79)
   ;(d.veil.disc(ground, c, F, power * l * 0.74, vt.seal, age * 0.44), to(e), eo(e), oo(e), io(e))
 }
-function C(d, t, i, e, a = !1) {
-  return (o) => {
+function C(/** @type {number} */ d, /** @type {number} */ t, /** @type {number} */ i, /** @type {number} */ e, a = !1) {
+  return (/** @type {ContractsTypes.Melee} */ o) => {
     let { fx: s, age, ground, forward, side, tint, accent, size, power, index } = o
     for (let _ = 0; _ < d; _ += s.reduced ? 2 : 1) {
       let f = _ / d - 0.5 + 0.5 / d,
@@ -1273,8 +1279,8 @@ function C(d, t, i, e, a = !1) {
     }
   }
 }
-function G(d, t, i) {
-  return (e) => {
+function G(/** @type {number} */ d, /** @type {number} */ t, /** @type {number} */ i) {
+  return (/** @type {ContractsTypes.Melee} */ e) => {
     let { fx: a, age, ground, size, index, tint, power } = e
     for (let index2 = 0; index2 < d; index2++) {
       let u = age - 0.031 * index2,
@@ -1290,8 +1296,8 @@ function G(d, t, i) {
     }
   }
 }
-function x(angle, t, i, e = 0) {
-  return (a) => {
+function x(/** @type {number} */ angle, /** @type {number} */ t, /** @type {number} */ i, e = 0) {
+  return (/** @type {ContractsTypes.Melee} */ a) => {
     let { fx: o, point, side, age, size, phase, hand } = a,
       u = y(age, -0.158, 0.016, 0.123, 0.58),
       r = o.v().copy(vector3).multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)),
@@ -1302,7 +1308,7 @@ function x(angle, t, i, e = 0) {
       Ot(a, h, r, u * 0.72, _ + Math.PI, i, -0.24 * size, m * 0.43, m, 0.19 * size))
   }
 }
-function no(d) {
+function no(/** @type {ContractsTypes.Melee} */ d) {
   let { fx: t, age, frame, side, forward, size } = d,
     l = y(age, -0.36, -0.065, 0.18, 0.83),
     c = t.offset(frame.root, forward, 0.78).addScaledVector(vector3, 1.07)
@@ -1314,15 +1320,15 @@ function no(d) {
     rt(d, u, r, 0.19 * l, l, angle + age)
   }
 }
-var Dt = [0.43, 0.068, 1],
-  Be = [0.83, 0.13, 0.59],
-  Bt = [1, 0.213, 0.037],
-  ae = [1, 0.43, 0.062],
-  re = [0.12, 0.29, 1],
-  se = [0.45, 0.22, 0.86],
-  Qt = [0.44, 0.91, 1],
-  kt = [1, 0.62, 0.94],
-  ct = [1, 0.77, 0.31],
+var /** @type {ContractsTypes.RGB} */ Dt = [0.43, 0.068, 1],
+  /** @type {ContractsTypes.RGB} */ Be = [0.83, 0.13, 0.59],
+  /** @type {ContractsTypes.RGB} */ Bt = [1, 0.213, 0.037],
+  /** @type {ContractsTypes.RGB} */ ae = [1, 0.43, 0.062],
+  /** @type {ContractsTypes.RGB} */ re = [0.12, 0.29, 1],
+  /** @type {ContractsTypes.RGB} */ se = [0.45, 0.22, 0.86],
+  /** @type {ContractsTypes.RGB} */ Qt = [0.44, 0.91, 1],
+  /** @type {ContractsTypes.RGB} */ kt = [1, 0.62, 0.94],
+  /** @type {ContractsTypes.RGB} */ ct = [1, 0.77, 0.31],
   Fe = {
     hammer_grz_skill_a_longrange: Kt(
       Z(re, Qt, Zt(5, 1, 2.61), E(G(6, 1.41, 2.65), x(0.08, 1.83, 3.8), Re)),
@@ -1606,7 +1612,7 @@ var co = {
     hit: 'bk_slam',
     swing: 'hero_swing_heavy',
   },
-  lo = {
+  /** @type {ContractsTypes.Kit & ContractsTypes.Palette} */ lo = {
     impact: we,
     tint: [0.44, 0.104, 1],
     accent: [1, 0.58, 1],
@@ -1618,7 +1624,7 @@ var co = {
     distance: 1.26,
     lead: 0.39,
   },
-  ho = de(
+  /** @type {ContractsTypes.Motion[]} */ ho = de(
     lo,
     ye(
       [

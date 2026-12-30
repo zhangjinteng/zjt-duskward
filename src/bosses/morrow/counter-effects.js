@@ -1,4 +1,11 @@
+/** @import * as Mo from './stage-types.ts' */
 // 反击、弹反与升空特效。
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { shaderSource9, vertexSource10 } from '../../shaders/morrow-sources.ts'
 import { b as yp, f as xl } from '../../scenes/citadel.js'
 import { a as ie } from '../../shaders/forge-glsl.js'
@@ -34,26 +41,26 @@ import { fm, xm, km, zm } from './fracture-effects.js'
 import { Im, Bm, Em } from './rush-effects.js'
 import { Om, qm, Um, Hm, Vm, Zm, Jm } from './portal-effects.js'
 
-function Qm(t, position) {
+function Qm(/** @type {PresentationTypes.Uniform<THREE.Vector3>} */ t, /** @type {Mo.TrackingPoint|null|undefined} */ position) {
   t.value.set(position?.x ?? 100, position?.y ?? 0, position?.z ?? 100)
 }
-function nw(t) {
+function nw(/** @type {THREE.Scene} */ t) {
   t.environmentIntensity = 0.63
   let directionalLight = new DirectionalLight(16764296, 3.6)
   directionalLight.position.set(-9, 14, -17)
   let directionalLight2 = new DirectionalLight(13100543, 2.6)
   ;(directionalLight2.position.set(4, 8, 9), t.add(directionalLight, directionalLight2, new HemisphereLight(11198463, 6258324, 1.3)))
 }
-function jm(t) {
+function jm(/** @type {THREE.Group} */ t) {
   t &&
     (t.removeFromParent(),
-    t.traverse((mesh) => {
+    t.traverse((/** @type {Mo.Removable} */ mesh) => {
       ;(mesh.isReflector && mesh.dispose?.(),
         mesh.geometry?.dispose?.(),
         Array.isArray(mesh.material) ? mesh.material.forEach((n) => n?.dispose?.()) : mesh.material?.dispose?.())
     }))
 }
-function e0(t, e, n, a = {}) {
+function e0(/** @type {THREE.Scene} */ t, /** @type {THREE.WebGLRenderer} */ e, /** @type {boolean} */ n, /** @type {{quality?:string|number}} */ a = {}) {
   let group = new Group(),
     uniforms = {
       uTransit: {
@@ -99,6 +106,7 @@ function e0(t, e, n, a = {}) {
         value: new Vector3(100, 0, 100),
       },
     },
+    /** @type {ReturnType<typeof Bm>|undefined} */
     o
   n ? X1(group, uniforms) : (Em(group, uniforms), H1(group, uniforms), (o = Bm(group, uniforms)), o(0, 0))
   let s = sm(group, uniforms, n),
@@ -114,19 +122,20 @@ function e0(t, e, n, a = {}) {
     group2 = new Group(),
     v = n ? gh(group2, uniforms, groundOffset) : null,
     x = xm(t, e, uniforms, l.texture, n),
-    uCracks = x.floor.material.uniforms.uCracks,
+    uCracks = /** @type {THREE.ShaderMaterial} */ (x.floor.material).uniforms.uCracks,
     y = n && fm(t, uniforms, uCracks)
-  function w(O, U, q) {
-    n && (f.duelPanes(O, U, q), (p = !!O?.future), h(O?.future, U), y(O?.future, U))
+  /** @param {PresentationTypes.Reply|null} [q] */
+  function w(/** @type {DuelTypes.Mind|null} */ O, /** @type {boolean} */ U, q) {
+    n && (/** @type {ReturnType<typeof Im>} */ (f).duelPanes(O, U, q), (p = !!O?.future), /** @type {ReturnType<typeof lm>} */ (h)(O?.future, U), /** @type {ReturnType<typeof fm>} */ (y)(O?.future, U))
   }
   n && t.add(group2)
   let M = n && Hm(group2),
     k =
       n &&
-      zm(t, f.panes, x.floor, x.backing, {
-        hidden: [s, M?.root],
+      zm(t, /** @type {ReturnType<typeof Im>} */ (f).panes, x.floor, x.backing, {
+        hidden: [s, /** @type {ReturnType<typeof Hm>} */ (M)?.root],
       }),
-    objectByName = group.getObjectByName('Mirror cloister'),
+    objectByName = /** @type {THREE.Object3D} */ (group.getObjectByName('Mirror cloister')),
     vector3 = new Vector3(),
     position = {
       x: 0,
@@ -145,15 +154,21 @@ function e0(t, e, n, a = {}) {
       reduced: !1,
     },
     C = !1,
+    /** @type {ReturnType<typeof Dh>|null|undefined} */
     S,
+    /** @type {ReturnType<typeof Om>|null|undefined} */
     _,
+    /** @type {ReturnType<typeof Zm>|null|undefined} */
     L,
+    /** @type {ReturnType<typeof Vm>|null|undefined} */
     A,
+    /** @type {ReturnType<typeof Um>|null|undefined} */
     R,
+    /** @type {ReturnType<typeof qm>|null|undefined} */
     F,
     D = 0,
     I = 0,
-    G = null,
+    /** @type {THREE.Camera|null} */ G = null,
     H = {
       cleared: !0,
     }
@@ -165,10 +180,10 @@ function e0(t, e, n, a = {}) {
       R && (R.dispose?.(), (R = null)),
       F && (F.dispose?.(), (F = null)))
   }
-  function N(O) {
+  function N(/** @type {string|number} */ O) {
     if (O == null) return
     let U = typeof O == 'string' ? O : O <= 0.55 ? 'low' : O <= 0.82 ? 'medium' : 'high'
-    ;(x.setQuality?.(U), k?.setQuality?.(U))
+    ;(x.setQuality?.(U), /** @type {ReturnType<typeof zm>} */ (k)?.setQuality?.(U))
   }
   a?.quality && N(a.quality)
   function B() {
@@ -177,12 +192,13 @@ function e0(t, e, n, a = {}) {
     ;((l = O),
       (t.environment = l.texture),
       t.traverse((q) => {
-        let uSky = q.material?.uniforms?.uSky
+        let uSky = /** @type {THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>} */ (q).material?.uniforms?.uSky
         uSky && uSky.value === U.texture && (uSky.value = l.texture)
       }),
       U.dispose(),
-      k?.invalidate?.())
+      /** @type {ReturnType<typeof zm>} */ (k)?.invalidate?.())
   }
+  /** @param {DuelTypes.Decision|null} [q] */
   function Y(O = 0, U = !1, q, Q = 0) {
     uniforms.uHorizon.value = Q
     let fraction = K.clamp(O, 0, 1),
@@ -190,13 +206,14 @@ function e0(t, e, n, a = {}) {
       X = 1 - 0.977 * easeTraversalRange(ne, 0.27, 0.84)
     ;(uniforms.uDuel.value.set(fraction, ne, X, easeTraversalRange(fraction, 0.45, 0.99)), v?.(q, U))
   }
+  /** @param {THREE.Camera} [O] */
   function J(O) {
     if ((O && (G = O), S)) return
     S = Dh(group2, e, uniforms, x, l.texture, M)
     let U = O ?? G
     U && e.compileAsync && e.compileAsync(group2, U, t)
   }
-  function E(time, U, position3, action, phase, reduced, X, re) {
+  function E(/** @type {number} */ time, /** @type {number} */ U, /** @type {BoundariesTypes.Position} */ position3, /** @type {CrossingTypes.Traverse|null} */ action, /** @type {number} */ phase, /** @type {boolean} */ reduced, /** @type {boolean} */ X, /** @type {number|undefined} */ re) {
     let we = uniforms.uInversion.value,
       Te = easeTraversalRange(phase, 0.04, 1),
       De = action?.drop ?? 0,
@@ -212,13 +229,13 @@ function e0(t, e, n, a = {}) {
     let Me = S?.(me ? action : null, reduced)
     if (me) {
       ;(_?.(null, reduced), L?.(null, reduced), R?.(null, reduced), F?.(null, reduced), A?.update(position3, null, !1, -1, time, reduced))
-      let V = action.beat === 'arrival' || action.beat === 'rise'
-      ;((f.panes.visible = s.visible = objectByName.visible = Me && !V),
+      let V = /** @type {CrossingTypes.Traverse} */ (action).beat === 'arrival' || /** @type {CrossingTypes.Traverse} */ (action).beat === 'rise'
+      ;((/** @type {ReturnType<typeof Im>} */ (f).panes.visible = s.visible = objectByName.visible = /** @type {boolean} */ (Me) && !V),
         V &&
-          ((uniforms.uTransit.value.z = easeTraversalRange(action.opening?.fade ?? 0, 0, 0.24)),
-          (uniforms.uHorizon.value = action.beat === 'arrival' ? (action.opening?.fade ?? 0) : 0)),
-        c(!1),
-        u(0, Me ? null : position3))
+          ((uniforms.uTransit.value.z = easeTraversalRange(/** @type {CrossingTypes.Traverse} */ (action).opening?.fade ?? 0, 0, 0.24)),
+          (uniforms.uHorizon.value = /** @type {CrossingTypes.Traverse} */ (action).beat === 'arrival' ? (/** @type {CrossingTypes.Traverse} */ (action).opening?.fade ?? 0) : 0)),
+        /** @type {NonNullable<typeof c>} */ (c)(!1),
+        /** @type {ReturnType<typeof K1>} */ (u)(0, Me ? null : position3))
       return
     }
     ;(!action && (L || _ || A || R || F || S) && Z(),
@@ -227,18 +244,18 @@ function e0(t, e, n, a = {}) {
     if (
       (Le && !_ && (_ = Om(t, l.texture)),
       _?.(action, reduced),
-      (x.steps.pursuit.value = +Le),
+      (/** @type {NonNullable<typeof x.steps>} */ (x.steps).pursuit.value = +Le),
       L?.(action, reduced),
       R?.(action, reduced),
       F?.(action, reduced),
       A)
     ) {
       let V = position3
-      ;(Le && action.gate != null && ((position.x = 0), (position.y = position3.y), (position.z = position3.z), (V = position)),
+      ;(Le && /** @type {CrossingTypes.Traverse} */ (action).gate != null && ((position.x = 0), (position.y = position3.y), (position.z = position3.z), (V = position)),
         A.update(V, action?.gate, action?.gateReady, action?.through, time, reduced))
     }
     let Ne = action?.stage === 'launch' ? Math.sin(Math.PI * action.launch) : 0,
-      $ = Le && !reduced ? 0.44 * easeTraversalRange(action.d, -35, -5) - 0.78 * easeTraversalRange(action.d, 0, 56) + 0.34 * easeTraversalRange(action.d, 58, 93) : 0,
+      $ = Le && !reduced ? 0.44 * easeTraversalRange(/** @type {CrossingTypes.Traverse} */ (action).d, -35, -5) - 0.78 * easeTraversalRange(/** @type {CrossingTypes.Traverse} */ (action).d, 0, 56) + 0.34 * easeTraversalRange(/** @type {CrossingTypes.Traverse} */ (action).d, 58, 93) : 0,
       ge = action ? De : -D - 51 * Te - 152 * we
     if (
       (M &&
@@ -252,10 +269,10 @@ function e0(t, e, n, a = {}) {
         (position2.phase = phase),
         (position2.reduced = reduced),
         M.update(position2)),
-      (f.panes.visible = (!action || fe >= 0) && I < 1 && position4.x < 0.76),
+      (/** @type {ReturnType<typeof Im>} */ (f).panes.visible = (!action || fe >= 0) && I < 1 && position4.x < 0.76),
       (s.visible = !p && !action && we === 0 && I < 1),
       (objectByName.visible = (!action || fe >= 0) && I < 1 && position4.x < 0.7),
-      c(we > 0 && objectByName.visible),
+      /** @type {NonNullable<typeof c>} */ (c)(we > 0 && objectByName.visible),
       (x.floor.visible = !action || De > 4),
       (x.floor.position.y = x.backing.position.y = groundOffset + (action ? De - 135 : 0)),
       uniforms.uTransit.value.set(Pe, Te, I, fe),
@@ -264,18 +281,18 @@ function e0(t, e, n, a = {}) {
       let V = position3.z - 36
       uniforms.uSource.value.lerp(vector3.set(-1.5 * Pe, 6 + Pe * 3 + Ne * 5, V), 1 - ue)
     }
-    u(we, action ? position3 : null, position4.w)
+    /** @type {ReturnType<typeof K1>} */ (u)(we, action ? position3 : null, position4.w)
   }
   return {
     prepareNightmare: J,
     finalDuel: Y,
     reflect: n
-      ? (O, U, q) => {
+      ? /** @param {PresentationTypes.MemoryImage|null} [q] */ (/** @type {THREE.WebGLRenderer} */ O, /** @type {THREE.Camera} */ U, q) => {
           ;((G = U),
-            f.panes.visible && (f.pose(uniforms.uTime.value, uniforms.uPhase.value, uniforms.uPlayer.value, U), k(O, U, q)))
+            /** @type {ReturnType<typeof Im>} */ (f).panes.visible && (/** @type {ReturnType<typeof Im>} */ (f).pose(uniforms.uTime.value, uniforms.uPhase.value, uniforms.uPlayer.value, U), /** @type {ReturnType<typeof zm>} */ (k)(O, U, q)))
         }
       : void 0,
-    breakPane: (O, U) => n && f.breakPane(O, U),
+    breakPane: (/** @type {THREE.Camera} */ O, /** @type {number} */ U) => n && /** @type {ReturnType<typeof Im>} */ (f).breakPane(O, U),
     duelPanes: w,
     setQuality: N,
     restoreReflections: B,
@@ -285,20 +302,20 @@ function e0(t, e, n, a = {}) {
         (I = 0),
         uniforms.uStrike.value.set(0, 0),
         Y(),
-        n && f.resetPanes(),
+        n && /** @type {ReturnType<typeof Im>} */ (f).resetPanes(),
         w(null, !0),
-        k?.invalidate?.())
+        /** @type {ReturnType<typeof zm>} */ (k)?.invalidate?.())
     },
     dispose() {
       ;(Z(),
-        k?.dispose?.(),
+        /** @type {ReturnType<typeof zm>} */ (k)?.dispose?.(),
         x.dispose?.(),
-        f?.dispose?.(),
-        h?.dispose?.(),
-        y?.dispose?.(),
+        /** @type {ReturnType<typeof Im>} */ (f)?.dispose?.(),
+        /** @type {ReturnType<typeof lm>} */ (h)?.dispose?.(),
+        /** @type {ReturnType<typeof fm>} */ (y)?.dispose?.(),
         v?.dispose?.(),
-        M?.dispose?.(),
-        d?.dispose?.(),
+        /** @type {ReturnType<typeof Hm>} */ (M)?.dispose?.(),
+        /** @type {ReturnType<typeof Jm>} */ (d)?.dispose?.(),
         jm(group),
         jm(group2),
         t.environment === l.texture && (t.environment = null),
@@ -306,9 +323,10 @@ function e0(t, e, n, a = {}) {
         uniforms.uNoise.value?.dispose?.())
     },
     uniforms,
-    cracks: uCracks,
+    cracks: /** @type {PresentationTypes.Cracks} */ (uCracks),
     steps: x.steps,
-    update(O, U, q, Q, position3, ne, X, re, we = !1, Te, De = !1, fe) {
+    /** @param {number} [fe] */
+    update(/** @type {number} */ O, /** @type {number} */ U, /** @type {number} */ q, /** @type {BoundariesTypes.Position} */ Q, /** @type {Mo.TrackingPoint|null|undefined} */ position3, /** @type {number} */ ne, /** @type {boolean} */ X, /** @type {PresentationTypes.Bridge|null} */ re, we = !1, /** @type {CrossingTypes.Traverse|null} */ Te, De = !1, fe) {
       ;(o?.(O, U),
         (uniforms.uTime.value = O),
         (uniforms.uPhase.value = U),
@@ -316,13 +334,13 @@ function e0(t, e, n, a = {}) {
         Qm(uniforms.uPlayer, Q),
         Qm(uniforms.uImage, position3),
         n &&
-          (f.advance(ne, we),
+          (/** @type {ReturnType<typeof Im>} */ (f).advance(ne, we),
           b1(uniforms, U),
           E(O, ne, Q, Te, U, we, De, fe),
           C || uniforms.uStrike.value.set(position3?.x ?? 0, position3?.z ?? 0),
           (C = U >= 1.06)),
         d(U, Math.max(I, easeTraversalRange(uniforms.uDuel.value.x, 0.55, 0.84))),
-        x.update(ne, X, Te ? H : re, we))
+        x.update(ne, X, Te ? /** @type {PresentationTypes.Bridge} */ (H) : re, we))
     },
   }
 }
@@ -342,9 +360,9 @@ var style = 0,
   sw = [0.2, 0.22, 0.25, 0.28, 0.26],
   cw = [0.34, 0.38],
   lw = 1 / 75,
-  Ht = (t) => Number.isFinite(t),
-  a0 = (position) => !!position && Ht(position.x) && Ht(position.y) && Ht(position.z)
-function fc(t, e, n) {
+  Ht = /** @returns {t is number} */ (/** @type {number|undefined} */ t) => Number.isFinite(t),
+  a0 = /** @returns {position is THREE.Vector3Like} */ (/** @type {THREE.Vector3Like|undefined} */ position) => !!position && Ht(position.x) && Ht(position.y) && Ht(position.z)
+function fc(/** @type {DuelTypes.Mind} */ t, /** @type {BoundariesTypes.Position} */ e, /** @type {DuelTypes.DuelEvent[]|null} */ n) {
   let move = t?.cast?.move
   if (move?.mirrorExit === !0) return Yi
   let i = t?.airPursuit?.active,
@@ -614,7 +632,7 @@ function xw() {
     instancedBufferGeometry
   )
 }
-function i0(t) {
+function i0(/** @type {THREE.Scene} */ t) {
   let uReduced = {
       value: 0,
     },
@@ -694,10 +712,13 @@ function i0(t) {
     y = !1,
     w = !1,
     M = 0,
+    /** @type {string|null} */
     k = null,
-    z = null,
+    /** @type {number|null} */ z = null,
+    /** @type {string|null} */
     P = null,
-    b = null,
+    /** @type {string|null} */ b = null,
+    /** @type {DuelTypes.Cast|null} */
     T = null,
     vector3 = new Vector3(),
     vector32 = new Vector3(),
@@ -709,25 +730,27 @@ function i0(t) {
     D = new Vector3(),
     I = new Vector3(),
     G = new Vector3(),
-    stamp = geometry2.attributes.stamp,
-    axis = geometry2.attributes.axis,
+    stamp = /** @type {THREE.BufferAttribute} */ (geometry2.attributes.stamp),
+    axis = /** @type {THREE.BufferAttribute} */ (geometry2.attributes.axis),
     N = 1,
-    origin = geometry3.attributes.origin,
-    travel = geometry3.attributes.travel,
+    origin = /** @type {THREE.BufferAttribute} */ (geometry3.attributes.origin),
+    travel = /** @type {THREE.BufferAttribute} */ (geometry3.attributes.travel),
+    /** @type {DuelTypes.Transit|null} */
     J = null,
     E = !1,
     O = !1,
+    /** @type {DuelTypes.Cast|null} */
     U = null,
     q = style,
     Q = 1,
     he = 0,
-    ne = (me) => Number.isInteger(me) && me >= 0 && me < Ye
+    ne = (/** @type {number} */ me) => Number.isInteger(me) && me >= 0 && me < Ye
   function X() {
     ;(v && ((v = !1), stroke++), (w = !1), (g = 0))
   }
-  function re(me, Me, Le, Ne, $, ge, V, xe, ye, style2, intensity, life, age = 0) {
+  function re(/** @type {number} */ me, /** @type {number} */ Me, /** @type {number} */ Le, /** @type {number} */ Ne, /** @type {number} */ $, /** @type {number} */ ge, /** @type {number} */ V, /** @type {number} */ xe, /** @type {number} */ ye, /** @type {number} */ style2, /** @type {number} */ intensity, /** @type {number} */ life, age = 0) {
     if (d === Do) {
-      let nt = f.shift()
+      let nt = /** @type {typeof f[number]} */ (f.shift())
       ;(f.push(nt), d--)
     }
     let _e = f[d++]
@@ -748,7 +771,7 @@ function i0(t) {
       (_e.stroke = stroke),
       (_e.seq = ++p))
   }
-  function we(me, Me, Le, Ne, $, ge, V) {
+  function we(/** @type {number} */ me, /** @type {number} */ Me, /** @type {number} */ Le, /** @type {number} */ Ne, /** @type {number} */ $, /** @type {number} */ ge, /** @type {number} */ V) {
     let magnitude = Math.hypot(Le, Ne),
       ye = magnitude > 1e-4 ? Le / magnitude : 0,
       Ae = magnitude > 1e-4 ? Ne / magnitude : 1
@@ -756,14 +779,14 @@ function i0(t) {
     let ve = geometry2.instanceCount++
     ;(stamp.setXYZW(ve, me, Me, 0, ge), axis.setXYZW(ve, ye, Ae, $, V))
   }
-  function Te(me, Me, Le, Ne, $, ge, V, xe) {
+  function Te(/** @type {number} */ me, /** @type {number} */ Me, /** @type {number} */ Le, /** @type {number} */ Ne, /** @type {number} */ $, /** @type {number} */ ge, /** @type {number} */ V, /** @type {boolean} */ xe) {
     let magnitude = Math.hypot(Ne, $, ge)
     if (magnitude < 1e-4 || V < 0.2) return
     geometry3.instanceCount === Ru && (origin.array.copyWithin(0, 4), travel.array.copyWithin(0, 4), geometry3.instanceCount--)
     let Ae = geometry3.instanceCount++
     ;(origin.setXYZW(Ae, me, Me, Le, 0), travel.setXYZW(Ae, Ne / magnitude, $ / magnitude, ge / magnitude, xe ? -V : V))
   }
-  function De(position, Me, Le) {
+  function De(/** @type {Mo.TrackingPoint} */ position, /** @type {number} */ Me, /** @type {IdleTypes.PlanarPoint|null|undefined} */ Le) {
     let Ne = Ht(position?.x) ? position.x : 0,
       $ = Ht(position?.z) ? position.z : 0,
       ge = ne(Me) ? mirrorPaneCenter(Me) : null,
@@ -784,7 +807,8 @@ function i0(t) {
     ;(Te(Ne, Math.max(0, position?.y ?? 0), $, Ze, 0, be, fraction, !1),
       we(Ne + Ze * (fraction * 0.45), $ + be * (fraction * 0.45), Ze, be, Math.min(2.8, fraction * 0.55), Ni, 0.78))
   }
-  function fe(position, Me, position2, Ne) {
+  /** @param {IdleTypes.PlanarPoint} [position2] @param {number} [Ne] */
+  function fe(/** @type {Mo.TrackingPoint} */ position, /** @type {number} */ Me, position2, Ne) {
     let position3 = ne(Me) ? mirrorPaneCenter(Me) : null,
       ge = Ht(position2?.x) ? position2.x : position3 ? position3.x : Ht(position?.x) ? position.x : 0,
       V = Ht(position2?.z) ? position2.z : position3 ? position3.z : Ht(position?.z) ? position.z : 0,
@@ -835,7 +859,7 @@ function i0(t) {
     }
     let array2 = geometry.attributes.position.array,
       array3 = geometry.attributes.wakeFlow.array,
-      array4 = geometry.index.array
+      array4 = /** @type {THREE.BufferAttribute} */ (geometry.index).array
     for (let index2 = 0; index2 < d; index2++) {
       let V = f[index2],
         xe = index2 * 2,
@@ -943,14 +967,14 @@ function i0(t) {
         ((geometry.attributes.position.needsUpdate = !0),
         (geometry.attributes.wakeData.needsUpdate = !0),
         (geometry.attributes.wakeFlow.needsUpdate = !0),
-        (geometry.index.needsUpdate = !0)))
+        (/** @type {THREE.BufferAttribute} */ (geometry.index).needsUpdate = !0)))
   }
-  function Re(me, Me, Le) {
+  function Re(/** @type {Omit<Mo.View,"hero">} */ me, /** @type {number} */ Me, /** @type {boolean} */ Le) {
     uReduced.value = Le ? 1 : 0
     let Ne = Ht(Me) && Me > 0 ? Me : 0,
       $ = Ne > 0 ? Math.min(Ne, 0.1) : 0,
       ge = Ne > 0.12,
-      boss2 = me?.boss,
+      boss2 = /** @type {Mo.FighterView & {base:THREE.Vector3;tip:THREE.Vector3}} */ (me?.boss),
       foe = me?.foe,
       mind = foe?.mind,
       events = me?.events
@@ -1082,7 +1106,7 @@ function i0(t) {
           ht = Dt === 'cast' && !!cast && xn >= 0 && xn <= Bn,
           Ua = !gn && ht,
           ci = Dt === 'ward',
-          Ta = he > 0 || (ci && (mind?.duelist?.active ? mind.duelist.active.contacts > 0 : !gn)),
+          Ta = he > 0 || (ci && (mind?.duelist?.active ? /** @type {number} */ (mind.duelist.active.contacts) > 0 : !gn)),
           En = fc(mind, boss2, events)
         ;(In || ht || Ta || En !== style) && ((q = En), (Q = 0))
         let style2 = Q <= 0.06 ? q : En,

@@ -1,4 +1,10 @@
+/** @import * as Mo from './stage-types.ts' */
 // 场景装配和异步加载，保留各项失败清理路径。
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
 import { d as xp } from '../../animation/skeleton.js'
@@ -110,7 +116,7 @@ var Tn = 76,
     ${ie}
   }
 `
-function Y3(uniforms) {
+function Y3(/** @type {PresentationTypes.Reflector['uniforms']} */ uniforms) {
   let instancedBufferGeometry = new InstancedBufferGeometry()
   instancedBufferGeometry.setAttribute(
     'position',
@@ -144,7 +150,7 @@ function Y3(uniforms) {
     mesh
   )
 }
-function P1(t, e, n) {
+function P1(/** @type {THREE.Group} */ t, /** @type {Mo.Batch} */ e, /** @type {Mo.Heroes} */ n) {
   let a = {
     uHilt: {
       value: new Vector3(),
@@ -176,8 +182,10 @@ function P1(t, e, n) {
   t.add(mesh)
   let destination = mesh.geometry.attributes.destination,
     weakSet = new WeakSet(),
+    /** @type {Mo.Surface[]} */
     s = [],
     vector3 = new Vector3(),
+    /** @type {Mo.Grip} */
     l = {
       clip: null,
       time: 0,
@@ -185,22 +193,25 @@ function P1(t, e, n) {
       weight: 0,
     },
     u = Ha[0],
+    /** @type {Partial<import("../../skills/combat.ts").Footwork>} */
     footwork = {
       full: !1,
     },
-    d,
+    /** @type {number} */ d,
     p = !1,
-    h,
+    /** @type {number|null} */ h,
+    /** @type {DuelTypes.BattleView|null|undefined} */
     m,
+    /** @type {DuelTypes.Cast|DuelTypes.Blades["theft"]|null|undefined} */
     v
-  function x(P) {
-    !P.isMesh || !P.material || weakSet.has(P.material) || (Ns(P.material, a, !1), weakSet.add(P.material))
+  function x(/** @type {THREE.Object3D} */ P) {
+    !/** @type {Mo.Surface} */ (P).isMesh || !/** @type {Mo.Surface} */ (P).material || weakSet.has(/** @type {Mo.Surface} */ (P).material) || (Ns(/** @type {Mo.Surface} */ (P).material, a, !1), weakSet.add(/** @type {Mo.Surface} */ (P).material))
   }
-  n.setEchoCoat?.((P) => P.traverse(x))
+  n.setEchoCoat?.((/** @type {THREE.Object3D} */ P) => P.traverse(x))
   function g() {
     ;((h = m = v = null), (p = !1), (mesh.visible = !1), (a.uExchange.value.y = 0), (a.uDual.value = 0))
   }
-  function y(P) {
+  function y(/** @type {Mo.CastView} */ P) {
     let { boss: boss2, foe } = P,
       theft = foe.mind.blades?.theft,
       S = theft?.broken ? null : (theft ?? foe.mind.cast)
@@ -212,36 +223,36 @@ function P1(t, e, n) {
       (!theft && foe.mind.stage !== 'cast') || !S?.move.frames || foe.mind.fragment)
     )
       return
-    let _ = S.move.weapon !== Ve.id
-    if (S.index > S.delay) {
+    let _ = /** @type {Mo.RecordedCast} */ (S).move.weapon !== Ve.id
+    if (/** @type {Mo.RecordedCast} */ (S).index > /** @type {Mo.RecordedCast} */ (S).delay) {
       _ && (h = foe.clock)
       return
     }
-    if (((d = S.index / S.delay), (p = _), (l.planted = d < 0.46 || !!boss2.footwork), d < 0.46)) {
+    if (((d = /** @type {Mo.RecordedCast} */ (S).index / /** @type {Mo.RecordedCast} */ (S).delay), (p = _), (l.planted = d < 0.46 || !!boss2.footwork), d < 0.46)) {
       let clips = n.hero.clips
       l.clip = theft ? clips.parry_l : (clips[u.clip] ?? clips.parry_l)
       let A = theft ? 0.22 : l.clip === clips.parry_l ? 0 : u.end
-      ;((l.time = Math.min(A, S.index * P.combat.tick)), (l.weight = easeTraversalRange(d, 0, 0.21) * (1 - easeTraversalRange(d, 0.34, 0.46))))
+      ;((l.time = Math.min(A, /** @type {Mo.RecordedCast} */ (S).index * P.combat.tick)), (l.weight = easeTraversalRange(d, 0, 0.21) * (1 - easeTraversalRange(d, 0.34, 0.46))))
     } else {
-      let frame2 = S.move.frames[0],
-        A = S.move.air && Ft.weapons.get(S.move.weapon).idle
-      ;((l.clip = n.hero.clips[A || frame2.clip]),
+      let frame2 = /** @type {Mo.RecordedCast} */ (S).move.frames[0],
+        A = /** @type {Mo.RecordedCast} */ (S).move.air && /** @type {NonNullable<ReturnType<typeof Ft.weapons.get>>} */ (Ft.weapons.get(/** @type {Mo.RecordedCast} */ (S).move.weapon)).idle
+      ;((l.clip = n.hero.clips[/** @type {string} */ (A || frame2.clip)]),
         (l.time = A ? 0 : frame2.time),
         (l.weight = easeTraversalRange(d, 0.46, 0.67)),
-        (boss2.weapon = S.move.weapon),
-        (boss2.secondary = S.move.secondary),
+        (boss2.weapon = /** @type {Mo.RecordedCast} */ (S).move.weapon),
+        (boss2.secondary = /** @type {Mo.RecordedCast} */ (S).move.secondary),
         (boss2.gripPose = l),
         boss2.footwork?.full &&
-          ((footwork.tracks = boss2.footwork.tracks), (footwork.weight = boss2.footwork.weight), (boss2.footwork = footwork)))
+          ((footwork.tracks = boss2.footwork.tracks), (footwork.weight = boss2.footwork.weight), (boss2.footwork = /** @type {NonNullable<Mo.Model["footwork"]>} */ (footwork))))
     }
     boss2.impactPose = l
   }
-  function w(P) {
-    P.isMesh &&
-      (weakSet.has(P.material) || (Ns(P.material, a, !1), (P.material.needsUpdate = !0), weakSet.add(P.material)),
-      s.push(P))
+  function w(/** @type {THREE.Object3D} */ P) {
+    /** @type {Mo.Surface} */ (P).isMesh &&
+      (weakSet.has(/** @type {Mo.Surface} */ (P).material) || (Ns(/** @type {Mo.Surface} */ (P).material, a, !1), (/** @type {Mo.Surface} */ (P).material.needsUpdate = !0), weakSet.add(/** @type {Mo.Surface} */ (P).material)),
+      s.push(/** @type {Mo.Surface} */ (P)))
   }
-  function M(P, b) {
+  function M(/** @type {Mo.CastView} */ P, /** @type {boolean} */ b) {
     let { boss: boss2, foe } = P
     mesh.visible = !1
     let S = a.uExchange.value
@@ -275,7 +286,7 @@ function P1(t, e, n) {
     let { uGrip, uGripL, uDual, uHilt, uTip } = a
     ;(uGrip.value.copy(boss2.base),
       A && weaponLook(boss2.weapon).twinHands && boss2.leftHand && (uGripL.value.copy(boss2.leftHand), (uDual.value = 1)))
-    let N = foe.mind.blades?.theft ?? foe.mind.cast
+    let N = /** @type {NonNullable<typeof v>} */ (foe.mind.blades?.theft ?? foe.mind.cast)
     ;((L < 0.35 || v !== N) && ((v = N), uHilt.value.copy(boss2.base), uTip.value.copy(boss2.tip)), (s.length = 0))
     let B = n.echoGear[0]?.group.children[0],
       Y = B?.name.startsWith('preview-')
@@ -312,7 +323,7 @@ function P1(t, e, n) {
     }
     destination.needsUpdate = !0
   }
-  function k(P) {
+  function k(/** @type {Mo.Batch} */ P) {
     Ns(P.material, a, !0)
   }
   function z() {
@@ -381,7 +392,7 @@ var X3 = `
   }
   #include <opaque_fragment>
 `
-function T1(t, e) {
+function T1(/** @type {Mo.Batch} */ t, /** @type {Mo.Commands} */ e) {
   ;((t.scale.z = -1), (t.castShadow = !0))
   let { material } = t
   ;((material.blending = _i), (material.depthWrite = !0))
@@ -465,17 +476,17 @@ uniform float echoFloor;
       }))
   }
 }
-function Sr(actorId, e = Ve.id, secondary = null) {
-  let actor,
-    position = {},
-    r = {}
-  return (actor2, previewTarget, c, l = !1, impactPose = null) => {
-    let weapon = Ft.weapons.get(actor2.weapon ?? e),
+function Sr(/** @type {number} */ actorId, /** @type {Mo.Weapon} */ e = Ve.id, /** @type {Mo.Weapon|null} */ secondary = null) {
+  let /** @type {Mo.Model} */ actor,
+    position = /** @type {DuelTypes.VisualPose} */ ({}),
+    r = /** @type {import("../../skills/combat.ts").FootState} */ ({})
+  return (/** @type {Mo.AvatarSource} */ actor2, /** @type {boolean} */ previewTarget, /** @type {number} */ c, l = !1, /** @type {Mo.Grip|null} */ impactPose = null) => {
+    let weapon = /** @type {NonNullable<ReturnType<typeof Ft.weapons.get>>} */ (Ft.weapons.get(actor2.weapon ?? e)),
       { motion, idle } = weapon,
-      h = actor2.fallTime > 0,
+      h = /** @type {number} */ (actor2.fallTime) > 0,
       m = actor?.weapon !== weapon.id || (!actor2.clip && !h && actor.clip === motion.fall.clip)
     return (
-      m && ((actor = createActor(actorId, 'hero', 0, 0, 0)), (actor.weapon = weapon.id), (actor.secondary = secondary), (actor.clip = idle)),
+      m && ((actor = /** @type {Mo.Model} */ (createActor(actorId, 'hero', 0, 0, 0))), (actor.weapon = weapon.id), (actor.secondary = secondary), (actor.clip = idle)),
       (actor.previewTarget = previewTarget),
       (actor.wardrobePose = actor2.wardrobePose),
       (actor.smoothEcho = !!actor2.smoothEcho),
@@ -486,13 +497,13 @@ function Sr(actorId, e = Ve.id, secondary = null) {
       (actor.opacity = actor2.opacity ?? 1),
       (actor.stepped = !1),
       (actor.impactPose = impactPose),
-      (actor.gripPose = impactPose?.weight > 0.4 ? impactPose : null),
+      (actor.gripPose = /** @type {number} */ (impactPose?.weight) > 0.4 ? impactPose : null),
       actor2.clip && !impactPose
-        ? ((actor.displayYaw = actor.yaw), (actor.footwork = null), setClip(actor, actor2.clip, actor2.time, actor2.loop), (position.x = 1 / 0), actor)
+        ? ((actor.displayYaw = actor.yaw), (actor.footwork = null), setClip(actor, actor2.clip, /** @type {number} */ (actor2.time), actor2.loop), (position.x = 1 / 0), actor)
         : (position.x === 1 / 0 && setClip(actor, idle, 0, !0),
           h
             ? ((actor.footwork = null),
-              setClip(actor, motion.fall.clip, Math.min(actor2.fallTime, motion.fall.hold ?? 1 / 0), !motion.fall.hold),
+              setClip(actor, motion.fall.clip, Math.min(/** @type {number} */ (actor2.fallTime), motion.fall.hold ?? 1 / 0), !motion.fall.hold),
               actor)
             : ((actor.time += c),
               m || l || Math.hypot(actor.x - position.x, actor.z - position.z) > 0.5 + 9 * c
@@ -505,12 +516,12 @@ function Sr(actorId, e = Ve.id, secondary = null) {
     )
   }
 }
-function A1(t, beneath2, n = !1) {
+function A1(/** @type {THREE.Object3D|undefined} */ t, /** @type {PresentationTypes.Uniform<number>} */ beneath2, n = !1) {
   if (!t) return
   let set = new Set()
   t.traverse((i) => {
-    if (!i.isMesh || !i.material) return
-    let r = Array.isArray(i.material) ? i.material : [i.material]
+    if (!/** @type {THREE.Mesh} */ (i).isMesh || !/** @type {THREE.Mesh} */ (i).material) return
+    let r = Array.isArray(/** @type {THREE.Mesh} */ (i).material) ? /** @type {THREE.Mesh} */ (i).material : [/** @type {THREE.Mesh} */ (i).material]
     for (let o of r) {
       if (!o || set.has(o)) continue
       set.add(o)
@@ -536,9 +547,9 @@ function A1(t, beneath2, n = !1) {
 }
 /**
  * @param {import('./contracts.ts').StageScene} t
- * @param {(actor: object, foot: object) => void} e
+ * @param {(actor: Mo.AvatarSource, foot: IdleTypes.PlanarPoint) => void} e
  * @param {boolean} [n]
- * @param {import('./contracts.ts').FigureOptions} [options]
+ * @param {Mo.FigureOptions} [options]
  */
 async function _1(
   t,
@@ -560,7 +571,8 @@ async function _1(
 ) {
   let group = new Group()
   group.userData.groundOffset = groundOffset
-  let m = library ?? new br([primary, secondary].filter(Boolean)),
+  /** @type {Mo.Heroes} */
+  let m = /** @type {Mo.Heroes} */ (library ?? new br(/** @type {Mo.Weapon[]} */ ([primary, secondary].filter(Boolean)))),
     emergence = {
       value: 0,
     },
@@ -602,17 +614,28 @@ async function _1(
       perfectActive,
       lureRow: lureRow2,
     },
+    /** @type {Mo.Costume|null|undefined} */
     S,
+    /** @type {Mo.Reflection|undefined} */
     _,
+    /** @type {Float32Array|undefined} */
     L,
+    /** @type {Mo.Wardrobe|undefined} */
     A,
+    /** @type {Mo.ArmorView|undefined} */
     R,
+    /** @type {Mo.Stage|undefined} */
     F,
-    mesh,
+    /** @type {Mo.Batch} */ mesh,
+    /** @type {ReturnType<typeof S1>} */
     I,
+    /** @type {ReturnType<typeof P1>|null} */
     G,
+    /** @type {ReturnType<typeof M1>} */
     H,
+    /** @type {ReturnType<typeof k1>} */
     Z,
+    /** @type {PresentationTypes.MemoryImage} */
     N
   try {
     let $ = Promise.resolve().then(() =>
@@ -622,15 +645,15 @@ async function _1(
           splitActive,
         }),
       ),
-      body2 = Promise.resolve().then(() => (typeof body == 'function' ? body(renderer) : (body ?? null))),
+      body2 = Promise.resolve().then(() => (typeof body == 'function' ? body(/** @type {THREE.WebGLRenderer} */ (renderer)) : (body ?? null))),
       [V, xe, ye, Ae] = await Promise.allSettled([
         $,
         xp(group, m, n ? 28 : 16, {
           body: body2,
           previewMaterial: previewMaterial && ((ve, Ze, be) => previewMaterial(ve, Ze, be, C)),
-          onRebuild(ve) {
+          onRebuild(/** @type {THREE.Object3D} */ ve) {
             ve &&
-              ((mesh = ve),
+              ((mesh = /** @type {Mo.Batch} */ (ve)),
               previewMaterial ? ((mesh.userData.poseMap = mesh.material.poseMap), (mesh.scale.z = -1)) : T1(mesh, C),
               N && (N.mesh = mesh),
               I?.rebind?.(mesh),
@@ -640,13 +663,13 @@ async function _1(
           },
         }),
         Promise.resolve().then(() => wardrobe?.(m)),
-        dressReflection ? Promise.resolve().then(() => body(renderer)) : null,
+        dressReflection ? Promise.resolve().then(() => /** @type {NonNullable<typeof body>} */ (body)(/** @type {THREE.WebGLRenderer} */ (renderer))) : null,
       ])
     if (
-      ((A = ye.value),
-      (S = Ae.value),
+      ((A = /** @type {PromiseFulfilledResult<Mo.Wardrobe|undefined>} */ (ye).value),
+      (S = /** @type {PromiseFulfilledResult<Mo.Costume|null>} */ (Ae).value),
       V.status === 'fulfilled' && (R = V.value),
-      xe.status === 'fulfilled' && (F = xe.value),
+      xe.status === 'fulfilled' && (F = /** @type {Mo.Stage} */ (xe.value)),
       ye.status === 'rejected')
     )
       throw ye.reason
@@ -661,7 +684,7 @@ async function _1(
     ) {
       let group2 = new Group()
       ;(group.add(group2),
-        (_ = F.bindReflection(S, group2, group.getObjectByName('hero-batch-hero'))),
+        (_ = /** @type {Mo.Stage} */ (F).bindReflection(/** @type {Mo.Costume} */ (S), group2, /** @type {Mo.Batch} */ (group.getObjectByName('hero-batch-hero')))),
         (group2.children[0].name = 'challenge-reflection'),
         A1(group2, beneath2, !0),
         _.rest())
@@ -669,9 +692,9 @@ async function _1(
   } catch ($) {
     throw (S?.dispose(), A?.dispose(), R?.dispose?.(), F?.dispose?.(), $)
   }
-  ;((mesh = group.getObjectByName('echo-batch-hero')),
+  ;((mesh = /** @type {Mo.Batch} */ (group.getObjectByName('echo-batch-hero'))),
     previewMaterial ? ((mesh.userData.poseMap = mesh.material.poseMap), (mesh.scale.z = -1)) : T1(mesh, C))
-  let objectByName = group.getObjectByName('hero-batch-hero')
+  let objectByName = /** @type {Mo.Batch} */ (group.getObjectByName('hero-batch-hero'))
   if (((objectByName.castShadow = !0), previewMaterial)) objectByName.userData.poseMap = objectByName.material.poseMap
   else {
     let material = objectByName.material,
@@ -698,28 +721,29 @@ async function _1(
   let Y = !!previewMaterial
   ;((I = S1(t, objectByName, mesh, m, replayMaterial)),
     (G = n ? P1(group, mesh, m) : null),
-    n && m.prewarmEcho([primary, secondary].filter(Boolean)),
+    n && m.prewarmEcho(/** @type {Mo.Weapon[]} */ ([primary, secondary].filter(Boolean))),
     (H = M1(objectByName, mesh, m, emergence, memoryLight, crossingGlass)))
   let J = Sr(0, primary, secondary),
     E = Sr(102, primary, secondary),
     O = Sr(102),
     U = Sr(113)
   Z = k1(group, mesh, m, Sr(121, primary, secondary), A?.guests)
-  let q = [],
+  let /** @type {Mo.Model[]} */ q = [],
     matrix4 = new Matrix4(),
     he = 1,
     ne = 0,
+    /** @type {NonNullable<DuelTypes.Mind["arena"]>["decoy"]|null} */
     X = null
   t.add(group)
-  function re($, ge) {
+  function re(/** @type {PresentationTypes.Frame | null | undefined} */ $, /** @type {number} */ ge) {
     let V = Z.finish($)
     if (!_) return
     if (!V) return _.rest()
-    let { data, width: width2 } = F.echoSurface.poses.image,
+    let { data, width: width2 } = /** @type {Mo.Stage} */ (F).echoSurface.poses.image,
       Ae = (beneath2.value - 2) * width2 * 4
-    ;((L ??= new Float32Array(width2 * 4)), L.set(data.subarray(Ae, Ae + width2 * 4)), _.pose(V, ge, L))
+    ;((L ??= new Float32Array(width2 * 4)), L.set(/** @type {Float32Array} */ (data).subarray(Ae, Ae + width2 * 4)), _.pose(/** @type {DuelTypes.Actor & import("../../characters/wardrobe/contracts.ts").GripActor} */ (V), ge, L))
   }
-  function we($, ge, V, xe = 0, ye) {
+  function we(/** @type {Mo.AvatarSource | null} */ $, /** @type {Mo.AvatarSource | undefined} */ ge, /** @type {number} */ V, xe = 0, /** @type {import("three").Camera | undefined} */ ye) {
     if ((G?.reset(), Z.prepare(null), re(null, V), (likeness.value = 0), (lureRow2.value = -1), showcase)) {
       ;((group.visible = !0),
         (group.position.y = 0),
@@ -734,9 +758,9 @@ async function _1(
           !1,
           V,
         )),
-        (q[1] = showcase.actor),
-        F.update(q, V),
-        R.update(F.echoSurface, !0))
+        (q[1] = /** @type {Mo.Model} */ (showcase.actor)),
+        /** @type {Mo.Stage} */ (F).update(q, V),
+        /** @type {Mo.ArmorView} */ (R).update(/** @type {Mo.Stage} */ (F).echoSurface, !0))
       return
     }
     if (((group.visible = !!$), !$)) return I.update(null, 0, 0, null, !1)
@@ -744,9 +768,9 @@ async function _1(
     let Ae = J($, !1, V)
     q[0] = Ae
     let ve = (ne < 1.49 && xe >= 1.49) || (ne > 1.29 && xe <= 1.29),
-      Ze = !!R && !!ge && xe >= 1.49
+      Ze = !!R && !!/** @type {Mo.AvatarSource} */ (ge) && xe >= 1.49
     mesh.scale.set(1, 1, Ze ? 1 : -1)
-    let be = Ze ? O(ge, !1, V, ve) : E(ge ?? $, !!ge, V, ve)
+    let be = Ze ? O(/** @type {Mo.AvatarSource} */ (ge), !1, V, ve) : E(ge ?? $, !!ge, V, ve)
     ne = xe
     let _e = K.smoothstep(xe, 1.1, 1.29),
       nt = K.smoothstep(xe, 1.49, 1.86)
@@ -757,17 +781,17 @@ async function _1(
       (be.y -= 2.26 * (_e - nt)),
       ge && be.opacity > 0 ? (q[1] = be) : Y ? ((be.y = -1e3), (q[1] = be)) : (q.length = 1),
       (Y = !1),
-      F.update(q, V),
+      /** @type {Mo.Stage} */ (F).update(q, V),
       I.update($, V, xe, ye, !!ge, Ae, q[1]),
-      R?.update(F.echoSurface, Ze),
-      A?.update(F.echoSurface, q, armored.value, beneath2.value, -1),
+      R?.update(/** @type {Mo.Stage} */ (F).echoSurface, Ze),
+      A?.update(/** @type {Mo.Stage} */ (F).echoSurface, q, armored.value, beneath2.value, -1),
       Te(Ae, $))
     let Ot = Ae.hips.y - Ae.y
     ;($.fallTime || (he = Ot), (group.position.y = he - Ot))
   }
-  function Te($, ge) {
+  function Te(/** @type {Mo.Model} */ $, /** @type {Mo.AvatarSource} */ ge) {
     if ($.stepped && e) {
-      let V = Math.round($.footwork.phase * 2) % 2 === 1,
+      let V = Math.round(/** @type {NonNullable<Mo.Model["footwork"]>} */ ($.footwork).phase * 2) % 2 === 1,
         { x: xe, z: ye } = V ? $.rightFoot : $.leftFoot
       e(ge, {
         x: xe,
@@ -781,22 +805,23 @@ async function _1(
       },
       ($, ge) => Sr(102 + ge),
     ),
+    /** @type {Mo.Grip} */
     fe = {
       clip: null,
       planted: !0,
       time: 0,
       weight: 0,
     }
-  function ue($) {
+  function ue(/** @type {CrossingTypes.Traverse} */ $) {
     let { player, cut } = $
     if (!player.upper) return null
     let xe = player.upper === 'guard'
-    ;((fe.clip = m.hero.clips[player.clip]), (fe.time = player.time))
+    ;((fe.clip = m.hero.clips[/** @type {string} */ (player.clip)]), (fe.time = player.time))
     let ye = xe ? 1 : 1 - easeTraversalRange(player.time, 0.28, 0.49),
       Ae = xe && cut ? easeTraversalRange(cut.at - $.d, 0.35, 1.04) : 1
     return ((fe.weight = 0.83 * easeTraversalRange(player.time, 0, 0.085) * ye * Ae), fe)
   }
-  function Pe(fighter, ge, opening2 = fighter.opening) {
+  function Pe(/** @type {CrossingTypes.Traverse} */ fighter, /** @type {number} */ ge, opening2 = fighter.opening) {
     ;(G?.reset(), (likeness.value = 0), (lureRow2.value = -1), I.update(null, 0, 0, null, !1))
     let { player, d: ye, drop, clock, landed, traversal } = fighter
     ;((group.visible = !0),
@@ -809,11 +834,11 @@ async function _1(
       fighter.cut && !fighter.cut.resolved && !fighter.cut.parry
         ? easeTraversalRange(fighter.d, fighter.cut.at - 6, fighter.cut.at - 2)
         : fighter.threat
-          ? 1 - easeTraversalRange(fighter.threat.remaining, 0.51, 1.2)
+          ? 1 - easeTraversalRange(/** @type {number} */ (fighter.threat.remaining), 0.51, 1.2)
           : 0
     ;((counterLight.value = fighter.tier !== 'hard' ? 0 : fighter.action === 'guard' ? 1 : 0.28 * _e),
       (q[0] = J(player, !1, ge, !1, ue(fighter))))
-    function nt(Ie) {
+    function nt(/** @type {Mo.AvatarSource} */ Ie) {
       let We = De[q.length - 1](Ie, !1, ge)
       return ((We.previewTarget = !0), (We.secondary = null), q.push(We), We)
     }
@@ -849,7 +874,7 @@ async function _1(
           z: player.z - 12 + Math.sin(0.49 * clock) * 3,
           yaw: Ie ? 1.12 : Math.PI,
           clip: Ie ? 'combo_attack_01_01' : 'walk_combat_loop_f_0',
-          time: Ie ? Math.max(0, (ye - fighter.cut.at + 1.88) / 4.45) : clock,
+          time: Ie ? Math.max(0, (ye - /** @type {NonNullable<typeof fighter.cut>} */ (fighter.cut).at + 1.88) / 4.45) : clock,
           loop: !Ie,
           opacity: easeTraversalRange(ye, 49, 54) * (1 - easeTraversalRange(ye, ba - 8, ba)),
         }))
@@ -878,7 +903,7 @@ async function _1(
           time: traversal.landTime + Math.min(0.16, landed),
           loop: !1,
         }))
-    ;(Z.prepare(opening2, q, ge), F.update(q, ge), fighter.tier === 'nightmare' && H.finish(fighter, q[0]), re(opening2, ge))
+    ;(Z.prepare(opening2, q, ge), /** @type {Mo.Stage} */ (F).update(q, ge), fighter.tier === 'nightmare' && H.finish(fighter, q[0]), re(opening2, ge))
     let Ot =
       fighter.tier === 'hard'
         ? !!fighter.rival
@@ -889,9 +914,9 @@ async function _1(
             fighter.beat === 'return' ||
             fighter.beat === 'land'
           : fighter.stage === 'run' && ye >= 49 && ye < ba
-    ;(R?.update(F.echoSurface, Ot), A?.update(F.echoSurface, q, armored.value, beneath2.value, -1, opening2), Te(q[0], player))
+    ;(R?.update(/** @type {Mo.Stage} */ (F).echoSurface, Ot), A?.update(/** @type {Mo.Stage} */ (F).echoSurface, q, armored.value, beneath2.value, -1, opening2), Te(q[0], player))
   }
-  let actor = createActor(112, 'hero', 0, 0, 0)
+  let actor = /** @type {Mo.Model} */ (createActor(112, 'hero', 0, 0, 0))
   ;((actor.weapon = Ve.id),
     (actor.previewTarget = !0),
     (N = {
@@ -911,7 +936,7 @@ async function _1(
       weight: 0,
       time: 1.33,
     }
-  function Me($, ge) {
+  function Me(/** @type {Mo.CastView} */ $, /** @type {number} */ ge) {
     let { clock, mind } = $.foe,
       { warning, panes } = mind,
       theft = mind.blades?.theft,
@@ -919,7 +944,7 @@ async function _1(
     if (ge >= 2 || mind.stage === 'turn' || mind.split || mind.future || $.result) return
     let pane = Ze?.pane,
       _e = clock - mind.since,
-      nt = (warning || theft) && Ze?.move.frames && Ze.move,
+      nt = /** @type {DuelTypes.Recording|undefined|null} */ ((warning || theft) && Ze?.move.frames && Ze.move),
       Ot = !!nt
     if (!Ot) {
       _e = 1.05
@@ -934,7 +959,7 @@ async function _1(
       frame2 = nt.frames[Math.max(0, Math.min(nt.frames.length - 1, We))]
     ;((actor.weapon = frame2.weapon ?? nt.weapon ?? Ve.id),
       (actor.secondary = actor.weapon === nt.secondary ? nt.weapon : nt.secondary),
-      setClip(actor, frame2.clip, frame2.time, frame2.loop, frame2.pitch))
+      setClip(actor, /** @type {string} */ (frame2.clip), frame2.time, frame2.loop, frame2.pitch))
     let pt = warning?.kind === 'predict' || (Ot && !!theft)
     return (
       (actor.flash = pt ? 0.52 : 0.16),
@@ -947,7 +972,7 @@ async function _1(
       !0
     )
   }
-  function Le($, ge, V, xe, ye = !1, Ae) {
+  function Le(/** @type {Mo.CastView} */ $, /** @type {number} */ ge, /** @type {number} */ V, /** @type {THREE.Camera} */ xe, ye = !1, /** @type {Mo.Closing | null | undefined} */ Ae) {
     ;((beneath2.value = 0), (echoFloor2.value = groundOffset), (mesh.scale.y = 1), (group.visible = !0), (group.position.y = 0))
     let { boss: boss2, foe } = $,
       mind = foe.mind,
@@ -991,13 +1016,13 @@ async function _1(
           : K.smoothstep(ht, 0, 0.32) * (1 - K.smoothstep(ht, 1.05, 1.5))),
         Ae && !Ae.done)
       ) {
-        let { base } = Ae
+        let { base } = /** @type {Mo.Closing} */ (Ae)
         boss2.displayYaw += 0.15 * easeTraversalRange(base, 4.37, 5.63) * (1 - easeTraversalRange(base, 6.63, 7.95))
       }
       impactPose2.weight > 0 && (boss2.impactPose = impactPose2)
     } else if (mind.perfect) {
       let { frame: frame2, beats } = mind.perfect,
-        ci = beats.at(-1),
+        ci = /** @type {DuelTypes.Beat} */ (beats.at(-1)),
         Ta = ci.trap ? ci.show : mind.perfect.end - 18
       ;((impactPose2.weight = 0.82 * easeTraversalRange(frame2, 0, 27) * (1 - easeTraversalRange(frame2, Ta - 15, Ta + 10))),
         impactPose2.weight > 0 && (boss2.impactPose = impactPose2))
@@ -1011,11 +1036,11 @@ async function _1(
     let ka = !Nt && !$.result && V < 2 && mind.arena?.decoy
     if (((lureRow2.value = -1), ka && ka.opacity > 0)) {
       lureRow2.value = $.actors.length - 1
-      let ht = U(ka, !1, ge)
+      let ht = U(/** @type {DuelTypes.Decoy} */ (ka), !1, ge)
       ;((ht.y = 0),
         (ht.previewTarget = !0),
-        (ht.smoothEcho = ka === X && ka.frame > 1),
-        (X = ka),
+        (ht.smoothEcho = /** @type {DuelTypes.Decoy} */ (ka) === X && /** @type {DuelTypes.Decoy} */ (ka).frame > 1),
+        (X = /** @type {DuelTypes.Decoy} */ (ka)),
         $.actors.push(ht))
     } else X = null
     let vn = Me($, V),
@@ -1025,7 +1050,7 @@ async function _1(
       G?.prepare($),
       Nt && ((q.length = 0), q.push($.hero, boss2)),
       Z.prepare(Nt, q, ge),
-      F.update(Nt ? q : $.actors, ge),
+      /** @type {Mo.Stage} */ (F).update(Nt ? q : $.actors, ge),
       We && mesh.count > 1)
     ) {
       for (let index2 = 1; index2 < mesh.count; index2++)
@@ -1041,7 +1066,7 @@ async function _1(
     let Bn = 0
     for (; Bn < 2 && $.copies.includes($.actors[2 + Bn]);) Bn++
     if (
-      (R?.update(F.echoSurface, !0, Bn),
+      (R?.update(/** @type {Mo.Stage} */ (F).echoSurface, !0, Bn),
       Object.assign(boss2, {
         z: Wt,
         displayYaw,
@@ -1054,7 +1079,7 @@ async function _1(
         previewTarget,
       }),
       I.update($, ge, V, xe, mind.stage === 'hunt' || mind.stage === 'cast', $.hero, boss2),
-      (N.body = A?.update(F.echoSurface, Nt ? q : $.actors, armored.value, beneath2.value, lureRow2.value, Nt, vn)),
+      (N.body = A?.update(/** @type {Mo.Stage} */ (F).echoSurface, Nt ? q : $.actors, armored.value, beneath2.value, lureRow2.value, Nt, vn)),
       vn && $.actors.pop(),
       lureRow2.value >= 0 && $.actors.pop(),
       !vn)
@@ -1072,7 +1097,7 @@ async function _1(
       S?.dispose(),
       A?.dispose(),
       R?.dispose(),
-      F.dispose())
+      /** @type {Mo.Stage} */ (F).dispose())
   }
   return {
     update: we,

@@ -1,4 +1,17 @@
 // 按技能阶段和蓄力程度生成光束、闪光与端点。跟随武器的效果要使用同帧挂点位置。
+/** @import * as THREE from 'three' */
+/** @import * as Sk from '../skills/combat.ts' */
+/** @typedef {InstanceType<typeof import("./brush-strokes.js").b>} Brush */
+/** @typedef {BoundariesTypes.TrailContact & {finisher?:boolean}} BeamEvent */
+/** @typedef {BoundariesTypes.BeamActor & {tip:THREE.Vector3Like}} Single */
+/** @typedef {Single & {leftTip:THREE.Vector3Like; motionState?:{locked?:boolean;parryWindow?:number}}} Dual */
+/** @typedef {BoundariesTypes.BeamActor & {leftTip:THREE.Vector3Like;rightTip:THREE.Vector3Like}} Paired */
+/** @typedef {Sk.Cut & Sk.Charging & {hit:number;slash?:Sk.Slash|null}} Swing */
+/** @typedef {{hybrid?:boolean; t:number; sequence:{index:number;at:number;cut?:boolean}[]; next:number}} Trinity */
+/** @typedef {(brush:Brush, actor:BoundariesTypes.BeamActor, time:number, reduced?:boolean)=>void} BeamDraw */
+/** @template T @typedef {(brush:Brush, actor:T, attack:Swing, time:number, reduced?:boolean)=>void} BeamSkill */
+/** @typedef {(brush:Brush, actor:Dual, attack:Swing, time:number, clock:number, reduced?:boolean)=>void} SwordSkill */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
 import { a as K, b as z, c as q, d as k, e as C, f as P, g as E, h as T, i as g } from './particles.js'
 import { I as U, l as N, q as R } from '../skills/techniques.js'
 import { a as d } from './brush-strokes.js'
@@ -14,8 +27,8 @@ import {
   undertow,
   k as parry,
 } from '../config/rules.js'
-var nt = [0.28, 0.12, 0.98],
-  Q = [0.28, 0.95, 1],
+var /** @type {import("../skills/weapon-motions/contracts.ts").RGB} */ nt = [0.28, 0.12, 0.98],
+  /** @type {import("../skills/weapon-motions/contracts.ts").RGB} */ Q = [0.28, 0.95, 1],
   set = new Set(['hit', 'heavy', 'cut', 'bolt', 'finish']),
   set2 = new Set(['attack', 'arc', 'sky']),
   et = {
@@ -72,7 +85,7 @@ var nt = [0.28, 0.12, 0.98],
       lift: -0.93,
     },
   ]
-function W(r, position, n, o, c, s) {
+function W(/** @type {Brush} */ r, /** @type {BoundariesTypes.BeamActor} */ position, /** @type {number} */ n, /** @type {typeof et|null} */ o, /** @type {THREE.Vector3} */ c, /** @type {THREE.Vector3} */ s) {
   if (!o || !(n > -0.1 && n < 0.18)) return
   let e = g(-0.1, 0.1, n),
     f = g(-0.02, 0.18, n),
@@ -93,7 +106,7 @@ function W(r, position, n, o, c, s) {
     c.copy(s)
   }
 }
-function O(r, t, n, o, c) {
+function O(/** @type {Brush} */ r, /** @type {Dual} */ t, /** @type {number} */ n, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ c) {
   if (!(n > 0 && n < 1)) return
   let s = g(0, 1, n),
     e = g(0.33, 1, n),
@@ -107,7 +120,7 @@ function O(r, t, n, o, c) {
   }
   r.flare(c, 0.26, 0.16, Q, f, d.star)
 }
-function ct(r, t, position, o, angle, s, e, f) {
+function ct(/** @type {Brush} */ r, /** @type {BeamEvent} */ t, /** @type {THREE.Vector3} */ position, /** @type {number} */ o, /** @type {number} */ angle, /** @type {boolean|undefined} */ s, /** @type {THREE.Vector3} */ e, /** @type {THREE.Vector3} */ f) {
   let i = t.kind === 'finish',
     a = t.kind === 'bolt',
     p = i || t.finisher || t.kind === 'heavy',
@@ -131,14 +144,14 @@ function ct(r, t, position, o, angle, s, e, f) {
         r.line(f, e, 0.017, index ? k : h, 1.1 * u, d.beam))
   }
 }
-function at(r, t, n, o, c) {
+function at(/** @type {Brush} */ r, /** @type {Dual} */ t, /** @type {Trinity} */ n, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ c) {
   let { t: s, sequence, next } = n,
     i = sequence[next],
     a = sequence[next - 1]
   ;(i?.cut && W(r, t, s - i.at, X[i.index], o, c),
     a?.cut && (W(r, t, s - a.at, X[a.index], o, c), i && !i.cut && O(r, t, (s - a.at) / (i.at - a.at), o, c)))
 }
-function ft(r, t, action, o, c, s) {
+function ft(/** @type {Brush} */ r, /** @type {Dual} */ t, /** @type {Swing} */ action, /** @type {number} */ o, /** @type {THREE.Vector3} */ c, /** @type {THREE.Vector3} */ s) {
   let e = o - action.start
   if (action.id === 'attack') action.beat === 2 ? O(r, t, e / action.hit, c, s) : W(r, t, e - action.hit, rt[action.beat], c, s)
   else if (action.id === 'arc') {
@@ -150,24 +163,25 @@ function ft(r, t, action, o, c, s) {
       !action.retreat &&
       (W(r, t, e - 0.25, ot, c, s), action.shotStart != null && O(r, t, (e - action.shotStart) / 0.21, c, s))
 }
-function Y(r) {
+/** @returns {BeamDraw} */
+function Y(/** @type {BoundariesTypes.BeamScene} */ r) {
   let t = T(),
     n = T(),
     o = T(),
-    c,
-    s,
-    e,
-    f
-  return (i, a, p, u) => {
+    /** @type {BoundariesTypes.BeamScene["attack"] | BoundariesTypes.BeamScene["trinity"]} */ c,
+    /** @type {BeamEvent|null|undefined} */ s,
+    /** @type {number} */ /** @type {number} */ e,
+    /** @type {number} */ /** @type {number} */ f
+  return (i, a, /** @type {number} */ p, u) => {
     let trinity = r.trinity,
       m = trinity ?? r.attack
     ;(c !== m || p < e) && ((s = null), (c = m))
     let l = (a.visualWeapon ?? a.weapon) === 'gun-sword'
-    if (trinity ? !trinity.hybrid : !l || !set2.has(m?.id)) return
-    !u && l && a.tip && a.leftTip && (trinity ? at(i, a, trinity, t, n) : ft(i, a, m, p, t, n))
+    if (trinity ? !trinity.hybrid : !l || !set2.has(/** @type {string} */ (/** @type {BoundariesTypes.BeamScene["attack"]} */ (m)?.id))) return
+    !u && l && a.tip && a.leftTip && (trinity ? at(i, /** @type {Dual} */ (a), /** @type {Trinity} */ (trinity), t, n) : ft(i, /** @type {Dual} */ (a), /** @type {Swing} */ (m), p, t, n))
     let events = r.events
     for (let index = (events?.length ?? 0) - 1; index >= 0; index--) {
-      let event = events[index]
+      let event = /** @type {readonly BeamEvent[]} */ (events)[index]
       if (event === s) break
       if (!(event.actor !== a || !set.has(event.kind) || (!l && event.kind !== 'finish'))) {
         ;((s = event), (e = p), (f = a.yaw), o.set(event.x, event.kind === 'finish' ? event.y + 1.3 : event.y, event.z))
@@ -177,10 +191,10 @@ function Y(r) {
     s && ct(i, s, o, p - e, f, u, t, n)
   }
 }
-function lt(r, t, n, o, c, s) {
+function lt(/** @type {Brush} */ r, /** @type {THREE.Vector3Like} */ t, /** @type {THREE.Vector3Like|undefined} */ n, /** @type {Swing} */ o, /** @type {number} */ c, /** @type {boolean|undefined} */ s) {
   if (o.release != null) {
     if (o.grade !== '完美' || !o.connected || !n) return
-    let m = c - o.release,
+    let m = c - /** @type {number} */ (o.release),
       l = g(0.3, 0, m)
     if (!l) return
     if ((r.flare(n, s ? 0.48 : 1.12, 0.35, z, l * 2, d.star), !s)) {
@@ -200,7 +214,7 @@ function lt(r, t, n, o, c, s) {
   let h = 0.45 - 0.24 * i
   r.flare(t, h, h, u, p ? 2 : 0.7 * a, d.seal, p ? 0 : c * 2.5)
 }
-function pt(r, position, n, o, c, s) {
+function pt(/** @type {Brush} */ r, /** @type {Sk.Slash} */ position, /** @type {number} */ n, /** @type {boolean|undefined} */ o, /** @type {THREE.Vector3} */ c, /** @type {THREE.Vector3} */ s) {
   let e = n - position.start,
     f = g(undertow.range, undertow.range - 1.6, position.travel) * (position.hit == null ? 1 : g(0.12, 0, n - position.hit))
   if (f <= 0) return
@@ -219,7 +233,7 @@ function pt(r, position, n, o, c, s) {
     ;(!o && index === a / 2 && r.flare(s, 0.25, 0.1, k, f, d.star), c.copy(s))
   }
 }
-function ht(r, position, n, o, c, s, e) {
+function ht(/** @type {Brush} */ r, /** @type {Dual} */ position, /** @type {Swing} */ n, /** @type {number} */ o, /** @type {boolean|undefined} */ c, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e) {
   if ((n.slash && pt(r, n.slash, o, c, s, e), n.release != null)) {
     let u = o - n.release,
       h = g(0.24, 0.46, u) * g(0.58, 0.47, u)
@@ -241,48 +255,49 @@ function ht(r, position, n, o, c, s, e) {
     s.copy(e)
   }
 }
-function Z(r, t, n, o) {
+function Z(/** @type {Brush} */ r, /** @type {Dual} */ t, /** @type {number} */ n, /** @type {boolean|undefined} */ o) {
   if (!n || (r.flare(t.leftTip, 0.22, 0.22, P, 0.65 + n, d.star), o)) return
   let c = 0.09 + 0.17 * n
   r.flare(t.leftTip, c, c, P, 0.7, d.wave)
 }
-function ut(r, t, n, o) {
+function ut(/** @type {Brush} */ r, /** @type {Dual} */ t, /** @type {Swing} */ n, /** @type {number} */ o) {
   let c = t.motionState?.parryWindow ?? parry.easy
   if (o >= c || t.motionState?.locked) return
   let s = o <= parry.hard ? z : k,
     e = g(c, Math.min(parry.hard, c * 0.74), o)
   r.flare(n.retreat ? t.leftTip : t.tip, 0.18, 0.26, s, e, d.star)
 }
-function dt(r, t, n, o) {
+function dt(/** @type {Brush} */ r, /** @type {Dual} */ t, /** @type {Swing} */ n, /** @type {number} */ o) {
   if (!(o < n.hit)) return
   let c = g(0, n.hit, o),
     s = n.perfect ? z : k
   r.flare(n.retreat ? t.leftTip : t.tip, 0.38, 0.25, s, c * 1.8, d.star)
 }
-function _(r) {
+/** @returns {BeamDraw} */
+function _(/** @type {BoundariesTypes.BeamScene} */ r) {
   let t = T(),
     n = T(),
     o = Y(r),
-    c = {
-      [lastLight.id]: (s, e, f, i, a, p) => lt(s, e.leftTip, r.boss?.chest, f, i, p),
-      [undertow.id]: (s, e, f, i, a, p) => ht(s, e, f, i, p, t, n),
+    /** @type {Record<string, SwordSkill>} */ c = {
+      [lastLight.id]: (s, e, f, /** @type {number} */ i, a, p) => lt(s, e.leftTip, r.boss?.chest, f, i, p),
+      [undertow.id]: (s, e, f, /** @type {number} */ i, a, p) => ht(s, e, f, i, p, t, n),
       [crossfire.id]: (s, e, f, i, a, p) => Z(s, e, N(f, a), p),
       [J.id]: (s, e, f, i, a, p) => Z(s, e, U(f, a), p),
       guard: ut,
       counter: dt,
     }
-  return (s, e, f, i) => {
+  return (s, e, /** @type {number} */ f, i) => {
     let attack = r.attack
-    ;(attack && e.leftTip && e.tip && c[attack.id]?.(s, e, attack, f - attack.start, f, i), o(s, e, f, i))
+    ;(attack && e.leftTip && e.tip && c[attack.id]?.(s, /** @type {Dual} */ (e), /** @type {Swing} */ (attack), f - attack.start, f, i), o(s, e, f, i))
   }
 }
-function mt(r, t, n, o, c, s, e, f, i) {
+function mt(/** @type {Brush} */ r, /** @type {Paired} */ t, /** @type {THREE.Vector3Like|undefined} */ n, /** @type {Swing} */ o, /** @type {number} */ c, /** @type {boolean|undefined} */ s, /** @type {THREE.Vector3} */ e, /** @type {THREE.Vector3} */ f, /** @type {THREE.Vector3} */ i) {
   let a = o.release != null,
     u = (o.grade ?? chargeRating(c)) === '完美' ? z : C
   if ((i.lerpVectors(t.rightTip, t.leftTip, 0.5), a)) {
-    let l = 1 - g(0, 0.32, c - o.release)
+    let l = 1 - g(0, 0.32, c - /** @type {number} */ (o.release))
     if (l <= 0) return
-    i.copy(n)
+    i.copy(/** @type {THREE.Vector3Like} */ (n))
     let w = (0.44 + o.power) * (s ? 0.55 : 1)
     ;(r.flare(i, w * 1.5, w, u, 3 * l, d.star), r.flare(i, w * 0.6, w * 1.28, z, l * 1.6))
     return
@@ -302,7 +317,7 @@ function mt(r, t, n, o, c, s, e, f, i) {
         r.line(e, f, 0.023, u, Math.sin(w * Math.PI) * h * 2.5, d.beam))
     }
 }
-function gt(r, position, n, o, c, s, e) {
+function gt(/** @type {Brush} */ r, /** @type {BoundariesTypes.Position} */ position, /** @type {Swing} */ n, /** @type {number} */ o, /** @type {boolean|undefined} */ c, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e) {
   let f = n.spin == null ? o : o - n.spin,
     i = g(0, 0.2, o) * (1 - g(0.43, 0.77, f))
   if (i === 0) return
@@ -319,20 +334,21 @@ function gt(r, position, n, o, c, s, e) {
       s.copy(e)
     }
 }
-function $(r) {
+/** @returns {BeamDraw} */
+function $(/** @type {BoundariesTypes.BeamScene} */ r) {
   let t = T(),
     n = T(),
     o = T(),
-    c = {
-      [starfall.id]: (s, e, f, i, a) => mt(s, e, r.boss?.chest, f, i, a, t, n, o),
-      [tempest.id]: (s, e, f, i, a) => gt(s, e, f, i, a, t, n),
+    /** @type {Record<string, BeamSkill<Paired>>} */ c = {
+      [starfall.id]: (s, e, f, /** @type {number} */ i, /** @type {boolean|undefined} */ a) => mt(s, e, r.boss?.chest, f, i, a, t, n, o),
+      [tempest.id]: (s, /** @type {BoundariesTypes.Position} */ e, f, /** @type {number} */ i, a) => gt(s, e, f, i, a, t, n),
     }
-  return (s, e, f, i) => {
+  return (s, e, /** @type {number} */ f, /** @type {boolean|undefined} */ i) => {
     let attack = r.attack
-    attack && e.rightTip && e.leftTip && c[attack.id]?.(s, e, attack, f - attack.start, i)
+    attack && e.rightTip && e.leftTip && c[attack.id]?.(s, /** @type {Paired} */ (e), /** @type {Swing} */ (attack), f - attack.start, i)
   }
 }
-function wt(r, position, n, o, c, s, e) {
+function wt(/** @type {Brush} */ r, /** @type {Single} */ position, /** @type {Swing} */ n, /** @type {number} */ o, /** @type {boolean|undefined} */ c, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e) {
   let f = g(-0.11, 0, o) * g(0.2, 0.02, o)
   if (!f || (r.flare(position.tip, 0.36, 0.3, z, f * 1.8, d.star), c)) return
   let i = n.second != null,
@@ -350,7 +366,7 @@ function wt(r, position, n, o, c, s, e) {
     s.copy(e)
   }
 }
-function yt(r, position, n, o, c, s, e) {
+function yt(/** @type {Brush} */ r, /** @type {Single} */ position, /** @type {Swing} */ n, /** @type {number} */ o, /** @type {boolean|undefined} */ c, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e) {
   let f = n.hold.releasedAt ?? o,
     i = n.release == null,
     a = n.power ?? g(0, sweep.perfectStart, f),
@@ -375,19 +391,20 @@ function yt(r, position, n, o, c, s, e) {
     s.copy(e)
   }
 }
-function x(r) {
+/** @returns {BeamDraw} */
+function x(/** @type {BoundariesTypes.BeamScene} */ r) {
   let t = T(),
     n = T(),
-    o = {
-      [drawcut.id]: (c, s, e, f, i) => wt(c, s, e, f - e.impact, i, t, n),
-      [sweep.id]: (c, s, e, f, i) => yt(c, s, e, f, i, t, n),
+    /** @type {Record<string, BeamSkill<Single>>} */ o = {
+      [drawcut.id]: (c, s, e, /** @type {number} */ f, i) => wt(c, s, e, f - e.impact, i, t, n),
+      [sweep.id]: (c, s, e, /** @type {number} */ f, i) => yt(c, s, e, f, i, t, n),
     }
-  return (c, s, e, f) => {
+  return (c, s, /** @type {number} */ e, f) => {
     let attack = r.attack
-    attack && s.tip && o[attack.id]?.(c, s, attack, e - attack.start, f)
+    attack && s.tip && o[attack.id]?.(c, /** @type {Single} */ (s), /** @type {Swing} */ (attack), e - attack.start, f)
   }
 }
-var tt = {
+var /** @type {Record<string, (scene: BoundariesTypes.BeamScene) => BeamDraw>} */ tt = {
   nodachi: x,
   gunner: $,
 }

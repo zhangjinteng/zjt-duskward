@@ -27,7 +27,7 @@ function _h({ skills, details, voice, audio = wn }, n) {
     return {
       skill,
       voice,
-      description: xl[l.support] ?? details[i]?.description,
+      description: xl[/** @type {keyof typeof xl} */ (l.support)] ?? details[i]?.description,
       audio: audio(skill, voice, l.steps),
       sidestep: u ? 1.8 : 0,
       clip: p === 'gun_skill_d_airspinatk_all' || p === 'gun_skill_c_upperatk' ? 'solo_' + p : la(p),
@@ -58,6 +58,7 @@ function Ho(t, o) {
 }
 /** @type {(build: Wm.BuildTechnique) => Wm.Technique} */
 function as(t) {
+  /** @type {Wm.Tuning} */
   let o = {
     support: 'power',
   }

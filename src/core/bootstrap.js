@@ -1,4 +1,5 @@
 // 先恢复入口选择并绑定菜单，再预测所需资源。确认开战后把预加载结果交给会话并维护地址栏状态。
+/** @import * as App from '../../types/index.ts' */
 import { createRenderer } from '../rendering/renderer.js'
 import '../input/controller.js'
 import { createProgress, clearFightParams, readRematch } from './progress.ts'
@@ -46,7 +47,7 @@ import { createOverlay } from '../ui/overlay.js'
 export async function startGame({ query, scene, selection, overlay }) {
   const guestProgress = location.hash ? await readGuestInvite(window, query, loadoutRules) : null
   const records = guestProgress ?? createProgress(window, loadoutRules)
-  for (const element of document.querySelectorAll('[data-icon]')) {
+  for (const element of /** @type {NodeListOf<HTMLElement & {dataset: {icon: string}}>} */ (document.querySelectorAll('[data-icon]'))) {
     element.innerHTML = tierIcon(element.dataset.icon)
   }
 
@@ -56,26 +57,30 @@ export async function startGame({ query, scene, selection, overlay }) {
   const music = createMusic(settings, platform, document.getElementById('soundDialog'))
   const comboStore = createComboStore(window)
   const armory = createArmory(settings, platform, comboStore)
-  const rematch = readRematch(query, loadoutRules, records)
+  const rematch = /** @type {App.RosterFight | null} */ (readRematch(query, loadoutRules, records))
   const choice = rematch ?? resolveSelection(query, records.choice)
   const preloader = createPreloader(query, window, comboStore.read)
-  let activeEncounter
+  let /** @type {App.OpenEncounter | null} */ activeEncounter
 
-  for (const button of document.querySelectorAll('.key-settings')) {
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.key-settings'))) {
     button.onclick = () => {
       const [primary, secondary] = armory.weapon
-        ? orderedWeapons(armory.loadout)
+        ? orderedWeapons(/** @type {App.Equipment} */ (armory.loadout))
         : [activeEncounter?.battle.weapon, activeEncounter?.battle.secondary]
       settings.openKeys(button, primary, secondary, armory.skills, armory.reserveSkills)
     }
   }
-  for (const button of document.querySelectorAll('.graphics-settings')) {
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.graphics-settings'))) {
     button.onclick = () => settings.openGraphics(button)
   }
-  for (const button of document.querySelectorAll('.sound-settings')) {
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.sound-settings'))) {
     button.onclick = () => settings.openSound(button, armory.voiceWeapon ?? choice.weapon)
   }
 
+  /**
+   * @param {App.RosterFight} fight
+   * @param {App.WardrobeCache} [cache]
+   */
   async function launchEncounter(fight, cache) {
     music.loading()
     const hud = createOverlay(fight)
@@ -84,7 +89,7 @@ export async function startGame({ query, scene, selection, overlay }) {
     scene.hidden = false
     try {
       const [{ start }, { createEncounter }, { enableSoloClasses }, { configureSkills, resolveBuild }] =
-        await preloader.begin(fight, advance.transfer, cache)
+        /** @type {App.ReadyModules} */ (await preloader.begin(fight, advance.transfer, cache))
       advance()
       enableSoloClasses(fight.weapon)
       for (const weapon of fight.loadout.sets) {

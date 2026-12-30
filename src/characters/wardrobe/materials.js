@@ -1,4 +1,5 @@
 // 贴图、材质缓存和衣装预设。
+/** @import * as THREE from 'three' */
 import { nextFrame } from '../../core/next-frame.ts'
 import {
   Gc as Vector2,
@@ -39,8 +40,10 @@ function Ys() {
   }
 }
 function createTextureCache() {
-  let map = new Map(),
+  let /** @type {Map<string, Promise<Wardrobe.CachedAsset>>} */ map = new Map(),
     o = new ue()
+  // 每个资源路径仅对应一种加载器，按路径复用相同类型的 Promise。
+  /** @template {Wardrobe.CachedAsset} T @param {string} a @param {(path: string) => Promise<T>} t */
   function r(a, t) {
     if (!map.has(a)) {
       let e = t(a).catch((c) => {
@@ -48,21 +51,21 @@ function createTextureCache() {
       })
       map.set(a, e)
     }
-    return map.get(a)
+    return /** @type {Promise<T>} */ (map.get(a))
   }
   return {
-    has: (a) => map.has(a),
+    has: (/** @type {string} */ a) => map.has(a),
     presets: () => r(Qn, loadWardrobePresets),
-    readRig: (a) => r(a, readBinary),
-    async texture(a) {
-      let t = await r(a, async (c) => (await loadTexture(o, c)).image),
+    readRig: (/** @type {string} */ a) => r(a, readBinary),
+    async texture(/** @type {string} */ a) {
+      let t = await r(a, async (/** @type {string} */ c) => (await loadTexture(o, c)).image),
         texture = new Texture(t)
       return ((texture.needsUpdate = !0), texture)
     },
     clear: () => map.clear(),
   }
 }
-function Jo(kind, o, r) {
+function Jo(/** @type {string} */ kind, /** @type {string} */ o, /** @type {Wardrobe.SurfacePreset} */ r) {
   if (kind === o)
     return {
       kind: 'outfit',
@@ -95,10 +98,11 @@ function Jo(kind, o, r) {
     }
   throw new Error('Unknown character material ' + kind)
 }
-function $o(n) {
+/** @returns {Wardrobe.SurfaceChannel[]} */
+function $o(/** @type {string} */ n) {
   return n === 'cornea' ? [] : ['outfit', 'skin', 'mail'].includes(n) ? ['color', 'normal', 'orm'] : ['color']
 }
-function tr(n) {
+function tr(/** @type {THREE.MeshPhysicalMaterialParameters} */ n) {
   let meshPhysicalMaterial = new MeshPhysicalMaterial({
     ...n,
     metalness: 0,
@@ -131,12 +135,12 @@ function tr(n) {
     meshPhysicalMaterial
   )
 }
-function er(n, o) {
+function er(/** @type {THREE.MeshPhysicalMaterial} */ n, /** @type {string} */ o) {
   let r = n.color.set(o)
   ;(r.multiplyScalar(2.35 / Math.max(1, r.r * 1.75, r.g * 1.75, r.b * 1.75)),
     n.sheenColor.copy(r).lerp(new Color(16773855), 0.24))
 }
-function nr(n, o, alphaToCoverage) {
+function nr(/** @type {Wardrobe.SurfaceRequest['surface']} */ n, /** @type {Wardrobe.SurfaceMaps} */ o, /** @type {boolean} */ alphaToCoverage) {
   let { kind } = n
   if (kind === 'cornea')
     return new MeshPhysicalMaterial({
@@ -206,14 +210,15 @@ function nr(n, o, alphaToCoverage) {
         normalScale: new Vector2(0.88, 0.88),
       })
 }
-function de(canvas, o, r, a) {
+/** @param {AbortSignal} [a] */
+function de(/** @type {THREE.WebGLRenderer & {samples?: number} | import('three/webgpu').WebGPURenderer & {capabilities?: never}} */ canvas, /** @type {Wardrobe.TextureCache | undefined} */ o, /** @type {Wardrobe.Presets['textureAliases'] | undefined} */ r, a) {
   let t = o ? null : new ue(),
-    map = new Map(),
+    /** @type {Map<string, Wardrobe.SurfaceTexture>} */ map = new Map(),
     c = Math.min((canvas.capabilities ?? canvas).getMaxAnisotropy(), 4)
-  async function i(s, l) {
+  async function i(/** @type {string} */ s, /** @type {string} */ l) {
     a?.throwIfAborted()
     let f = '/wardrobe/maps/' + s + '.webp',
-      texture = await (o ? o.texture(f) : loadTexture(t, f))
+      texture = await (o ? o.texture(f) : loadTexture(/** @type {THREE.TextureLoader} */ (t), f))
     return (
       l === 'color' && (texture.colorSpace = pn),
       (texture.flipY = !1),
@@ -226,14 +231,14 @@ function de(canvas, o, r, a) {
     loadRig: o?.loadRig,
     readRig:
       a && o?.readRig
-        ? async (s) => {
+        ? async (/** @type {string} */ s) => {
             let rig = await o.readRig(s)
             return (a.throwIfAborted(), rig)
           }
         : o?.readRig,
     multisample:
-      canvas.samples != null ? canvas.samples > 0 : (canvas.getContext()?.getContextAttributes?.().antialias ?? !1),
-    acquire(s, l) {
+      canvas.samples != null ? canvas.samples > 0 : (/** @type {{ getContextAttributes(): WebGLContextAttributes }} */ (canvas.getContext())?.getContextAttributes?.().antialias ?? !1),
+    acquire(/** @type {string} */ s, /** @type {string} */ l) {
       let f = s + '-' + l,
         u = r?.[f] ?? f,
         p = map.get(u)
@@ -250,7 +255,7 @@ function de(canvas, o, r, a) {
         p
       )
     },
-    release(s) {
+    release(/** @type {Wardrobe.SurfaceTexture} */ s) {
       --s.users > 0 ||
         (map.delete(s.name),
         s.ready.then(
@@ -258,7 +263,7 @@ function de(canvas, o, r, a) {
           () => {},
         ))
     },
-    async upload(s) {
+    async upload(/** @type {readonly Wardrobe.SurfaceTexture[]} */ s) {
       let l = 0
       for (let f of s) {
         if (f.uploaded) continue
@@ -272,12 +277,12 @@ function de(canvas, o, r, a) {
     },
   }
 }
-async function or(n, o, r) {
-  let a = {},
+async function or(/** @type {Wardrobe.SurfaceRequest['surface']} */ n, /** @type {Wardrobe.SurfaceResources} */ o, /** @type {Wardrobe.SurfaceTexture[]} */ r) {
+  let /** @type {Wardrobe.SurfaceMaps} */ a = {},
     e = (
       await Promise.allSettled(
         $o(n.kind).map(async (c) => {
-          let i = o.acquire(n.key, c)
+          let i = o.acquire(/** @type {string} */ (n.key), c)
           ;(r.push(i), (a[c] = await i.ready))
         }),
       )
@@ -287,14 +292,14 @@ async function or(n, o, r) {
 }
 /** @type {(root: Wardrobe.Root, id: string, preset: Wardrobe.SurfacePreset, resources: ReturnType<typeof de>) => Promise<Wardrobe.SurfaceSet>} */
 async function Hn(n, o, r, a) {
-  let map = new Map(),
-    e = []
+  let /** @type {Map<string, Wardrobe.PreparedSurface | null>} */ map = new Map(),
+    /** @type {Wardrobe.GarmentMesh[]} */ e = []
   n.traverse((i) => {
-    i.isMesh && (e.push(i), map.set(i.material.name, null))
+    /** @type {Partial<Wardrobe.GarmentMesh>} */ (i).isMesh && (e.push(/** @type {Wardrobe.GarmentMesh} */ (i)), map.set(/** @type {Wardrobe.GarmentMesh} */ (i).material.name, null))
   })
-  async function c(i) {
-    let s = [],
-      l = []
+  async function c(/** @type {Wardrobe.SurfacePreset} */ i) {
+    let /** @type {Wardrobe.SurfaceRequest[]} */ s = [],
+      /** @type {Wardrobe.SurfaceTexture[]} */ l = []
     for (let [f, previous] of map) {
       let surface = Jo(f, o, i)
       ;(previous && previous.key === surface.key) ||
@@ -321,13 +326,13 @@ async function Hn(n, o, r, a) {
         for (let u of s) for (let p of u.entries) a.release(p)
         throw f
       }
-      for (let { name, surface: surface2, previous: previous2, entries, maps } of s) {
+      for (let { name, surface: surface2, previous: previous2, entries, maps } of /** @type {Required<Wardrobe.SurfaceRequest>[]} */ (s)) {
         let material = previous2?.material
         if (material) {
-          ;((material.map = maps.color),
+          ;((material.map = /** @type {THREE.Texture} */ (maps.color)),
             maps.normal && (material.normalMap = maps.normal),
             maps.orm && (material.aoMap = material.roughnessMap = maps.orm))
-          for (let g of previous2.entries) a.release(g)
+          for (let g of /** @type {Wardrobe.PreparedSurface} */ (previous2).entries) a.release(g)
         } else ((material = nr(surface2, maps, a.multisample)), (material.name = name), (material.userData.kind = surface2.kind))
         map.set(name, {
           key: surface2.key,
@@ -340,7 +345,7 @@ async function Hn(n, o, r, a) {
   await c(r)
   for (let mesh of e) {
     let s = mesh.material.name
-    ;((mesh.material = map.get(s).material),
+    ;((mesh.material = /** @type {Wardrobe.PreparedSurface} */ (map.get(s)).material),
       (mesh.castShadow = !['cornea', 'eyes', 'lashes'].includes(s)),
       (mesh.receiveShadow = !0),
       (mesh.frustumCulled = !1))
@@ -348,11 +353,11 @@ async function Hn(n, o, r, a) {
   return {
     refresh: c,
     style({ hairColor, skinColor }) {
-      for (let { material } of map.values())
-        (material.userData.kind === 'skin' && material.color.set(skinColor), material.userData.kind === 'hair' && er(material, hairColor))
+      for (let { material } of /** @type {Iterable<Wardrobe.PreparedSurface>} */ (map.values()))
+        (material.userData.kind === 'skin' && material.color.set(skinColor), material.userData.kind === 'hair' && er(/** @type {THREE.MeshPhysicalMaterial} */ (material), hairColor))
     },
     dispose() {
-      for (let { material, entries } of map.values()) {
+      for (let { material, entries } of /** @type {Iterable<Wardrobe.PreparedSurface>} */ (map.values())) {
         material.dispose()
         for (let l of entries) a.release(l)
       }

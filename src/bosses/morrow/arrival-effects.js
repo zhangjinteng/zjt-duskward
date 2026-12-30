@@ -1,4 +1,10 @@
+/** @import * as Mo from './stage-types.ts' */
 // 登场特效、实例属性与粒子更新。
+/** @import * as THREE from 'three' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { vertexSource2 } from '../../shaders/morrow-sources.ts'
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
@@ -422,11 +428,11 @@ function Xh(t = 1) {
     instancedBufferGeometry
   )
 }
-function Xl(geometry, e, n) {
+function Xl(/** @type {THREE.InstancedBufferGeometry} */ geometry, /** @type {string} */ e, /** @type {number[]} */ n) {
   let instancedBufferAttribute = new InstancedBufferAttribute(new Float32Array(n), 4)
   return (geometry.setAttribute(e, instancedBufferAttribute), (geometry.instanceCount = n.length / 4), instancedBufferAttribute)
 }
-function Kl(t, e) {
+function Kl(/** @type {number[]} */ t, /** @type {(i:number,angle:number,step:number,index:number)=>number[]|void} */ e) {
   let n = []
   for (let [a, i] of t.entries())
     for (let index = 0; index < i; index++) {
@@ -435,10 +441,10 @@ function Kl(t, e) {
     }
   return n
 }
-function Kh(t) {
+function Kh(/** @type {THREE.Scene} */ t) {
   let group = new Group()
   ;((group.visible = !1), (group.name = 'Morrow challenges'), t.add(group))
-  let uniforms = {
+  let uniforms = /** @type {Mo.ArrivalUniforms} */ ({
     hand: {
       value: new Vector3(),
     },
@@ -450,12 +456,13 @@ function Kh(t) {
         () => new Vector3(),
       ),
     },
-  }
+  })
   for (let x of ['clockTime', 'base', 'motion', 'show', 'split', 'attendance', 'vista'])
-    uniforms[x] = {
+    uniforms[/** @type {Exclude<keyof Mo.ArrivalUniforms,"source"|"hand">} */ (x)] = {
       value: 0,
     }
-  function a(x, renderOrder, vertexShader3, fragmentShader3, M, k = Xh()) {
+  /** @param {number[]} [M] */
+  function a(/** @type {string} */ x, /** @type {number} */ renderOrder, /** @type {string} */ vertexShader3, /** @type {string} */ fragmentShader3, M, k = Xh()) {
     M && Xl(k, 'seed', M)
     let shaderMaterial = new ShaderMaterial({
         uniforms,
@@ -512,7 +519,7 @@ function Kh(t) {
       -5,
       l3,
       u3,
-      Kl([32, 16, 48, 24], (x, g, y) => [g, y * 0.976, x, [Ue + 1.04, 19.65, 26, 33.4][x]]),
+      Kl([32, 16, 48, 24], (x, g, /** @type {number} */ y) => [g, y * 0.976, x, [Ue + 1.04, 19.65, 26, 33.4][x]]),
       c3(),
     ),
     p = a(
@@ -520,13 +527,13 @@ function Kh(t) {
       -6,
       f3,
       d3,
-      Kl([24, 34, 51], (x, angle, y, w) => {
+      Kl([24, 34, 51], (/** @type {number} */ x, /** @type {number} */ angle, y, /** @type {number} */ w) => {
         if (Math.cos(angle) > 0.86 || Math.cos(angle) < -0.62) return
         let M = 8 + x * 4.38 + (w % 3 === 0 ? 6.9 : 0)
         return [angle, [25.5, 38, 52][x], M * (1 - 0.78 * easeTraversalRange(-Math.cos(angle), -0.09, 0.72)), x * 0.5]
       }),
     )
-  function h(x) {
+  function h(/** @type {PresentationTypes.Frame & {ring?:THREE.Vector3}} */ x) {
     let { opening: opening2, ring, x: w, z: M, time, reduced } = x
     ;((c.visible = !opening2 && !reduced && time > 12.88 && time < 16.54), (r.visible = !1))
     for (let index = 0; index < 8; index++) {
@@ -539,9 +546,9 @@ function Kh(t) {
     ;((o.needsUpdate = s.needsUpdate = !0),
       c.visible && (ring ? uniforms.hand.value.copy(ring) : uniforms.hand.value.set(w, 0.93, M)))
   }
-  function m(x) {
+  function m(/** @type {PresentationTypes.Frame} */ x) {
     let { opening: opening2, time, x: w, z: M, yaw, reduced } = x,
-      P = opening2 ? x.fade : easeTraversalRange(time, 2.29, 5.61),
+      P = opening2 ? /** @type {CrossingTypes.Opening} */ (x).fade : easeTraversalRange(time, 2.29, 5.61),
       b = opening2 ? 1 : 1 - easeTraversalRange(time, 25.45, 27.64),
       T = opening2 ? 0 : easeTraversalRange(time, 20.36, 24.91),
       C = reduced ? 0 : T,
@@ -575,22 +582,23 @@ function Kh(t) {
     for (let childrenItem of group.children) childrenItem.visible = !1
   }
   return {
-    update(x) {
+    update(/** @type {PresentationTypes.Frame | Mo.TimedEnding | null | undefined} */ x) {
       ;(v(),
-        !(!x || x.done || !['hard', 'nightmare'].includes(x.tier)) &&
+        !(!x || x.done || !['hard', 'nightmare'].includes(/** @type {string} */ (x.tier))) &&
           ((group.visible = !0),
           (uniforms.base.value = x.time),
           (uniforms.motion.value = x.reduced ? 0 : 1),
           (uniforms.clockTime.value = x.reduced ? 0 : x.time),
-          x.tier === 'hard' ? h(x) : m(x)))
+          x.tier === 'hard' ? h(x) : m(/** @type {PresentationTypes.Frame} */ (x))))
     },
     reset: v,
     dispose() {
       group.removeFromParent()
-      for (let childrenItem of group.children) (childrenItem.geometry.dispose(), childrenItem.material.dispose())
+      for (let childrenItem of /** @type {Mo.Surface[]} */ (group.children)) (childrenItem.geometry.dispose(), childrenItem.material.dispose())
     },
   }
 }
+/** @type {Record<string,[string,number]>} */
 var p3 = {
   vanish: ['huntVanish', 0.22],
   split: ['huntSplit', 0.29],
@@ -601,15 +609,18 @@ var p3 = {
   evade: ['huntEvade', 0.32],
   hit: ['huntHit', 0.43],
 }
-function Zh(t) {
+function Zh(/** @type {PresentationTypes.Mixer & {hall:NonNullable<PresentationTypes.Mixer["hall"]>}} */ t) {
+  /** @type {ReturnType<typeof Ts>|undefined} */
   let e,
-    n,
+    /** @type {GainNode|undefined} */ n,
+    /** @type {PannerNode|undefined} */
     a,
+    /** @type {StereoPannerNode|undefined} */
     i,
     r = 0,
-    o
+    /** @type {number|undefined} */ o
   function s() {
-    let { ctx } = t
+    let { ctx } = /** @type {typeof t & {ctx:AudioContext}} */ (t)
     n = ctx.createGain()
     let panner = ctx.createPanner?.()
     panner?.positionZ
@@ -620,12 +631,12 @@ function Zh(t) {
         (a.positionY.value = -1))
       : (i = ctx.createStereoPanner?.())
     let p = a ?? i
-    ;(n.connect(p ?? t.effects),
-      p?.connect(t.effects),
+    ;(n.connect(p ?? /** @type {GainNode} */ (t.effects)),
+      p?.connect(/** @type {GainNode} */ (t.effects)),
       (e = Ts(ctx, n, t.voices, (h) => t.sampleFile(h))),
       e.prepare('light'))
   }
-  function c(f, d, p) {
+  function c(/** @type {AudioParam} */ f, /** @type {number} */ d, /** @type {number} */ p) {
     f.setTargetAtTime ? f.setTargetAtTime(d, p, 0.008) : (f.value = d)
   }
   function l() {
@@ -637,7 +648,7 @@ function Zh(t) {
   return {
     reset: l,
     dispose: u,
-    update(f, d) {
+    update(/** @type {CrossingTypes.Traverse} */ f, /** @type {Mo.Cue|null} */ d) {
       if (!t?.audible || !t.levels.effects) {
         o != null && l()
         return
@@ -660,14 +671,15 @@ function Zh(t) {
       o = f.clock + 0.53 - 0.26 * p
       let h = r++ % 2 ? -0.22 : 0.22,
         m = 1.6 - 3.1 * p + h,
-        currentTime = t.ctx.currentTime
+        currentTime = /** @type {AudioContext} */ (t.ctx).currentTime
       ;(a ? (c(a.positionX, m, currentTime), c(a.positionZ, 6 - 5 * p, currentTime)) : i && c(i.pan, m * 0.42, currentTime),
-        c(n.gain, (a ? 0.86 : 0.48) + 0.66 * p, currentTime),
-        t.voices.size < 22 && e.play('light', !0))
+        c(/** @type {GainNode} */ (n).gain, (a ? 0.86 : 0.48) + 0.66 * p, currentTime),
+        t.voices.size < 22 && /** @type {ReturnType<typeof Ts>} */ (e).play('light', !0))
     },
   }
 }
 var Jh = 4,
+  /** @type {Record<string,number>} */
   Jl = {
     vanish: 0.76,
     split: 1.08,
@@ -686,7 +698,7 @@ function m3() {
     e = [],
     n = [],
     a = seededRandom(46027)
-  function i(s, c) {
+  function i(/** @type {number} */ s, /** @type {number} */ c) {
     for (let index = 0; index <= c; index++) {
       let u = t.length / 3
       for (let f of [-1, 1]) (t.push(index / c, f, 0), e.push(s, 0, 0, 0))
@@ -863,7 +875,7 @@ var jh = `
     gl_FragColor=vec4(c,alpha);
     ${ie}
   }`
-function e1(t, e) {
+function e1(/** @type {THREE.Scene} */ t, /** @type {PresentationTypes.Mixer} */ e) {
   let { geometry, still } = m3(),
     { origin, flow } = geometry.attributes,
     uReduced = {
@@ -888,12 +900,15 @@ function e1(t, e) {
     (mesh.visible = mesh.frustumCulled = !1),
     (mesh.renderOrder = 4),
     t.add(mesh))
-  let c = Zh(e),
+  let c = Zh(/** @type {Parameters<typeof Zh>[0]} */ (e)),
+    /** @type {Mo.CueState[]} */
     l = [],
+    /** @type {CrossingTypes.Traverse|undefined} */
     u,
-    f,
+    /** @type {number} */ f,
+    /** @type {Mo.Cue|null|undefined} */
     d,
-    p = (h, m) => {
+    p = (/** @type {CrossingTypes.Traverse|null} */ h, /** @type {boolean} */ m) => {
       let v = h?.tier === 'hard'
       if (
         (u &&
@@ -902,12 +917,12 @@ function e1(t, e) {
         !v)
       )
         return
-      ;((u = h), (f = h.clock))
-      let x = h.fx,
+      ;((u = /** @type {CrossingTypes.Traverse} */ (h)), (f = /** @type {CrossingTypes.Traverse} */ (h).clock))
+      let x = /** @type {Mo.Cue} */ (/** @type {CrossingTypes.Traverse} */ (h).fx),
         g = x && x !== d && Object.hasOwn(Jl, x.kind)
       if (g) {
         l.length === Jh && l.shift()
-        let air = h.stage === 'fall' || (h.stage === 'miss' && h.drop > 0),
+        let air = /** @type {CrossingTypes.Traverse} */ (h).stage === 'fall' || (/** @type {CrossingTypes.Traverse} */ (h).stage === 'miss' && /** @type {CrossingTypes.Traverse} */ (h).drop > 0),
           position = {
             ...x,
           }
@@ -915,17 +930,17 @@ function e1(t, e) {
           ? air
             ? (position.x += x.side * 0.68)
             : (position.z -= 0.68)
-          : x.kind === 'cut' && h.stage === 'clash'
+          : x.kind === 'cut' && /** @type {CrossingTypes.Traverse} */ (h).stage === 'clash'
             ? ((position.x += x.side * 2.1), (position.z += 0.84))
-            : x.kind === 'warn' && air && h.rival && ((position.x = h.rival.x), (position.y = h.rival.y), (position.z = h.rival.z)),
+            : x.kind === 'warn' && air && /** @type {CrossingTypes.Traverse} */ (h).rival && ((position.x = /** @type {CrossingTypes.Traverse} */ (h).rival.x), (position.y = /** @type {CrossingTypes.Traverse} */ (h).rival.y), (position.z = /** @type {CrossingTypes.Traverse} */ (h).rival.z)),
           l.push({
             fx: position,
             air,
-            z: h.player.z,
+            z: /** @type {CrossingTypes.Traverse} */ (h).player.z,
           }),
           (d = x))
       }
-      c.update(h, g ? x : null)
+      c.update(/** @type {CrossingTypes.Traverse} */ (h), g ? x : null)
       let y = 0
       for (let w of l) {
         let { fx: position2, air: air2, z } = w,
@@ -933,7 +948,7 @@ function e1(t, e) {
           b = (f - position2.at) / P
         b >= 1 ||
           ((l[y] = w),
-          origin.setXYZW(y, position2.x, position2.y, position2.z + (air2 ? h.player.z - z : 0), Qh.indexOf(position2.kind)),
+          origin.setXYZW(y, position2.x, position2.y, position2.z + (air2 ? /** @type {CrossingTypes.Traverse} */ (h).player.z - z : 0), Qh.indexOf(position2.kind)),
           flow.setXYZW(y, b, position2.side || 1, +air2, P),
           y++)
       }
@@ -941,7 +956,7 @@ function e1(t, e) {
         (mesh.visible = !!y),
         y &&
           ((uReduced.value = m ? 1 : 0),
-          geometry.setDrawRange(0, m ? still : geometry.index.count),
+          geometry.setDrawRange(0, m ? still : /** @type {THREE.BufferAttribute} */ (geometry.index).count),
           (origin.needsUpdate = flow.needsUpdate = !0)))
     }
   return (
@@ -959,7 +974,7 @@ function t1() {
     score: -1,
   }
 }
-function Ql(battle2, e) {
+function Ql(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Challenger} */ e) {
   let { x: n, y: a, z: i, yaw, clip, time, pitch, loop, trail, weapon, secondary } = e
   return {
     tick: battle2.state.frame,
@@ -976,7 +991,7 @@ function Ql(battle2, e) {
     secondary,
   }
 }
-function a1(t, e, fighter) {
+function a1(/** @type {DuelTypes.Mind} */ t, /** @type {DuelTypes.Duel} */ e, /** @type {DuelTypes.Challenger} */ fighter) {
   let book = t.book
   if (book) {
     if (fighter.held || fighter.ultimate || fighter.action?.id === 'hurt') {
@@ -986,8 +1001,8 @@ function a1(t, e, fighter) {
     ;(book.steps.push(Ql(e, fighter)), book.steps.length > 54 && book.steps.shift())
   }
 }
-var La = (t, hit = t.hits[0]) => t.frames[hit.frame].tick
-function n1(t, e) {
+var La = (/** @type {DuelTypes.Recording} */ t, hit = t.hits[0]) => t.frames[hit.frame].tick
+function n1(/** @type {DuelTypes.Mind} */ t, /** @type {DuelTypes.Recording} */ e) {
   let book = t.book
   if (!book) return
   let { recent } = book,
@@ -1002,7 +1017,7 @@ function n1(t, e) {
   }
   ;(recent.push(e), recent.length > 3 && recent.shift())
   let score = recent.reduce(
-    (o, s, c) =>
+    (/** @type {number} */ o, s, /** @type {number} */ c) =>
       o +
       80 +
       Math.min(120, s.damage) +
@@ -1020,10 +1035,11 @@ var target3 = {
   Gi = 390,
   eu = 0.25,
   zo = 2.65
-function tu(t) {
+function tu(/** @type {DuelTypes.Mind} */ t) {
   t.book && ((t.phrase = t.book.best), (t.book = null))
 }
-function Wi(battle2, e, cue, a) {
+/** @param {DuelTypes.Beat} [a] */
+function Wi(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ e, /** @type {string} */ cue, a) {
   let position = a?.lane ?? e
   battle2.emit('morrow', e, position.x, 1, position.z, {
     cue,
@@ -1035,18 +1051,18 @@ function Wi(battle2, e, cue, a) {
     },
   })
 }
-function w3(t, e) {
-  let phrase = t.phrase,
+function w3(/** @type {DuelTypes.Mind} */ t, /** @type {string} */ e) {
+  let phrase = /** @type {DuelTypes.Recording[]} */ (t.phrase),
     a = e === 'easy',
     i = e === 'nightmare',
     r = a ? 47 : i ? 31 : 36,
     o = La(phrase[0]),
     s = Math.max(113, o - phrase[0].frames[0].tick + 48),
-    c = phrase.map((move, index) => {
+    c = phrase.map((/** @type {DuelTypes.Recording} */ move, /** @type {number} */ index) => {
       let f = s + La(move) - o,
         until = s + La(move, move.hits.at(-1)) - o,
         p = La(move) - move.frames[0].tick
-      return {
+      return /** @type {DuelTypes.Beat} */ ({
         index,
         move,
         pane: move.pane,
@@ -1059,14 +1075,14 @@ function w3(t, e) {
         next: 0,
         pulse: -100,
         trap: !1,
-      }
+      })
     })
   if (c.every((l) => l.broken))
     for (let l of c) ((l.show = 6 + 8 * l.index), (l.at = l.lock = l.until = l.show + 1))
   else if (i) {
-    let l = c.at(-1),
+    let l = /** @type {DuelTypes.Beat} */ (c.at(-1)),
       until = l.until + 42
-    c.push({
+    c.push(/** @type {DuelTypes.Beat} */ ({
       index: c.length,
       pane: -1,
       trap: !0,
@@ -1077,17 +1093,17 @@ function w3(t, e) {
       until,
       pulse: -100,
       side: t.habit,
-    })
+    }))
   }
   return c
 }
-function r1(battle2, target, origin) {
+function r1(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ target, /** @type {DuelTypes.Challenger} */ origin) {
   let mind = target.mind,
     beats = w3(mind, battle2.rules.tier)
   ;((mind.perfect = {
     frame: 0,
     beats,
-    end: beats.at(-1).until + 39,
+    end: /** @type {DuelTypes.Beat} */ (beats.at(-1)).until + 39,
     yaw: yawTo(origin, target),
     locked: origin.locked,
     hits: 0,
@@ -1103,20 +1119,20 @@ function r1(battle2, target, origin) {
     turnTowards(target, origin),
     Wi(battle2, target, 'perfectStart'))
 }
-function jl(t, target) {
+function jl(/** @type {DuelTypes.Beat} */ t, /** @type {IdleTypes.PlanarPoint} */ target) {
   let lane = t.lane
   ;((lane.yaw = yawTo(lane, target)), (lane.travel = distanceXZ(lane, target)))
   let a = lane.travel + (t.move?.hits[0].reach > 6 ? 6.2 : 3.45)
   ;((lane.endX = lane.x + a * sinAngle(lane.yaw)), (lane.endZ = lane.z + a * cosAngle(lane.yaw)))
 }
-function y3(t, e, position, origin) {
+function y3(/** @type {NonNullable<DuelTypes.Mind['perfect']>} */ t, /** @type {DuelTypes.Beat} */ e, /** @type {IdleTypes.PlanarPoint} */ position, /** @type {IdleTypes.PlanarPoint} */ origin) {
   let angle = (lengthXZ(origin.x, origin.z) > outerRadius - 5 ? yawTo(origin, target3) : t.yaw) + (e.angle ?? 0),
-    position2 = t.easy && t.beats[0].lane,
-    unit = (e.lane = {
+    position2 = /** @type {DuelTypes.Beat["lane"]|undefined} */ (t.easy && t.beats[0].lane),
+    unit = (e.lane = /** @type {DuelTypes.Beat["lane"]} */ ({
       x: position2?.x ?? origin.x + 5.2 * sinAngle(angle),
       z: position2?.z ?? origin.z + 5.2 * cosAngle(angle),
       width: e.trap ? 1.39 : e.move.hits[0].reach > 6 ? 0.91 : t.easy ? 1.05 : 1.19,
-    })
+    }))
   if (e.trap) {
     ;((unit.x = position.x), (unit.z = position.z))
     let unit2 = {
@@ -1126,14 +1142,15 @@ function y3(t, e, position, origin) {
     ;(clampToRing(unit2, outerRadius), jl(e, e.side ? unit2 : origin))
   } else (clampToRing(unit, outerRadius), jl(e, origin))
 }
-function k3(t, e, n, a) {
+function k3(/** @type {NonNullable<DuelTypes.Mind['perfect']>} */ t, /** @type {DuelTypes.Beat} */ e, /** @type {DuelTypes.Morrow} */ n, /** @type {DuelTypes.Challenger} */ a) {
   let i = t.beats
     .filter((beat) => beat !== e && !beat.broken && beat.lock <= t.frame && beat.until >= t.frame)
     .map((r) => r.lane)
   ;(i.push(e.lane),
     !pr(a, n, i, [], 2.15) && ((e.lane.width *= 0.72), pr(a, n, i, [], 2.15) || (e.broken = !0)))
 }
-function i1(battle2, source, fighter, a, i, r) {
+/** @param {DuelTypes.Contact} [r] */
+function i1(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ source, /** @type {DuelTypes.Challenger} */ fighter, /** @type {NonNullable<DuelTypes.Mind['perfect']>} */ a, /** @type {DuelTypes.Beat} */ i, r) {
   ;((i.pulse = a.frame), Wi(battle2, source, 'perfectCut', i))
   let { lane, move } = i
   if (
@@ -1175,8 +1192,8 @@ function i1(battle2, source, fighter, a, i, r) {
       incomingHit === 'evaded' && Wi(battle2, source, 'evade', i))
   }
 }
-function M3(actor, e, n, delta) {
-  let i = n.beats.at(-1)
+function M3(/** @type {DuelTypes.Morrow} */ actor, /** @type {IdleTypes.PlanarPoint} */ e, /** @type {NonNullable<DuelTypes.Mind['perfect']>} */ n, /** @type {number} */ delta) {
+  let i = /** @type {DuelTypes.Beat} */ (n.beats.at(-1))
   if (!i.trap || n.frame < i.show) {
     ;(turnTowards(actor, e, 0.16), advanceLoopingClip(actor, Ve.idle, delta))
     return
@@ -1199,8 +1216,8 @@ function M3(actor, e, n, delta) {
     setAnimationClip(actor, 'combo_attack_01_02', 0.274 + o * delta),
     (actor.trail = o >= -8 && o <= 10 ? 1 : 0))
 }
-function o1(t, enemy, n) {
-  let perfect = enemy.mind.perfect,
+function o1(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ n) {
+  let perfect = /** @type {NonNullable<DuelTypes.Mind["perfect"]>} */ (enemy.mind.perfect),
     i = ++perfect.frame
   for (let beat of perfect.beats)
     i < beat.show ||
@@ -1289,7 +1306,7 @@ var Ha = [
     parryClip('parry_counter_l', z3 + 'AS_Parry_Counter_L', 1.85, 'parry_counter_r'),
   ],
   [$s, c1, S3, l1, P3] = Ha
-function au(t, e, side, a) {
+function au(/** @type {DuelTypes.Morrow} */ t, /** @type {Pick<DuelTypes.Threat,'ranged'|'eta'>} */ e, /** @type {number} */ side, /** @type {boolean} */ a) {
   let parry = a && !e.ranged && e.eta >= 4 && e.eta <= 9
   return {
     parry,
@@ -1305,7 +1322,7 @@ function au(t, e, side, a) {
     hitStart: 0,
   }
 }
-function Hs(t, actor, n) {
+function Hs(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ actor, /** @type {ReturnType<typeof au>} */ n) {
   let a = actor.ticks - n.start,
     i = a * t.tick
   if (n.parry && n.turned)
@@ -1321,7 +1338,7 @@ function Hs(t, actor, n) {
       : setAnimationClip(actor, S3.clip, (a - n.active) * t.tick)
   return n.turned ? actor.ticks >= n.last + 4 : a >= n.active + (n.contacts ? 7 : 13)
 }
-var nu = (t) =>
+var nu = (/** @type {ReturnType<typeof au>} */ t) =>
   t.side > 0
     ? {
         clip: 'parry_counter_r',
@@ -1335,7 +1352,7 @@ var nu = (t) =>
         windup: 'parry_l',
         offset: 4,
       }
-function u1(battle2, origin, target, a, i) {
+function u1(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Challenger} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.Marker} */ a, /** @type {ReturnType<typeof au>} */ i) {
   let r = origin.ticks + 1 - i.start
   if (
     r < (i.parry ? 4 : 3) ||

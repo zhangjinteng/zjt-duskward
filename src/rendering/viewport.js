@@ -33,6 +33,7 @@ function observeViewport(canvas, camera, renderer, resize, maxPixels, options) {
     },
     observer = new ResizeObserver(invalidate)
   observer.observe(canvas)
+  /** @type {[EventTarget | null, string][]} */
   let listeners = [
     [window.visualViewport, 'resize'],
     [window, 'resize'],
@@ -84,6 +85,7 @@ function observeViewport(canvas, camera, renderer, resize, maxPixels, options) {
  * @param {(isIOS: boolean) => void} n
  */
 function watchOrientation(geometry, n) {
+  /** @type {Partial<Pick<HTMLElement,"requestFullscreen"|"webkitRequestFullscreen">>} */
   let documentElement = document.documentElement,
     c = () => !!(document.fullscreenElement || document.webkitFullscreenElement),
     o = () =>
@@ -108,7 +110,7 @@ function watchOrientation(geometry, n) {
       c()
         ? document.exitFullscreen
           ? await document.exitFullscreen()
-          : await document.webkitExitFullscreen()
+          : await /** @type {NonNullable<Document["webkitExitFullscreen"]>} */ (document.webkitExitFullscreen)()
         : documentElement.requestFullscreen && document.fullscreenEnabled !== !1
           ? await documentElement.requestFullscreen({
               navigationUI: 'hide',

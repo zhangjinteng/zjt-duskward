@@ -1,4 +1,13 @@
+/** @import * as Mo from './stage-types.ts' */
 // 跨越和追逐的轨迹、光带与镜面标记。
+/** @import * as THREE from 'three' */
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
+/** @import * as PlatformTypes from '../../../types/platform.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as CombatTypes from '../../../types/combat.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
 import { a as ie } from '../../shaders/forge-glsl.js'
 import { seededRandom } from '../../core/random.ts'
 import { c as Ps, d as Ft } from '../../animation/locomotion.js'
@@ -25,7 +34,7 @@ import { boundTraversalValue, easeTraversalRange, Hn } from './traversal-math.js
 import { gt, Vp, Zp, Gs, Os, Sn, Vn, Jp, Bl, jp, eh, nh, rh } from './journey.js'
 import { wr, Ue, groundOffset, yh, Ax, vertexShader2, fragmentShader2, set3 } from './reflection.js'
 
-function zh(t, e, n, a, i) {
+function zh(/** @type {THREE.Group} */ t, /** @type {THREE.WebGLRenderer} */ e, /** @type {ContractsTypes.ForgeUniforms} */ n, /** @type {PresentationTypes.Hall} */ a, /** @type {THREE.CubeTexture} */ i) {
   let group = new Group()
   ;((group.name = 'Morrow | Suspended mirror'), t.add(group))
   let clock = {
@@ -45,7 +54,7 @@ function zh(t, e, n, a, i) {
         value: 0,
       },
       uPlayer: n.uPlayer,
-      uCracks: a.floor.material.uniforms.uCracks,
+      uCracks: /** @type {THREE.ShaderMaterial & {uniforms:{uCracks:PresentationTypes.Cracks}}} */ (a.floor.material).uniforms.uCracks,
       uSky: {
         value: i,
       },
@@ -93,46 +102,47 @@ function zh(t, e, n, a, i) {
     })(!!e.extensions.has('EXT_color_buffer_float'))
   ;((f.material.side = ze), (f.renderOrder = -2))
   let d = yh(group, uniforms.uCracks),
-    p,
-    h = (action, v) => {
+    /** @type {number|undefined} */ p,
+    h = (/** @type {CrossingTypes.Traverse|null} */ action, /** @type {boolean} */ v) => {
       if (
         ((group.visible =
           action?.tier === 'nightmare' &&
           set3.has(action.beat) &&
           (action.beat !== 'rise' || action.t > 3) &&
           (action.beat !== 'launch' || action.t < 1.6)),
-        (!group.visible || action.front < 0) && (p = void 0),
+        (!group.visible || /** @type {CrossingTypes.Traverse} */ (action).front < 0) && (p = void 0),
         !group.visible)
       )
         return
-      ;(action.front > 0 && action.stage !== 'miss' && !action.air && (p ??= action.clock),
-        uniforms.uShear.value.set(action.front, p == null ? -1 : action.clock - p),
+      ;(/** @type {CrossingTypes.Traverse} */ (action).front > 0 && /** @type {CrossingTypes.Traverse} */ (action).stage !== 'miss' && !/** @type {CrossingTypes.Traverse} */ (action).air && (p ??= /** @type {CrossingTypes.Traverse} */ (action).clock),
+        uniforms.uShear.value.set(/** @type {CrossingTypes.Traverse} */ (action).front, p == null ? -1 : /** @type {CrossingTypes.Traverse} */ (action).clock - p),
         clock.value++)
-      let x = action.beat === 'rise' ? 1 - easeTraversalRange(action.t, 3, 5) : 0,
-        g = action.beat === 'launch' ? easeTraversalRange(action.t, 0, 1.6) : 0,
-        y = action.stage === 'miss' && action.beat === 'stairs' && action.d >= 129 ? easeTraversalRange(action.retry, 0, 0.6) : 0
-      ;((uniforms.uStress.value = action.stress),
-        uniforms.uWay.value.set(action.d, action.lane, action.pulse, +!v),
-        uniforms.uTurn.value.set(x, g, action.open ? action.openAge : -1, y),
-        d(action, v, g))
+      let x = /** @type {CrossingTypes.Traverse} */ (action).beat === 'rise' ? 1 - easeTraversalRange(/** @type {CrossingTypes.Traverse} */ (action).t, 3, 5) : 0,
+        g = /** @type {CrossingTypes.Traverse} */ (action).beat === 'launch' ? easeTraversalRange(/** @type {CrossingTypes.Traverse} */ (action).t, 0, 1.6) : 0,
+        y = /** @type {CrossingTypes.Traverse} */ (action).stage === 'miss' && /** @type {CrossingTypes.Traverse} */ (action).beat === 'stairs' && /** @type {CrossingTypes.Traverse} */ (action).d >= 129 ? easeTraversalRange(/** @type {CrossingTypes.Traverse} */ (action).retry, 0, 0.6) : 0
+      ;((uniforms.uStress.value = /** @type {CrossingTypes.Traverse} */ (action).stress),
+        uniforms.uWay.value.set(/** @type {CrossingTypes.Traverse} */ (action).d, /** @type {CrossingTypes.Traverse} */ (action).lane, /** @type {CrossingTypes.Traverse} */ (action).pulse, +!v),
+        uniforms.uTurn.value.set(x, g, /** @type {CrossingTypes.Traverse} */ (action).open ? /** @type {CrossingTypes.Traverse} */ (action).openAge : -1, y),
+        d(/** @type {CrossingTypes.Traverse} */ (action), v, g))
     }
   return (
     (h.dispose = () => {
       ;(group.removeFromParent(),
-        group.traverse((mesh2) => {
+        group.traverse((/** @type {Mo.CrossingMesh} */ mesh2) => {
           ;(mesh2.isReflector && mesh2.dispose?.(), mesh2.geometry?.dispose?.(), mesh2.material?.dispose?.())
         }))
     }),
     h
   )
 }
-function ql(t) {
+function ql(/** @type {Mo.GeometryScript} */ t) {
   let e = seededRandom(190207),
+    /** @type {number[]} */
     n = [],
-    a = [],
-    i = [],
-    r = []
-  function o(c, l, u, f = 0) {
+    /** @type {number[]} */ a = [],
+    /** @type {number[]} */ i = [],
+    /** @type {number[]} */ r = []
+  function o(/** @type {number[]} */ c, /** @type {number[]} */ l, /** @type {number[]} */ u, f = 0) {
     let d = (c[0] + l[0] + u[0]) / 3,
       p = (c[1] + l[1] + u[1]) / 3,
       h = (c[2] + l[2] + u[2]) / 3,
@@ -150,7 +160,7 @@ function ql(t) {
     bufferGeometry
   )
 }
-function _x(t, e) {
+function _x(/** @type {Mo.Triangle} */ t, /** @type {()=>number} */ e) {
   let a = Array.from(
       {
         length: 48,
@@ -171,7 +181,7 @@ function _x(t, e) {
     i = o
   }
 }
-function Lx(t, e) {
+function Lx(/** @type {Mo.Triangle} */ t, /** @type {()=>number} */ e) {
   for (let [a, i, r, o, s] of [
     [-5.9, 1.5, -2, 1.62, 0.97],
     [5.1, 0.18, 1.75, 1.37, 1.04],
@@ -362,7 +372,7 @@ var Ah = `
     ${ie}
   }
 `
-function Th(t) {
+function Th(/** @type {boolean} */ t) {
   return ql((e, n) => {
     let a = t ? 6 : 13
     for (let i of t ? [-4, 0, 4] : [-1, 1]) {
@@ -452,11 +462,11 @@ var Rx = `
     ${ie}
   }
 `
-function Lh(t, e) {
+function Lh(/** @type {THREE.Group} */ t, /** @type {THREE.CubeTexture} */ e) {
   let uMotion = {
     value: 1,
   }
-  function a(l, u, vertexShader3, fragmentShader3, p) {
+  function a(/** @type {string} */ l, /** @type {THREE.BufferGeometry} */ u, /** @type {string} */ vertexShader3, /** @type {string} */ fragmentShader3, /** @type {Record<string,THREE.IUniform>} */ p) {
     let shaderMaterial = new ShaderMaterial({
         vertexShader: vertexShader3,
         fragmentShader: fragmentShader3,
@@ -500,12 +510,12 @@ function Lh(t, e) {
       })
       return ((f.rotation.x = -Math.PI / 2), f)
     }),
-    c = (action, u) => {
+    c = (/** @type {CrossingTypes.Traverse|null} */ action, /** @type {boolean} */ u) => {
       let f = action?.tier === 'nightmare' ? action.beat : null,
-        d = f === 'rise' && action.t < 2.5,
-        visible = f === 'suspend' || (f === 'launch' && action.t > 2)
+        d = f === 'rise' && /** @type {CrossingTypes.Traverse} */ (action).t < 2.5,
+        visible = f === 'suspend' || (f === 'launch' && /** @type {CrossingTypes.Traverse} */ (action).t > 2)
       if (((uMotion.value = u ? 0 : 1), (i.visible = visible || d), (r.visible = visible), i.visible)) {
-        let h = f === 'launch' ? action.t - 4 : action.t
+        let h = f === 'launch' ? /** @type {CrossingTypes.Traverse} */ (action).t - 4 : /** @type {CrossingTypes.Traverse} */ (action).t
         ;((i.material.uniforms.uTime.value = h),
           (i.material.uniforms.uFloor.value = d),
           (r.material.uniforms.uTime.value = h),
@@ -515,11 +525,11 @@ function Lh(t, e) {
       }
       for (let index = 0; index < s.length; index++) {
         let m = s[index],
-          v = f === 'return' && action.gates[index],
-          x = v ? action.t - v.at : -4
+          v = f === 'return' && /** @type {CrossingTypes.Traverse} */ (action).gates[index],
+          x = v ? /** @type {CrossingTypes.Traverse} */ (action).t - v.at : -4
         if (((m.visible = x > -3.58 && x < 0.38), !m.visible)) continue
         let { uniforms } = m.material
-        ;((uniforms.uTime.value = x), uniforms.uOpening.value.set(v.x, v.radius))
+        ;((uniforms.uTime.value = x), uniforms.uOpening.value.set(/** @type {CrossingTypes.Gate} */ (v).x, /** @type {CrossingTypes.Gate} */ (v).radius))
         let y = x * 9.6
         m.position.set(0, y, 6.1 + 0.51 * y)
       }
@@ -535,11 +545,11 @@ function Lh(t, e) {
 }
 var { pitch: pitch2, distance: distance2 } = dr(),
   Dx = 1.38
-function $l(t) {
+function $l(/** @type {CrossingTypes.Traverse} */ t) {
   let { beat, t: n } = t
   return beat === 'suspend' ? easeTraversalRange(n, 5.58, 6.5) : beat === 'return' ? 1 - easeTraversalRange(n, 10.55, 12.46) : 0
 }
-function Fh(t, e, n, a = pitch2) {
+function Fh(/** @type {PlatformTypes.BattleCamera["look"]} */ t, /** @type {CrossingTypes.Traverse} */ e, /** @type {boolean} */ n, a = pitch2) {
   let { beat, t: r, d: o } = e,
     s = beat === 'rise' ? easeTraversalRange(r, 0.64, 2.4) * (1 - easeTraversalRange(r, 3.4, 5)) : 0,
     c = beat === 'record' || beat === 'replay' || beat === 'stairs' || beat === 'seal',
@@ -572,10 +582,10 @@ function Fh(t, e, n, a = pitch2) {
     (t.distance = Math.max(2.25, y + (t.distance - distance2))),
     (t.pitch = boundTraversalValue(g + (t.pitch - a), -0.45, Dx)))
 }
-function Dh(t, e, n, a, i, r) {
+function Dh(/** @type {THREE.Group} */ t, /** @type {THREE.WebGLRenderer} */ e, /** @type {ContractsTypes.ForgeUniforms} */ n, /** @type {PresentationTypes.Hall} */ a, /** @type {THREE.CubeTexture} */ i, /** @type {PresentationTypes.CrossingLight} */ r) {
   let o = zh(t, e, n, a, i),
     s = Lh(t, i),
-    c = (l, reduced) => {
+    c = (/** @type {import('./crossing.ts').Traverse | null} */ l, /** @type {boolean} */ reduced) => {
       if ((o(l, reduced), s(l, reduced), !l)) return
       let { beat, t: d, d: p, player, drop } = l,
         v = beat === 'arrival' || (beat === 'rise' && d < 0.72),
@@ -599,7 +609,7 @@ function Dh(t, e, n, a, i, r) {
       }
       return (
         beat === 'suspend' && (n.uTime.value = reduced ? 0 : l.clock - d),
-        r.update({
+        /** @type {Exclude<PresentationTypes.CrossingLight,false>} */ (r).update({
           x: 0,
           z: player.z,
           twist,
@@ -609,7 +619,7 @@ function Dh(t, e, n, a, i, r) {
           reduced,
           drop: reduced ? 0 : drop - z,
         }),
-        (a.steps.pursuit.value = v || x ? 0 : 2),
+        (/** @type {NonNullable<typeof a.steps>} */ (a.steps).pursuit.value = v || x ? 0 : 2),
         (a.floor.visible = g || (x && drop > 4)),
         (a.floor.position.y = a.backing.position.y = groundOffset + (x ? drop - 135 : 0)),
         g
@@ -626,7 +636,7 @@ var { pitch: pitch3 } = dr(),
   Ix = -0.24,
   Bh = 1.09,
   Eh = 1.38
-function Bx(t) {
+function Bx(/** @type {CrossingTypes.Traverse} */ t) {
   let { tier, stage, beat, drop, launch: launch2, t: o } = t
   return tier === 'nightmare'
     ? beat === 'launch'
@@ -642,7 +652,7 @@ function Bx(t) {
         ? drop - 135
         : 0
 }
-function Wh(t, e, n, a, i) {
+function Wh(/** @type {PlatformTypes.BattleCamera} */ t, /** @type {CrossingTypes.Traverse} */ e, /** @type {CrossingTypes.Opening|null|undefined} */ n, /** @type {number} */ a, /** @type {boolean} */ i) {
   let { player, drop, d: s, clock, landed } = e,
     u = e.tier === 'hard',
     f = e.tier === 'nightmare'
@@ -710,7 +720,7 @@ function Wh(t, e, n, a, i) {
     (t.look.pitch = pitch),
     (t.look.distance = distance))
 }
-function journeyCaption(fighter) {
+function journeyCaption(/** @type {CrossingTypes.Traverse} */ fighter) {
   if (fighter.stage === 'miss') return ''
   let e = fighter.tier === 'hard' ? 0 : gt.from
   if (
@@ -727,13 +737,13 @@ function journeyCaption(fighter) {
   }
   return ''
 }
-function createJourneyRoute({ tier, primary, rig, audio, cue }) {
+function createJourneyRoute(/** @type {PresentationTypes.JourneyOptions} */ { tier, primary, rig, audio, cue }) {
   let r = Zp(),
     o = rh(audio, !1),
     arenaLimit = rig.arenaLimit,
-    c,
-    l
-  function u(d, p = !1) {
+    /** @type {CrossingTypes.Traverse|null} */ c,
+    /** @type {number} */ l
+  function u(/** @type {number} */ d, p = !1) {
     ;(r.reset(),
       (l = 0),
       (c = Vp(tier, void 0, cue, primary, d, {
@@ -744,10 +754,11 @@ function createJourneyRoute({ tier, primary, rig, audio, cue }) {
       (rig.arenaLimit = 212 - (tier === 'hard' ? -68 : 0)),
       fo(rig.look))
   }
-  function f(d, p) {
-    let h = c
+  function f(/** @type {number} */ d, /** @type {CombatTypes.FrameInput} */ p) {
+    let h = /** @type {CrossingTypes.Traverse} */ (c)
     if (((l += d * 1e3), o.step(h, d, r.read(p, h), l, !0, rig.reduced), !h.done)) return
     ;(o.reset(!1), (rig.arenaLimit = arenaLimit), fo(rig.look), (c = null))
+    /** @type {ContractsTypes.Stage} */
     let stage = h.approach?.route === 'nightmare' ? 'return' : h.approach ? 'pursuit' : 'arena'
     return {
       start: h.player,
@@ -759,13 +770,13 @@ function createJourneyRoute({ tier, primary, rig, audio, cue }) {
     reset: u,
     step: f,
     get journey() {
-      return c
+      return /** @type {CrossingTypes.Traverse} */ (c)
     },
     get opening() {
       return o.frame
     },
-    follow(d) {
-      Wh(rig, c, o.frame, d, rig.reduced)
+    follow(/** @type {number} */ d) {
+      Wh(rig, /** @type {CrossingTypes.Traverse} */ (c), o.frame, d, rig.reduced)
     },
     silence: o.silence,
   }
@@ -904,19 +915,21 @@ var yr = `
     gl_FragColor=vec4(col,arrival*pane.z*(.21+.54*glint));
     ${ie}
   }`
-function qh(t) {
+function qh(/** @type {THREE.Scene} */ t) {
   let group = new Group(),
+    /** @type {Record<string,PresentationTypes.Uniform<number>>} */
     uniforms = {}
   for (let f of ['time', 'reveal', 'gate', 'collapse', 'shock', 'stillness', 'arrival'])
     uniforms[f] = {
       value: 0,
     }
-  function a(vertexShader3, fragmentShader3, blending = Rt, h, m) {
+  /** @param {string} [h] @param {number[]} [m] */
+  function a(/** @type {string} */ vertexShader3, /** @type {string} */ fragmentShader3, /** @type {THREE.Blending} */ blending = Rt, h, m) {
     let instancedBufferGeometry = new InstancedBufferGeometry(),
       geometry = new Aa(2, 2)
     ;(instancedBufferGeometry.setAttribute('position', geometry.attributes.position),
       instancedBufferGeometry.setIndex(geometry.index),
-      h && instancedBufferGeometry.setAttribute(h, new InstancedBufferAttribute(new Float32Array(m), 4)),
+      h && instancedBufferGeometry.setAttribute(h, new InstancedBufferAttribute(new Float32Array(/** @type {number[]} */ (m)), 4)),
       (instancedBufferGeometry.instanceCount = m ? m.length / 4 : 1))
     let shaderMaterial = new ShaderMaterial({
         vertexShader: vertexShader3,
@@ -963,9 +976,9 @@ function qh(t) {
     (group.visible = !1),
     t.add(group),
     {
-      update(f) {
+      update(/** @type {Mo.TimedEnding|null|undefined} */ f) {
         if (((group.visible = !!f && !f.done), !group.visible)) return
-        let { time, timing, base, x: m, z: v, exitYaw, reduced } = f
+        let { time, timing, base, x: m, z: v, exitYaw, reduced } = /** @type {Mo.TimedEnding} */ (f)
         ;(group.position.set(m, 0, v), (group.rotation.y = exitYaw), (uniforms.time.value = time), (uniforms.stillness.value = reduced ? 0 : 1))
         let y = easeTraversalRange(time, 4.5, 11.2)
         uniforms.arrival.value = y
@@ -989,6 +1002,7 @@ function qh(t) {
     }
   )
 }
+/** @type {[number,number,string][]} */
 var Ux = [
   [0, 1.96, 'Heh...'],
   [2.1, 4.87, 'I showed you a thousand ways to die.'],
@@ -999,12 +1013,12 @@ var Ux = [
   [16, 17.41, 'Next time...'],
   [17.42, 20.95, 'every mirror in this hall will bear witness.'],
 ]
-function endingCaption(t) {
+function endingCaption(/** @type {number} */ t) {
   return Ux.find(([e, n]) => t >= e && t < n)?.[2] ?? ''
 }
-var kr = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle)),
-  bo = (t, e, n) => t + (e - t) * n
-function $x(t, e, n) {
+var kr = (/** @type {number} */ angle) => Math.atan2(Math.sin(angle), Math.cos(angle)),
+  bo = (/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) => t + (e - t) * n
+function $x(/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) {
   let magnitude = Math.hypot(t, e),
     i = 11.7
   if (magnitude + Sn <= i) return n
@@ -1012,7 +1026,7 @@ function $x(t, e, n) {
     o = Math.acos(boundTraversalValue((magnitude * magnitude + Sn * Sn - i * i) / (2 * magnitude * Sn), -1, 1))
   return angle + boundTraversalValue(kr(n - angle), -o, o)
 }
-function Hx(t, timing, time, reduced) {
+function Hx(/** @type {import("../../combat/runtime.ts").Heading} */ t, /** @type {PresentationTypes.EndingTiming} */ timing, /** @type {number} */ time, /** @type {boolean} */ reduced) {
   let { x: i, z: r, yaw } = t,
     { scale, voiceAt, turnAt, walkAt, cross, seal, end } = timing,
     base = (time - voiceAt) / scale,
@@ -1044,8 +1058,8 @@ function Hx(t, timing, time, reduced) {
     matte,
   }
 }
-function Uh(t, e, n = 1) {
-  let { boss: boss2, hero } = e,
+function Uh(/** @type {Mo.TimedEnding} */ t, /** @type {DuelTypes.BattleView} */ e, n = 1) {
+  let { boss: boss2, hero } = /** @type {Mo.View} */ (e),
     { x: r, z: o, yaw, exitYaw, turn, distance, opacity, time, timing, focus } = t,
     m = kr(exitYaw - yaw)
   ;((hero.opacity = 1 - easeTraversalRange(focus, 0.48, 0.83)),
@@ -1056,8 +1070,8 @@ function Uh(t, e, n = 1) {
     (boss2.footwork = null),
     turn > 0 && ((boss2.clip = 'walk_combat_loop_f_0'), (boss2.loop = !0), (boss2.time = Math.max(0, time - timing.turnAt))))
 }
-function $h(t, e, n, a, hero, r) {
-  let { hero: hero2 } = e,
+function $h(/** @type {Mo.TimedEnding} */ t, /** @type {DuelTypes.BattleView} */ e, /** @type {PlatformTypes.BattleCamera} */ n, /** @type {Mo.ClosingCamera} */ a, /** @type {BoundariesTypes.Position} */ hero, /** @type {number} */ r) {
+  let { hero: hero2 } = /** @type {Mo.View} */ (e),
     { x: s, z: c, yaw, exitYaw, base, reduced, time, timing, focus } = t,
     { look } = n,
     x = {
@@ -1085,16 +1099,20 @@ function $h(t, e, n, a, hero, r) {
     Object.assign(look, x),
     Uh(t, e, side))
 }
-function Hh(t, e) {
-  let n,
-    a,
-    i,
+function Hh(/** @type {THREE.Scene} */ t, /** @type {PresentationTypes.Mixer} */ e) {
+  let /** @type {ReturnType<typeof qh>} */ n,
+    /** @type {ReturnType<typeof Jp> | undefined} */ a,
+    /** @type {Mo.TimedEnding | undefined} */ i,
     r = 0,
+    /** @type {(()=>void)|undefined} */
     o,
+    /** @type {AudioBuffer|null|undefined} */
     voice,
     c = !1,
-    l,
+    /** @type {number|undefined} */ l,
+    /** @type {Promise<void>|undefined} */
     u,
+    /** @type {PresentationTypes.EndingTrack|undefined} */
     f
   function d() {
     if (((f = u = void 0), e.samples)) for (let v of Bl) e.samples.delete(v)
@@ -1106,7 +1124,7 @@ function Hh(t, e) {
   function h() {
     ;(p(), (c = !1), (r = 0), (a = i = voice = void 0), n?.update(null))
   }
-  function m(v, x, g, y, w) {
+  function m(/** @type {DuelTypes.BattleView} */ v, /** @type {number} */ x, /** @type {boolean} */ g, /** @type {boolean} */ y, /** @type {AudioBuffer|null|undefined} */ w) {
     if (
       v.combat.rules.tier !== 'easy' ||
       (g &&
@@ -1147,7 +1165,7 @@ function Hh(t, e) {
               ? {
                   voice,
                 }
-              : f,
+              : /** @type {PresentationTypes.EndingTrack} */ (f),
           )),
       n.update(i),
       i
@@ -1168,10 +1186,10 @@ function Hh(t, e) {
     },
   }
 }
-var rn = (t, e, n) => t + (e - t) * n,
-  Vx = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle)),
-  Nx = (t, e, n) => t + Vx(e - t) * n
-function Yx({ foe, hero, combat }) {
+var rn = (/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) => t + (e - t) * n,
+  Vx = (/** @type {number} */ angle) => Math.atan2(Math.sin(angle), Math.cos(angle)),
+  Nx = (/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) => t + Vx(e - t) * n
+function Yx(/** @type {Mo.View} */ { foe, hero, combat }) {
   let { x: a, z: i, mind } = foe,
     tier = combat.rules.tier,
     s = tier === 'hard',
@@ -1180,7 +1198,7 @@ function Yx({ foe, hero, combat }) {
     angle = Math.atan2(hero.x - a, hero.z - i)
   return {
     tier,
-    opening: !1,
+    opening: /** @type {false} */ (!1),
     x: a,
     z: i,
     yaw: angle,
@@ -1189,13 +1207,13 @@ function Yx({ foe, hero, combat }) {
       x: hero.x,
       z: hero.z,
     },
-    stride: {},
+    stride: /** @type {PresentationTypes.Ending["stride"]} */ ({}),
     duration: s ? 26 : 34,
     take: tier + '-ending' + (s && !c ? '-gaze' : ''),
     voiceAt: s ? (c ? 2 : 3.02) : 2.28,
   }
 }
-function Xx(t, e, position, a) {
+function Xx(/** @type {PresentationTypes.Ending} */ t, /** @type {number} */ e, /** @type {CombatTypes.FrameInput|null|undefined} */ position, /** @type {PresentationTypes.Mixer} */ a) {
   let { hero, origin, stride } = t,
     s = {
       x: t.px,
@@ -1228,7 +1246,7 @@ var Nl = 17.82,
   Vh = 1.0667,
   Nh = 0.285,
   Bi = 4 * Vh + 1.22 - Nh
-function Kx(t, e) {
+function Kx(/** @type {PresentationTypes.Ending} */ t, /** @type {number} */ e) {
   let { boss: boss2, origin, x: i, z: r, yaw, time } = t,
     c = boundTraversalValue(time - Nl, 0, Bi),
     l = easeTraversalRange(c, 0, 0.3),
@@ -1274,13 +1292,13 @@ function Kx(t, e) {
     }
   }
 }
-function Zx(t, e, n, a) {
+function Zx(/** @type {PresentationTypes.Ending} */ t, /** @type {number} */ e, /** @type {CombatTypes.FrameInput|null|undefined} */ n, /** @type {PresentationTypes.Mixer} */ a) {
   let { hero, boss: boss2, time, x: s, z: c, yaw, origin } = t,
     f = t.tier === 'hard'
   time > 0.95 &&
     Object.assign(hero, {
       y: 0,
-      clip: Ft.weapons.get(hero.weapon).idle,
+      clip: /** @type {NonNullable<ReturnType<typeof Ft.weapons.get>>} */ (Ft.weapons.get(hero.weapon)).idle,
       time: time - 0.95,
       loop: !0,
       footwork: null,
@@ -1313,8 +1331,8 @@ function Zx(t, e, n, a) {
       Xx(t, e, n, a),
       (t.glance = -d * easeTraversalRange(t.answer, 0.26, 0.68))))
 }
-function Jx(t, e, n, a) {
-  let i = (r) => n < r && e.time >= r
+function Jx(/** @type {PresentationTypes.Mixer} */ t, /** @type {PresentationTypes.Ending} */ e, /** @type {number} */ n, /** @type {number} */ a) {
+  let i = (/** @type {number} */ r) => n < r && e.time >= r
   if (e.tier === 'hard')
     (i(3.19) && t.hall?.play('depth', 0.17, 0.84),
       i(8.37) && t.hall?.play('swing', 0.14, 0.8, -0.38),
@@ -1329,11 +1347,11 @@ function Jx(t, e, n, a) {
       a < 0.26 && e.answer >= 0.26 && t.play('morrow_step_return', 0.21, 0.86, !1, -0.2))
   }
 }
-function Yl(t, e) {
+function Yl(/** @type {THREE.Scene} */ t, /** @type {PresentationTypes.Mixer} */ e) {
   let n = Hh(t, e),
     a = Os(e),
-    i,
-    r,
+    /** @type {PresentationTypes.EndingSeed | undefined} */ i,
+    /** @type {number|undefined} */ r,
     o = !1
   function s() {
     ;((r = void 0), n.silence(), a.silence())
@@ -1346,7 +1364,7 @@ function Yl(t, e) {
    * @param {number} f 当前时间（毫秒）
    * @param {boolean} d
    * @param {boolean} reduced
-   * @param {object | undefined} h
+   * @param {AudioBuffer | null | undefined} h
    * @param {import('./contracts.ts').EndingOptions} [options]
    */
   function l(u, f, d, reduced, h, { dt: m = 0, input, figures, startAt = 0 } = {}) {
@@ -1358,15 +1376,15 @@ function Yl(t, e) {
       u.result !== '胜利')
     )
       return
-    if (i?.done) return i
+    if (i?.done) return /** @type {PresentationTypes.Ending} */ (i)
     i ??= {
-      ...Yx(u),
+      ...Yx(/** @type {Mo.View} */ (u)),
       time: startAt,
       answer: 0,
-      hero: u.hero,
-      boss: u.boss,
+      hero: /** @type {PresentationTypes.Ending["hero"] & NonNullable<Mo.View["hero"]>} */ (u.hero),
+      boss: /** @type {PresentationTypes.Ending["boss"] & DuelTypes.Actor} */ (u.boss),
     }
-    let w = i,
+    let w = /** @type {PresentationTypes.Ending} */ (i),
       time = w.time,
       answer = w.answer
     ;(d && r != null && (w.time += Math.max(0, f - r) * 0.001),
@@ -1375,8 +1393,8 @@ function Yl(t, e) {
     let z = tier === 'hard',
       time2 = w.time
     return (
-      (w.ring = figures?.ring),
-      (w.ringNormal = figures?.ringNormal),
+      (w.ring = /** @type {THREE.Vector3|undefined} */ (figures?.ring)),
+      (w.ringNormal = /** @type {THREE.Vector3|undefined} */ (figures?.ringNormal)),
       (w.reduced = reduced),
       (w.base = time2),
       (w.progress = Math.min(1, time2 / w.duration)),
@@ -1395,7 +1413,7 @@ function Yl(t, e) {
           a.dispose(),
           e.audible && e.play('music_victory', 0.48))
         : d && Jx(e, w, time, answer),
-      i
+      /** @type {PresentationTypes.Ending} */ (i)
     )
   }
   return {
@@ -1406,14 +1424,14 @@ function Yl(t, e) {
       i ? (o = !0) : n.skip()
     },
     get frame() {
-      return i ?? n.frame
+      return /** @type {PresentationTypes.Ending|undefined} */ (i) ?? n.frame
     },
     dispose() {
       ;(c(), a.dispose(), n.dispose())
     },
   }
 }
-function Yh(t, e, n, a, hero, r) {
+function Yh(/** @type {PresentationTypes.Ending} */ t, /** @type {DuelTypes.BattleView} */ e, /** @type {PlatformTypes.BattleCamera} */ n, /** @type {Mo.ClosingCamera} */ a, /** @type {BoundariesTypes.Position} */ hero, /** @type {number} */ r) {
   let { time, hero: hero2, boss: boss2, origin, x: u, z: f, yaw, reduced, ring, ringNormal } = t,
     v = t.tier === 'hard',
     { look, camera } = n,
@@ -1433,12 +1451,12 @@ function Yh(t, e, n, a, hero, r) {
     L = 4,
     A = easeTraversalRange(time, 0.5, 2.15),
     R = reduced ? 0 : 1
-  if ((v ? time >= 16.84 : time >= 12.25 && time < 14.21) && ringNormal?.lengthSq() > 0.5)
-    ((b = ring.x),
-      (T = ring.z),
-      (C = ring.y),
-      (_ = Math.atan2(ringNormal.x, ringNormal.z)),
-      (S = Math.asin(boundTraversalValue(ringNormal.y, -1, 1))),
+  if ((v ? time >= 16.84 : time >= 12.25 && time < 14.21) && /** @type {number} */ (ringNormal?.lengthSq()) > 0.5)
+    ((b = /** @type {THREE.Vector3} */ (ring).x),
+      (T = /** @type {THREE.Vector3} */ (ring).z),
+      (C = /** @type {THREE.Vector3} */ (ring).y),
+      (_ = Math.atan2(/** @type {THREE.Vector3} */ (ringNormal).x, /** @type {THREE.Vector3} */ (ringNormal).z)),
+      (S = Math.asin(boundTraversalValue(/** @type {THREE.Vector3} */ (ringNormal).y, -1, 1))),
       (L = v ? 0.105 + 0.14 * (1 - easeTraversalRange(time, 16.84, 19.78)) * R : 0.137))
   else if (time < 4.54) {
     let Z = easeTraversalRange(time, 0, 4.54)
@@ -1496,13 +1514,13 @@ function Yh(t, e, n, a, hero, r) {
     (look.distance = rn(y.distance, L, A)),
     A === 1 && ((n.boom = boom), (n.focus = hero.y)),
     n.follow(a, r))
-  let view = camera.view
+  let view = /** @type {NonNullable<typeof camera.view>} */ (camera.view)
   ;(camera.setViewOffset(camera.aspect, 1, view.offsetX, view.offsetY * (1 - A), camera.aspect, 1),
     camera.updateMatrixWorld(),
     Object.assign(look, y),
     (n.arenaLimit = arenaLimit))
 }
-function Zl(t, e) {
+function Zl(/** @type {PresentationTypes.Frame} */ t, /** @type {number} */ e) {
   let { opening: opening2, x: a, z: i, time, hero, reduced } = t,
     c = e % 2 ? 1 : -1,
     l = e >> 1,
@@ -1511,9 +1529,9 @@ function Zl(t, e) {
     paneZ = opening2 ? 259 - 5 * l : i - 10.3 * Math.cos(u - t.yaw),
     angle = Math.atan2(hero.x - paneX, hero.z - paneZ),
     h = opening2 ? 0.29 + 0.23 * l : 0.55 + 0.16 * l * l,
-    turn = opening2 ? easeTraversalRange(t.witness, l * 0.2, l * 0.2 + 0.4) : easeTraversalRange(time, 2.45 + 0.41 * l, 3.34 + 0.41 * l),
+    turn = opening2 ? easeTraversalRange(/** @type {CrossingTypes.Opening} */ (t).witness, l * 0.2, l * 0.2 + 0.4) : easeTraversalRange(time, 2.45 + 0.41 * l, 3.34 + 0.41 * l),
     dismiss = opening2 ? 0 : easeTraversalRange(time, 12.7 + 0.43 * (3 - l), 13.67 + 0.43 * (3 - l)),
-    light = (opening2 ? t.fade : 1) * easeTraversalRange(turn, 0.01, 0.7) * (1 - easeTraversalRange(dismiss, 0.69, 1)),
+    light = (opening2 ? /** @type {CrossingTypes.Opening} */ (t).fade : 1) * easeTraversalRange(turn, 0.01, 0.7) * (1 - easeTraversalRange(dismiss, 0.69, 1)),
     hinge = reduced ? 0 : (1 - turn - dismiss) * 1.48 * c,
     opacity = light * easeTraversalRange(turn, 0.49, 0.95) * (1 - easeTraversalRange(dismiss, 0, 0.34))
   return {

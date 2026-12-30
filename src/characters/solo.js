@@ -1,4 +1,10 @@
 // 注册可用职业后再启用动作来源。武器切换会影响步态、技能效果和预览片段。
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
+/** @import * as Solo from './solo-contracts.ts' */
+/** @import * as App from '../../types/index.ts' */
+/** @import * as Runtime from '../combat/runtime.ts' */
+/** @import * as IdleTypes from '../animation/idle.ts' */
+/** @import * as ContractsTypes from '../skills/weapon-motions/contracts.ts' */
 import { a as qe, b as X } from '../combat/combos.js'
 import { f as be, g as xe, h as Me } from '../animation/moves.js'
 import { clipOverrides, setClipSource } from '../animation/clips.js'
@@ -43,7 +49,7 @@ import '../core/assets.ts'
 import '../combat/mobility.ts'
 import { k as parry, weaponRegistry, weaponLook } from '../config/rules.js'
 import '../core/exports.ts'
-var De = {
+var /** @type {Record<Solo.Evade, Pick<App.BookSkill,'name'|'role'|'description'>>} */ De = {
     dash: {
       name: '冲刺',
       role: '移动',
@@ -55,7 +61,7 @@ var De = {
       description: '翻滚穿过来袭攻击，用方向键控制翻滚方向，松开则向后翻滚。',
     },
   },
-  Ie = {
+  /** @type {Partial<Record<App.Weapon, Partial<Record<Solo.Evade, Solo.DashStyle>>>>} */ Ie = {
     nodachi: {
       dash: {
         description: 'Rush in and strike, or steer out of danger.',
@@ -77,20 +83,25 @@ var De = {
     easy: 0.45,
     hard: 0.36,
   })
+/**
+ * @param {Solo.Mobility} e
+ * @param {App.Weapon} [a]
+ */
 function G(e, a) {
   let s = e.id === 'roll'
   return validateMove({
     ...e,
     ...De[e.id],
-    ...Ie[a]?.[e.id],
+    ...Ie[/** @type {App.Weapon} */ (a)]?.[e.id],
     protection: s ? Be : void 0,
-    begin(r, fighter, o) {
-      ;(s || (fighter.immune = fighter.clock), e.begin(r, fighter, o), s && (fighter.action.length = 0.46))
+    begin(/** @type {Runtime.Battle} */ r, /** @type {Runtime.Fighter} */ fighter, /** @type {Runtime.Trigger} */ o) {
+      ;(s || (fighter.immune = fighter.clock), e.begin(r, fighter, o), s && (/** @type {Runtime.Action} */ (fighter.action).length = 0.46))
     },
   })
 }
-function Ce(e, a) {
-  return (battle, unit, delta, position, n) => {
+/** @param {Solo.Locomotion} a */
+function Ce(/** @type {BoundariesTypes.WeaponBlueprint} */ e, a) {
+  return ( /** @type {Runtime.Battle} */ battle, /** @type {import('../skills/combat.ts').Fighter} */ unit, /** @type {number} */ delta, /** @type {IdleTypes.PlanarPoint} */ position, /** @type {number} */ n) => {
     if ((turnTowards(unit, aimPoint(battle, unit), delta * 26), (unit.stride = null), hasMovement(position))) {
       let yaw = directionYaw(position),
         l = Math.abs(shortestAngleDelta(unit.yaw, yaw)) < PI / 3 ? e.speed : e.speed * 0.82
@@ -99,7 +110,7 @@ function Ce(e, a) {
     n ? setAnimationClip(unit, a.jump, (1 - n) * 0.86, !0) : advanceLoopingClip(unit, a.idle, delta)
   }
 }
-function Z(battle, fighter, s, r) {
+function Z(/** @type {Runtime.Battle} */ battle, /** @type {Runtime.Fighter} */ fighter, /** @type {string} */ s, /** @type {number} */ r) {
   return (
     (fighter.stride = null),
     (fighter.combo = 0),
@@ -114,7 +125,8 @@ function Z(battle, fighter, s, r) {
     fighter.action
   )
 }
-function $(e, a) {
+/** @param {Solo.Locomotion} e */
+function $(e, /** @type {Solo.Evade} */ a) {
   let s = a === 'roll',
     r = s ? 0.43 : 0.29
   return G({
@@ -123,10 +135,10 @@ function $(e, a) {
     shared: !0,
     begin(battle, unit, { input, air }) {
       let action = unit.action
-      action && equippedWeapon(battle, unit).moves.get(action.id).onEvade?.(battle, unit, action)
+      action && /** @type {Solo.Entry} */ (/** @type {App.WeaponPlan} */ (equippedWeapon(battle, unit)).moves.get(action.id)).onEvade?.(battle, unit, action)
       let target = aimPoint(battle, unit),
         yaw = yawTo(unit, target),
-        p = Z(battle, unit, a, r + 0.1),
+        p = /** @type {Solo.Dodge} */ (Z(battle, unit, a, r + 0.1)),
         d = hasMovement(input)
       ;((p.dir = d ? directionYaw(input) : yaw + (s ? PI : 0)),
         (p.reach = s ? 4.2 : d ? 5.8 : clamp(distanceXZ(unit, target) - 1.85, 0, 6.7)))
@@ -144,6 +156,7 @@ function $(e, a) {
     },
   })
 }
+/** @param {Solo.Locomotion} e */
 function Oe(e) {
   return validateMove({
     id: 'guard',
@@ -155,27 +168,28 @@ function Oe(e) {
     cooldown: 2.4,
     reserve: !0,
     shared: !0,
-    begin(a, s, { air }) {
-      let t = Z(a, s, 'guard', 0.56)
+    begin(/** @type {Runtime.Battle} */ a, /** @type {Runtime.Fighter} */ s, /** @type {Runtime.Trigger} */ { air }) {
+      let t = /** @type {Solo.Guard} */ (Z(a, s, 'guard', 0.56))
       t.clip = air && e.airGuard ? e.airGuard : e.guard
     },
-    step(a, actor, r, t) {
+    step(/** @type {Runtime.Battle} */ a, /** @type {Runtime.Fighter} */ actor, /** @type {Solo.Guard} */ r, /** @type {number} */ t) {
       ;(turnTowards(actor, aimPoint(a, actor), t * 29), setAnimationClip(actor, r.clip, actor.clock - r.start))
     },
   })
 }
-function je(e, a) {
+/** @param {Solo.Locomotion} a */
+function je(/** @type {BoundariesTypes.WeaponBlueprint} */ e, a) {
   return validateMove({
     id: 'counter',
     reaction: !0,
-    begin(s, origin, { perfect }) {
+    begin(/** @type {Runtime.Battle} */ s, /** @type {Runtime.Fighter} */ origin, /** @type {{perfect:boolean}} */ { perfect }) {
       let target = aimPoint(s, origin),
-        n = Z(s, origin, 'counter', 0.79)
+        n = /** @type {Solo.Counter} */ (Z(s, origin, 'counter', 0.79))
       ;((n.dir = yawTo(origin, target)),
         (n.reach = e.ranged ? -2.4 : clamp(distanceXZ(origin, target) - 1.65, 0, 4.1)),
         (n.power = perfect ? 96 : 62))
     },
-    step(battle, unit, t, o) {
+    step(/** @type {Runtime.Battle} */ battle, /** @type {Runtime.Fighter} */ unit, /** @type {Solo.Counter} */ t, /** @type {number} */ o) {
       let time = unit.clock - t.start,
         fraction = easeOutCubic(time / 0.34)
       ;(moveWithinArena(battle, unit, t.dir, t.reach * (fraction - t.last)),
@@ -192,13 +206,17 @@ function je(e, a) {
   })
 }
 var Ue = 28,
-  We = (e) => e + '_big'
+  We = (/** @type {string} */ e) => e + '_big'
+/**
+ * @param {{ hit: string; airHit?: string }} clips
+ * @param {{landing?: number; turnToTarget?:boolean}} [options]
+ */
 function ee({ hit, airHit = hit }, { landing, turnToTarget = !1 } = {}) {
   let t = We(hit)
   return validateMove({
     id: 'hurt',
     reaction: !0,
-    begin(o, actor, { power }) {
+    begin(/** @type {Runtime.Battle} */ o, /** @type {Solo.Knocked} */ actor, /** @type {{power:number}} */ { power }) {
       let action = actor.action
       if (!action.knockback) return
       let c = actor.air > actor.clock || action.y > 0.06
@@ -208,7 +226,7 @@ function ee({ hit, airHit = hit }, { landing, turnToTarget = !1 } = {}) {
         (actor.dashing = !1),
         setAnimationClip(actor, action.clip, 0))
     },
-    step(battle, unit, i, l) {
+    step(/** @type {Runtime.Battle} */ battle, /** @type {Runtime.Fighter} */ unit, /** @type {Solo.Hurt} */ i, /** @type {number} */ l) {
       turnToTarget && turnTowards(unit, aimPoint(battle, unit), l * 26)
       let time = unit.clock - i.start,
         f = 1 - time / i.length,
@@ -247,7 +265,7 @@ var oe = ['strike-1.mp3', 'strike-2.mp3', 'strike-3.mp3', 'strike-4.mp3'],
     gate: 0.105,
     level: 0.26,
   },
-  Je = {
+  /** @type {Partial<Record<App.Weapon, Solo.Reactions>>} */ Je = {
     hammer: {
       pitch: 0.78,
       edge: edge2,
@@ -298,6 +316,7 @@ var oe = ['strike-1.mp3', 'strike-2.mp3', 'strike-3.mp3', 'strike-4.mp3'],
       dive: !0,
     },
   }
+/** @param {ContractsTypes.Timing} e */
 function Ee(e) {
   return e.combat
     ? {
@@ -312,7 +331,7 @@ function Ee(e) {
         }
       : e
 }
-function ne(e, a, windup = Ee) {
+function ne(/** @type {string} */ e, /** @type {App.Weapon} */ a, windup = Ee) {
   let r = e === 'plate',
     t = Je[a] ?? {
       pitch: 1,
@@ -331,7 +350,11 @@ function ne(e, a, windup = Ee) {
     i = 0,
     l = -1 / 0,
     c = -1 / 0
-  function f(p, d, y) {
+  /**
+   * @param {ContractsTypes.CueSink} p
+   * @param {ContractsTypes.WeaponEvent} d
+   */
+  function f(p, d, /** @type {number} */ y) {
     if (d.kind === 'parry' && d.perfect) {
       p.play({
         name: 'depth',
@@ -459,7 +482,7 @@ var Ge = {
     starfall:
       'Tap for a quick shot or hold to build power. Release in the gold window to break more stance. Dash or roll to cancel.',
   }
-function x(e, a) {
+function x(/** @type {BoundariesTypes.WeaponBlueprint} */ e, /** @type {Solo.Slot} */ a) {
   let { name, description, cooldown = 0, protection } = e.moves[a],
     n = {
       id: a,
@@ -480,19 +503,20 @@ function x(e, a) {
 }
 /**
  * @param {import('../../types/index.ts').WeaponBlueprint} e
- * @returns {import('../../types/index.ts').BookPlan}
+ * @returns {App.WeaponPlan}
  */
 function playable(e) {
   let { id: a, name, ranged = !1 } = e,
-    t = be(e),
+    t = /** @type {Solo.Locomotion} */ (be(e)),
     motion = xe(e, t),
     gap = ranged ? 8.5 : 2.8
-  return ye({
+  // The registrar validates the move table and exposes only non-reaction entries as skills.
+  return /** @type {App.WeaponPlan} */ (ye({
     id: a,
     name,
     ranged,
     impact: e.impact ?? Y,
-    impactAudio: e.impactAudio ?? ((i) => ne(i, a)),
+    impactAudio: e.impactAudio ?? ((/** @type {App.SoundSurface} */ i) => ne(i, a)),
     moves: [
       x(e, 'attack'),
       x(e, 'arc'),
@@ -535,8 +559,8 @@ function playable(e) {
     },
     motion,
     roam: Ce(e, t),
-    airPose: (actor, l, time) => setAnimationClip(actor, t.double, time),
-    victory: (actor, time) => setAnimationClip(actor, t.idle, time, !0),
+    airPose: (actor, l, /** @type {number} */ time) => setAnimationClip(actor, t.double, time),
+    victory: (actor, /** @type {number} */ time) => setAnimationClip(actor, t.idle, time, !0),
     ultimate: X(e.moves.ult, ranged),
     frameUltimate: e.frameUltimate,
     demo: {
@@ -556,9 +580,9 @@ function playable(e) {
         },
       },
     },
-  })
+  }))
 }
-function Ke(e) {
+function Ke(/** @type {BoundariesTypes.WeaponBlueprint} */ e) {
   let a = playable(e),
     { id: link, name, skills, ranged } = a,
     n = link === 'sword-shield',
@@ -586,18 +610,18 @@ function Ke(e) {
       partner: 'nodachi',
       theme: null,
       deferred: !0,
-      sheet: weaponRegistry.get('nodachi').sheet,
+      sheet: /** @type {NonNullable<ReturnType<typeof weaponRegistry.get>>} */ (weaponRegistry.get('nodachi')).sheet,
       lobby: null,
       secondJump: ranged ? 'Jump again to evade sideways.' : 'Jump again to vault toward the target.',
       effects: V,
     }),
   ),
-    clipOverrides.set(link, i),
+    clipOverrides.set(link, /** @type {App.ClipOverride} */ (i)),
     ve(a))
 }
 function Ne() {
-  let weapon = A.weapons.get('nodachi'),
-    a = {
+  let weapon = /** @type {Solo.Nodachi} */ (A.weapons.get('nodachi')),
+    /** @type {Solo.TrinityAction} */ a = {
       begin(r, t, o) {
         let n = weapon.ultimate.begin(r, t, o)
         return (t.y > 0.15 && ((n.aerial = !0), (n.technique = airUltimateClip), (n.from.y -= E(0))), n)
@@ -615,26 +639,31 @@ function Ne() {
     airSkill = {
       name: 'Air Trinity',
       labClip: airUltimateClip,
-      description: _e[airUltimateClip].description,
+      description: _e[/** @type {keyof typeof _e} */ (airUltimateClip)].description,
     }
   Pe(weapon, a, {
     airSkill,
   })
 }
+/**
+ * @param {App.WeaponPlan} e
+ * @param {Solo.UpdatedFinisher} ultimate
+ * @param {Solo.FinisherText} s
+ */
 function Pe(e, ultimate, s) {
   let { id: r } = e,
     t = validateMove({
-      ...e.moves.get('ult'),
+      .../** @type {Solo.Entry} */ (e.moves.get('ult')),
       ...s,
     }),
     moves = new Map(e.moves).set('ult', t)
-  for (let i of ['dash', 'roll']) moves.set(i, G(e.moves.get(i), r))
+  for (let i of ['dash', 'roll']) moves.set(i, G(/** @type {Solo.Mobility} */ (e.moves.get(i)), r))
   for (let [i, description] of Object.entries(Ve))
     moves.has(i) &&
       moves.set(
         i,
         validateMove({
-          ...moves.get(i),
+          .../** @type {Solo.Entry} */ (moves.get(i)),
           description,
         }),
       )
@@ -645,7 +674,7 @@ function Pe(e, ultimate, s) {
       turnToTarget: r === 'gun-sword',
     }),
   )
-  let skills = Object.freeze(e.skills.map((skill) => moves.get(skill.id)))
+  let skills = Object.freeze(e.skills.map((skill) => /** @type {App.BookSkill & Solo.Entry} */ (moves.get(skill.id))))
   ;(A.weapons.set(
     r,
     Object.freeze({
@@ -654,20 +683,20 @@ function Pe(e, ultimate, s) {
       skills,
       ultimate,
       impact: Y,
-      impactAudio: r === 'gunner' ? we : (i) => ne(i, r),
+      impactAudio: r === 'gunner' ? we : (/** @type {App.SoundSurface} */ i) => ne(i, r),
     }),
   ),
     weaponRegistry.set(
       r,
       Object.freeze({
-        ...weaponRegistry.get(r),
+        .../** @type {NonNullable<ReturnType<typeof weaponRegistry.get>>} */ (weaponRegistry.get(r)),
         skills,
         effects: V,
       }),
     ))
 }
-function ze(e, a) {
-  let weapon = A.weapons.get(e)
+function ze(/** @type {App.Weapon} */ e, /** @type {ContractsTypes.Attack} */ a) {
+  let weapon = /** @type {App.WeaponPlan} */ (A.weapons.get(e))
   weapon.ultimate.clip !== a.clip &&
     Pe(weapon, X(a, weapon.ranged, !0), {
       technique: a.skill.clip,
@@ -679,15 +708,19 @@ var Te = !1
 function registerSoloClasses() {
   if (!Te) {
     ;(Ne(), ze('gunner', N), ze('gun-sword', Q))
-    for (let e of ke) weaponRegistry.has(e.id) || Ke(e)
+    for (let e of /** @type {App.WeaponBlueprint[]} */ (ke)) weaponRegistry.has(e.id) || Ke(e)
     for (let [e, a] of Object.entries(Se)) {
-      let { air, gait } = j(e)
+      let { air, gait } = /** @type {App.MovementSet} */ (j(/** @type {App.Weapon} */ (e)))
       for (let t of a)
         (!t.fullBody && (t.strafe || t.sidestep) && gait.upper.add(t.clip),
           t.air && air.add(t.air.clip),
           (t.lift || t.poseHeight || t.fullBody) && air.add(t.clip))
     }
-    ;(j('gunner').air.add(N.air.clip), j('gun-sword').air.add(Q.air.clip), (Te = !0))
+    ;(
+      /** @type {App.MovementSet} */ (j('gunner')).air.add(/** @type {ContractsTypes.Attack} */ (N.air).clip),
+      /** @type {App.MovementSet} */ (j('gun-sword')).air.add(/** @type {ContractsTypes.Attack} */ (Q.air).clip),
+      (Te = !0)
+    )
   }
 }
 /** @param {import('../../types/index.ts').Weapon | null} [e] */

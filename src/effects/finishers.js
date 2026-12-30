@@ -1,4 +1,9 @@
 // 终结演出将场景与后处理串联，视口或画质变化时同步阴影、泛光和抗锯齿参数。
+/** @import * as THREE from 'three' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
+/** @import * as App from '../../types/index.ts' */
+/** @import {BossPose, CrownPose, Heat, StageFrame, Uniforms, Shader, Pass, Stage, Cast, World, Viewport, Tier, StageOptions} from './stage.ts' */
+/** @typedef {ReturnType<typeof Tt>} Masonry */
 import { a as Xe } from '../animation/hammer.js'
 import { b as $e } from '../animation/cloth.js'
 import { bossTexture } from '../config/quality.ts'
@@ -66,28 +71,28 @@ var U = Math.PI * 2,
   it = [16742202, 5],
   St = [3552328, 6]
 function Tt() {
-  let n = [],
-    e = [],
-    o = [],
-    a = [],
+  let /** @type {number[]} */ n = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ o = [],
+    /** @type {number[]} */ a = [],
     color = new Color(),
-    i,
-    r,
-    s
-  function l(angle, g) {
+    /** @type {number} */ i,
+    /** @type {number} */ r,
+    /** @type {number} */ s
+  function l(/** @type {number} */ angle, /** @type {number} */ g) {
     ;((i = g), (r = Math.cos(angle)), (s = Math.sin(angle)))
   }
-  function c(p, g, v) {
+  function c(/** @type {number} */ p, /** @type {number} */ g, /** @type {number} */ v) {
     return [r * p + s * (i - v), g, s * p - r * (i - v)]
   }
-  function u([p, g], v, S, T, M) {
+  /** @param {readonly number[]} paint @param {number[]} v @param {number[]} S @param {number[]} T @param {number[]} [M] */ function u(/** @type {readonly number[]} */ [p, g], /** @type {number[]} */ v, /** @type {number[]} */ S, /** @type {number[]} */ T, M) {
     let m = n.length / 3
     color.setHex(p)
     for (let [w, x, b, y = w, E = x] of M ? [v, S, T, M] : [v, S, T])
       (n.push(...c(w, x, b)), e.push(color.r, color.g, color.b, g), a.push(y, E))
     ;(o.push(m, m + 1, m + 2), M && o.push(m, m + 2, m + 3))
   }
-  function f(p, g, v, S, T, M, m) {
+  function f(/** @type {number} */ p, /** @type {number} */ g, /** @type {number} */ v, /** @type {number} */ S, /** @type {number} */ T, /** @type {number} */ M, /** @type {number[]} */ m) {
     let w = p - S / 2,
       x = p + S / 2,
       b = v - M,
@@ -102,16 +107,16 @@ function Tt() {
       u(m, fe, I, [x, y, b], [w, y, b]),
       u(m, E, [w, g, b], [x, g, b], L))
   }
-  function h(p, g, v, S = 8) {
+  function h(/** @type {number} */ p, /** @type {number} */ g, /** @type {[number,number,number[]?][]} */ v, S = 8) {
     for (let index = 0; index < S; index++) {
-      let M = (m, [w, x]) => {
+      let M = (/** @type {number} */ m, /** @type {[number,number,number[]?]} */ [w, x]) => {
         let angle = (U * (m + 0.5)) / S
         return [p + x * Math.sin(angle), w, g + x * Math.cos(angle)]
       }
       for (let index2 = 1; index2 < v.length; index2++) {
         let w = v[index2 - 1],
           x = v[index2]
-        u(x[2], M(index, w), M(index + 1, w), M(index + 1, x), M(index, x))
+        u(/** @type {number[]} */ (x[2]), M(index, w), M(index + 1, w), M(index + 1, x), M(index, x))
       }
     }
   }
@@ -135,9 +140,9 @@ function Tt() {
     build: d,
   }
 }
-function at({ face, ledge }, o, a, t, i, r, s) {
+function at(/** @type {Masonry} */ { face, ledge }, /** @type {number} */ o, /** @type {number} */ a, /** @type {number} */ t, /** @type {number} */ i, /** @type {number} */ r, /** @type {number} */ s) {
   for (let l of [-1, 1]) {
-    let u = function (f, h, d) {
+    let u = function (/** @type {number} */ f, /** @type {number} */ h, /** @type {number} */ d) {
         let p = t * (1 - f * f) + h * (1 - f)
         return [o + l * p, a + f * (i + h), r + d]
       },
@@ -148,7 +153,7 @@ function at({ face, ledge }, o, a, t, i, r, s) {
     for (let index = 0; index < 10; index++) {
       let h = index * 0.1,
         d = h + 0.1,
-        p = (g, v, S, T) => face(T, u(h, g, S), u(d, g, S), u(d, v, S), u(h, v, S))
+        p = (/** @type {number} */ g, /** @type {number} */ v, /** @type {number} */ S, /** @type {number[]} */ T) => face(T, u(h, g, S), u(d, g, S), u(d, v, S), u(h, v, S))
       ;(p(-0.42 * s, 0.4 * s, 0, index % 2 ? B : J),
         p(-0.29 * s, -0.23 * s, 0.018, A),
         p(0.16 * s, 0.25 * s, 0.018, _),
@@ -156,10 +161,10 @@ function at({ face, ledge }, o, a, t, i, r, s) {
     }
   }
 }
-function yt({ face, ledge }) {
+function yt(/** @type {Masonry} */ { face, ledge }) {
   ledge(0, -5, -1.74, 9.8, 15.7, 1, D)
   let o = 3.98
-  function a(angle, r, s) {
+  function a(/** @type {number} */ angle, /** @type {number} */ r, /** @type {number} */ s) {
     let l = Math.sin(angle) * r,
       c = Math.cos(angle) * r
     return [l, o + c, s, l, c]
@@ -168,7 +173,7 @@ function yt({ face, ledge }) {
     let r = (U * index) / 80,
       s = r + U / 80
     face(wt, [0, o, -1.58, 0, 0], a(r, 3.77, -1.58), a(s, 3.77, -1.58))
-    for (let [l, c, u, f] of [
+    for (let [l, c, u, f] of /** @type {[number,number,number,number[]][]} */ ([
       [3.52, 0.84, -1.24, B],
       [3.5, 0.09, -1.21, A],
       [3.72, 0.28, -1.19, D],
@@ -178,7 +183,7 @@ function yt({ face, ledge }) {
       [2.84, 0.039, -1.02, A],
       [1.76, 0.17, -0.94, D],
       [1.87, 0.03, -0.91, A],
-    ])
+    ]))
       face(f, a(r, l, u), a(r, l + c, u), a(s, l + c, u), a(s, l, u))
     index % 2 === 0 &&
       face(
@@ -188,16 +193,16 @@ function yt({ face, ledge }) {
         a(r + 0.037, 3.62, -0.88),
       )
   }
-  let t = (i, r, s, l) => face(l, [-i, o, s], [0, o - r, s], [i, o, s], [0, o + r, s])
+  let t = (/** @type {number} */ i, /** @type {number} */ r, /** @type {number} */ s, /** @type {number[]} */ l) => face(l, [-i, o, s], [0, o - r, s], [i, o, s], [0, o + r, s])
   ;(t(1.13, 2.92, -0.82, D), t(0.73, 2.41, -0.79, _), t(0.63, 2.19, -0.77, D), t(0.27, 1.48, -0.73, ee))
   for (let i of [-1, 1])
     for (let r of [4.28, 4.61])
       (ledge(r * i, -3.2, -0.3, 0.28, 13.91, 0.81, _), ledge(r * i, -3.2, -0.25, 0.1, 11.04, 0.07, ee))
 }
-function Mt({ face, ledge }) {
+function Mt(/** @type {Masonry} */ { face, ledge }) {
   ledge(0, 8.79, 1.46, 2.1, 0.13, 0.18, _)
-  let o = (i) => 2.52 + Math.abs(i) * 1.23 + 0.07 * Math.cos(i * 31),
-    a = (i, r, s = 0) => [i, r, 1.42 + s + Math.sin(i * 12) * 0.059]
+  let o = (/** @type {number} */ i) => 2.52 + Math.abs(i) * 1.23 + 0.07 * Math.cos(i * 31),
+    a = (/** @type {number} */ i, /** @type {number} */ r, s = 0) => [i, r, 1.42 + s + Math.sin(i * 12) * 0.059]
   for (let index = 0; index < 18; index++) {
     let r = -0.81 + index * 0.09,
       s = r + 0.09,
@@ -206,10 +211,10 @@ function Mt({ face, ledge }) {
     ;(face(index === 1 || index === 16 ? ae : ot, a(r, l), a(s, c), a(s, 8.8), a(r, 8.8)),
       face(ae, a(r, l + 0.2, 0.014), a(s, c + 0.2, 0.014), a(s, c + 0.28, 0.014), a(r, l + 0.28, 0.014)))
   }
-  let t = (i, r, s, l) => face(l, [-i, 5.99, s], [0, 5.99 - r, s], [i, 5.99, s], [0, 5.99 + r, s])
+  let t = (/** @type {number} */ i, /** @type {number} */ r, /** @type {number} */ s, /** @type {number[]} */ l) => face(l, [-i, 5.99, s], [0, 5.99 - r, s], [i, 5.99, s], [0, 5.99 + r, s])
   ;(t(0.5, 1.63, 1.52, ae), t(0.4, 1.29, 1.54, ot), t(0.14, 0.73, 1.56, ae))
 }
-function _t(n, e, o) {
+function _t(/** @type {Masonry} */ n, /** @type {number[][]} */ e, /** @type {number} */ o) {
   let { align, shaft, point } = n
   ;(align((o + 0.5) * ve, 19.46),
     shaft(0, 0, [
@@ -268,9 +273,9 @@ function _t(n, e, o) {
     ),
     e.push([...point(0, 1.8, 0), 2.55]))
 }
-function st({ align, face }, o, a, t) {
+function st(/** @type {Masonry} */ { align, face }, /** @type {number} */ o, /** @type {number} */ a, /** @type {number} */ t) {
   align(0, 0)
-  function i(r) {
+  function i(/** @type {number} */ r) {
     let angle = (U * (r % t)) / t,
       l = Math.sin(9 * angle + o) + 0.52 * Math.sin(17 * angle - o),
       c = Math.abs(Math.sin(31 * angle)) + 0.41 * Math.cos(73 * angle) + 0.25 * Math.sin(111 * angle),
@@ -284,20 +289,20 @@ function st({ align, face }, o, a, t) {
     face(St, [s[0], -6, s[2]], [l[0], -6, l[2]], l, s)
   }
 }
-function Ct({ align, face }, o, a, t) {
+function Ct(/** @type {Masonry} */ { align, face }, /** @type {number} */ o, /** @type {number} */ a, /** @type {number} */ t) {
   let i = Math.tan(Math.PI / a) * o
   for (let index = 0; index < a; index++) {
     align(((index + 0.5) * U) / a, o)
     for (let index2 = -5; index2 < 5; index2++) {
       let l = (index2 * i) / 5,
         c = ((index2 + 1) * i) / 5,
-        u = (f) => t - 0.57 - 5.77 * (f / i) ** 4
+        u = (/** @type {number} */ f) => t - 0.57 - 5.77 * (f / i) ** 4
       face(F, [l, u(l), 0], [c, u(c), 0], [c, t, 0], [l, t, 0])
     }
     face(F, [-i, t + 0.09, 0], [i, t + 0.09, 0], [i, t + 0.17, 0], [-i, t + 0.17, 0])
   }
 }
-function rt({ face, shaft }, o, a, t, i) {
+function rt(/** @type {Masonry} */ { face, shaft }, /** @type {number} */ o, /** @type {number} */ a, /** @type {number} */ t, /** @type {boolean} */ i) {
   let r = o - 2.08
   shaft(
     0,
@@ -339,7 +344,7 @@ function rt({ face, shaft }, o, a, t, i) {
     }
   }
 }
-function Dt(n) {
+function Dt(/** @type {Masonry} */ n) {
   let { align } = n,
     o = 24,
     a = 35
@@ -355,14 +360,14 @@ function Dt(n) {
   }
   ;(st(n, 63, 3.29, 384), st(n, 88, 8.55, 512))
 }
-function Pt(n) {
+function Pt(/** @type {Masonry} */ n) {
   let { face, align } = n
   align(0, 0)
-  let a = (angle, i, r) => [i * Math.sin(angle), r, -i * Math.cos(angle)]
+  let a = (/** @type {number} */ angle, /** @type {number} */ i, /** @type {number} */ r) => [i * Math.sin(angle), r, -i * Math.cos(angle)]
   for (let index = 0; index < 144; index++) {
     let i = (index * U) / 144,
       r = i + U / 144
-    for (let [s, l, c, u, f] of [
+    for (let [s, l, c, u, f] of /** @type {[number,number,number,number,number[]][]} */ ([
       [12.56, -0.018, 12.68, 0.046, _],
       [12.68, 0.046, 12.97, 0.046, B],
       [12.97, 0.046, 13.04, -0.04, A],
@@ -372,13 +377,13 @@ function Pt(n) {
       [17.98, -3.8, 17.98, -0.27, D],
       [17.98, -0.27, 18.13, -0.15, _],
       [18.13, -0.15, 24, -0.16, B],
-    ])
+    ]))
       face(f, a(i, s, l), a(r, s, l), a(r, c, u), a(i, c, u))
   }
 }
 function nt() {
   let n = Tt(),
-    fires = []
+    /** @type {number[][]} */ fires = []
   Pt(n)
   for (let index = 0; index < 12; index++) {
     if ((n.align(index * ve, 18.8), index % 3 === 0)) yt(n)
@@ -704,7 +709,7 @@ var sky = {
   `,
   }
 function zt() {
-  let n = [],
+  let /** @type {number[]} */ n = [],
     e = []
   for (let index = 0; index < 5; index++) {
     let t = n.length / 3
@@ -713,7 +718,7 @@ function zt() {
   let bufferGeometry = new BufferGeometry()
   return (bufferGeometry.setAttribute('position', new H(n, 3)), bufferGeometry.setIndex(e), bufferGeometry)
 }
-function ht(n, { uHeat, uPulse, uShown, uNoise }) {
+function ht(/** @type {THREE.Object3D} */ n, /** @type {Heat} */ { uHeat, uPulse, uShown, uNoise }) {
   let vector3 = new Vector3(),
     vector32 = new Vector3(),
     vector33 = new Vector3(),
@@ -789,11 +794,12 @@ function ht(n, { uHeat, uPulse, uShown, uNoise }) {
     (mesh.name = 'Warden mantle fire'),
     (mesh.frustumCulled = !1),
     n.add(mesh),
-    function (f, h) {
-      ;((mesh.visible = !!f), f && (vector3.copy(f.leftShoulder), vector32.copy(f.rightShoulder), vector33.copy(h)))
+    /** @param {THREE.Vector3} [h] */ function (/** @type {CrownPose|null} */ f, h) {
+      ;((mesh.visible = !!f), f && (vector3.copy(f.leftShoulder), vector32.copy(f.rightShoulder), vector33.copy(/** @type {THREE.Vector3} */ (h))))
     }
   )
 }
+/** @template {{value:number}} T @param {T} uHeat */
 function pt(uHeat) {
   return {
     key: 'forge.warden',
@@ -821,13 +827,13 @@ function pt(uHeat) {
   }
 }
 function Ft() {
-  let n = [],
-    e = [],
-    o = []
-  function a(angle, l, c) {
+  let /** @type {number[]} */ n = [],
+    /** @type {number[]} */ e = [],
+    /** @type {number[]} */ o = []
+  function a(/** @type {number} */ angle, /** @type {number} */ l, /** @type {number} */ c) {
     return [l * Math.sin(angle), l * Math.cos(angle), c]
   }
-  function t(s, l, c, u) {
+  function t(/** @type {number[]} */ s, /** @type {number[]} */ l, /** @type {number[]} */ c, /** @type {number} */ u) {
     let f = n.length / 3
     ;(n.push(...s, ...l, ...c), e.push(u, u, u), o.push(f, f + 1, f + 2))
   }
@@ -857,7 +863,7 @@ function Ft() {
   let bufferGeometry = new BufferGeometry()
   return (bufferGeometry.setAttribute('position', new H(n, 3)), bufferGeometry.setAttribute('facet', new H(e, 1)), bufferGeometry.setIndex(o), bufferGeometry)
 }
-function Et(uniforms) {
+function Et(/** @type {Heat} */ uniforms) {
   let mesh = new Mesh(
     Ft(),
     new ShaderMaterial({
@@ -897,7 +903,7 @@ function Et(uniforms) {
   )
   return ((mesh.name = 'Warden crown'), (mesh.frustumCulled = !1), mesh)
 }
-function At(uniforms) {
+function At(/** @type {Heat} */ uniforms) {
   let bufferGeometry = new BufferGeometry(),
     float32Array = new Float32Array(336)
   for (let index = 0; index < float32Array.length; index++) float32Array[index] = (index * 0.618033989 + Math.sin(index * 92.47) + 1) % 1
@@ -941,7 +947,7 @@ function At(uniforms) {
     points = new Points(bufferGeometry, shaderMaterial)
   ;((points.name = 'Warden sparks'), (points.frustumCulled = !1))
   let r = -1
-  function s(l, c) {
+  function s(/** @type {CrownPose} */ l, /** @type {boolean} */ c) {
     let u = uniforms.uPulse.value * 1.34,
       f = !1
     for (let index2 = 0; index2 < a.count; index2++) {
@@ -958,7 +964,7 @@ function At(uniforms) {
     update: s,
   }
 }
-function mt(n, e, o) {
+function mt(/** @type {THREE.Object3D} */ n, /** @type {Heat} */ e, /** @type {boolean} */ o) {
   let a = Et(e),
     t = o ? null : At(e),
     i = o ? null : ht(n, e),
@@ -970,7 +976,7 @@ function mt(n, e, o) {
   return (
     n.add(a),
     t && n.add(t.cloud),
-    function (h, d) {
+    function (/** @type {CrownPose} */ h, /** @type {boolean} */ d) {
       if (
         ((a.visible = !!h?.head && e.uShown.value > 0.003), t && (t.cloud.visible = a.visible), !a.visible)
       ) {
@@ -989,7 +995,7 @@ function mt(n, e, o) {
     }
   )
 }
-function Bt(n, uniforms) {
+function Bt(/** @type {THREE.Object3D} */ n, /** @type {Uniforms} */ uniforms) {
   let o = new Ie(10, 31, 96).rotateX(-Math.PI / 2),
     mesh = new Mesh(
       o,
@@ -1000,7 +1006,7 @@ function Bt(n, uniforms) {
     )
   ;((mesh.position.y = -3.55), (mesh.renderOrder = 0.5), n.add(mesh))
 }
-function oo(n, e, o, a = Xe) {
+function oo(/** @type {THREE.Object3D} */ n, /** @type {THREE.WebGLRenderer} */ e, /** @type {boolean} */ o, /** @type {(scene:THREE.Scene, noise:Heat["uNoise"], impulse:THREE.Vector4)=>ReturnType<typeof Xe>} */ a = Xe) {
   let uHeat = {
       value: 0,
     },
@@ -1014,7 +1020,7 @@ function oo(n, e, o, a = Xe) {
       value: e.domElement.height,
     },
     uNoise = {
-      value: null,
+      value: /** @type {THREE.Texture|null} */ (null),
     },
     vector4 = new Vector4(0, 0, 0, 0),
     vector42 = new Vector4(0, 0, 0, 0),
@@ -1035,7 +1041,7 @@ function oo(n, e, o, a = Xe) {
     scenery = {
       build: nt,
       ground: new He(12.66, 144).rotateX(-Math.PI / 2),
-      decorate(w, x) {
+      decorate(/** @type {THREE.Object3D} */ w, /** @type {Uniforms} */ x) {
         ;((uNoise.value = x.uNoise.value), Bt(w, x))
       },
       uniforms: {
@@ -1046,9 +1052,9 @@ function oo(n, e, o, a = Xe) {
       floor,
       masonry,
     },
-    g,
+    /** @type {BossPose | undefined} */ g,
     v = 1
-  function S(w, x, b) {
+  function S(/** @type {StageFrame} */ w, /** @type {number} */ x, /** @type {number} */ b) {
     let { boss, visualTime } = w,
       L = g !== boss || visualTime < uPulse.value
     g = boss
@@ -1061,10 +1067,10 @@ function oo(n, e, o, a = Xe) {
       (uShown.value = v * b * (boss.opacity ?? 1)),
       d(boss, L))
   }
-  let bossFinish = pt(uHeat)
+  let /** @type {ReturnType<typeof pt> & {albedo?:string}} */ bossFinish = pt(uHeat)
   bossFinish.albedo = bossTexture(e.capabilities?.maxTextureSize ?? 0, graphicsSettings.value)
-  let bossFX = (w) => a(w, uNoise, vector4)
-  function m(w) {
+  let bossFX = (/** @type {THREE.Scene} */ w) => a(w, uNoise, vector4)
+  function m(/** @type {boolean} */ w) {
     uImpulse.value = w ? vector4 : vector42
   }
   return {
@@ -1076,7 +1082,7 @@ function oo(n, e, o, a = Xe) {
   }
 }
 var X = new Vector3()
-function dt(n) {
+function dt(/** @type {HTMLElement} */ n) {
   let element = document.createElement('i')
   return (
     (element.className = 'lock-marker'),
@@ -1086,7 +1092,7 @@ function dt(n) {
       dispose() {
         element.remove()
       },
-      update(o, position) {
+      update(/** @type {THREE.Camera} */ o, /** @type {BoundariesTypes.Position | null} */ position) {
         position && X.set(position.x, position.y + 1.25, position.z).project(o)
         let t = !!position && X.z < 1 && Math.abs(X.x) < 1 && Math.abs(X.y) < 1
         if ((element.hidden === t && (element.hidden = !t), !t)) return
@@ -1102,7 +1108,7 @@ var material = {
   name: 'CopyShader',
   uniforms: {
     tDiffuse: {
-      value: null,
+      value: /** @type {THREE.Texture|null} */ (null),
     },
     opacity: {
       value: 1,
@@ -1135,7 +1141,7 @@ var material = {
 		}`,
 }
 var K = class extends R {
-  constructor(material2, textureID = 'tDiffuse') {
+  constructor(/** @type {THREE.ShaderMaterial|Shader} */ material2, textureID = 'tDiffuse') {
     ;(super(),
       (this.textureID = textureID),
       (this.uniforms = null),
@@ -1153,9 +1159,9 @@ var K = class extends R {
           }))),
       (this._fsQuad = new j(this.material)))
   }
-  render(renderer, o, a) {
-    ;(this.uniforms[this.textureID] && (this.uniforms[this.textureID].value = a.texture),
-      (this._fsQuad.material = this.material),
+  render(/** @type {THREE.WebGLRenderer} */ renderer, /** @type {THREE.WebGLRenderTarget} */ o, /** @type {THREE.WebGLRenderTarget} */ a) {
+    ;(/** @type {Uniforms} */ (this.uniforms)[this.textureID] && (/** @type {Uniforms} */ (this.uniforms)[this.textureID].value = a.texture),
+      (this._fsQuad.material = /** @type {THREE.ShaderMaterial} */ (this.material)),
       this.renderToScreen
         ? (renderer.setRenderTarget(null), this._fsQuad.render(renderer))
         : (renderer.setRenderTarget(o),
@@ -1163,11 +1169,11 @@ var K = class extends R {
           this._fsQuad.render(renderer)))
   }
   dispose() {
-    ;(this.material.dispose(), this._fsQuad.dispose())
+    ;(/** @type {THREE.ShaderMaterial} */ (this.material).dispose(), this._fsQuad.dispose())
   }
 }
 var te = class extends R {
-    constructor(scene, camera) {
+    constructor(/** @type {THREE.Scene} */ scene, /** @type {THREE.Camera} */ camera) {
       ;(super(),
         (this.scene = scene),
         (this.camera = camera),
@@ -1175,7 +1181,7 @@ var te = class extends R {
         (this.needsSwap = !1),
         (this.inverse = !1))
     }
-    render(battle, o, a) {
+    render(/** @type {THREE.WebGLRenderer} */ battle, /** @type {THREE.WebGLRenderTarget} */ o, /** @type {THREE.WebGLRenderTarget} */ a) {
       let context = battle.getContext(),
         state = battle.state
       ;(state.buffers.color.setMask(!1),
@@ -1209,12 +1215,12 @@ var te = class extends R {
     constructor() {
       ;(super(), (this.needsSwap = !1))
     }
-    render(battle) {
+    render(/** @type {THREE.WebGLRenderer} */ battle) {
       ;(battle.state.buffers.stencil.setLocked(!1), battle.state.buffers.stencil.setTest(!1))
     }
   }
 var ne = class {
-  constructor(renderer, renderTarget1) {
+  constructor(/** @type {THREE.WebGLRenderer} */ renderer, /** @type {THREE.WebGLRenderTarget|undefined} */ renderTarget1) {
     if (((this.renderer = renderer), (this._pixelRatio = renderer.getPixelRatio()), renderTarget1 === void 0)) {
       let size = renderer.getSize(new Vector2())
       ;((this._width = size.width),
@@ -1230,30 +1236,30 @@ var ne = class {
       (this.writeBuffer = this.renderTarget1),
       (this.readBuffer = this.renderTarget2),
       (this.renderToScreen = !0),
-      (this.passes = []),
+      (this.passes = /** @type {Pass[]} */ ([])),
       (this.copyPass = new K(material)),
-      (this.copyPass.material.blending = Me),
+      (/** @type {THREE.ShaderMaterial} */ (this.copyPass.material).blending = Me),
       (this.timer = new Ge()))
   }
   swapBuffers() {
     let readBuffer = this.readBuffer
     ;((this.readBuffer = this.writeBuffer), (this.writeBuffer = readBuffer))
   }
-  addPass(renderer) {
+  addPass(/** @type {Pass} */ renderer) {
     ;(this.passes.push(renderer), renderer.setSize(this._width * this._pixelRatio, this._height * this._pixelRatio))
   }
-  insertPass(renderer, o) {
+  insertPass(/** @type {Pass} */ renderer, /** @type {number} */ o) {
     ;(this.passes.splice(o, 0, renderer), renderer.setSize(this._width * this._pixelRatio, this._height * this._pixelRatio))
   }
-  removePass(e) {
+  removePass(/** @type {Pass} */ e) {
     let o = this.passes.indexOf(e)
     o !== -1 && this.passes.splice(o, 1)
   }
-  isLastEnabledPass(e) {
+  isLastEnabledPass(/** @type {number} */ e) {
     for (let index = e + 1; index < this.passes.length; index++) if (this.passes[index].enabled) return !1
     return !0
   }
-  render(e) {
+  render(/** @type {number} */ e) {
     ;(this.timer.update(), e === void 0 && (e = this.timer.getDelta()))
     let renderTarget = this.renderer.getRenderTarget(),
       a = !1
@@ -1269,7 +1275,7 @@ var ne = class {
             let context = this.renderer.getContext(),
               stencil = this.renderer.state.buffers.stencil
             ;(stencil.setFunc(context.NOTEQUAL, 1, 4294967295),
-              this.copyPass.render(this.renderer, this.writeBuffer, this.readBuffer, e),
+              /** @type {Pass} */ (this.copyPass).render(this.renderer, this.writeBuffer, this.readBuffer, e),
               stencil.setFunc(context.EQUAL, 1, 4294967295))
           }
           this.swapBuffers()
@@ -1279,7 +1285,7 @@ var ne = class {
     }
     this.renderer.setRenderTarget(renderTarget)
   }
-  reset(renderTarget1) {
+  reset(/** @type {THREE.WebGLRenderTarget|undefined} */ renderTarget1) {
     if (renderTarget1 === void 0) {
       let size = this.renderer.getSize(new Vector2())
       ;((this._pixelRatio = this.renderer.getPixelRatio()),
@@ -1295,14 +1301,14 @@ var ne = class {
       (this.writeBuffer = this.renderTarget1),
       (this.readBuffer = this.renderTarget2))
   }
-  setSize(_width, _height) {
+  setSize(/** @type {number} */ _width, /** @type {number} */ _height) {
     ;((this._width = _width), (this._height = _height))
     let a = this._width * this._pixelRatio,
       t = this._height * this._pixelRatio
     ;(this.renderTarget1.setSize(a, t), this.renderTarget2.setSize(a, t))
     for (let index = 0; index < this.passes.length; index++) this.passes[index].setSize(a, t)
   }
-  setPixelRatio(_pixelRatio) {
+  setPixelRatio(/** @type {number} */ _pixelRatio) {
     ;((this._pixelRatio = _pixelRatio), this.setSize(this._width, this._height))
   }
   dispose() {
@@ -1310,7 +1316,7 @@ var ne = class {
   }
 }
 var le = class extends R {
-  constructor(scene, camera, overrideMaterial = null, clearColor = null, clearAlpha = null) {
+  constructor(/** @type {THREE.Scene} */ scene, /** @type {THREE.PerspectiveCamera} */ camera, /** @type {THREE.Material|null} */ overrideMaterial = null, /** @type {THREE.ColorRepresentation|null} */ clearColor = null, /** @type {number|null} */ clearAlpha = null) {
     ;(super(),
       (this.scene = scene),
       (this.camera = camera),
@@ -1323,7 +1329,7 @@ var le = class extends R {
       (this.isRenderPass = !0),
       (this._oldClearColor = new Color()))
   }
-  render(renderer, o, a) {
+  render(/** @type {THREE.WebGLRenderer} */ renderer, /** @type {THREE.WebGLRenderTarget} */ o, /** @type {THREE.WebGLRenderTarget} */ a) {
     let autoClear = renderer.autoClear
     renderer.autoClear = !1
     let i, overrideMaterial
@@ -1337,8 +1343,8 @@ var le = class extends R {
       this.clear === !0 && renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil),
       renderer.render(this.scene, this.camera),
       this.clearColor !== null && renderer.setClearColor(this._oldClearColor),
-      this.clearAlpha !== null && renderer.setClearAlpha(i),
-      this.overrideMaterial !== null && (this.scene.overrideMaterial = overrideMaterial),
+      this.clearAlpha !== null && renderer.setClearAlpha(/** @type {number} */ (i)),
+      this.overrideMaterial !== null && (this.scene.overrideMaterial = /** @type {THREE.Material|null} */ (overrideMaterial)),
       (renderer.autoClear = autoClear))
   }
 }
@@ -1346,7 +1352,7 @@ var vt = {
   name: 'LuminosityHighPassShader',
   uniforms: {
     tDiffuse: {
-      value: null,
+      value: /** @type {THREE.Texture|null} */ (null),
     },
     luminosityThreshold: {
       value: 1,
@@ -1397,7 +1403,7 @@ var vt = {
 		}`,
 }
 var Y = class n extends R {
-  constructor(position, strength = 1, radius, threshold) {
+  constructor(/** @type {THREE.Vector2} */ position, strength = 1, /** @type {number} */ radius, /** @type {number} */ threshold) {
     ;(super(),
       (this.strength = strength),
       (this.radius = radius),
@@ -1495,7 +1501,7 @@ var Y = class n extends R {
       this._basic.dispose(),
       this._fsQuad.dispose())
   }
-  setSize(e, o) {
+  setSize(/** @type {number} */ e, /** @type {number} */ o) {
     let a = Math.round(e / 2),
       t = Math.round(o / 2)
     this.renderTargetBright.setSize(a, t)
@@ -1506,7 +1512,7 @@ var Y = class n extends R {
         (a = Math.round(a / 2)),
         (t = Math.round(t / 2)))
   }
-  render(battle, o, a, t, i) {
+  render(/** @type {THREE.WebGLRenderer} */ battle, /** @type {THREE.WebGLRenderTarget} */ o, /** @type {THREE.WebGLRenderTarget} */ a, /** @type {number} */ t, /** @type {boolean} */ i) {
     ;(battle.getClearColor(this._oldClearColor), (this._oldClearAlpha = battle.getClearAlpha()))
     let autoClear = battle.autoClear
     ;((battle.autoClear = !1),
@@ -1555,7 +1561,7 @@ var Y = class n extends R {
       battle.setClearColor(this._oldClearColor, this._oldClearAlpha),
       (battle.autoClear = autoClear))
   }
-  _getSeparableBlurMaterial(e) {
+  _getSeparableBlurMaterial(/** @type {number} */ e) {
     let o = [],
       a = e / 3
     for (let index = 0; index < e; index++) o.push((0.39894 * Math.exp((-0.5 * index * index) / (a * a))) / a)
@@ -1632,7 +1638,7 @@ var Y = class n extends R {
 				}`,
     })
   }
-  _getCompositeMaterial(NUM_MIPS) {
+  _getCompositeMaterial(/** @type {number} */ NUM_MIPS) {
     return new ShaderMaterial({
       defines: {
         NUM_MIPS,
@@ -1721,7 +1727,7 @@ var material3 = {
   name: 'OutputShader',
   uniforms: {
     tDiffuse: {
-      value: null,
+      value: /** @type {THREE.Texture|null} */ (null),
     },
     toneMappingExposure: {
       value: 1,
@@ -1813,10 +1819,10 @@ var ce = class extends R {
         fragmentShader: material3.fragmentShader,
       })),
       (this._fsQuad = new j(this.material)),
-      (this._outputColorSpace = null),
-      (this._toneMapping = null))
+      (this._outputColorSpace = /** @type {string|null} */ (null)),
+      (this._toneMapping = /** @type {THREE.ToneMapping|null} */ (null)))
   }
-  render(renderer, o, a) {
+  render(/** @type {THREE.WebGLRenderer} */ renderer, /** @type {THREE.WebGLRenderTarget} */ o, /** @type {THREE.WebGLRenderTarget} */ a) {
     ;((this.uniforms.tDiffuse.value = a.texture),
       (this.uniforms.toneMappingExposure.value = renderer.toneMappingExposure),
       (this._outputColorSpace !== renderer.outputColorSpace || this._toneMapping !== renderer.toneMapping) &&
@@ -1852,7 +1858,7 @@ var gt = {
   name: 'FXAAShader',
   uniforms: {
     tDiffuse: {
-      value: null,
+      value: /** @type {THREE.Texture|null} */ (null),
     },
     resolution: {
       value: new Vector2(1 / 1024, 1 / 512),
@@ -2126,11 +2132,11 @@ var ue = class extends K {
   constructor() {
     super(gt)
   }
-  setSize(e, o) {
-    this.material.uniforms.resolution.value.set(1 / e, 1 / o)
+  setSize(/** @type {number} */ e, /** @type {number} */ o) {
+    /** @type {THREE.ShaderMaterial} */ (this.material).uniforms.resolution.value.set(1 / e, 1 / o)
   }
 }
-function xt(camera, e, o, a) {
+function xt(/** @type {THREE.PerspectiveCamera} */ camera, /** @type {StageFrame} */ e, /** @type {string|boolean} */ o, /** @type {boolean} */ a) {
   let { hero, boss } = e,
     { aspect } = camera,
     s = aspect <= 1,
@@ -2156,14 +2162,14 @@ function xt(camera, e, o, a) {
     camera.setViewOffset(aspect, 1, s ? 0 : -0.215 * aspect, s ? 0.28 : 0, aspect, 1),
     camera.updateMatrixWorld())
 }
-var Lt = {
+/** @type {Record<string,number>} */ var Lt = {
     slam: 1,
     heavy: -0.3,
     finish: -1.3,
     land: -0.94,
   },
-  bt = (position) => [position.x, position.y, position.z]
-function kt(camera, e, o) {
+  bt = (/** @type {BoundariesTypes.Position} */ position) => [position.x, position.y, position.z]
+function kt(/** @type {THREE.PerspectiveCamera} */ camera, /** @type {StageFrame} */ e, /** @type {boolean} */ o) {
   let { aspect } = camera,
     t = o ? 0 : e.visualTime,
     i = aspect <= 1,
@@ -2178,7 +2184,7 @@ function kt(camera, e, o) {
     camera.updateProjectionMatrix(),
     camera.updateMatrixWorld())
 }
-function Rt(n, e, o, a, t, i, r = !1) {
+/** @param {string|boolean} [r] */ function Rt(/** @type {StageFrame} */ n, /** @type {number} */ e, /** @type {App.BattleCamera} */ o, /** @type {Cast} */ a, /** @type {Stage|null|undefined} */ t, /** @type {boolean|undefined} */ i, /** @type {string|boolean} */ r = !1) {
   let { camera } = o,
     l = !r || r === 'combo' || r === 'impact',
     c = !r && o.actionMode && !o.high
@@ -2191,13 +2197,13 @@ function Rt(n, e, o, a, t, i, r = !1) {
     u
   )
 }
-function Ut(n, e) {
+function Ut(/** @type {Pick<StageFrame,'events'|'visualTime'>} */ n, /** @type {Pick<World,'impact'>} */ e) {
   for (let event of n.events) {
     let a = event.technique ? -1.3 * et(event) : Lt[event.kind]
     a && !event.cinder && e.impact(event.x, event.z, n.visualTime, a)
   }
 }
-function Nt(n, e, o, a, t) {
+function Nt(/** @type {THREE.WebGLRenderer} */ n, /** @type {THREE.Scene} */ e, /** @type {THREE.PerspectiveCamera} */ o, /** @type {World} */ a, /** @type {Viewport} */ t) {
   let { canvas, resolution, maxPixels, quality, profile = graphicsPresets } = t,
     u = t.graphics ?? resolveGraphics(profile, quality),
     hdr = n.extensions.has('EXT_color_buffer_float') || n.extensions.has('EXT_color_buffer_half_float'),
@@ -2213,7 +2219,7 @@ function Nt(n, e, o, a, t) {
   let v = observeViewport(canvas, o, n, d, maxPixels, resolution),
     S = t.graphics && a.restoreReflections
   S && canvas.addEventListener('webglcontextrestored', S)
-  function T(m) {
+  function T(/** @type {Tier} */ m) {
     ;(a.setShadowSize(m.shadow),
       p && (p.enabled = m.bloom),
       (g.enabled = m.fxaa),
@@ -2240,7 +2246,7 @@ function Nt(n, e, o, a, t) {
         samples,
         hdr,
         fxaa: g.enabled,
-        bloomLevels: p.enabled ? p.nMips : 0,
+        bloomLevels: /** @type {InstanceType<typeof Y> | {enabled?:never}} */ (p).enabled ? /** @type {InstanceType<typeof Y>} */ (p).nMips : 0,
         fallback: hdr ? null : 'no-float-target',
       }
     },
@@ -2254,16 +2260,16 @@ function Nt(n, e, o, a, t) {
         }
       }
     },
-    sync(m) {
-      let w = u.sample(m)
+    /** @param {number} [m] */ sync(m) {
+      let w = u.sample(/** @type {number} */ (m))
       w && T(w)
       let x = v.sync()
       return (x && u.reset(), x || !!w)
     },
-    render: (m) => d.render(m),
+    render: (/** @type {number} */ m) => d.render(m),
   }
 }
-async function ai(canvas, e, o, a = {}) {
+async function ai(/** @type {HTMLCanvasElement} */ canvas, /** @type {App.BattleCamera} */ e, /** @type {URLSearchParams} */ o, /** @type {StageOptions} */ a = {}) {
   let webGLRenderer = new WebGLRenderer({
     canvas,
     powerPreference: 'high-performance',
@@ -2276,11 +2282,11 @@ async function ai(canvas, e, o, a = {}) {
   }
 }
 async function Ht(
-  n,
-  canvas,
-  o,
-  a,
-  {
+  /** @type {THREE.WebGLRenderer} */ n,
+  /** @type {HTMLCanvasElement} */ canvas,
+  /** @type {App.BattleCamera} */ o,
+  /** @type {URLSearchParams} */ a,
+  /** @type {StageOptions} */ {
     library,
     accents,
     weaponFX,
@@ -2303,12 +2309,12 @@ async function Ht(
     camera = o.camera,
     stage = createStage?.(scene, n, o.reduced),
     g = body?.(n, a) ?? null,
-    [v, S, T] = await Promise.all([Ze(scene, n, stage?.scenery ?? scenery), castFactory(scene, library, g, stage?.bossFinish), g]),
+    [v, S, T] = await Promise.all([Ze(scene, n, stage?.scenery ?? scenery), castFactory(scene, /** @type {import('../animation/library.ts').Wardrobe} */ (library), g, stage?.bossFinish), g]),
     M = Je(scene, accents, {
       weaponFX,
       bossFX: stage?.bossFX,
     }),
-    prepare = M.prepare,
+    /** @type {typeof M.prepare|null} */ prepare = M.prepare,
     w = dt(canvas)
   graphics?.connect(n)
   let x = Nt(n, scene, camera, v, {
@@ -2326,7 +2332,7 @@ async function Ht(
     scale: x.scale,
     prepare: x.prepare,
     sync: x.sync,
-    orbit(b, y) {
+    orbit(/** @type {number} */ b, /** @type {number} */ y) {
       o.orbit(b, y)
     },
     redraw() {
@@ -2335,11 +2341,11 @@ async function Ht(
     reset() {
       M.reset()
     },
-    render(b, y, E, L = !1) {
-      ;(Rt(b, y, o, S, stage, E, L),
-        Ut(b, v),
+    render(/** @type {import('../combat/warden-view.ts').MountedWarden | StageFrame} */ b, /** @type {number} */ y, /** @type {boolean|undefined} */ E, /** @type {string|boolean} */ L = !1) {
+      ;(Rt(/** @type {StageFrame} */ (b), y, o, S, stage, E, L),
+        Ut(/** @type {StageFrame} */ (b), v),
         v.update(b.visualTime, y, camera, bt(b.hero), bt(b.boss)),
-        M.update(b.actors, b.events, y, camera, b.clock, b.dangers),
+        M.update(/** @type {StageFrame} */ (b).actors, /** @type {StageFrame} */ (b).events, y, camera, b.clock, /** @type {StageFrame} */ (b).dangers),
         w.update(camera, L ? null : b.lock),
         prepare ? (prepare(() => x.render(y)), (prepare = null)) : x.render(y))
     },

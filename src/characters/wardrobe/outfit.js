@@ -1,4 +1,7 @@
 // 服装装配、约束与切换。
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as THREE from 'three' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
 import { b as Nn, c as En, d as Ln, e as On, f as Dn } from '../../animation/moves.js'
 import { A as Be, j as Rn } from '../../skills/techniques.js'
 import { c as Wn } from '../../skills/hammer.js'
@@ -19,13 +22,13 @@ import { smoothStep01 } from '../../combat/unit.js'
 import { Ao, Co, Po, Io, qo } from './tints.js'
 import { wardrobePalettes } from './palettes.js'
 
-function Ro(n) {
-  return wardrobePalettes[n] ?? wardrobePalettes.nodachi
+function Ro(/** @type {string} */ n) {
+  return wardrobePalettes[/** @type {Wardrobe.Weapon} */ (n)] ?? wardrobePalettes.nodachi
 }
-function jo(n, o, r) {
+function jo(/** @type {number[]} */ n, /** @type {number} */ o, /** @type {number} */ r) {
   n.push(o, o + 1, o + r, o + 1, o + r + 1, o + r)
 }
-function hs(n, o, r, a) {
+function hs(/** @type {ContractsTypes.MantlePalette} */ n, /** @type {number[]} */ o, /** @type {number[]} */ r, /** @type {number[]} */ a) {
   for (let index = 0; index <= 14; index++) {
     let i = index / 14
     for (let index2 = 0; index2 < 37; index2++) {
@@ -45,7 +48,7 @@ function hs(n, o, r, a) {
     }
   }
 }
-function ms(n, o, r, a, t, e) {
+function ms(/** @type {Wardrobe.Panel} */ n, /** @type {number[]} */ o, /** @type {number[]} */ r, /** @type {number[]} */ a, /** @type {number[]} */ t, /** @type {boolean} */ e) {
   let {
       width,
       flare,
@@ -69,7 +72,7 @@ function ms(n, o, r, a, t, e) {
     z = o.length / 3,
     P = z + columns,
     C = columns * 3
-  function A(S, _, F) {
+  function A(/** @type {number} */ S, /** @type {number} */ _, /** @type {number} */ F) {
     let I = o[S] - o[_],
       j = o[S + 1] - o[_ + 1],
       q = o[S + 2] - o[_ + 2],
@@ -118,11 +121,11 @@ function ms(n, o, r, a, t, e) {
     minClearance,
   }
 }
-function Bo(n) {
-  let o = [],
-    r = [],
-    a = [],
-    t = []
+function Bo(/** @type {ContractsTypes.MantlePalette} */ n) {
+  let /** @type {number[]} */ o = [],
+    /** @type {number[]} */ r = [],
+    /** @type {number[]} */ a = [],
+    /** @type {number[]} */ t = []
   n.collar !== !1 && hs(n, o, r, a)
   let collarSize = o.length,
     c = n.stole || n.collar === !1
@@ -136,7 +139,7 @@ function Bo(n) {
   }
 }
 var { clamp: clamp2 } = R,
-  No = [
+  /** @type {[string,string,number][]} */ No = [
     ['pelvis', 'neck_01', 0.19],
     ['neck_01', 'head', 0.135],
     ['thigh_l', 'calf_l', 0.14],
@@ -147,9 +150,9 @@ var { clamp: clamp2 } = R,
     ['upperarm_r', 'lowerarm_r', 0.106],
   ],
   Wo = [...new Set(No.flatMap(([n, o]) => [n, o]))]
-function ds(n) {
+function ds(/** @type {THREE.Object3D} */ n) {
   let matrix4 = new Matrix4(),
-    r = {},
+    /** @type {Wardrobe.Positions} */ r = {},
     a = Wo.map((t) => {
       let objectByName = n.getObjectByName(t)
       if (!objectByName) throw new Error('Missing garment joint ' + t)
@@ -161,7 +164,7 @@ function ds(n) {
     return r
   }
 }
-function gs(n, o, position, position2, t) {
+function gs(/** @type {Float32Array} */ n, /** @type {number} */ o, /** @type {BoundariesTypes.Position} */ position, /** @type {BoundariesTypes.Position} */ position2, /** @type {number} */ t) {
   let e = position2.x - position.x,
     c = position2.y - position.y,
     i = position2.z - position.z,
@@ -186,7 +189,7 @@ function gs(n, o, position, position2, t) {
     ;((n[d] += x * k), (n[d + 1] += b * k), (n[d + 2] += M * k))
   }
 }
-function ws(n, o) {
+function ws(/** @type {Float32Array} */ n, /** @type {Float32Array} */ o) {
   for (let r = 0; r < o.length; r += 5) {
     let a = o[r],
       t = o[r + 1],
@@ -212,10 +215,10 @@ function ys() {
       draft: 0,
       sway: 0,
     }
-  return function (t, e, angle, position, position2, l) {
-    let f = clamp2(Number.isFinite(t.velocityX) ? t.velocityX : 0, -14, 14),
-      u = clamp2(Number.isFinite(t.verticalSpeed) ? t.verticalSpeed : 0, -16, 16),
-      p = clamp2(Number.isFinite(t.velocityZ) ? t.velocityZ : t.speed || 0, -14, 14),
+  return function (/** @type {Wardrobe.ClothInput} */ t, /** @type {number} */ e, /** @type {number} */ angle, /** @type {THREE.Vector3} */ position, /** @type {THREE.Vector3} */ position2, /** @type {boolean} */ l) {
+    let f = clamp2(Number.isFinite(t.velocityX) ? /** @type {number} */ (t.velocityX) : 0, -14, 14),
+      u = clamp2(Number.isFinite(t.verticalSpeed) ? /** @type {number} */ (t.verticalSpeed) : 0, -16, 16),
+      p = clamp2(Number.isFinite(t.velocityZ) ? /** @type {number} */ (t.velocityZ) : t.speed || 0, -14, 14),
       cosine = Math.cos(angle),
       sine = Math.sin(angle),
       m = vector3.x * cosine - vector3.z * sine,
@@ -233,7 +236,7 @@ function ys() {
     )
   }
 }
-function xs(n, o, r, a, t) {
+function xs(/** @type {Wardrobe.MantleGrid['panels'][number]} */ n, /** @type {Float32Array} */ o, /** @type {Float32Array} */ r, /** @type {Float32Array} */ a, /** @type {Omit<Wardrobe.TorsoFrame,"neck"> & {trail: THREE.Vector3}} */ t) {
   let { start, columns, rows, weight = 1, lift, spread } = n,
     { side, up: position, back, trail } = t,
     m = columns * 3,
@@ -241,7 +244,7 @@ function xs(n, o, r, a, t) {
     w = spread * 3.8 + start * 0.007,
     y = (0.13 + 0.14 * weight) / rows,
     x = 1 / Math.sqrt(weight)
-  return function (M, v, k, z, P) {
+  return function (/** @type {ReturnType<ReturnType<typeof ys>>} */ M, /** @type {number} */ v, /** @type {number} */ k, /** @type {number} */ z, /** @type {boolean} */ P) {
     let C = P ? 1 : z / (z + y),
       draft = M.draft,
       sway = M.sway
@@ -287,7 +290,8 @@ function xs(n, o, r, a, t) {
     }
   }
 }
-function bs({ rest, collarSize, panels }, a, t) {
+/** @param {Wardrobe.MantleGrid} grid */
+function bs({ rest, collarSize, panels }, /** @type {Float32Array} */ a, /** @type {Float32Array} */ t) {
   let vector3 = new Vector3(),
     vector33 = new Vector3(),
     vector34 = new Vector3(),
@@ -302,7 +306,7 @@ function bs({ rest, collarSize, panels }, a, t) {
       trail: f,
     },
     h = panels.map((panel) => xs(panel, rest, a, t, p))
-  function d(g, w, y) {
+  function d(/** @type {number} */ g, /** @type {number} */ w, /** @type {number} */ y) {
     for (let x = g; x < w; x += 3) {
       let b = rest[x],
         M = rest[x + 1],
@@ -312,7 +316,7 @@ function bs({ rest, collarSize, panels }, a, t) {
         (a[x + 2] = s.z + vector3.z * b + vector33.z * M + vector34.z * v))
     }
   }
-  function m(g, w, y, x, b, M, v) {
+  function m(/** @type {ContractsTypes.Positions} */ g, /** @type {Wardrobe.ClothInput} */ w, /** @type {number} */ y, /** @type {number} */ x, /** @type {number} */ b, /** @type {boolean} */ M, /** @type {number} */ v) {
     ;(s.copy(g.neck_01),
       vector33.subVectors(s, g.pelvis).normalize(),
       vector3.subVectors(g.upperarm_l, g.upperarm_r).normalize(),
@@ -337,7 +341,8 @@ function bs({ rest, collarSize, panels }, a, t) {
     up: vector33,
   }
 }
-function Ms({ panels }, o, r) {
+/** @param {Wardrobe.MantleGrid} grid */
+function Ms({ panels }, /** @type {Float32Array} */ o, /** @type {ContractsTypes.TorsoFrame} */ r) {
   let { neck, side, up: position, back } = r,
     i = 20,
     s = 16,
@@ -345,15 +350,15 @@ function Ms({ panels }, o, r) {
     float32Array = new Float32Array(i * s),
     float32Array2 = new Float32Array(i * s),
     p = [...panels].sort((m, g) => m.minClearance - g.minClearance)
-  function h(m, g, w) {
+  function h(/** @type {number} */ m, /** @type {number} */ g, /** @type {number} */ w) {
     ;((float32Array[m] += w * g), (float32Array2[m] += w))
   }
-  function d(m, g, w, y) {
+  function d(/** @type {Float32Array} */ m, /** @type {number} */ g, /** @type {number} */ w, /** @type {number} */ y) {
     let x = m[g] + w * (m[g + 1] - m[g]),
       b = m[g + i] + w * (m[g + i + 1] - m[g + i])
     return x + y * (b - x)
   }
-  return function (g) {
+  return function (/** @type {number} */ g) {
     ;(float32Array.fill(0), float32Array2.fill(0))
     for (let { start, rows, columns, minClearance } of p) {
       let M = start + Math.min(10, rows) * columns,
@@ -389,7 +394,7 @@ function Ms({ panels }, o, r) {
     }
   }
 }
-function vs(n, o) {
+function vs(/** @type {ContractsTypes.MantleGrid} */ n, /** @type {boolean} */ o) {
   let float32Array = new Float32Array(n.rest.length)
   for (let { start, columns, rows, minClearance = 0 } of n.panels)
     for (let index = 1; index < rows; index++) {
@@ -403,7 +408,7 @@ function vs(n, o) {
     }
   return float32Array
 }
-function _s(n, o, r, a) {
+function _s(/** @type {ContractsTypes.MantleGrid} */ n, /** @type {Float32Array} */ o, /** @type {boolean} */ r, /** @type {ReturnType<typeof Po>} */ a) {
   let { collarSize, constraints } = n,
     float32Array = new Float32Array(o.length),
     float32Array2 = new Float32Array(o.length),
@@ -417,7 +422,7 @@ function _s(n, o, r, a) {
     y = 0,
     x = 0,
     b = 0
-  function M(k) {
+  function M(/** @type {number} */ k) {
     for (let z = collarSize; z < o.length; z += 3) {
       if (!g[z]) {
         ;((o[z] = float32Array2[z]), (o[z + 1] = float32Array2[z + 1]), (o[z + 2] = float32Array2[z + 2]))
@@ -442,7 +447,7 @@ function _s(n, o, r, a) {
         (o[z + 1] = Math.max(k, o[z + 1])))
     }
   }
-  function v(k, angle, position2) {
+  function v(/** @type {number} */ k, /** @type {number} */ angle, /** @type {THREE.Vector3} */ position2) {
     let cosine = Math.cos(angle),
       sine = Math.sin(angle),
       S = Math.exp(-4.6 * k) * Math.min(2, k / x)
@@ -472,7 +477,7 @@ function _s(n, o, r, a) {
         (o[_ + 2] = float32Array[_ + 2] + clamp2(wt, -0.115, 0.115) + ((float32Array2[_ + 2] - q) * D + float32Array3[_ + 2]) * k * k))
     }
   }
-  return function (z, P, C, A) {
+  return function (/** @type {ContractsTypes.Positions} */ z, /** @type {number} */ P, /** @type {number} */ C, /** @type {Wardrobe.ClothInput} */ A) {
     let S = !x || A.reset || P > 0.16,
       _ = clamp2(P, 0, 1 / 15),
       F = S ? 1 : Math.max(1, Math.ceil(_ * 90 - 1e-7)),
@@ -480,7 +485,7 @@ function _s(n, o, r, a) {
       j = clamp2(C / Math.max(_, 0.001), -4.2, 4.2)
     b = S ? 0 : R.damp(b, j, 19, _)
     let q = b * I,
-      W = 0.021 - (Number.isFinite(A.height) ? Math.max(0, A.height) : 0)
+      W = 0.021 - (Number.isFinite(A.height) ? Math.max(0, /** @type {number} */ (A.height)) : 0)
     y = S ? 0 : y + _
     let E = guide(z, A, _, b * _, y, S, W)
     ;(a?.update(f, W, z.pelvis), S ? o.set(float32Array2) : o.set(l))
@@ -514,9 +519,10 @@ function Eo(n, o, r = {}) {
     mesh.geometry.setIndex(t.index))
   let i = o === 'nodachi' || o === 'sword-shield' || o === 'greatsword',
     s = Po(n),
-    l = _s(t, c.array, i, s),
+    l = _s(t, /** @type {Float32Array} */ (c.array), i, s),
     f = ds(n),
     u = Io(n)
+  /** @type {Wardrobe.ClothUpdate} */
   function p(d, m = 0, g = {}) {
     !Number.isFinite(d) ||
       (d <= 0 && !g.reset) ||
@@ -529,7 +535,7 @@ function Eo(n, o, r = {}) {
       s?.dispose(),
       u(),
       mesh.geometry.dispose(),
-      mesh.material.map.dispose(),
+      /** @type {THREE.Texture} */ (mesh.material.map).dispose(),
       mesh.material.dispose())
   }
   return (
@@ -543,29 +549,31 @@ function Eo(n, o, r = {}) {
     }
   )
 }
-function ks(n) {
+function ks(/** @type {Wardrobe.Locomotion} */ n) {
   let { gait, tracks } = n
   return tracks[gait.walk[0]].weight + tracks[gait.jog[0]].weight + tracks[gait.sprint].weight > 0.6
 }
-function zs(n, o, r) {
+function zs(/** @type {Wardrobe.MotionState} */ n, /** @type {Wardrobe.ClipTable[string]} */ o, /** @type {number} */ r) {
   let a = o.effect?.skill.hits.find((hit) => hit > r),
-    t = a == null ? n.firstHit : a - r
+    t = a == null ? /** @type {number} */ (n.firstHit) : a - r
   return t > 0 ? Math.min(0.15, Math.max(0.066, t * 0.6)) : 0.066
 }
+/** @param {Wardrobe.ClipTable} n @param {(state:Wardrobe.PreviousMotion, running?: boolean|null) => ReturnType<typeof Fs>} o @param {typeof Cs} r */
 function Lo(n, o, r) {
-  let a = {
+  // 当前帧在返回前写全，上一帧在第一次 update 结束时初始化。
+  let a = /** @type {Wardrobe.MotionFrame} */ ({
       serial: 0,
       fade: 1,
-    },
-    fighter = {},
-    e,
-    outgoing,
-    i
-  function s(l, f, u) {
+    }),
+    fighter = /** @type {Wardrobe.PreviousMotion} */ ({}),
+    /** @type {Wardrobe.ActiveRecovery | null | undefined} */ e,
+    /** @type {Wardrobe.ActiveRecovery | null | undefined} */ outgoing,
+    /** @type {{end:number;rate:number} | null | undefined} */ i
+  function s(/** @type {Wardrobe.MotionActor} */ l, /** @type {Wardrobe.Locomotion | null | undefined} */ f, /** @type {number} */ u) {
     let motionState = l.motionState,
       delta = motionState?.frozen ? 0 : u,
       free = motionState && !motionState.locked && !motionState.action && f?.full,
-      m = free && f.weight > 0.18,
+      m = free && /** @type {Wardrobe.Locomotion} */ (f).weight > 0.18,
       g = fighter.weapon !== l.weapon || fighter.frame !== motionState,
       w = !g && motionState?.action === 'attack' && fighter.action === 'attack' && motionState.start !== fighter.start && fighter.clip === l.clip
     if (!free || g) e = outgoing = null
@@ -577,15 +585,15 @@ function Lo(n, o, r) {
             ((outgoing = a.fade === 1 && fighter.weight < 0.05 ? e : null), (e = null)))
         : outgoing && (a.fade === 1 ? (outgoing = null) : (outgoing.time += delta))
     else {
-      let M = o(fighter, m && ks(f)),
+      let M = o(fighter, m && ks(/** @type {Wardrobe.Locomotion} */ (f))),
         v = M && n[M.clip]
       v &&
-        v.seconds > M.time + 0.04 &&
-        ((e = M),
-        M.clip === fighter.clip && (e.time += delta),
+        v.seconds > /** @type {Wardrobe.Recovery} */ (M).time + 0.04 &&
+        ((e = /** @type {Wardrobe.ActiveRecovery} */ (M)),
+        /** @type {Wardrobe.Recovery} */ (M).clip === fighter.clip && (e.time += delta),
         (e.elapsed = 0),
         (e.end = v.seconds),
-        (e.release = Math.min(0.2, (v.seconds - M.time) * 0.4)))
+        (e.release = Math.min(0.2, (v.seconds - /** @type {Wardrobe.Recovery} */ (M).time) * 0.4)))
     }
     let y = w && l.time < fighter.time,
       x = y && fighter.time - l.time > 0.065
@@ -637,7 +645,7 @@ function Lo(n, o, r) {
     update: s,
   }
 }
-var map3 = new Map(Wn.map((n) => [n.id, Dn(n)]))
+var /** @type {Map<string,Partial<Pick<import('../../animation/motions.ts').Movement, 'roll'|'dash'>>>} */ map3 = new Map(Wn.map((n) => [n.id, Dn(/** @type {BoundariesTypes.WeaponBlueprint} */ (n))]))
 map3.set('gun-sword', {
   roll: Be.roll.clips,
   dash: Be.dash.clips,
@@ -665,10 +673,10 @@ var set3 = new Set([
       'gun_sword_parry_counter_attack_l',
       'gun_sword_parry_counter_attack_r',
     ].map(zt),
-    ...['bow', 'dual-swords', 'fists', 'staff', 'hammer'].map((n) => map3.get(n).counter),
+    ...['bow', 'dual-swords', 'fists', 'staff', 'hammer'].map((n) => /** @type {ReturnType<typeof Dn>} */ (map3.get(n)).counter),
   ]),
   set4 = new Set(['fists_grz_skill_m', 'staff_combo_attack_02_all', 'spear_buff', 'scythe_combo_attack_04_all'])
-function Mt(clip, time, blend = 0.1, carry = 0.1) {
+function Mt(/** @type {string} */ clip, /** @type {number} */ time, blend = 0.1, carry = 0.1) {
   return {
     clip,
     time,
@@ -676,6 +684,7 @@ function Mt(clip, time, blend = 0.1, carry = 0.1) {
     carry,
   }
 }
+/** @param {Wardrobe.PreviousMotion} n @param {boolean|null|undefined} o @param {Wardrobe.ClipTable} r */
 function Fs(n, o, r) {
   let { action, weapon, clip, time, section, locked, airborne, aerial } = n
   if (locked || action === 'ult' || action === 'hurt') return
@@ -695,25 +704,25 @@ function Fs(n, o, r) {
     if (clip === 'gun_fire_r' || clip === 'gun_fire_l')
       return Mt(zt(clip === 'gun_fire_r' ? u.shotRight : u.shotLeft), 0, 0.04, 0.16)
     let m = Nn(weapon)
-    if (section < m.length && !r[clip]?.effect?.skill?.skipReturn) {
-      let g = m[section]
-      return g && Mt(zt(g), En(weapon)[section], 0.15, 0.16)
+    if (/** @type {number} */ (section) < m.length && !r[clip]?.effect?.skill?.skipReturn) {
+      let g = m[/** @type {number} */ (section)]
+      return g && Mt(zt(g), /** @type {number} */ (En(weapon)[/** @type {number} */ (section)]), 0.15, 0.16)
     }
   }
   let h = r[clip]
   if (set3.has(clip)) return Mt(clip, time)
   let skill = h?.effect?.skill
-  if (skill && skill.hits.at(-1) <= time && !set4.has(h.id)) return Mt(clip, time)
+  if (skill && /** @type {number} */ (skill.hits.at(-1)) <= time && !set4.has(/** @type {string} */ (h.id))) return Mt(clip, time)
 }
-function Cs(n, fighter) {
-  return n !== Ie[0] || fighter.action !== 'attack' || fighter.elapsed >= fighter.firstHit
+function Cs(/** @type {string} */ n, /** @type {Wardrobe.MotionState} */ fighter) {
+  return n !== Ie[0] || fighter.action !== 'attack' || /** @type {number} */ (fighter.elapsed) >= /** @type {number} */ (fighter.firstHit)
     ? 0
-    : fighter.offset * (1 - smoothStep01(fighter.elapsed / fighter.firstHit))
+    : /** @type {number} */ (fighter.offset) * (1 - smoothStep01(/** @type {number} */ (fighter.elapsed) / /** @type {number} */ (fighter.firstHit)))
 }
 /** @type {(clips: Wardrobe.ClipTable) => { update(actor: Wardrobe.MotionActor, gait: Wardrobe.Locomotion | undefined | null, delta: number): Wardrobe.MotionFrame }} */
 var Oo = (n) => Lo(n, (o, r) => Fs(o, r, n), Cs)
 var Ts = new fe(),
-  Ps = {
+  /** @type {Record<'plume'|'quill'|'crown'|'aurora', Wardrobe.RibbonProfile>} */ Ps = {
     plume: [
       [0, 1, 'gold'],
       [0.16, 0.78, 'silk'],

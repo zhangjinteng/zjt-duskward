@@ -1,4 +1,11 @@
+/** @import * as Mo from './stage-types.ts' */
+/** @import * as THREE from 'three' */
 // 镜头对焦、距离约束与招式特写。
+/** @import * as PlatformTypes from '../../../types/platform.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
 import { d as fo, f as vp } from '../../input/pointer.js'
 import { Fc as K } from '../../vendor/three-webgl.js'
 import { mirrorPaneCenter } from './mirror-panes.js'
@@ -8,8 +15,9 @@ import { ea } from './forge-materials.js'
 import { dm, yu } from './fracture-effects.js'
 import { Kg, ss, r6, o6, os, arenaLimit2, s6 } from './hit-feedback.js'
 
-function createDuelCamera(t, e = !0) {
+function createDuelCamera(/** @type {PlatformTypes.BattleCamera} */ t, e = !0) {
   let n = o6(t.camera),
+    /** @type {DuelTypes.VisualPose & {fallTime?:number}} */
     position = {
       x: 0,
       y: 0,
@@ -27,13 +35,14 @@ function createDuelCamera(t, e = !0) {
       y: 0,
       z: 0,
     }
-  function s(position3) {
+  function s(/** @type {IdleTypes.PlanarPoint} */ position3) {
     let T = position3.x - position.x,
       C = position3.z - position.z,
       magnitude = Math.hypot(T, C),
       _ = Math.min(0.54, 1.66 / Math.max(0.01, magnitude))
     return ((position2.x = position3.x + C * _), (position2.z = position3.z - T * _), position2)
   }
+  /** @type {Mo.ClosingCamera} */
   let c = {
       hero: position,
       boss: boss2,
@@ -41,15 +50,16 @@ function createDuelCamera(t, e = !0) {
       events: [],
       visualTime: 0,
     },
-    mode,
-    u,
+    /** @type {string} */ mode,
+    /** @type {PresentationTypes.Bridge | null} */ u,
     driftX = 0,
     driftZ = 0,
     moving = !1,
     h = 1,
     from = os
   t.arenaLimit = arenaLimit2
-  function v(b, T, C = !1) {
+  /** @param {Partial<DuelTypes.VisualPose>} [T] */
+  function v(/** @type {string} */ b, T, C = !1) {
     if (((mode = b), (u = null), mode !== 'walk')) return n.select(b)
     ;(delete position.fallTime,
       Object.assign(
@@ -78,13 +88,13 @@ function createDuelCamera(t, e = !0) {
       (driftX = driftZ = 0),
       (moving = !1))
   }
-  function x(b, T) {
+  function x(/** @type {number} */ b, /** @type {number} */ T) {
     mode === 'walk' ? vp(t.look, b, T) : n.orbit(b, T)
   }
-  function g(b) {
+  function g(/** @type {number} */ b) {
     mode === 'walk' ? t.dolly(b) : n.zoom(b)
   }
-  function y(b, position3 = s6, C = 4.45, S = 0) {
+  function y(/** @type {number} */ b, /** @type {IdleTypes.PlanarPoint & {target?: string|null}} */ position3 = s6, C = 4.45, S = 0) {
     if (mode !== 'walk')
       return (
         n.update(),
@@ -132,7 +142,7 @@ function createDuelCamera(t, e = !0) {
     y: 0,
     z: 0,
   }
-  function M(b, position3, C, S) {
+  function M(/** @type {DuelTypes.Finish} */ b, /** @type {IdleTypes.PlanarPoint} */ position3, /** @type {number} */ C, /** @type {number} */ S) {
     let { stage, progress, entry, exit, reversed } = b,
       { smoothstep, lerp: lerp2 } = K,
       G = stage === 'rush',
@@ -176,7 +186,7 @@ function createDuelCamera(t, e = !0) {
     let Te = b.yaw + Math.PI + 1.22,
       De = entry.yaw + Math.PI,
       fe = exit.yaw + Math.PI,
-      ue = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle)),
+      ue = (/** @type {number} */ angle) => Math.atan2(Math.sin(angle), Math.cos(angle)),
       Pe = N ? 0 : H ? q : 1,
       Re = Te + E * lerp2(ue(De - Te) * 0.64, ue(fe - Te) * 0.62, Pe),
       $e = c.lock ? Math.atan2(position2.x - position.x, position2.z - position.z) : Math.PI - t.look.yaw,
@@ -186,7 +196,7 @@ function createDuelCamera(t, e = !0) {
     ;((t.look.distance = lerp2(C, Me * (4.3 + 2.3 * E + 2.6 * Q + (1 - he) * 3), J)),
       (t.look.pitch = lerp2(S, 0.08 + 0.09 * E, 0.92 * J)))
   }
-  function k(b, T, C = !1, S) {
+  function k(/** @type {DuelTypes.BattleView} */ b, /** @type {number} */ T, C = !1, /** @type {Mo.Closing | null | undefined} */ S) {
     let { hero: hero2, unit, boss: boss3, foe } = b,
       { stage, locked, split, transit, execution, future } = foe.mind
     if (
@@ -196,7 +206,7 @@ function createDuelCamera(t, e = !0) {
         z: hero2.z,
         yaw: hero2.yaw,
       }),
-      yu(u, position, T),
+      yu(/** @type {PresentationTypes.Bridge} */ (u), position, T),
       (c.boss = boss3),
       (c.charging = b.charging),
       (c.visualTime += T),
@@ -204,7 +214,7 @@ function createDuelCamera(t, e = !0) {
       S && !S.done)
     )
       return (
-        (S.tier ? Yh : $h)(S, b, t, c, hero, T),
+        /** @type {Mo.ClosingShot} */ (/** @type {Mo.Closing} */ (S).tier ? Yh : $h)(/** @type {Mo.Closing} */ (S), b, t, c, hero, T),
         (c.hero = position),
         {
           player: position,
@@ -219,9 +229,9 @@ function createDuelCamera(t, e = !0) {
         (t.look.yaw = Math.atan2(c.lock.x - position.x, position.z - c.lock.z)))
     let decision = foe.mind.decision
     if ((decision?.locked && decision.stage === 'return' && (c.lock = s(boss3)), transit?.locked && !foe.present)) {
-      let position3 = mirrorPaneCenter(transit.entry),
-        position4 = mirrorPaneCenter(transit.exit),
-        we = transit.stage === 'enter' ? 0 : transit.stage === 'exit' ? 1 : K.smoothstep(transit.progress, 0, 0.86),
+      let position3 = mirrorPaneCenter(/** @type {DuelTypes.Transit} */ (transit).entry),
+        position4 = mirrorPaneCenter(/** @type {DuelTypes.Transit} */ (transit).exit),
+        we = /** @type {DuelTypes.Transit} */ (transit).stage === 'enter' ? 0 : /** @type {DuelTypes.Transit} */ (transit).stage === 'exit' ? 1 : K.smoothstep(/** @type {DuelTypes.Transit} */ (transit).progress, 0, 0.86),
         angle = Math.atan2(position3.x - position.x, position3.z - position.z),
         angle2 = Math.atan2(position4.x - position.x, position4.z - position.z) - angle,
         angle3 = angle + Math.atan2(Math.sin(angle2), Math.cos(angle2)) * we
@@ -244,10 +254,10 @@ function createDuelCamera(t, e = !0) {
     }
     if ((execution && unit.locked && !C && M(execution, boss3, distance, pitch), transit && !C && transit.locked)) {
       let fraction2 =
-        transit.stage === 'run'
-          ? K.smoothstep(transit.progress, 0, 0.88)
-          : transit.stage === 'land'
-            ? 1 - K.smoothstep(transit.progress, 0.13, 1)
+        /** @type {DuelTypes.Transit} */ (transit).stage === 'run'
+          ? K.smoothstep(/** @type {DuelTypes.Transit} */ (transit).progress, 0, 0.88)
+          : /** @type {DuelTypes.Transit} */ (transit).stage === 'land'
+            ? 1 - K.smoothstep(/** @type {DuelTypes.Transit} */ (transit).progress, 0.13, 1)
             : 1
       ;((t.look.pitch = K.lerp(pitch, 0.15, fraction2)), (t.look.distance = K.lerp(distance, Math.max(4.3, distance - 0.9), fraction2)))
     }
@@ -406,9 +416,9 @@ function createDuelCamera(t, e = !0) {
           },
         }
   }
-  function P(b) {
+  function P(/** @type {ReturnType<typeof z>} */ b) {
     if (b?.mode === mode) {
-      if (mode !== 'walk') return n.restore(b)
+      if (mode !== 'walk') return n.restore(/** @type {Extract<ReturnType<typeof z>,{angle:number}>} */ (b))
       ;(Object.assign(position, b.player),
         i.reset(b.echo),
         (c.lock = b.locked ? s(i.image) : null),
@@ -419,7 +429,7 @@ function createDuelCamera(t, e = !0) {
             release: b.crossing.release.slice(),
           }),
         b.look && (Object.assign(t.look, b.look), (t.boom = b.boom)),
-        ({ driftX, driftZ, moving } = b))
+        ({ driftX, driftZ, moving } = /** @type {Extract<ReturnType<typeof z>,{moving:boolean}>} */ (b)))
     }
   }
   return {

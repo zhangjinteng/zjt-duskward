@@ -1,4 +1,6 @@
 // 对外角色资源库及装备入口。
+/** @import * as ContractsTypes from './wardrobe/contracts.ts' */
+/** @import * as THREE from 'three' */
 import { g as jn } from '../animation/motion-rig.js'
 import { a as he, b as je } from '../animation/skeleton.js'
 import { i as Un } from '../animation/moves.js'
@@ -28,16 +30,21 @@ import { Qo } from './wardrobe/accessories.js'
 var Ho = class extends jn {
   model = Qo
   createMotion = Oo
+  /** @type {Promise<[import('../animation/library.ts').Index, ArrayBuffer]> | undefined} */
   #t
+  /** @type {Promise<void> | undefined} */
   #e
+  /** @type {Promise<void> | undefined} */
   #n
+  /** @param {readonly ContractsTypes.Weapon[]} [o] @param {ContractsTypes.TextureCache} [sources] */
   constructor(o, sources) {
     ;(super(o), (this.sources = sources))
   }
+  /** @returns {[Promise<import('../animation/library.ts').Index>, Promise<ArrayBuffer>]} */
   #o() {
     let standalone = this.standalone
     return [
-      readJson('cast/index').then(
+      /** @type {Promise<import('../animation/library.ts').Index>} */ (readJson('cast/index')).then(
         (r) => (
           standalone &&
             (r.hero.clips = {
@@ -49,6 +56,7 @@ var Ho = class extends jn {
       readBinary(standalone ? 'cast/hands.poses' : 'cast/hero.poses'),
     ]
   }
+  /** @returns {InstanceType<typeof Ho>} */
   preloadCombat() {
     if (this.#t) return this
     let [o, r] = this.#o()
@@ -81,7 +89,9 @@ var Ho = class extends jn {
     )
   }
 }
-function attachOutfit(n, o, r = !0) {
+/** @overload @param {THREE.Object3D} n @param {ContractsTypes.Weapon} o @param {true} [r] @returns {ContractsTypes.OutfitParts} */
+/** @overload @param {THREE.Object3D} n @param {ContractsTypes.Weapon} o @param {false} r @returns {{ update: undefined; dispose(): void }} */
+function attachOutfit(/** @type {THREE.Object3D} */ n, /** @type {ContractsTypes.Weapon} */ o, r = !0) {
   let a = he[o]
   bo(n, a)
   let t = xo(n, o, a),
@@ -95,7 +105,7 @@ function attachOutfit(n, o, r = !0) {
     },
   }
 }
-async function mi(weapon, o, r) {
+async function mi(/** @type {ContractsTypes.Weapon} */ weapon, /** @type {ReturnType<typeof Ys> | undefined} */ o, /** @type {THREE.WebGLRenderer} */ r) {
   let a = await (o?.cast.presets() ?? loadWardrobePresets()),
     t = je(weapon, a),
     e = await ye(t, de(r, o?.outfit, t.textureAliases))
@@ -112,10 +122,11 @@ async function mi(weapon, o, r) {
     throw (e.dispose(), c)
   }
 }
-function di(n, o, r) {
-  return async (a) => {
+/** @param {AbortSignal} [r] */
+function di(/** @type {ContractsTypes.Weapon} */ n, /** @type {ReturnType<typeof Ys> | undefined} */ o, r) {
+  return async (/** @type {import('../../types/index.ts').BackendRenderer} */ a) => {
     let t = await (o?.cast.presets() ?? loadWardrobePresets())
-    return (r?.throwIfAborted(), lo(je(n, t), a, (e) => attachOutfit(e, n), o?.outfit, r))
+    return (r?.throwIfAborted(), lo(je(n, t), a, (/** @type {THREE.Object3D} */ e) => attachOutfit(e, n), o?.outfit, r))
   }
 }
 export { Ys as a, ro as b, Ho as c, mi as d, di as e }

@@ -1,4 +1,12 @@
+/** @import { LionContext, LionBattle, LionAttack, LionUnit, LionSetup, HuntSetup, HuntAttack, LionContent, LionEncounter, LionPlan, Hunting, LionPlayer, LionBoss, Brace, Reaction, Recovery, Impact, Route } from '../../combat/lion.ts' */
+/** @import { Fighter, Heading, Ultimate, CombatEvent } from '../../combat/runtime.ts' */
+/** @import { LiveUnit, Position, PlanarPoint, PoseActor, StrikeSource, FrameInput, Weapon, Incoming } from '../../../types/index.ts' */
+/** @import { EscapeRoute } from './contracts.ts' */
 // 狮子移动、攻击和受击驱动。
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as UnitTypes from '../../../types/unit.ts' */
+/** @import * as CombatTypes from '../../../types/combat.ts' */
 import { e as position, f as Ot } from '../../scenes/environment.js'
 import {
   beginHuntAttack,
@@ -54,7 +62,8 @@ var tl = lionAttacks.map((lionAttack) =>
     validateMove({
       id: lionAttack.key,
       name: lionAttack.name,
-      begin: (t, n, { attack: attack2, escape }) => Kc(t.encounter.state, lionAttack, attack2, escape),
+      begin: /** @param {LionBattle} t @param {LionUnit} n @param {LionSetup} start */ (t, n, { attack: attack2, escape }) => Kc(t.encounter.state, lionAttack, attack2, escape),
+      /** @param {LionBattle} t @param {LionUnit} n @param {LionAttack} e @param {number} i */
       step(t, n, e, i) {
         let state = t.encounter.state,
           yaw = state.boss.yaw
@@ -66,8 +75,8 @@ var tl = lionAttacks.map((lionAttack) =>
     validateMove({
       id: key,
       name,
-      begin: (n, e, { plan, view }) => beginHuntAttack(n.encounter.state, plan, view),
-      step: (n, e, i, o) => advanceHuntAttack(n.encounter.state, o),
+      begin: /** @param {LionBattle} n @param {LionUnit} e @param {HuntSetup} start */ (n, e, { plan, view }) => beginHuntAttack(n.encounter.state, plan, view),
+      step: /** @param {LionBattle} n @param {LionUnit} e @param {HuntAttack} i @param {number} o */ (n, e, i, o) => advanceHuntAttack(/** @type {Hunting} */ (n.encounter.state), o),
     }),
   ),
   cs = () => {},
@@ -86,13 +95,14 @@ var tl = lionAttacks.map((lionAttack) =>
           ...lionBrain.create(),
           rolls: 0,
         }),
-        step: (s, t, n) => Jc(s.encounter.state, n),
-        cancel: (s, t, n) => pn(s.encounter.state, n, 'interrupt'),
+        step: /** @param {LionBattle} s @param {LionUnit} t */ (s, t, /** @type {number} */ n) => Jc(s.encounter.state, n),
+        cancel: /** @param {LionBattle} s @param {LionUnit} t */ (s, t, /** @type {number} */ n) => pn(s.encounter.state, n, 'interrupt'),
       },
     },
-    disarm: (s, t) => tryDisarmFocus(s, s.attack, t),
+    disarm: /** @param {LionContext} s @param {number} t */ (s, t) => tryDisarmFocus(s, /** @type {LionAttack|null} */ (s.attack), t),
     ended: $c,
   })
+/** @param {LionContext} s */
 function fo(s) {
   let angle = yawTo(s.boss, s.player) - s.boss.yaw
   return {
@@ -100,7 +110,8 @@ function fo(s) {
     front: cosAngle(angle),
   }
 }
-function mo(s, t) {
+/** @param {Brace} t */
+function mo(/** @type {ContractsTypes.AttackContext} */ s, t) {
   let { boss } = s,
     power = t.power
   ;((boss.reaction = {
@@ -113,7 +124,8 @@ function mo(s, t) {
     (boss.pendingBrace = null),
     un(s, boss.reaction))
 }
-function ps(s, t, age, duration, barrage) {
+/** @param {Reaction} t */
+function ps(/** @type {ContractsTypes.AttackContext} */ s, t, /** @type {number} */ age, /** @type {number} */ duration, /** @type {boolean} */ barrage) {
   Object.assign(t, fo(s), {
     age,
     duration,
@@ -124,23 +136,27 @@ function ps(s, t, age, duration, barrage) {
     broken: !barrage,
   })
 }
-function fs(s, t, n, e = !1) {
+/** @param {LionContext} s */
+function fs(s, /** @type {number} */ t, /** @type {number} */ n, e = !1) {
   let { boss } = s,
     o = qe(n)
   ;((boss.pendingBrace = null),
     (boss.strain = 0),
-    (boss.reaction = {}),
+    (boss.reaction = /** @type {Reaction} */ ({})),
     ps(s, boss.reaction, -o, Math.max(0.66, t - o), e),
     un(s, boss.reaction))
 }
+/** @param {LionBoss} s */
 function ms(s) {
   let t = Math.max(s.speed, lengthXZ(s.gait.forward, s.gait.side), Math.abs(s.gait.turning) * 1.6)
   return 1 - smoothStep01((t - 0.95) / 3.4)
 }
+/** @param {LionContext} state */
 function ds({ boss, attack: attack2 }) {
   return boss.y < 0.07 && !attack2?.flight && !boss.recovery?.drop
 }
-function yo(s, damage) {
+/** @param {LionContext} s */
+function yo(s, /** @type {number} */ damage) {
   let { boss, battle: battle2 } = s,
     fraction = clamp(0.31 + damage * 0.011, 0.37, 1)
   if (
@@ -156,7 +172,7 @@ function yo(s, damage) {
   )
     return
   if (battle2.charging) {
-    let finishing = battle2.trinity.finishing,
+    let finishing = /** @type {Ultimate} */ (battle2.trinity).finishing,
       reaction = boss.reaction
     reaction?.barrage ? finishing && ps(s, reaction, 0, reaction.duration - reaction.age, !1) : fs(s, 1, boss.recovery?.drop ?? 0, !finishing)
     return
@@ -175,7 +191,7 @@ function yo(s, damage) {
   }
   ds(s) ? mo(s, pendingBrace) : (boss.pendingBrace = pendingBrace)
 }
-function vo(s, t) {
+function vo(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t) {
   let { boss, battle: battle2 } = s
   ;(boss.impact && (boss.impact.age += t), boss.strain && (boss.strain *= expScalar(-t * 2.35)))
   let reaction = boss.reaction
@@ -186,14 +202,15 @@ function vo(s, t) {
         reaction.targetPower && (reaction.power = lerp(reaction.power, reaction.targetPower, fraction)))
     }
     ;(battle2.charging &&
-      (reaction.broken && !battle2.trinity.finishing && reaction.age >= reaction.duration && ps(s, reaction, 0, 0.48, !0),
-      (reaction.barrage || (reaction.broken && battle2.trinity.finishing)) && (reaction.duration = Math.max(reaction.duration, reaction.age + 0.48))),
+      (reaction.broken && !/** @type {Ultimate} */ (battle2.trinity).finishing && reaction.age >= reaction.duration && ps(s, reaction, 0, 0.48, !0),
+      (reaction.barrage || (reaction.broken && /** @type {Ultimate} */ (battle2.trinity).finishing)) && (reaction.duration = Math.max(reaction.duration, reaction.age + 0.48))),
       reaction.age >= reaction.duration && (boss.reaction = null))
   }
   let pendingBrace = boss.pendingBrace
   pendingBrace && ((pendingBrace.age += t), pendingBrace.age > 0.72 ? (boss.pendingBrace = null) : ds(s) && mo(s, pendingBrace))
 }
-function go(battle2, t) {
+/** @param {LionContext} battle2 */
+function go(battle2, /** @type {number} */ t) {
   let { player, boss } = battle2,
     i = position.near + 2,
     o = position.end + 2
@@ -251,6 +268,7 @@ function go(battle2, t) {
 var rate = 120,
   xo = 1e-9,
   zo = -1 / 0,
+  /** @type {(keyof Fighter)[]} */
   sl = [
     'x',
     'y',
@@ -267,7 +285,11 @@ var rate = 120,
     'secondary',
     'stride',
   ],
+  /** @type {(keyof LionUnit)[]} */
   il = ['x', 'y', 'z', 'yaw', 'recoil', 'trail']
+/** @template {LiveUnit} S
+ * @template {PoseActor} T
+ * @param {S} s @param {T} t @param {(keyof S)[]} n */
 function bo(s, t, n) {
   for (let e of n)
     Object.defineProperty(t, e, {
@@ -288,21 +310,24 @@ function bo(s, t, n) {
     t
   )
 }
-var Ao = (s) => (s.ranged ? 22 : 4.1),
-  Mo = (s, t, n) => s.attack?.soars && n.y > 0.46 && t.y > 0.45
+var Ao = /** @param {LiveUnit} s */ (s) => (s.ranged ? 22 : 4.1),
+  Mo = /** @param {LionContext} s @param {Position} t @param {Position} n */ (s, t, n) => s.attack?.soars && n.y > 0.46 && t.y > 0.45
+/** @param {Fighter} origin @param {LiveUnit} target */
 function ko(origin, target) {
   let action = origin.action
-  if (!action || !(action.reach > 0) || action.id === 'roll' || action.id === 'dash' || cosAngle(action.dir - yawTo(origin, target)) < 0.89)
+  if (!action || !(/** @type {number} */ (action.reach) > 0) || action.id === 'roll' || action.id === 'dash' || cosAngle(/** @type {number} */ (action.dir) - yawTo(origin, target)) < 0.89)
     return
   let i = 1.55 + 1.34 * Math.max(0, cosAngle(yawTo(target, origin) - target.yaw))
-  action.reach = Math.min(action.reach, Math.max(0, distanceXZ(origin, target) - i))
+  action.reach = Math.min(/** @type {number} */ (action.reach), Math.max(0, distanceXZ(origin, target) - i))
 }
+/** @param {LionBattle} s @param {Fighter} fighter */
 function Bo(s, fighter) {
   let { state } = s.encounter,
     action = fighter.action
   action?.id !== 'attack' || action.start < state.exposedAt || s.slay(s.unit('lion'))
 }
-function ol(battle2, unit, n) {
+/** @param {Fighter} unit */
+function ol(/** @type {LionBattle} */ battle2, unit, /** @type {string} */ n) {
   let { state } = battle2.encounter
   if (
     !state.profile ||
@@ -321,6 +346,7 @@ function ol(battle2, unit, n) {
     }),
     (state.hunt.opening = 0))
 }
+/** @param {LionBattle} s @param {Fighter} origin */
 function rl(s, origin) {
   let { state } = s.encounter,
     e = s.unit('lion'),
@@ -331,25 +357,28 @@ function rl(s, origin) {
   ;((i.present = present),
     present &&
       Object.assign(i, {
-        x: target.x,
-        z: target.z,
+        x: /** @type {PlanarPoint} */ (target).x,
+        z: /** @type {PlanarPoint} */ (target).z,
         yaw: e.yaw,
       }),
     lockTarget(origin, present ? i : e))
 }
 var al = Object.freeze({
     ...fighterDriver,
-    command(s, t, n) {
+    /** @param {LionBattle} s @param {Fighter} t */
+    command(s, t, /** @type {CombatTypes.FrameInput} */ n) {
       ;((t.held = !!s.encounter.state.grab), fighterDriver.command(s, t, n), rl(s, t))
     },
-    permits(s, t, n) {
+    /** @param {LionBattle} s @param {Fighter} t */
+    permits(s, t, /** @type {string} */ n) {
       let { state } = s.encounter
       return !state.grab && (n !== 'ult' || state.phase === 'fight')
     },
-    began(battle2, unit, n) {
+    /** @param {Fighter} unit */
+    began(/** @type {LionBattle} */ battle2, unit, /** @type {string} */ n) {
       let { state } = battle2.encounter
-      state.integrated && (ko(unit, currentTarget(battle2, unit)), ol(battle2, unit, n))
-      let ultimate = unit.ultimate
+      state.integrated && (ko(unit, /** @type {LiveUnit} */ (currentTarget(battle2, unit))), ol(battle2, unit, n))
+      let ultimate = /** @type {Ultimate & {echoes:Fighter[]}} */ (unit.ultimate)
       n === 'ult' &&
         state.film &&
         state.showcase &&
@@ -361,16 +390,19 @@ var al = Object.freeze({
         })
     },
   }),
-  ys = (s, t) => s.content.bosses.get(t.boss),
+  ys = /** @param {LionBattle} s @param {LionUnit} t */ (s, t) => /** @type {LionPlan} */ (/** @type {Pick<LionPlan,"id">} */ (s.content.bosses.get(t.boss))),
   Eo = Object.freeze({
+    /** @param {LionBattle} s @param {LionUnit} enemy @param {{boss:string}} options */
     enter(s, enemy, { boss }) {
       ;((enemy.boss = boss), (enemy.cast = null), (enemy.mind = ys(s, enemy).brains.default.create(s, enemy)))
     },
+    /** @param {LionBattle} s @param {LionUnit} fighter */
     step(s, fighter) {
       ;(s.flashes.fade(fighter, s.tick * 7.6),
         !(s.result || s.unit('p1').ultimate) && ((fighter.stun = Math.max(0, fighter.stun - s.tick)), Xs(s, fighter, s.tick)))
     },
-    reach(s, origin, target, e) {
+    /** @param {LionBattle} s @param {LionUnit} origin */
+    reach(s, origin, /** @type {Position} */ target, /** @type {number} */ e) {
       let { state } = s.encounter
       if (state.phase === 'entry') return zo
       if (Mo(state, origin, target)) return Math.max(e, 5.65)
@@ -378,29 +410,33 @@ var al = Object.freeze({
         r = 0.74 + 1.04 * Math.max(0, cosAngle(angle))
       return e + r
     },
-    absorb(battle2, t, fighter, e) {
+    /** @param {LionBattle} battle2 @param {LionUnit} t @param {Fighter} fighter */
+    absorb(battle2, t, fighter, /** @type {number} */ e) {
       let { state } = battle2.encounter
       if (state.phase === 'entry' || battle2.result) return null
       if (state.phase === 'exposed') return (Bo(battle2, fighter), null)
       if (
         (Mo(state, t, fighter) && (battle2.interrupt(t, 2.6), state.emit('counter', state.boss)),
-        t.flank && t.flank.start === (fighter.action ?? fighter).start)
+        t.flank && t.flank.start === (fighter.action ?? /** @type {Fighter & {start:number}} */ (fighter)).start)
       ) {
-        let { multiplier } = t.flank
+        let { multiplier } = /** @type {NonNullable<LionUnit["flank"]>} */ (t.flank)
         return ((t.flank = null), e * multiplier)
       }
       return e * as(state, fighter)
     },
-    impact(s, t, n) {
+    /** @param {LionBattle} s @param {LionUnit} t */
+    impact(s, t, /** @type {number} */ n) {
       n > 0 && yo(s.encounter.state, n)
     },
-    harmed(s, t, n) {
+    /** @param {LionBattle} s @param {LionUnit} t */
+    harmed(s, t, /** @type {number} */ n) {
       let { state } = s.encounter
       if (n <= 0) return
-      let { strength, serial } = state.boss.impact
+      let { strength, serial } = /** @type {Impact} */ (state.boss.impact)
       ;(n >= 32 || serial % 4 === 1 || state.boss.reaction?.serial === serial) && state.emit('wound', state.boss, strength)
     },
-    interrupt(s, t, n) {
+    /** @param {LionBattle} s @param {LionUnit} t */
+    interrupt(s, t, /** @type {number} */ n) {
       let { state } = s.encounter,
         drop = t.y
       ;(setStun(t, n),
@@ -409,11 +445,13 @@ var al = Object.freeze({
         (t.y = 0),
         $s(s, t, n),
         n >= 0.87 && fs(state, n, drop),
-        n > 0 && drop > 0.05 && (state.boss.recovery.drop = drop))
+        n > 0 && drop > 0.05 && (/** @type {Recovery} */ (state.boss.recovery).drop = drop))
     },
-    restrain(s, position2, position3) {
+    /** @param {LionBattle} s @param {LionUnit} position2 */
+    restrain(s, position2, /** @type {IdleTypes.PlanarPoint} */ position3) {
       ;((position2.x = position3.x), (position2.z = position3.z), (position2.y = 0), (position2.trail = 0))
     },
+    /** @param {LionBattle} s @param {LionUnit} t */
     finish(s, t) {
       let { state } = s.encounter,
         e = s.result === '胜利'
@@ -422,7 +460,8 @@ var al = Object.freeze({
   }),
   cl = Object.freeze({
     step() {},
-    reach: (s, t, n, e) => (s.encounter.state.phase === 'entry' ? zo : e + 0.5),
+    reach: /** @param {LionBattle} s @param {LiveUnit} t @param {StrikeSource} n */ (s, t, n, /** @type {number} */ e) => (s.encounter.state.phase === 'entry' ? zo : e + 0.5),
+    /** @param {LionBattle} battle2 @param {LiveUnit} t @param {Fighter} n */
     absorb(battle2, t, n) {
       let { state } = battle2.encounter,
         i = battle2.unit('lion')
@@ -440,12 +479,13 @@ var al = Object.freeze({
     #t
     #n = !1
     #e = 0
-    constructor(state, n, e, content, o) {
+    /** @param {Weapon|null} e @param {LionContent} content @param {Omit<LionEncounter,"state">} o */
+    constructor(/** @type {ContractsTypes.AttackContext} */ state, /** @type {Weapon} */ n, e, content, o) {
       ;(super(), (this.state = state))
       let r = state.profile?.rules ?? (state.nightmare ? difficultyRules.nightmare : difficultyRules.hard)
       ;((this.difficulty = r.tier),
         (this.visualTime = 0),
-        (this.emit = (kind, actor, d, u, f, m) =>
+        /** @param {string} kind @param {PoseActor} actor @param {number} d @param {number} u @param {number} f @param {Partial<CombatEvent>} [m] */ (this.emit = (kind, actor, d, u, f, m) =>
           this.events.push({
             kind,
             actor,
@@ -468,10 +508,10 @@ var al = Object.freeze({
           state,
           ...o,
         },
-        arena: (l, unit) => clampToRing(unit, unit === this.#t ? 11 : this.hero.movementRadius),
+        arena: (l, unit) => clampToRing(unit, unit === this.#t ? 11 : /** @type {LionPlayer} */ (this.hero).movementRadius),
       })
       combatSimulation.drive('fighter', al).drive('lion', Eo).drive('weak-point', cl)
-      let c = combatSimulation.add('p1', {
+      let c = /** @type {Fighter} */ (combatSimulation.add('p1', {
         driver: 'fighter',
         seat: 0,
         x: 0,
@@ -479,8 +519,8 @@ var al = Object.freeze({
         yaw: Math.PI,
         health: 246,
         loadout: [n, e],
-      })
-      ;((this.#t = combatSimulation.add('lion', {
+      }))
+      ;((this.#t = /** @type {LionUnit} */ (combatSimulation.add('lion', {
         driver: 'lion',
         boss: 'lion',
         team: 'foe',
@@ -489,7 +529,7 @@ var al = Object.freeze({
         z: -4.2,
         health: state.maxHealth,
         poiseLimit: 435,
-      })),
+      }))),
         (combatSimulation.add('lion-weak-point', {
           driver: 'weak-point',
           team: 'foe',
@@ -497,14 +537,14 @@ var al = Object.freeze({
           vital: !1,
         }).present = !1),
         this.attach(combatSimulation, c),
-        (bo(c, this.hero, sl).movementRadius = 1 / 0),
-        (this.boss = bo(this.#t, createActor(1, 'boss', 0, 0, 0), il)),
+        (bo(c, /** @type {LionPlayer} */ (this.hero), sl).movementRadius = 1 / 0),
+        (this.boss = bo(this.#t, /** @type {LionBoss} */ (createActor(1, 'boss', 0, 0, 0)), il)),
         Object.defineProperty(this.boss, 'flash', {
           enumerable: !0,
           get: () => combatSimulation.flashes.of(this.#t),
         }),
         lockTarget(c, this.#t),
-        (this.actors = []),
+        (this.actors = /** @type {PoseActor[]} */ ([])),
         this.#i())
     }
     get result() {
@@ -512,7 +552,7 @@ var al = Object.freeze({
     }
     get party() {
       let ultimate = this.unit.ultimate
-      return ultimate ? [this.hero, ...(ultimate.echoes ?? [])] : null
+      return ultimate ? [/** @type {LionPlayer & {weapon:Weapon}} */ (this.hero), ...(ultimate.echoes ?? [])] : null
     }
     get bossHealth() {
       return this.#t.maxHealth
@@ -604,13 +644,15 @@ var al = Object.freeze({
         unit: this.#t,
         actor: this.boss,
       })
-      ;((this.actors.length = 0), this.actors.push(this.hero, this.boss, ...t))
+      ;((this.actors.length = 0), this.actors.push(/** @type {LionPlayer} */ (this.hero), this.boss, ...t))
     }
-    step(delta, n = zeroDirection) {
+    /** @param {FrameInput} [n] */
+    step(/** @type {number} */ delta, n = zeroDirection) {
       let { combat } = this
       ;((this.visualTime += delta),
         (this.#e += delta),
         this.state.profile && n.target === 'lock' && (this.#n = !this.#n))
+      /** @type {FrameInput|null|undefined} */
       let i = this.owing(n)
       for (; this.#e + xo >= combat.tick;)
         ((this.#e = Math.max(0, this.#e - combat.tick)),
@@ -620,19 +662,23 @@ var al = Object.freeze({
           (i = this.spent(i)))
       this.#i()
     }
-    linkFor(t, n) {
+    /** @param {Weapon} [n] */
+    linkFor(/** @type {string} */ t, n) {
       return (this.#s(), super.linkFor(t, n))
     }
-    command(t, n) {
+    /** @param {Weapon} [n] */
+    command(/** @type {string} */ t, n) {
       ;(this.#s(), super.command(t, n))
     }
-    press(t, n, e) {
+    /** @param {Weapon} [n] @param {PlanarPoint} [e] */
+    press(/** @type {string} */ t, n, e) {
       return (this.#s(), super.press(t, n, e))
     }
-    act(t, n, weapon = this.weapon) {
+    act(/** @type {string} */ t, /** @type {IdleTypes.PlanarPoint} */ n, weapon = this.weapon) {
       let i = tryStartSkill(this.combat, this.unit, t, n, weapon)
       return (this.collect(), i)
     }
+    /** @param {Partial<Incoming>} t */
     verdict(t) {
       return classifyIncomingHit(this.combat, this.unit, t)
     }
@@ -643,33 +689,36 @@ var al = Object.freeze({
         this.state.integrated && ko(unit, this.#t),
         this.collect())
     }
-    strike(t, n, e, i) {
+    strike(/** @type {number} */ t, /** @type {number} */ n, /** @type {string} */ e, /** @type {number} */ i) {
       let o = landedStrike(this.combat, this.unit, t, n, e, i)
       return (this.collect(), o)
     }
-    damageBoss(t) {
+    damageBoss(/** @type {number} */ t) {
       ;(strikePower(this.combat, this.unit, t, this.#t), this.collect())
     }
-    harmBoss(t, n = !1) {
+    harmBoss(/** @type {number} */ t, n = !1) {
       ;(damageAndFlash(this.combat, this.#t, t, n), this.collect())
     }
-    cancelBoss(t) {
+    cancelBoss(/** @type {number} */ t) {
       this.combat.interrupt(this.#t, t)
     }
+    /** @param {boolean} t */
     end(t) {
       ;(this.combat.slay(t ? this.#t : this.unit), this.collect())
     }
-    hurt(t, n, e) {
+    /** @param {number} [n] @param {number} [e] */
+    hurt(/** @type {number} */ t, n, e) {
       ;(hurtFighter(this.combat, this.unit, t, this.#t, n, e), this.collect())
     }
-    takeHit(t, n) {
+    /** @param {boolean} n */
+    takeHit(/** @type {number} */ t, n) {
       let { unit, state } = this,
         o = state.integrated ? clamp(t / 110, 0.39, 1) : 0
       ;(this.hurt(t, o ? 5.5 + 6.5 * o : void 0, n ? 0.86 : 0),
         o && (unit.hitstop = Math.max(unit.hitstop, 0.038 + 0.039 * o)),
-        state.emit('hurt', this.hero))
+        state.emit('hurt', /** @type {LionPlayer} */ (this.hero)))
     }
-    evade(t) {
+    evade(/** @type {string} */ t) {
       let { unit, cooldown } = this,
         i = unit.action?.id
       if (!(i !== 'roll' && i !== 'dash')) {
@@ -677,7 +726,7 @@ var al = Object.freeze({
           if (t !== 'evaded') return
           rewardEvade(this.combat, unit)
         } else ((cooldown[i] = Math.max(unit.clock, cooldown[i] - 0.38)), (unit.energy = clamp(unit.energy + 0.05)))
-        this.state.emit('evade', this.hero)
+        this.state.emit('evade', /** @type {LionPlayer} */ (this.hero))
       }
     }
     restore() {
@@ -686,6 +735,7 @@ var al = Object.freeze({
       for (let fighter of Object.values(unit.decks)) ((fighter.cooldown = {}), (fighter.lastUse = {}))
     }
   }
+/** @param {InstanceType<typeof LionPresentation>} s */
 function So(s) {
   let { unit } = s,
     combatSimulation = new CombatSimulation({
@@ -697,14 +747,14 @@ function So(s) {
       arena: (i, unit2) => clampToRing(unit2, 12),
     })
   combatSimulation.drive('fighter', fighterDriver)
-  let double = combatSimulation.add('p1', {
+  let double = /** @type {Fighter} */ (combatSimulation.add('p1', {
     driver: 'fighter',
     seat: 0,
     x: unit.x,
     z: unit.z,
     yaw: unit.yaw,
     loadout: [unit.weapon],
-  })
+  }))
   return (
     (double.y = unit.y),
     {
@@ -713,7 +763,7 @@ function So(s) {
     }
   )
 }
-function ll(s, t) {
+function ll(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t) {
   let { player, battle: battle2, boss } = s,
     o = !!battle2.reserve?.ranged
   if (o && battle2.kit.motion.squaresUp && battle2.attack?.id === 'roll') {
@@ -729,7 +779,7 @@ function ll(s, t) {
     if (Math.abs(r) > 0.09) return player.displayYaw + clamp(r, -8.4 * t, 8.4 * t)
   }
 }
-function Co(s, t, n, yaw, i) {
+function Co(/** @type {ContractsTypes.AttackContext} */ s, /** @type {number} */ t, /** @type {number} */ n, /** @type {number} */ yaw, /** @type {number} */ i) {
   let { player, battle: battle2 } = s,
     a = !!s.grab || !!battle2.result || battle2.charging || battle2.attack?.id === 'hurt',
     aim = !s.attack?.focus && !s.sun ? yawTo(player, s.boss) : null,
@@ -748,11 +798,16 @@ function Co(s, t, n, yaw, i) {
     },
   ) || (player.displayYaw = ll(s, i))
 }
-function hl(s, t) {
+/** @param {Heading} t */
+function hl(/** @type {IdleTypes.PlanarPoint} */ s, t) {
   let fraction = clamp(kn(t, t.yaw, s), 2.15, 12)
   return pt(t, t.yaw, fraction)
 }
-function ue(s, t, yaw, reaction, i, jump = 1 / 0, r = null) {
+/** @param {LionContext} s
+ * @param {LionAttack} t
+ * @param {{time?:number}|null} [r]
+ * @returns {Route | undefined} */
+function ue(s, t, /** @type {number} */ yaw, /** @type {number} */ reaction, /** @type {number} */ i, jump = 1 / 0, r = null) {
   let attack2 = {
       ...t,
       cover: null,
@@ -811,11 +866,12 @@ function ue(s, t, yaw, reaction, i, jump = 1 / 0, r = null) {
       }
 }
 var ul = {
-  axis: (s) => s.axis + Math.PI,
-  gate: (s) => s.gate.yaw,
-  orbit: (s, position2) => atan2Angle(position2.x, position2.z) - (s.side * Math.PI) / 2,
+  axis: /** @param {LionAttack} s */ (s) => s.axis + Math.PI,
+  gate: /** @param {LionAttack} s */ (s) => s.gate.yaw,
+  orbit: /** @param {LionAttack} s */ (s, /** @type {IdleTypes.PlanarPoint} */ position2) => atan2Angle(position2.x, position2.z) - (s.side * Math.PI) / 2,
 }
-function Io(s, t, angle, e) {
+/** @param {LionContext} s @param {LionAttack} t */
+function Io(s, t, /** @type {number} */ angle, /** @type {number} */ e) {
   let attack2 = {
       ...t,
       cover: null,
@@ -846,6 +902,7 @@ function Io(s, t, angle, e) {
   }
   return !0
 }
+/** @param {LionContext} s @param {LionAttack} t @param {{time?:number}} n @returns {Route | undefined} */
 function dl(s, t, n) {
   let { player, battle: battle2 } = s,
     attack2 = battle2.attack,
@@ -857,8 +914,8 @@ function dl(s, t, n) {
   if (t.flood) return ue(s, t, yaw, a, 1 / 0)
   let h = (battle2.cooldown.roll ?? 0) - battle2.clock,
     d = player.x * cosAngle(yaw) - player.z * sinAngle(yaw) > 0 ? -1 : 1,
-    yaw2 = ul[t.rollToward]?.(t, player) ?? t.direction + (d * Math.PI) / 2,
-    roll = n.time - (t.rollLead ?? 0.12),
+    yaw2 = ul[/** @type {keyof typeof ul} */ (t.rollToward)]?.(t, player) ?? t.direction + (d * Math.PI) / 2,
+    roll = /** @type {number} */ (n.time) - (t.rollLead ?? 0.12),
     m =
       !t.shade && !t.focus && !t.soars && Math.max(h, a) < roll
         ? {
@@ -916,7 +973,9 @@ function dl(s, t, n) {
         }
   }
 }
+/** @param {LionContext} s @param {LionAttack} t @returns {EscapeRoute | undefined} */
 function Fo(s, t) {
+  /** @type {{time?:number}} */
   let n = {},
     e = dl(s, t, n)
   return (
@@ -926,7 +985,7 @@ function Fo(s, t) {
         z: s.player.z,
       }),
       (e.contact = n.time)),
-    e
+    /** @type {EscapeRoute|undefined} */ (e)
   )
 }
 

@@ -1,4 +1,12 @@
+/** @import * as Mo from './stage-types.ts' */
 // 镜片裂纹、破碎、升起与倒放效果。
+/** @import * as THREE from 'three' */
+/** @import * as ContractsTypes from './contracts.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
+/** @import * as RuntimeTypes from '../../combat/runtime.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
 import { vertexSource5, vertexSource6 } from '../../shaders/morrow-sources.ts'
 import { emblems } from '../../ui/armory.js'
 import { a as ie, b as Kt } from '../../shaders/forge-glsl.js'
@@ -195,12 +203,12 @@ var gu = 0.65,
     gl_FragColor=vec4(c,power*(1.-h)*.53);
     ${ie}
   }`
-function fm(t, e, uCracks) {
+function fm(/** @type {THREE.Scene} */ t, /** @type {Mo.Uniforms} */ e, /** @type {PresentationTypes.Cracks} */ uCracks) {
   let group = new Group()
   ;((group.name = '碎裂未来'), (group.visible = !1), t.add(group))
   let uniforms = {
-    uFault: e.uFault,
-    uFractureDepth: e.uFractureDepth,
+    uFault: /** @type {Mo.Uniforms & Mo.Broken} */ (e).uFault,
+    uFractureDepth: /** @type {Mo.Uniforms & Mo.Broken} */ (e).uFractureDepth,
     handAngle: {
       value: 0,
     },
@@ -231,7 +239,7 @@ function fm(t, e, uCracks) {
       value: new Vector4(),
     },
   }
-  function r(u, f, fragmentShader3, p) {
+  function r(/** @type {number} */ u, /** @type {number} */ f, /** @type {string} */ fragmentShader3, /** @type {boolean} */ p) {
     let mesh = new Mesh(
       new Aa(u, u),
       new ShaderMaterial({
@@ -271,7 +279,7 @@ function fm(t, e, uCracks) {
       )
       return ((mesh2.renderOrder = 3), group.add(mesh2), mesh2)
     })
-  function l(u, f) {
+  function l(/** @type {DuelTypes.Mind['future']|undefined} */ u, /** @type {boolean} */ f) {
     if (((group.visible = !!u), !u)) return
     let { tier, index, progress, stage, steps } = u,
       { site, twin } = steps[index],
@@ -300,7 +308,7 @@ function fm(t, e, uCracks) {
       let position = S ? twin : site
       ;((_.visible = !!position && (y || (!S && M))),
         _.visible &&
-          (_.position.set(position.x, 2.8 + mesh.position.y, position.z),
+          (_.position.set(/** @type {DuelTypes.VisionSite} */ (position).x, 2.8 + mesh.position.y, /** @type {DuelTypes.VisionSite} */ (position).z),
           (_.material.uniforms.power.value = b * (y ? 1 : 1 - progress))))
     }
   }
@@ -315,10 +323,10 @@ function fm(t, e, uCracks) {
 var Q4 = 1.85,
   j4 = 1.55,
   qi = 512
-function wu(t) {
+function wu(/** @type {number} */ t) {
   return Math.max(0, Math.min(qi - 1, Math.floor(((front - t) * qi) / (front - root))))
 }
-function dm(origin) {
+function dm(/** @type {number} */ origin) {
   return {
     origin,
     front,
@@ -337,12 +345,12 @@ function dm(origin) {
     previous: null,
   }
 }
-function xu(t, e) {
+function xu(/** @type {PresentationTypes.Bridge} */ t, /** @type {number} */ e) {
   t.front = Math.min(t.front, Math.max(root, e))
   let broken = t.front === root ? qi : wu(t.front)
   ;(t.release.fill(t.time, t.broken, broken), (t.broken = broken))
 }
-function e5(t, position) {
+function e5(/** @type {PresentationTypes.Bridge} */ t, /** @type {IdleTypes.PlanarPoint} */ position) {
   t?.onBridge &&
     ((t.previous = t.impact),
     (t.impact = {
@@ -352,7 +360,7 @@ function e5(t, position) {
       turn: t.distance * 2.37,
     }))
 }
-function yu(t, position, n) {
+function yu(/** @type {PresentationTypes.Bridge} */ t, /** @type {RuntimeTypes.Heading & {fallTime?:number; y:number}} */ position, /** @type {number} */ n) {
   if (!n || t.origin <= root) return
   if (t.cleared) {
     t.active && ((t.time += n), (t.settle += n), (t.active = t.settle < 1.6))
@@ -383,7 +391,7 @@ function yu(t, position, n) {
     }
     return (
       (t.fallTime += n),
-      (position.z = t.dropZ + Math.max(0, 14.15 - t.dropZ) * (1 - Math.exp(-3.4 * t.fallTime))),
+      (position.z = /** @type {number} */ (t.dropZ) + Math.max(0, 14.15 - /** @type {number} */ (t.dropZ)) * (1 - Math.exp(-3.4 * t.fallTime))),
       xu(t, position.z - 1.15 - Math.min(2, t.fallTime * 5)),
       (position.fallTime = t.fallTime),
       (position.y = -4.905 * t.fallTime ** 2),
@@ -392,9 +400,9 @@ function yu(t, position, n) {
   }
 }
 var Rr = [0, 2, 1, 0, 3, 2]
-function t5(t, e, n, a) {
+function t5(/** @type {IdleTypes.PlanarPoint[]} */ t, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ a) {
   let i = [],
-    position = t.at(-1),
+    position = /** @type {IdleTypes.PlanarPoint} */ (t.at(-1)),
     o = e * position.x + n * position.z - a
   for (let position2 of t) {
     let c = e * position2.x + n * position2.z - a
@@ -409,7 +417,7 @@ function t5(t, e, n, a) {
   }
   return i
 }
-function a5(t, e) {
+function a5(/** @type {()=>number} */ t, /** @type {(points:IdleTypes.PlanarPoint[])=>void} */ e) {
   let n = Nn / 2,
     a = [
       {
@@ -471,8 +479,8 @@ function pm() {
     geometry = xh(root),
     n = Array.from(geometry.attributes.position.array),
     a = Rr.map((l) => geometry.attributes.position.count + l)
-  a.push(...geometry.index.array)
-  let i = geometry.index.count,
+  a.push(.../** @type {THREE.BufferAttribute} */ (geometry.index).array)
+  let i = /** @type {THREE.BufferAttribute} */ (geometry.index).count,
     r = [],
     o = []
   for (let [l, u] of [
@@ -484,7 +492,7 @@ function pm() {
     n.push((l * Nn) / 2, -u, 0)
   for (let index = 0; index < n.length / 3; index++) (r.push(0, 0, 0, -1), o.push(0, 0))
   geometry.dispose()
-  function s(l, u = !1) {
+  function s(/** @type {IdleTypes.PlanarPoint[]} */ l, u = !1) {
     let f = 0,
       d = 0,
       p = front
@@ -497,16 +505,16 @@ function pm() {
         x: f,
         z: d,
       }
-    function g(position2, M, k, z) {
+    function g(/** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ M, /** @type {number} */ k, /** @type {number} */ z) {
       let P = n.length / 3
       return (n.push(position2.x, -position2.z, M), r.push(f, d, h, m), o.push(k, z), P)
     }
     if (u) {
-      let [w, M, k] = l.map((z) => g(z, 0, 0, 2))
+      let [w, M, k] = l.map((/** @type {IdleTypes.PlanarPoint} */ z) => g(z, 0, 0, 2))
       a.push(w, M, k, k, M, w)
       return
     }
-    let position2 = l.at(-1)
+    let position2 = /** @type {IdleTypes.PlanarPoint} */ (l.at(-1))
     for (let position3 of l) {
       let M = position3.x - position2.x,
         k = position3.z - position2.z,
@@ -555,9 +563,9 @@ function pm() {
 function n5() {
   let t = seededRandom(1927),
     canvasElement = document.createElement('canvas'),
-    context = canvasElement.getContext('2d')
+    context = /** @type {CanvasRenderingContext2D} */ (canvasElement.getContext('2d'))
   ;((canvasElement.width = canvasElement.height = 768), (context.fillStyle = '#000'), context.fillRect(0, 0, 768, 768), (context.lineJoin = 'round'))
-  function a(i, r, o, s, c, l) {
+  function a(/** @type {number} */ i, /** @type {number} */ r, /** @type {number} */ o, /** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ l) {
     let u = Math.ceil(s / 9)
     for (let index = 0; index < u; index++) {
       let angle = o + (t() - 0.5) * 0.92,
@@ -577,7 +585,7 @@ function n5() {
   for (let index = 0; index < 22; index++) a(384, 384, ((index + t()) * Math.PI) / 11, 82 + 273 * t(), 1.1 + t() * 2.6, 2)
   return new CanvasTexture(canvasElement)
 }
-function hm(t, e) {
+function hm(/** @type {Mo.FloorUniforms} */ t, /** @type {THREE.BufferGeometry} */ e) {
   let n = e.drawRange.count,
     float32Array = new Float32Array(qi),
     dataTexture = new DataTexture(float32Array, qi, 1, kd, ds)
@@ -600,20 +608,21 @@ function hm(t, e) {
     (t.uPreviousImpact = {
       value: vector43,
     }))
+  /** @type {Float32Array|undefined} */
   let c,
     l = 0
-  function u(f, position) {
+  function u(/** @type {THREE.Vector4} */ f, /** @type {PresentationTypes.BridgeImpact|null|undefined} */ position) {
     position ? f.set(position.x, position.z, position.time, position.turn) : f.set(100, 100, 0, 0)
   }
-  return (f, d) => {
+  return (/** @type {PresentationTypes.Bridge|null} */ f, /** @type {boolean} */ d) => {
     f?.active
-      ? e.setDrawRange(Rr.length, e.index.count - Rr.length)
+      ? e.setDrawRange(Rr.length, /** @type {THREE.BufferAttribute} */ (e.index).count - Rr.length)
       : f?.cleared
         ? e.setDrawRange(Rr.length, n - Rr.length)
         : e.setDrawRange(0, n)
     let p = f?.broken ?? 0
-    ;((l !== p || (p && c !== f.release)) &&
-      (p ? float32Array.set(f.release) : float32Array.fill(0), (dataTexture.needsUpdate = !0), (l = p), (c = f?.release)),
+    ;((l !== p || (p && c !== /** @type {PresentationTypes.Bridge} */ (f).release)) &&
+      (p ? float32Array.set(/** @type {PresentationTypes.Bridge} */ (f).release) : float32Array.fill(0), (dataTexture.needsUpdate = !0), (l = p), (c = /** @type {PresentationTypes.Bridge} */ (f)?.release)),
       vector4.set(f?.time ?? 0, f?.front ?? front, f?.stress ?? 0, Number(d)),
       u(vector42, f?.impact),
       u(vector43, f?.previous))
@@ -742,7 +751,7 @@ function o5() {
     instancedBufferGeometry
   )
 }
-function gm(t, e) {
+function gm(/** @type {THREE.Scene} */ t, /** @type {Mo.FloorUniforms} */ e) {
   let geometry = o5(),
     stamp = geometry.attributes.stamp,
     uLive = {
@@ -768,16 +777,16 @@ function gm(t, e) {
   ;((mesh.name = 'Glass footfalls'), (mesh.frustumCulled = !1), t.add(mesh))
   let float32Array = new Float32Array(512),
     uint16Array = new Uint16Array(ku),
-    u,
-    f,
-    d,
-    p,
-    h,
-    m
+    /** @type {number} */ u,
+    /** @type {number} */ f,
+    /** @type {number} */ d,
+    /** @type {number} */ p,
+    /** @type {number} */ h,
+    /** @type {number} */ m
   function v() {
     ;((u = uLive.value = geometry.instanceCount = 0), (p = h = 0), (f = d = m = 0), (mesh.visible = !1))
   }
-  function x({ x: k, z }, P = !0) {
+  function x(/** @type {IdleTypes.PlanarPoint} */ { x: k, z }, P = !0) {
     let array = stamp.array
     if (
       (u === mm && (array.copyWithin(0, 4, u * 4), u--),
@@ -807,7 +816,7 @@ function gm(t, e) {
       C || (uint16Array[h++] = T)
     }
   }
-  function y(k) {
+  function y(/** @type {number} */ k) {
     let z = float32Array[uint16Array[0] + 2],
       P = z - float32Array[uint16Array[h - 1] + 2],
       b = 0
@@ -821,7 +830,7 @@ function gm(t, e) {
     }
     return b
   }
-  function w(k) {
+  function w(/** @type {number} */ k) {
     d += k
     let z = e.uPhase?.value ?? 0
     if (
@@ -926,8 +935,9 @@ var s5 = `
     gl_FragColor=vec4(col,1.);
     ${ie}
   }`
-function xm(t, e, n, a, i) {
+function xm(/** @type {THREE.Scene} */ t, /** @type {THREE.WebGLRenderer} */ e, /** @type {Mo.Uniforms} */ n, /** @type {THREE.CubeTexture} */ a, /** @type {boolean} */ i) {
   i && qs(n)
+  /** @type {Mo.FloorUniforms} */
   let uniforms = {
     ...n,
     uSky: {
@@ -979,7 +989,7 @@ function xm(t, e, n, a, i) {
     m = 1,
     v = 0,
     x = 1,
-    floor = wr(mesh, {
+    /** @type {Mo.Floor} */ floor = wr(mesh, {
       shader,
       uniforms,
       clock,
@@ -989,7 +999,7 @@ function xm(t, e, n, a, i) {
       clipBias: 3e-4,
     })(!!e.extensions.has('EXT_color_buffer_float'))
   i && (floor.renderOrder = -2)
-  function w(z) {
+  function w(/** @type {string} */ z) {
     let P =
       z === 'low'
         ? 0.45
@@ -1003,7 +1013,7 @@ function xm(t, e, n, a, i) {
     let renderTarget = floor.getRenderTarget?.()
     renderTarget && renderTarget.setSize(Math.max(256, Math.round(width2 * P)), Math.max(256, Math.round(height * P)))
   }
-  function M(z, P, b, T) {
+  function M(/** @type {number} */ z, /** @type {boolean} */ P, /** @type {PresentationTypes.Bridge | null} */ b, /** @type {boolean} */ T) {
     ;(i && (floor.material.transparent = n.uInversion.value > 0 || n.uHorizon?.value > 0),
       s && s(b, T),
       steps?.update(z),
@@ -1037,15 +1047,16 @@ var wm = 0,
   rc = 2 * Math.PI,
   ym = 13.35
 function l5() {
+  /** @type {number[]} */
   let t = [],
-    e = []
-  function n(l, u, f, d) {
+    /** @type {number[]} */ e = []
+  function n(/** @type {number} */ l, /** @type {number[]} */ u, /** @type {number[]} */ f, /** @type {number[]} */ d) {
     ;(t.push(...u, ...f, ...d), e.push(l, l, l))
   }
-  function a(l, u, f, d, p) {
+  function a(/** @type {number} */ l, /** @type {number[]} */ u, /** @type {number[]} */ f, /** @type {number[]} */ d, /** @type {number[]} */ p) {
     ;(n(l, u, f, d), n(l, d, p, u))
   }
-  function i(l, u, f, d, p, h, m = 0) {
+  function i(/** @type {number} */ l, /** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p, /** @type {number} */ h, m = 0) {
     let v = [u - m, f - h, d],
       x = [u + m, f + h, d],
       g = [u - p, f, d],
@@ -1053,8 +1064,8 @@ function l5() {
       w = [u, f, d + p * 0.89]
     for (let M of [w, [u, f, d - p * 0.89]]) (n(l, g, v, M), n(l, v, y, M), n(l, y, x, M), n(l, x, g, M))
   }
-  function r(l, u, f, d, p, h) {
-    let m = (v, x) => [l + Math.cos((v * rc) / 48) * x, u + Math.sin((v * rc) / 48) * x, f]
+  function r(/** @type {number} */ l, /** @type {number} */ u, /** @type {number} */ f, /** @type {number} */ d, /** @type {number} */ p, /** @type {number} */ h) {
+    let m = (/** @type {number} */ v, /** @type {number} */ x) => [l + Math.cos((v * rc) / 48) * x, u + Math.sin((v * rc) / 48) * x, f]
     for (let index = 0; index < 48; index++) a(h, m(index, d), m(index + 1, d), m(index + 1, d + p), m(index, d + p))
   }
   let o = []
@@ -1080,7 +1091,7 @@ function l5() {
     [1, 0, ic],
   ]
   for (let l of [-1, 1]) {
-    let u = ([f, d], [p, h]) => [f * l * p, 2.89 + (d - 2.89) * (1 + 0.54 * (p - 1)), h]
+    let u = (/** @type {number[]} */ [f, d], /** @type {number[]} */ [p, h]) => [f * l * p, 2.89 + (d - 2.89) * (1 + 0.54 * (p - 1)), h]
     for (let index3 = 1; index3 < o.length; index3++) {
       let d = o[index3 - 1],
         p = o[index3],
@@ -1183,7 +1194,7 @@ var u5 = vertexSource6,
     gl_FragColor = vec4(c,1.);
     ${ie}
   }`
-function km(t, e, n) {
+function km(/** @type {THREE.Scene} */ t, /** @type {Mo.Uniforms} */ e, /** @type {THREE.CubeTexture} */ n) {
   let shaderMaterial = new ShaderMaterial({
       side: ze,
       vertexShader: u5,
@@ -1210,7 +1221,7 @@ var bu = 288,
     halfHeight: 2.69,
     face: 0.052,
   }
-function d5(camera, position, position2, position3) {
+function d5(/** @type {THREE.PerspectiveCamera} */ camera, /** @type {BoundariesTypes.Position} */ position, /** @type {THREE.Vector3} */ position2, /** @type {THREE.Vector3} */ position3) {
   let { halfWidth, halfHeight, face } = $i,
     s = position.x - position2.x,
     c = position.z - position2.z,
@@ -1227,7 +1238,7 @@ function d5(camera, position, position2, position3) {
     !0
   )
 }
-function Su(t, position, position2, position3) {
+function Su(/** @type {THREE.Frustum} */ t, /** @type {THREE.Vector3} */ position, /** @type {THREE.Vector3} */ position2, /** @type {BoundariesTypes.Position} */ position3) {
   let { halfWidth, halfHeight, face } = $i
   for (let plane of t.planes) {
     let normal = plane.normal,
@@ -1248,7 +1259,7 @@ var matrix44 = new Matrix4(),
   Mm = new cl(),
   Ui = new Vector3(),
   bm = new Vector3()
-function Pu(t, camera) {
+function Pu(/** @type {Mo.Glass} */ t, /** @type {THREE.Camera} */ camera) {
   let { uInversion, uPaneBreak } = t.material.uniforms
   if (camera.position.y < 0 || uInversion.value > 0) return -1
   ;(camera.updateMatrixWorld(),
@@ -1271,7 +1282,7 @@ function Pu(t, camera) {
   }
   return i
 }
-function zm(t, e, n, a, i = {}) {
+function zm(/** @type {THREE.Scene} */ t, /** @type {Mo.Glass} */ e, /** @type {THREE.Object3D} */ n, /** @type {THREE.Mesh} */ a, /** @type {Mo.ReflectionOptions} */ i = {}) {
   let r = (i.hidden ?? []).filter(Boolean),
     o = r.map(() => !0),
     s = bu,
@@ -1288,6 +1299,7 @@ function zm(t, e, n, a, i = {}) {
     vector32 = new Vector3(),
     { uniforms } = e.material
   uniforms.uReflections.value = renderer.texture
+  /** @type {PresentationTypes.MemoryImage["cast"]} */
   let g,
     y = -1,
     w = !0,
@@ -1295,10 +1307,10 @@ function zm(t, e, n, a, i = {}) {
     k = -1,
     uint8Array = new Uint8Array(8),
     uint8Array2 = new Uint8Array(8),
-    b = [],
+    /** @type {number[]} */ b = [],
     vector33 = new Vector3(),
     vector34 = new Vector3()
-  function S(A, R) {
+  function S(/** @type {THREE.WebGLRenderer} */ A, /** @type {PresentationTypes.MemoryImage} */ R) {
     let { mesh } = R,
       D = 2.4 / Math.max(perspectiveCamera.near, 5)
     vector33.subVectors(vector3, perspectiveCamera.position).multiplyScalar(D).add(vector3)
@@ -1323,7 +1335,7 @@ function zm(t, e, n, a, i = {}) {
       ;(R.body && (R.body.visible = !1), equipment && (equipment.visible = !1), mesh.count--)
     }
   }
-  function _(renderer2, R, F, D) {
+  function _(/** @type {THREE.WebGLRenderer} */ renderer2, /** @type {THREE.Object3D} */ R, /** @type {number} */ F, /** @type {PresentationTypes.MemoryImage|null|undefined} */ D) {
     return (
       e.getMatrixAt(F, matrix42),
       vector3.setFromMatrixPosition(matrix42),
@@ -1338,7 +1350,7 @@ function zm(t, e, n, a, i = {}) {
           !0)
     )
   }
-  function L(renderer2, camera, F) {
+  function L(/** @type {Mo.Render} */ renderer2, /** @type {THREE.Camera} */ camera, /** @type {PresentationTypes.MemoryImage | null | undefined} */ F) {
     if (
       (F?.pane !== void 0
         ? ((g = null), (y = F.pane))
@@ -1407,7 +1419,7 @@ function zm(t, e, n, a, i = {}) {
     (L.invalidate = () => {
       ;((w = !0), uint8Array2.fill(0), (g = void 0), (y = -1))
     }),
-    (L.setQuality = (A) => {
+    (L.setQuality = (/** @type {string} */ A) => {
       let R = Math.max(
         0.45,
         Math.min(1, A === 'low' ? 0.5 : A === 'medium' ? 0.75 : A === 'high' ? 1 : Number(A) || 1),
@@ -1430,6 +1442,7 @@ var Tu = Object.entries(emblems),
   Hi = 4,
   Sm = Math.ceil(Tu.length / Hi),
   map3 = new Map(Tu.map(([t], index) => [t, index + 1])),
+  /** @type {Record<string,number>} */
   h5 = {
     ink: 19,
     shade: 50,
@@ -1444,7 +1457,7 @@ function m5() {
   let canvasElement = document.createElement('canvas'),
     e = 96
   ;((canvasElement.width = Hi * e), (canvasElement.height = Sm * e))
-  let context = canvasElement.getContext('2d')
+  let context = /** @type {CanvasRenderingContext2D} */ (canvasElement.getContext('2d'))
   for (let [i, [, r]] of Tu.entries()) {
     context.setTransform(1.92, 0, 0, 1.92, (i % Hi) * e + 2, Math.floor(i / Hi) * e + 2)
     for (let [o, s] of Object.entries(r)) {
@@ -1471,21 +1484,21 @@ function Pm() {
         value: e,
       },
     }
-  function a(i) {
+  function a(/** @type {DuelTypes.Mind|null} */ i) {
     for (let index = 0; index < e.length; index++) {
       let pane = i?.panes?.[index]
-      if (!pane?.move || pane.broken || i.stage === 'end') {
+      if (!pane?.move || pane.broken || /** @type {DuelTypes.Mind} */ (i).stage === 'end') {
         e[index].set(0, 0, 0, 0)
         continue
       }
-      let theft = i.blades?.theft,
+      let theft = /** @type {DuelTypes.Mind} */ (i).blades?.theft,
         c =
           theft?.pane === index && !theft.broken
-            ? -0.25 - 0.75 * Math.min(1, i.blades.time / theft.lock)
-            : i.fragment?.pane === index
-              ? -0.25 - 0.75 * i.fragment.progress
-              : i.cast?.pane === index && i.warning?.kind === 'predict'
-                ? 0.25 + 0.75 * i.warning.progress
+            ? -0.25 - 0.75 * Math.min(1, /** @type {DuelTypes.Blades} */ (/** @type {DuelTypes.Mind} */ (i).blades).time / theft.lock)
+            : /** @type {DuelTypes.Mind} */ (i).fragment?.pane === index
+              ? -0.25 - 0.75 * /** @type {DuelTypes.Mind} */ (i).fragment.progress
+              : /** @type {DuelTypes.Mind} */ (i).cast?.pane === index && /** @type {DuelTypes.Mind} */ (i).warning?.kind === 'predict'
+                ? 0.25 + 0.75 * /** @type {DuelTypes.Mind} */ (i).warning.progress
                 : 0,
         { move } = pane,
         u = Math.min(7, move.hits.length)

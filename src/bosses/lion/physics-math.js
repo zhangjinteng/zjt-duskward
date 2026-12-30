@@ -1,10 +1,15 @@
+/** @import * as C from 'cannon-es' */
+/** @import {LocalConstructor} from './physics-contracts.ts' */
+  /** @typedef {{type:string;target?:object}} PhysicsEvent */
+/** @typedef {(event:PhysicsEvent)=>void} EventListener */
 // 刚体数学、矩阵与形状参数。
 import { c as Ys, d as Us } from '../../combat/moves.js'
 
-var lionUnit = (s) => s.battle.combat.unit('lion'),
+var lionUnit = /** @param {import('./contracts.ts').AttackContext} s */ (s) => /** @type {import('../../combat/lion.ts').LionUnit} */ (s.battle.combat.unit('lion')),
   beginPredatorMove = /** @param {import('./contracts.ts').AttackContext} s @param {string} t @param {import('./contracts.ts').AttackStart} n */ (s, t, n) => Ys(s.battle.combat, lionUnit(s), t, n),
   stepPredatorMove = /** @param {import('./contracts.ts').AttackContext} s @param {number} t */ (s, t) => Us(s.battle.combat, lionUnit(s), t)
 var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
+    /** @param {number[]} [elements] */
     constructor(elements) {
       ;(elements === void 0 && (elements = [0, 0, 0, 0, 0, 0, 0, 0, 0]), (this.elements = elements))
     }
@@ -32,15 +37,18 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         (elements[7] = 0),
         (elements[8] = 0))
     }
+    /** @param {C.Vec3} position2 */
     setTrace(position2) {
       let elements = this.elements
       ;((elements[0] = position2.x), (elements[4] = position2.y), (elements[8] = position2.z))
     }
+    /** @param {C.Vec3} [position2] */
     getTrace(position2) {
       position2 === void 0 && (position2 = new p())
       let elements = this.elements
       return ((position2.x = elements[0]), (position2.y = elements[4]), (position2.z = elements[8]), position2)
     }
+    /** @param {C.Vec3} position2 @param {C.Vec3} [position3] */
     vmult(position2, position3) {
       position3 === void 0 && (position3 = new p())
       let elements = this.elements,
@@ -54,9 +62,11 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         position3
       )
     }
+    /** @param {number} t */
     smult(t) {
       for (let index = 0; index < this.elements.length; index++) this.elements[index] *= t
     }
+    /** @param {C.Mat3} t @param {C.Mat3} [n] */
     mmult(t, n) {
       n === void 0 && (n = new s())
       let elements = this.elements,
@@ -93,6 +103,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         n
       )
     }
+    /** @param {C.Vec3} position2 @param {C.Mat3} [n] */
     scale(position2, n) {
       n === void 0 && (n = new s())
       let elements = this.elements,
@@ -103,6 +114,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
           (elements2[3 * index + 2] = position2.z * elements[3 * index + 2]))
       return n
     }
+    /** @param {C.Vec3} position2 @param {C.Vec3} [position3] */
     solve(position2, position3) {
       position3 === void 0 && (position3 = new p())
       let e = 3,
@@ -130,6 +142,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         }
         if (o[r + i * r] !== 0)
           for (a = r + 1; a < l; a++) {
+            /** @type {number} */
             let f = o[r + i * a] / o[r + i * r]
             h = d
             do ((u = d - h), (o[u + i * a] = u <= r ? 0 : o[u + i * a] - o[u + i * r] * f))
@@ -145,10 +158,14 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         throw `Could not solve equation! Got x=[${position3.toString()}], b=[${position2.toString()}], A=[${this.toString()}]`
       return position3
     }
+    /** @overload @param {number} t @param {number} n @returns {number} */
+    /** @overload @param {number} t @param {number} n @param {number} e @returns {void} */
+    /** @param {number} t @param {number} n @param {number} [e] */
     e(t, n, e) {
       if (e === void 0) return this.elements[n + 3 * t]
       this.elements[n + 3 * t] = e
     }
+    /** @param {C.Mat3} t */
     copy(t) {
       for (let index = 0; index < t.elements.length; index++) this.elements[index] = t.elements[index]
       return this
@@ -158,6 +175,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
       for (let index = 0; index < 9; index++) t += this.elements[index] + ','
       return t
     }
+    /** @param {C.Mat3} [t] */
     reverse(t) {
       t === void 0 && (t = new s())
       let n = 3,
@@ -226,6 +244,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
       } while (o--)
       return t
     }
+    /** @param {C.Quaternion} position2 */
     setRotationFromQuaternion(position2) {
       let n = position2.x,
         e = position2.y,
@@ -257,6 +276,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         this
       )
     }
+    /** @param {C.Mat3} [t] */
     transpose(t) {
       t === void 0 && (t = new s())
       let elements = this.elements,
@@ -281,6 +301,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
   },
   hr = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   /** @type {typeof import('cannon-es').Vec3} */ p = class s {
+    /** @param {number} [t] @param {number} [n] @param {number} [e] */
     constructor(t, n, e) {
       ;(t === void 0 && (t = 0),
         n === void 0 && (n = 0),
@@ -289,6 +310,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         (this.y = n),
         (this.z = e))
     }
+    /** @param {C.Vec3} position2 @param {C.Vec3} [position3] */
     cross(position2, position3) {
       position3 === void 0 && (position3 = new s())
       let e = position2.x,
@@ -299,16 +321,23 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         c = this.z
       return ((position3.x = a * o - c * i), (position3.y = c * e - r * o), (position3.z = r * i - a * e), position3)
     }
+    /** @param {number} t @param {number} n @param {number} e */
     set(t, n, e) {
       return ((this.x = t), (this.y = n), (this.z = e), this)
     }
     setZero() {
       this.x = this.y = this.z = 0
     }
+    /** @overload @param {C.Vec3} position2 @returns {C.Vec3} */
+    /** @overload @param {C.Vec3} position2 @param {C.Vec3} position3 @returns {void} */
+    /** @param {C.Vec3} position2 @param {C.Vec3} [position3] */
     vadd(position2, position3) {
       if (position3) ((position3.x = position2.x + this.x), (position3.y = position2.y + this.y), (position3.z = position2.z + this.z))
       else return new s(this.x + position2.x, this.y + position2.y, this.z + position2.z)
     }
+    /** @overload @param {C.Vec3} position2 @returns {C.Vec3} */
+    /** @overload @param {C.Vec3} position2 @param {C.Vec3} position3 @returns {void} */
+    /** @param {C.Vec3} position2 @param {C.Vec3} [position3] */
     vsub(position2, position3) {
       if (position3) ((position3.x = this.x - position2.x), (position3.y = this.y - position2.y), (position3.z = this.z - position2.z))
       else return new s(this.x - position2.x, this.y - position2.y, this.z - position2.z)
@@ -327,6 +356,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
       } else ((this.x = 0), (this.y = 0), (this.z = 0))
       return root
     }
+    /** @param {C.Vec3} [position2] */
     unit(position2) {
       position2 === void 0 && (position2 = new s())
       let n = this.x,
@@ -349,6 +379,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
     lengthSquared() {
       return this.dot(this)
     }
+    /** @param {C.Vec3} position2 */
     distanceTo(position2) {
       let n = this.x,
         e = this.y,
@@ -358,6 +389,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         a = position2.z
       return Math.sqrt((o - n) * (o - n) + (r - e) * (r - e) + (a - i) * (a - i))
     }
+    /** @param {C.Vec3} position2 */
     distanceSquared(position2) {
       let n = this.x,
         e = this.y,
@@ -367,6 +399,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         a = position2.z
       return (o - n) * (o - n) + (r - e) * (r - e) + (a - i) * (a - i)
     }
+    /** @param {number} t @param {C.Vec3} [position2] */
     scale(t, position2) {
       position2 === void 0 && (position2 = new s())
       let e = this.x,
@@ -374,6 +407,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         o = this.z
       return ((position2.x = t * e), (position2.y = t * i), (position2.z = t * o), position2)
     }
+    /** @param {C.Vec3} position2 @param {C.Vec3} [position3] */
     vmul(position2, position3) {
       return (
         position3 === void 0 && (position3 = new s()),
@@ -383,6 +417,7 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         position3
       )
     }
+    /** @param {number} t @param {C.Vec3} position2 @param {C.Vec3} [position3] */
     addScaledVector(t, position2, position3) {
       return (
         position3 === void 0 && (position3 = new s()),
@@ -392,15 +427,18 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
         position3
       )
     }
+    /** @param {C.Vec3} position2 */
     dot(position2) {
       return this.x * position2.x + this.y * position2.y + this.z * position2.z
     }
     isZero() {
       return this.x === 0 && this.y === 0 && this.z === 0
     }
+    /** @param {C.Vec3} [position2] @returns {C.Vec3} */
     negate(position2) {
       return (position2 === void 0 && (position2 = new s()), (position2.x = -this.x), (position2.y = -this.y), (position2.z = -this.z), position2)
     }
+    /** @param {C.Vec3} t @param {C.Vec3} n */
     tangents(t, n) {
       let e = this.length()
       if (e > 0) {
@@ -415,30 +453,36 @@ var /** @type {typeof import('cannon-es').Mat3} */ PhysicsMatrix3 = class s {
     toString() {
       return `${this.x},${this.y},${this.z}`
     }
+    /** @returns {[number,number,number]} */
     toArray() {
       return [this.x, this.y, this.z]
     }
+    /** @param {C.Vec3} position2 */
     copy(position2) {
       return ((this.x = position2.x), (this.y = position2.y), (this.z = position2.z), this)
     }
+    /** @param {C.Vec3} position2 @param {number} n @param {C.Vec3} position3 */
     lerp(position2, n, position3) {
       let i = this.x,
         o = this.y,
         r = this.z
       ;((position3.x = i + (position2.x - i) * n), (position3.y = o + (position2.y - o) * n), (position3.z = r + (position2.z - r) * n))
     }
+    /** @param {C.Vec3} position2 @param {number} [n] */
     almostEquals(position2, n) {
       return (
         n === void 0 && (n = 1e-6),
         !(Math.abs(this.x - position2.x) > n || Math.abs(this.y - position2.y) > n || Math.abs(this.z - position2.z) > n)
       )
     }
+    /** @param {number} [t] */
     almostZero(t) {
       return (
         t === void 0 && (t = 1e-6),
         !(Math.abs(this.x) > t || Math.abs(this.y) > t || Math.abs(this.z) > t)
       )
     }
+    /** @param {C.Vec3} t @param {number} [n] @returns {boolean} */
     isAntiparallelTo(t, n) {
       return (this.negate(Pi), Pi.almostEquals(t, n))
     }
@@ -454,6 +498,7 @@ var ur = new p(),
   dr = new p(),
   Pi = new p(),
   /** @type {typeof import('cannon-es').AABB} */ ft = class s {
+    /** @param {ConstructorParameters<typeof C.AABB>[0]} [t] */
     constructor(t) {
       ;(t === void 0 && (t = {}),
         (this.lowerBound = new p()),
@@ -461,6 +506,7 @@ var ur = new p(),
         t.lowerBound && this.lowerBound.copy(t.lowerBound),
         t.upperBound && this.upperBound.copy(t.upperBound))
     }
+    /** @param {C.Vec3[]} t @param {C.Vec3} [n] @param {C.Quaternion} [e] @param {number} [i] */
     setFromPoints(t, n, e, i) {
       let lowerBound = this.lowerBound,
         upperBound = this.upperBound,
@@ -482,12 +528,14 @@ var ur = new p(),
         this
       )
     }
+    /** @param {C.AABB} t */
     copy(t) {
       return (this.lowerBound.copy(t.lowerBound), this.upperBound.copy(t.upperBound), this)
     }
     clone() {
       return new s().copy(this)
     }
+    /** @param {C.AABB} t */
     extend(t) {
       ;((this.lowerBound.x = Math.min(this.lowerBound.x, t.lowerBound.x)),
         (this.upperBound.x = Math.max(this.upperBound.x, t.upperBound.x)),
@@ -496,6 +544,7 @@ var ur = new p(),
         (this.lowerBound.z = Math.min(this.lowerBound.z, t.lowerBound.z)),
         (this.upperBound.z = Math.max(this.upperBound.z, t.upperBound.z)))
     }
+    /** @param {C.AABB} t */
     overlaps(t) {
       let lowerBound = this.lowerBound,
         upperBound = this.upperBound,
@@ -511,6 +560,7 @@ var ur = new p(),
         upperBound = this.upperBound
       return (upperBound.x - lowerBound.x) * (upperBound.y - lowerBound.y) * (upperBound.z - lowerBound.z)
     }
+    /** @param {C.AABB} t */
     contains(t) {
       let lowerBound = this.lowerBound,
         upperBound = this.upperBound,
@@ -518,6 +568,14 @@ var ur = new p(),
         upperBound2 = t.upperBound
       return lowerBound.x <= lowerBound2.x && upperBound.x >= upperBound2.x && lowerBound.y <= lowerBound2.y && upperBound.y >= upperBound2.y && lowerBound.z <= lowerBound2.z && upperBound.z >= upperBound2.z
     }
+    /** @param {C.Vec3} t
+     * @param {C.Vec3} n
+     * @param {C.Vec3} e
+     * @param {C.Vec3} i
+     * @param {C.Vec3} o
+     * @param {C.Vec3} r
+     * @param {C.Vec3} a
+     * @param {C.Vec3} c */
     getCorners(t, n, e, i, o, r, a, c) {
       let lowerBound = this.lowerBound,
         upperBound = this.upperBound
@@ -530,6 +588,7 @@ var ur = new p(),
         a.set(lowerBound.x, lowerBound.y, upperBound.z),
         c.copy(upperBound))
     }
+    /** @param {C.Transform} t @param {C.AABB} n */
     toLocalFrame(t, n) {
       let e = Ri,
         i = e[0],
@@ -547,6 +606,7 @@ var ur = new p(),
       }
       return n.setFromPoints(e)
     }
+    /** @param {C.Transform} t @param {C.AABB} n */
     toWorldFrame(t, n) {
       let e = Ri,
         i = e[0],
@@ -564,6 +624,7 @@ var ur = new p(),
       }
       return n.setFromPoints(e)
     }
+    /** @param {C.Ray} t */
     overlapsRay(t) {
       let { direction, from } = t,
         i = 1 / direction.x,
@@ -584,8 +645,9 @@ var ur = new p(),
   Ri = [new p(), new p(), new p(), new p(), new p(), new p(), new p(), new p()],
   /** @type {typeof import('cannon-es').ArrayCollisionMatrix} */ ArrayCollisionMatrix = class {
     constructor() {
-      this.matrix = []
+      this.matrix = /** @type {number[]} */ ([])
     }
+    /** @param {C.Body} t @param {C.Body} n */
     get(t, n) {
       let { index } = t,
         { index: index2 } = n
@@ -595,6 +657,7 @@ var ur = new p(),
       }
       return this.matrix[((index * (index + 1)) >> 1) + index2 - 1]
     }
+    /** @param {C.Body} t @param {C.Body} n @param {boolean} e */
     set(t, n, e) {
       let { index } = t,
         { index: index2 } = n
@@ -607,24 +670,29 @@ var ur = new p(),
     reset() {
       for (let index = 0, n = this.matrix.length; index !== n; index++) this.matrix[index] = 0
     }
+    /** @param {number} t */
     setNumObjects(t) {
       this.matrix.length = (t * (t - 1)) >> 1
     }
   },
-  /** @type {typeof import('cannon-es').EventTarget} */ Xe = class {
+  /** @type {LocalConstructor<typeof import('cannon-es').EventTarget>} */ Xe = class {
+    /** @param {string} t @param {EventListener} n */
     addEventListener(t, n) {
-      this._listeners === void 0 && (this._listeners = {})
+      this._listeners === void 0 && (this._listeners = /** @type {Record<string,EventListener[]>} */ ({}))
       let _listeners = this._listeners
       return (_listeners[t] === void 0 && (_listeners[t] = []), _listeners[t].includes(n) || _listeners[t].push(n), this)
     }
+    /** @param {string} t @param {EventListener} n */
     hasEventListener(t, n) {
       if (this._listeners === void 0) return !1
       let _listeners = this._listeners
       return !!(_listeners[t] !== void 0 && _listeners[t].includes(n))
     }
+    /** @param {string} t */
     hasAnyEventListener(t) {
       return this._listeners === void 0 ? !1 : this._listeners[t] !== void 0
     }
+    /** @param {string} t @param {EventListener} n */
     removeEventListener(t, n) {
       if (this._listeners === void 0) return this
       let _listeners = this._listeners
@@ -632,6 +700,7 @@ var ur = new p(),
       let i = _listeners[t].indexOf(n)
       return (i !== -1 && _listeners[t].splice(i, 1), this)
     }
+    /** @param {PhysicsEvent} t */
     dispatchEvent(t) {
       if (this._listeners === void 0) return this
       let _listener = this._listeners[t.type]
@@ -643,6 +712,7 @@ var ur = new p(),
     }
   },
   /** @type {typeof import('cannon-es').Quaternion} */ PhysicsQuaternion = class s {
+    /** @param {number} [t] @param {number} [n] @param {number} [e] @param {number} [i] */
     constructor(t, n, e, i) {
       ;(t === void 0 && (t = 0),
         n === void 0 && (n = 0),
@@ -653,19 +723,23 @@ var ur = new p(),
         (this.z = e),
         (this.w = i))
     }
+    /** @param {number} t @param {number} n @param {number} e @param {number} i */
     set(t, n, e, i) {
       return ((this.x = t), (this.y = n), (this.z = e), (this.w = i), this)
     }
     toString() {
       return `${this.x},${this.y},${this.z},${this.w}`
     }
+    /** @returns {[number,number,number,number]} */
     toArray() {
       return [this.x, this.y, this.z, this.w]
     }
+    /** @param {C.Vec3} position2 @param {number} n */
     setFromAxisAngle(position2, n) {
       let sine = Math.sin(n * 0.5)
       return ((this.x = position2.x * sine), (this.y = position2.y * sine), (this.z = position2.z * sine), (this.w = Math.cos(n * 0.5)), this)
     }
+    /** @param {C.Vec3} [position2] @returns {[C.Vec3,number]} */
     toAxisAngle(position2) {
       ;(position2 === void 0 && (position2 = new p()), this.normalize())
       let n = 2 * Math.acos(this.w),
@@ -677,6 +751,7 @@ var ur = new p(),
         [position2, n]
       )
     }
+    /** @param {C.Vec3} vector @param {C.Vec3} n */
     setFromVectors(vector, n) {
       if (vector.isAntiparallelTo(n)) {
         let e = pr,
@@ -692,6 +767,7 @@ var ur = new p(),
       }
       return this
     }
+    /** @param {C.Quaternion} position2 @param {C.Quaternion} [position3] */
     mult(position2, position3) {
       position3 === void 0 && (position3 = new s())
       let e = this.x,
@@ -710,6 +786,7 @@ var ur = new p(),
         position3
       )
     }
+    /** @param {C.Quaternion} [position2] */
     inverse(position2) {
       position2 === void 0 && (position2 = new s())
       let n = this.x,
@@ -720,6 +797,7 @@ var ur = new p(),
       let r = 1 / (n * n + e * e + i * i + o * o)
       return ((position2.x *= r), (position2.y *= r), (position2.z *= r), (position2.w *= r), position2)
     }
+    /** @param {C.Quaternion} [position2] */
     conjugate(position2) {
       return (
         position2 === void 0 && (position2 = new s()),
@@ -748,6 +826,7 @@ var ur = new p(),
         this
       )
     }
+    /** @param {C.Vec3} position2 @param {C.Vec3} [position3] */
     vmult(position2, position3) {
       position3 === void 0 && (position3 = new p())
       let e = position2.x,
@@ -768,9 +847,11 @@ var ur = new p(),
         position3
       )
     }
+    /** @param {C.Quaternion} position2 */
     copy(position2) {
       return ((this.x = position2.x), (this.y = position2.y), (this.z = position2.z), (this.w = position2.w), this)
     }
+    /** @param {C.Vec3} position2 @param {string} [n] */
     toEuler(position2, n) {
       n === void 0 && (n = 'YZX')
       let e,
@@ -799,8 +880,9 @@ var ur = new p(),
         default:
           throw new Error(`Euler order ${n} not supported yet.`)
       }
-      ;((position2.y = e), (position2.z = i), (position2.x = o))
+      ;((position2.y = e), (position2.z = /** @type {number} */ (i)), (position2.x = /** @type {number} */ (o)))
     }
+    /** @param {number} t @param {number} n @param {number} e @param {string} [i] */
     setFromEuler(t, n, e, i) {
       i === void 0 && (i = 'XYZ')
       let cosine = Math.cos(t / 2),
@@ -846,6 +928,7 @@ var ur = new p(),
     clone() {
       return new s(this.x, this.y, this.z, this.w)
     }
+    /** @param {C.Quaternion} position2 @param {number} n @param {C.Quaternion} [position3] */
     slerp(position2, n, position3) {
       position3 === void 0 && (position3 = new s())
       let i = this.x,
@@ -877,6 +960,7 @@ var ur = new p(),
         position3
       )
     }
+    /** @param {C.Vec3} position2 @param {number} n @param {C.Vec3} position3 @param {C.Quaternion} [position4] */
     integrate(position2, n, position3, position4) {
       position4 === void 0 && (position4 = new s())
       let o = position2.x * position3.x,
@@ -898,6 +982,7 @@ var ur = new p(),
   },
   pr = new p(),
   fr = new p(),
+  /** @type {typeof C.Shape.types} */
   types = {
     SPHERE: 1,
     PLANE: 2,
@@ -910,26 +995,30 @@ var ur = new p(),
     TRIMESH: 256,
   },
   /** @type {typeof import('cannon-es').Shape} */ PhysicsShape = class s {
+    /** @param {ConstructorParameters<typeof C.Shape>[0]} [t] */
     constructor(t) {
       ;(t === void 0 && (t = {}),
         (this.id = s.idCounter++),
-        (this.type = t.type || 0),
+        (this.type = /** @type {C.ShapeType|0} */ (t.type || 0)),
         (this.boundingSphereRadius = 0),
         (this.collisionResponse = t.collisionResponse ? t.collisionResponse : !0),
         (this.collisionFilterGroup = t.collisionFilterGroup !== void 0 ? t.collisionFilterGroup : 1),
         (this.collisionFilterMask = t.collisionFilterMask !== void 0 ? t.collisionFilterMask : -1),
         (this.material = t.material ? t.material : null),
-        (this.body = null))
+        (this.body = /** @type {C.Body|null} */ (null)))
     }
     updateBoundingSphereRadius() {
       throw `computeBoundingSphereRadius() not implemented for shape type ${this.type}`
     }
+    /** @returns {never} */
     volume() {
       throw `volume() not implemented for shape type ${this.type}`
     }
+    /** @param {number} t @param {C.Vec3} n */
     calculateLocalInertia(t, n) {
       throw `calculateLocalInertia() not implemented for shape type ${this.type}`
     }
+    /** @param {C.Vec3} t @param {C.Quaternion} n @param {C.Vec3} e @param {C.Vec3} i */
     calculateWorldAABB(t, n, e, i) {
       throw `calculateWorldAABB() not implemented for shape type ${this.type}`
     }

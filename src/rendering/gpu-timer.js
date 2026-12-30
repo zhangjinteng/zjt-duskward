@@ -3,7 +3,9 @@
 function createGpuTimer(e) {
   let extension = e.getExtension('EXT_disjoint_timer_query_webgl2')
   if (!extension) return null
+  /** @type {{ frame: number, query: WebGLQuery, sample?: import('../../types/index.ts').GpuSample | null }[]} */
   let t = [],
+    /** @type {WebGLQuery | null} */
     query = null,
     E = 0
   return {
@@ -32,7 +34,7 @@ function createGpuTimer(e) {
         return
       }
       for (; t.length && e.getQueryParameter(t[0].query, e.QUERY_RESULT_AVAILABLE);) {
-        let { frame, query: query3, sample } = t.shift()
+        let { frame, query: query3, sample } = /** @type {NonNullable<ReturnType<typeof t.shift>>} */ (t.shift())
         ;(u(frame, e.getQueryParameter(query3, e.QUERY_RESULT) / 1e6, sample), e.deleteQuery(query3))
       }
     },

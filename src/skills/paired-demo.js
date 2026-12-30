@@ -7,7 +7,7 @@ import { pairedCombos } from '../config/paired-combos.js'
  * @returns {{ gap: number, steps: import('../../types/index.ts').DemoStep[] }}
  */
 function pairedDemo(i, o) {
-  let pairedCombo = pairedCombos[i.id + '+' + o.id]
+  let pairedCombo = /** @type {{gap:number,cues: [number,string,import('../../types/index.ts').Weapon,{hold:number}?][]}} */ (pairedCombos[/** @type {keyof typeof pairedCombos} */ (i.id + '+' + o.id)])
   if (!pairedCombo) throw new RangeError('No paired demo for ' + i.id + ' and ' + o.id)
   let g = e(i.id, o.id, i.skills),
     f = e(o.id, i.id, o.skills),
@@ -15,7 +15,7 @@ function pairedDemo(i, o) {
     steps = pairedCombo.cues.map(([b, n, s, h]) => {
       let d = (s === i.id ? g : f).find((k) => k.id === n)
       if (!d) throw new RangeError('Missing paired move ' + s + '/' + n)
-      let binding = r === s ? d.binding : m(d.binding)
+      let binding = r === s ? d.binding : m(/** @type {Parameters<typeof m>[0]} */ (d.binding))
       return (
         (r = s),
         {

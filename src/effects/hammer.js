@@ -1,4 +1,9 @@
 // 按蓄力、格挡和落锤时间安排特效。地面冲击点与空中锤头的位置需分别计算。
+/** @import * as THREE from 'three' */
+/** @import * as Wm from '../skills/weapon-motions/contracts.ts' */
+/** @import * as Fx from './contracts.ts' */
+/** @import * as IdleTypes from '../animation/idle.ts' */
+/** @import * as BoundariesTypes from '../../types/boundaries.ts' */
 import {
   M as Ct,
   N as Ft,
@@ -234,7 +239,7 @@ void main(){
   #include <colorspace_fragment>
 }`,
   Ot = class extends Bt {
-    constructor(o) {
+    constructor(/** @type {THREE.Group} */ o) {
       super(o, 768)
       let { material } = this.mesh
       ;((this.mesh.name = 'Hammer fragments'),
@@ -249,6 +254,7 @@ void main(){
           blendDst: Ut,
         }))
     }
+    /** @param {number} [o] */
     end(o) {
       ;((this.mesh.material.uniforms.strength.value = o), super.end())
     }
@@ -256,14 +262,14 @@ void main(){
       ;(this.mesh.removeFromParent(), this.mesh.material.dispose(), this.mesh.geometry.dispose())
     }
   }
-var G = [1, 0.36, 0.044],
-  E = [1, 0.85, 0.52],
-  Z = [0.045, 0.51, 1.28],
-  H = [0.51, 1, 1.34],
-  ct = [0.46, 0.081, 1.15],
-  N = [1.23, 0.128, 0.021],
-  Rt = [0.12, 0.089, 0.135]
-function tt(t, o, s, e, a, angle, u, h, n = !1) {
+var /** @type {Wm.RGB} */ G = [1, 0.36, 0.044],
+  /** @type {Wm.RGB} */ E = [1, 0.85, 0.52],
+  /** @type {Wm.RGB} */ Z = [0.045, 0.51, 1.28],
+  /** @type {Wm.RGB} */ H = [0.51, 1, 1.34],
+  /** @type {Wm.RGB} */ ct = [0.46, 0.081, 1.15],
+  /** @type {Wm.RGB} */ N = [1.23, 0.128, 0.021],
+  /** @type {Wm.RGB} */ Rt = [0.12, 0.089, 0.135]
+function tt(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {number} */ e, /** @type {number} */ a, /** @type {number} */ angle, /** @type {Wm.RGB} */ u, /** @type {number} */ h, n = !1) {
   if (a < 0.005 || e < 0.002 || h <= 0.005) return
   let layer = t.layer,
     d = t
@@ -298,7 +304,7 @@ function tt(t, o, s, e, a, angle, u, h, n = !1) {
       : (layer.quad(B, L, v, v, u, h * 0.21, y), layer.quad(Y, U, v, v, u, h * 0.32, y)),
     t.line(Y, m, Math.min(e * 0.13, 0.023), u, h * (n ? 2.6 : 0.97)))
 }
-function vo(t, o, s, e, a, i, u, h, n) {
+function vo(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ u, /** @type {Wm.RGB} */ h, /** @type {number} */ n) {
   let fraction = easeOutCubic(i / 0.31),
     d = a * (0.81 + 0.44 * q(u + 1)),
     from = t.offset(o, s, a * 0.054),
@@ -335,19 +341,19 @@ function vo(t, o, s, e, a, i, u, h, n) {
       from.copy(r))
   }
 }
-function vt(t, o, s, e, a, i, u) {
+function vt(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ u) {
   return t
     .offset(o, s, a)
     .addScaledVector(e, i * a)
     .setY(o.y + u)
 }
-function yt(t, position, position2, e, a) {
+function yt(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ position, /** @type {THREE.Vector3} */ position2, /** @type {Wm.RGB} */ e, /** @type {number} */ a) {
   let eye = t.layer.eye
   ;(position2.x - position.x) * (eye.z - position.z) <= (position2.z - position.z) * (eye.x - position.x) ||
     t.layer.quad(t.floor(position, 0.002), t.floor(position2, 0.002), position2, position, e, a, ot, -1, 1, 1.52)
 }
-var Xt = [0, 0, 0]
-function yo(t, o, s, e, a, i, u, h, n, c, d) {
+var /** @type {Wm.RGB} */ Xt = [0, 0, 0]
+function yo(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e, /** @type {THREE.Vector3} */ a, /** @type {number} */ i, /** @type {number} */ u, /** @type {number} */ h, /** @type {number} */ n, /** @type {Wm.RGB} */ c, /** @type {number} */ d) {
   let p = 0.098 + 0.051 * q(n + 1),
     r = 0.19 + 0.092 * q(n + 2),
     l = h - p - r,
@@ -394,7 +400,7 @@ function yo(t, o, s, e, a, i, u, h, n, c, d) {
     yt(t, T, C, c, 0.043 * A),
     yt(t, C, L, c, 0.16 * A))
 }
-function go(t, o, s, e, a, i, u, h, n) {
+function go(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {number} */ s, /** @type {THREE.Vector3} */ e, /** @type {number} */ a, /** @type {number} */ i, /** @type {Wm.RGB} */ u, /** @type {number} */ h, /** @type {number} */ n) {
   let c = t.v(),
     d = t.v(),
     p = t.v()
@@ -431,7 +437,7 @@ function go(t, o, s, e, a, i, u, h, n) {
     }
   }
 }
-function zt(t, o, s, e, a, i, u, h) {
+function zt(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {number} */ s, /** @type {number} */ e, /** @type {Wm.RGB} */ a, /** @type {number} */ i, /** @type {boolean} */ u, /** @type {number} */ h) {
   let n = s / (u ? 1.34 : 0.86)
   if (n < 0 || n >= 1) return
   let c = P(n, 1, 0.56),
@@ -467,7 +473,7 @@ function zt(t, o, s, e, a, i, u, h) {
   t.reduced ||
     (go(t, d, e, position, u ? s : s * 1.32, i, a, u ? 10 : 4, h), t.mist(d, s * 1.36, e * 0.73, Rt, u ? 8 : 4))
 }
-function ut(t, o, s, e, a, i, u) {
+function ut(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {number} */ e, /** @type {number} */ a, /** @type {Wm.RGB} */ i, /** @type {number} */ u) {
   if (e < 0.004 || u < 0.004) return
   let h = t.offset(o, s, e),
     n = t.v().crossVectors(s, t.v().subVectors(t.layer.eye, o)).setLength(a)
@@ -482,7 +488,7 @@ function ut(t, o, s, e, a, i, u) {
   ),
     t.line(o, h, a * 0.054, i, 0.95 * u))
 }
-function Gt(t, o, s, e, a, i) {
+function Gt(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {number} */ s, /** @type {number} */ e, /** @type {Wm.RGB} */ a, /** @type {boolean} */ i) {
   if (s < 0 || s > 1.13) return
   let u = t.v().subVectors(t.layer.eye, o).setY(0).normalize(),
     h = t.reduced ? 4 : 7,
@@ -516,8 +522,8 @@ function Gt(t, o, s, e, a, i) {
     }
   }
 }
-var bt = [1, 0.48, 0.095],
-  fo = [0.018, 0.13, 0.29],
+var /** @type {Wm.RGB} */ bt = [1, 0.48, 0.095],
+  /** @type {Wm.RGB} */ fo = [0.018, 0.13, 0.29],
   Vt = [
     [0.028, 0.55, 0.72, 0.98],
     [0.165, 0.26, 0.87, 0.55],
@@ -526,7 +532,7 @@ var bt = [1, 0.48, 0.095],
     [0.045, -0.58, 0.446, -0.52],
     [0.018, -0.88, 0.085, -0.81],
   ]
-function bo(t, o, s, e, a, i, u) {
+function bo(/** @type {Fx.HammerBrush} */ t, /** @type {Wm.Frame} */ o, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e, /** @type {number} */ a, /** @type {Fx.Guard} */ i, /** @type {number|undefined} */ u) {
   let { t: h, held, reduced } = t,
     d = j(h, 0.085, 0.45, i.charge, i.charge + 0.27)
   if (!d) return
@@ -594,7 +600,7 @@ function bo(t, o, s, e, a, i, u) {
     t.glint(V, 0.18 * d, H, b),
     t.illuminate(g, Z, b * 1.57))
 }
-function Jt(t, o, s, e, a, i, u) {
+function Jt(/** @type {Fx.HammerBrush} */ t, /** @type {Wm.Frame} */ o, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e, /** @type {number} */ a, /** @type {Wm.RGB} */ i, /** @type {boolean} */ u) {
   let to2 = P(a, -0.139, 0.139),
     from = P(a, 0.007, 0.258),
     c = j(a, -0.139, -0.024, 0.077, 0.232) * (u ? 0.65 : 1)
@@ -628,7 +634,7 @@ function Jt(t, o, s, e, a, i, u) {
   }
   u || t.glint(l, 0.135, i, c)
 }
-function qt(t, o, s, e, a, i, u) {
+function qt(/** @type {Fx.HammerBrush} */ t, /** @type {Wm.Frame} */ o, /** @type {number} */ s, /** @type {number} */ e, /** @type {Wm.RGB} */ a, /** @type {Fx.Guard} */ i, /** @type {number|undefined} */ u) {
   let h = t.offset(o.root, o.forward, 1.05).setY(1.07),
     n = t.v().crossVectors(vector3, o.forward).normalize()
   if (i.key === 'guard') bo(t, o, h, n, e, i, u)
@@ -642,7 +648,7 @@ function qt(t, o, s, e, a, i, u) {
   }
 }
 var weakMap = new WeakMap()
-function Vo(t) {
+function Vo(/** @type {Fx.HammerBrush} */ t) {
   let o = weakMap.get(t)
   return (
     o ||
@@ -659,7 +665,7 @@ function Vo(t) {
     o
   )
 }
-function Qt(t, from, to2, e, a, i, u = !1) {
+function Qt(/** @type {Fx.HammerBrush} */ t, /** @type {number} */ from, /** @type {number} */ to2, /** @type {Wm.RGB} */ e, /** @type {number} */ a, /** @type {number} */ i, u = !1) {
   let h = t.t,
     n = Math.min(h, to2),
     c = Math.max(from, h - i)
@@ -743,7 +749,7 @@ function Qt(t, from, to2, e, a, i, u = !1) {
       t.line(U, F, 0.011, e, W * 1.05))
   }
 }
-function dt(t, o, s, e, a, i, u, h = 0.18) {
+function dt(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {Wm.RGB} */ e, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ u, h = 0.18) {
   if (i <= 0.005) return
   let n = t.v().copy(o),
     c = t.v(),
@@ -751,7 +757,7 @@ function dt(t, o, s, e, a, i, u, h = 0.18) {
     p = t.reduced ? 0 : (t.t + t.held) * 15,
     r = u + 37 * Math.floor(p),
     fraction = smoothStep(p - Math.floor(p)),
-    f = (v) => lerp(q(r + v), q(r + 37 + v), fraction),
+    f = (/** @type {number} */ v) => lerp(q(r + v), q(r + 37 + v), fraction),
     g = t.reduced ? 5 : 11,
     m = t.v().subVectors(s, o).cross(vector3).normalize()
   m.lengthSq() || m.copy(t.light.right)
@@ -768,7 +774,7 @@ function dt(t, o, s, e, a, i, u, h = 0.18) {
       n.copy(c))
   }
 }
-function Nt(t, o, s, e, a, i, angle, h = 28) {
+function Nt(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {number} */ s, /** @type {number} */ e, /** @type {Wm.RGB} */ a, /** @type {number} */ i, /** @type {number} */ angle, h = 28) {
   let sine = Math.sin(angle),
     cosine = Math.cos(angle),
     d = t.v(),
@@ -795,7 +801,7 @@ function Nt(t, o, s, e, a, i, angle, h = 28) {
       p.copy(l))
   }
 }
-function $t(t, o, s) {
+function $t(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.Hammer&{charge:number}} */ o, /** @type {Wm.RGB} */ s) {
   let { t: e, held, strength, current } = t,
     h = e + held,
     n = P(e, 0, o.charge) * (0.36 + 0.64 * strength) * P(e, o.charge + 0.32, o.charge)
@@ -827,7 +833,7 @@ function $t(t, o, s) {
   }
   strength > 0.89 && dt(t, current.base, current.tip, s, 0.013, n, 99, 0.16)
 }
-function xt(t, o, s, e, a, i) {
+function xt(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {number} */ e, /** @type {number} */ a, /** @type {Wm.RGB} */ i) {
   let u = t.reduced ? 4 : 9,
     h = t.v(),
     n = t.v(),
@@ -844,7 +850,7 @@ function xt(t, o, s, e, a, i) {
       t.line(h, n, 0.0022 * e, E, a * 2))
   }
 }
-function Mo(t, position, s, e, a) {
+function Mo(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ position, /** @type {number} */ s, /** @type {number} */ e, /** @type {number} */ a) {
   let i = t.v(),
     u = t.v(),
     h = t.v()
@@ -883,9 +889,9 @@ function Mo(t, position, s, e, a) {
         index2 % 9 === 0 && t.glint(i, 0.062, E, p))
     }
 }
-function to(t, o, s, e = 2.66) {
+function to(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.Hammer} */ o, /** @type {THREE.Vector3} */ s, e = 2.66) {
   let { t: a, held, strength, reduced } = t,
-    n = o.beats.at(-1),
+    n = /** @type {number} */ (o.beats.at(-1)),
     c = a - n,
     d = reduced ? 0 : a + held,
     p = j(a, 0.08, 0.62, n - 0.085, n + 0.012) * (0.57 + 0.43 * strength)
@@ -908,7 +914,7 @@ function to(t, o, s, e = 2.66) {
       p * (0.72 + g),
     ))
 }
-function oo(t, o, s, e) {
+function oo(/** @type {Fx.HammerBrush} */ t, /** @type {IdleTypes.PlanarPoint} */ o, /** @type {number} */ s, /** @type {number} */ e) {
   if (s >= 1.11 || t.reduced) return
   let a = t.floor(o, 0.04),
     position = t.v().subVectors(t.layer.eye, a).setY(0).normalize(),
@@ -961,14 +967,14 @@ function oo(t, o, s, e) {
     t.glint(h, 0.12, g ? G : ct, V)
   }
 }
-var Pt = [0.027, 0.045, 0.33],
-  It = [0.21, 0.118, 1.27],
-  mt = [0.047, 0.93, 1.35],
+var /** @type {Wm.RGB} */ Pt = [0.027, 0.045, 0.33],
+  /** @type {Wm.RGB} */ It = [0.21, 0.118, 1.27],
+  /** @type {Wm.RGB} */ mt = [0.047, 0.93, 1.35],
   So = [mt, Pt, It, Z, Pt, Z]
-function kt(t, o, s, e, a, i, u) {
+function kt(/** @type {THREE.Vector3} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {THREE.Vector3} */ e, /** @type {THREE.Vector3} */ a, /** @type {THREE.Vector3} */ i, /** @type {THREE.Vector3} */ u) {
   return (e.subVectors(o, t).cross(a.subVectors(s, t)), e.dot(i.subVectors(u, t)) > 0)
 }
-function wo(t, o, position, e, a, i) {
+function wo(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ position, /** @type {number} */ e, /** @type {number} */ a, /** @type {number} */ i) {
   let u = e * 0.237,
     h = t.offset(o, position, e * 0.39),
     n = t.offset(o, position, e * 0.71),
@@ -1025,7 +1031,7 @@ function wo(t, o, position, e, a, i) {
     l.copy(f)
   }
 }
-function zo(t, o, s, e, a, i, u, h) {
+function zo(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {number} */ e, /** @type {number} */ a, /** @type {number} */ i, /** @type {number} */ u, /** @type {number} */ h) {
   if (h < 0.01 || u > 0.23) return
   let n = t.v().crossVectors(s, t.v().subVectors(t.layer.eye, o)).normalize(),
     c = t.v(),
@@ -1061,7 +1067,7 @@ function zo(t, o, s, e, a, i, u, h) {
     ;(c.copy(p), d.copy(r), g.copy(f))
   }
 }
-function qo(t, o, s, e, a, i) {
+function qo(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {number} */ e, /** @type {number} */ a, /** @type {number} */ i) {
   if (a < -0.79 || i <= 0) return
   let u = t.reduced ? 1 : 3
   for (let index = 0; index < u; index++) {
@@ -1083,7 +1089,7 @@ function qo(t, o, s, e, a, i) {
     ;(y && t.line(g, position, 0.015, H, y), d > 0 && d < 0.23 && t.glint(position2, 0.25, H, P(d, 0.23, 0)))
   }
 }
-function ko(t, o, s, e) {
+function ko(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {THREE.Vector3} */ s, /** @type {number} */ e) {
   let a = t.v(),
     position = t.v(),
     u = t.v(),
@@ -1106,12 +1112,12 @@ function ko(t, o, s, e) {
       h.copy(u))
   }
 }
-function eo(t, o, s) {
+function eo(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.Hammer} */ o, /** @type {THREE.Vector3} */ s) {
   let e = t.t,
-    a = o.beats.at(-1)
+    a = /** @type {number} */ (o.beats.at(-1))
   if (e <= o.beats[0] || e >= a + 1.31) return
-  let fraction = P(e, o.beats[1], o.pauses[2]),
-    u = j(e, o.beats[2], o.pauses[2], a - 0.45, a - 0.16),
+  let fraction = P(e, o.beats[1], /** @type {number[]} */ (o.pauses)[2]),
+    u = j(e, o.beats[2], /** @type {number[]} */ (o.pauses)[2], a - 0.45, a - 0.16),
     h
   for (let index = 0; index < 3; index++) {
     let beat = o.beats[index]
@@ -1129,7 +1135,7 @@ function eo(t, o, s) {
         (d ? 3.41 + 0.48 * fraction : 4.93) + 0.16 * Math.sin(l * 4 + index),
         d < 0 ? lerp(-2.59, -1.42, fraction) : d > 0 ? lerp(1.79, 5.45, fraction) : s.z + 0.05 - 2.2 * (1 - fraction),
       )
-    ;(index === 0 && (h = v), index === 1 && u > 0.005 && ko(t, h, v, u))
+    ;(index === 0 && (h = v), index === 1 && u > 0.005 && ko(t, /** @type {THREE.Vector3} */ (h), v, u))
     let from = t.floor(s)
     d ? ((from.z += d < 0 ? -4.1 : 1.83), (from.x += d < 0 ? 1.32 : 0.95)) : (from.x += 0.37)
     let V = t.point(beat, 'tip'),
@@ -1154,10 +1160,10 @@ function eo(t, o, s) {
         })))
   }
 }
-var Po = [0.157, 0.104, 0.082],
-  Io = [1.13, 0.235, 0.041],
-  Mt = [0.028, 0.92, 0.82]
-function Lo(t, o) {
+var /** @type {Wm.RGB} */ Po = [0.157, 0.104, 0.082],
+  /** @type {Wm.RGB} */ Io = [1.13, 0.235, 0.041],
+  /** @type {Wm.RGB} */ Mt = [0.028, 0.92, 0.82]
+function Lo(/** @type {Fx.HammerBrush} */ t, /** @type {number} */ o) {
   let { t: s, reduced, current } = t,
     i = 32 / 60,
     u = 101 / 60,
@@ -1215,7 +1221,7 @@ function Lo(t, o) {
       t.line(position, p, 0.012, index3 % 3 ? Mt : H, c * Math.sin(l * Math.PI)))
   }
 }
-function Yo(t, o, s) {
+function Yo(/** @type {Fx.HammerBrush} */ t, /** @type {number} */ o, /** @type {number} */ s) {
   let { t: e, reduced } = t,
     i = e < o + 0.27,
     u = i ? o : s,
@@ -1265,7 +1271,7 @@ function Yo(t, o, s) {
   let g = i ? 0.14 : u - 0.079
   t.mist(t.point(g, 'root'), (e - g) * 3, 1.19, Po, 7)
 }
-function To(t, o, s, e) {
+function To(/** @type {Fx.HammerBrush} */ t, /** @type {number} */ o, /** @type {Fx.HammerCue} */ s, /** @type {Fx.HammerCue} */ e) {
   let { t: a, reduced } = t,
     u = j(a, s.time - 0.025, s.time + 0.15, e.time, e.time + 0.22)
   if (!u) return
@@ -1330,18 +1336,18 @@ function To(t, o, s, e) {
       ;(y.copy(b), V.copy(M))
     }
 }
-function co(t, o, s) {
+function co(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.Hammer} */ o, /** @type {Fx.HammerCue[]} */ s) {
   let e = s[0],
-    a = s.at(-1)
+    a = /** @type {Fx.HammerCue} */ (s.at(-1))
   o.key === 'throw'
     ? Lo(t, a.time)
     : o.key === 'pursuit'
       ? Yo(t, e.time, a.time)
-      : o.key === 'launch' && To(t, o.pauses[0], e, a)
+      : o.key === 'launch' && To(t, /** @type {number[]} */ (o.pauses)[0], e, a)
 }
-var ao = [1.17, 0.052, 0.011],
-  Uo = [0.28, 0.105, 0.041]
-function _o(t, position, s, e, a) {
+var /** @type {Wm.RGB} */ ao = [1.17, 0.052, 0.011],
+  /** @type {Wm.RGB} */ Uo = [0.28, 0.105, 0.041]
+function _o(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ position, /** @type {number} */ s, /** @type {number} */ e, /** @type {number} */ a) {
   let i = P(s, 0, 0.26) * P(e, 0.42, 0.13)
   if (!i) return
   let u = t.v(),
@@ -1368,7 +1374,7 @@ function _o(t, position, s, e, a) {
   }
   t.illuminate(t.offset(position, vector3, 0.44), N, i * (1.93 + 0.46 * Math.cos(d * TAU)))
 }
-function Bo(t, o, s, e) {
+function Bo(/** @type {Fx.HammerBrush} */ t, /** @type {THREE.Vector3} */ o, /** @type {number} */ s, /** @type {number} */ e) {
   if (s <= 0 || s >= 1.09) return
   let a = t.v().subVectors(t.layer.eye, o).setY(0).normalize(),
     position = t.v(),
@@ -1428,7 +1434,7 @@ function Bo(t, o, s, e) {
     }
   }
 }
-function so(t, o, s) {
+function so(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.HammerCue} */ o, /** @type {number} */ s) {
   let e = t.t - o.time,
     a = j(t.t, s, s + 0.21, o.time - 0.32, o.time + 0.025)
   if (a) {
@@ -1480,10 +1486,10 @@ function so(t, o, s) {
       ut(t, position2, i, d * (0.97 + 0.9 * q(index2 * 41)), 0.26 * d, N, 0.96 * d))
   }
 }
-function no(t, o, s) {
+function no(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.Hammer} */ o, /** @type {Fx.HammerCue[]} */ s) {
   let e = s[0],
     a = s[1]
-  if (o.key === 'break') (so(t, e, 0.135), so(t, a, o.pauses[0]))
+  if (o.key === 'break') (so(t, e, 0.135), so(t, a, /** @type {number[]} */ (o.pauses)[0]))
   else if (t.t > e.time) {
     let i = 0.64 + 0.36 * t.strength,
       u = t.t - a.time,
@@ -1491,7 +1497,7 @@ function no(t, o, s) {
     ;(_o(t, h, t.t - e.time + t.held, u, i), Bo(t, h, u, i))
   }
 }
-function ro(t, o, s, e) {
+function ro(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.Hammer & {charge:number}} */ o, /** @type {number} */ s, /** @type {Wm.RGB} */ e) {
   let { t: a, reduced, held, strength } = t,
     n = o.key === 'surge',
     c = j(a, o.charge - 0.13, o.charge + 0.24, s - 0.05, s + 0.33)
@@ -1560,7 +1566,7 @@ function ro(t, o, s, e) {
         index3 % 7 === 0 && t.light.flare(position2, 0.044, 0.044, n ? H : E, L))
     }
 }
-function Lt(t, o, s, e = o.sample(t.beats[s])) {
+function Lt(/** @type {Fx.Hammer} */ t, /** @type {Wm.Track} */ o, /** @type {number} */ s, e = o.sample(t.beats[s])) {
   let tip = e.tip
   return t.key === 'execute' && !s
     ? tip.set(0.1, 1.05, e.root.z + 1.04)
@@ -1575,7 +1581,7 @@ function Lt(t, o, s, e = o.sample(t.beats[s])) {
 }
 function jo() {
   let actor = createActor(112, 'hero', 0, 0, 0)
-  return (o) => {
+  return (/** @type {Fx.HammerPreview} */ o) => {
     let { clock, clip } = o
     ;(Ft(clip.victim.travel, clock, actor),
       (actor.z += 1 - o.centerZ),
@@ -1587,10 +1593,10 @@ function jo() {
       (o.actors.length = 2))
   }
 }
-function io(t, o, s, e) {
-  let actor = createActor(112 + o, 'hero', 0, 0, Math.PI),
+function io(/** @type {Fx.Beat[]} */ t, /** @type {number} */ o, /** @type {Fx.Hammer} */ s, /** @type {number} */ e) {
+  let /** @type {Fx.Victim} */ actor = createActor(112 + o, 'hero', 0, 0, Math.PI),
     i = t[0],
-    position = t.at(-1),
+    position = /** @type {Fx.Beat} */ (t.at(-1)),
     { key, seconds } = s,
     c = e ? (e < 0 ? 0.97 : 1.41) : s.lift,
     d = e ? 1.54 : s.push,
@@ -1604,7 +1610,7 @@ function io(t, o, s, e) {
     y = s.stylized && key === 'world' && !e,
     hitYaw = Math.PI + e * 0.28,
     b = i.time - 0.47
-  return (M, S) => {
+  return (/** @type {Fx.HammerPreview} */ M, /** @type {boolean} */ S) => {
     let clock = M.clock
     if (clock < f || clock >= l) return
     let I = t.findLastIndex((St) => St.time <= clock),
@@ -1657,9 +1663,9 @@ function io(t, o, s, e) {
     ;(position2.block && _ >= 0 && (M.hero.flash = 0.29 * A), M.actors.push(actor))
   }
 }
-function Ge(t, o) {
+function Ge(/** @type {Wm.Track} */ t, /** @type {Fx.Hammer} */ o) {
   if (o.key === 'execute') return jo()
-  let s = []
+  let /** @type {Fx.Beat[][]} */ s = []
   for (let [a, time] of o.beats.entries()) {
     let u = t.sample(time),
       position = Lt(o, t, a, u),
@@ -1678,9 +1684,9 @@ function Ge(t, o) {
         y: Math.max(0, position.y - 1.26),
         low: position.y < 0.91,
       },
-      p = s.at(-1)
-    if (p && Math.abs(p.at(-1).z - position2.z) < 4.25) {
-      let position3 = p.at(-1),
+      /** @type {Fx.Beat[]|undefined} */ p = s.at(-1)
+    if (p && Math.abs(/** @type {Fx.Beat} */ (p.at(-1)).z - position2.z) < 4.25) {
+      let position3 = /** @type {Fx.Beat} */ (p.at(-1)),
         magnitude = Math.hypot(position2.x - position3.x, position2.z - position3.z)
       ;((position3.loft = position3.block || magnitude < 0.74 ? 0 : Math.min(0.62, magnitude * 0.17)),
         o.stylized && o.key === 'chain' && a === 2 && (position3.loft = 1.48),
@@ -1692,18 +1698,18 @@ function Ge(t, o) {
   }
   let e = s.map((a, index) => io(a, index, o, 0))
   if (['comet', 'world', 'quake', 'break', 'plunge'].includes(o.key)) {
-    let a = s.at(-1).slice(-1)
+    let a = /** @type {Fx.Beat[]} */ (s.at(-1)).slice(-1)
     for (let i of [-1.38, 1.38]) e.push(io(a, e.length, o, i))
   }
-  return (a, i) => {
+  return (/** @type {Fx.HammerPreview} */ a, /** @type {boolean} */ i) => {
     ;((a.actors.length = 1), (a.hero.flash = 0))
     for (let u of e) u(a, i)
   }
 }
-var Ao = [0.16, 0.095, 0.95],
-  Co = [0.022, 0.85, 0.86],
+var /** @type {Wm.RGB} */ Ao = [0.16, 0.095, 0.95],
+  /** @type {Wm.RGB} */ Co = [0.022, 0.85, 0.86],
   lo = [Z, Co, Ao]
-function po(t, o, s, e) {
+function po(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.HammerCue} */ o, /** @type {number} */ s, /** @type {Wm.RGB} */ e) {
   let { time, start, p: u } = o,
     h = t.t - start,
     n = time - start
@@ -1795,9 +1801,9 @@ function po(t, o, s, e) {
       index3 % 5 === 0 && t.glint(B, 0.08, e, 0.92 * A))
   }
 }
-var weakMap2 = new WeakMap(),
-  weakMap3 = new WeakMap(),
-  Ho = {
+var /** @type {WeakMap<Wm.Track,Fx.HammerCue[]>} */ weakMap2 = new WeakMap(),
+  /** @type {WeakMap<Wm.Track,Fx.HammerCue[]>} */ weakMap3 = new WeakMap(),
+  /** @type {Record<string,Wm.RGB>} */ Ho = {
     chain: G,
     crush: N,
     launch: Z,
@@ -1817,9 +1823,10 @@ var weakMap2 = new WeakMap(),
     world: G,
     comet: Z,
   }
-function Wo(t, o) {
+/** @returns {Fx.HammerCue[]} */
+function Wo(/** @type {Fx.Hammer} */ t, /** @type {Wm.Track} */ o) {
   let { beats, blockTimes, key } = t
-  return beats.map((beat, index) => {
+  return beats.map((/** @type {number} */ beat, /** @type {number} */ index) => {
     let n = Lt(t, o, index),
       c = o.sample(beat - 0.023),
       axis = o
@@ -1848,7 +1855,7 @@ function Wo(t, o) {
     }
   })
 }
-function Eo(t, o, s, e, a) {
+function Eo(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.HammerCue} */ o, /** @type {number} */ s, /** @type {number} */ e, /** @type {Wm.RGB} */ a) {
   if (t.reduced || s >= 0.235) return
   let { axis, seed } = o,
     h = o.contact ?? o.p,
@@ -1881,7 +1888,7 @@ function Eo(t, o, s, e, a) {
       t.line(c, p, e * 0.013 * v, a, v))
   }
 }
-function Zo(t, o, s, e, a) {
+function Zo(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.HammerCue} */ o, /** @type {number} */ s, /** @type {number} */ e, /** @type {Wm.RGB} */ a) {
   let { axis } = o,
     u = o.contact ?? o.p,
     progress = s / 0.26
@@ -1899,7 +1906,7 @@ function Zo(t, o, s, e, a) {
     m = t.v().copy(r).sub(d).add(vector)
   t.layer.quad(l, f, g, m, a, 1.12, Dt, -1, 1, progress)
 }
-function Do(t, o, s, e, a) {
+function Do(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.HammerCue} */ o, /** @type {number} */ s, /** @type {number} */ e, /** @type {Wm.RGB} */ a) {
   if (t.reduced || s >= 0.16) return
   let i = o.p,
     u = t.v().subVectors(t.layer.eye, i).normalize(),
@@ -1908,17 +1915,17 @@ function Do(t, o, s, e, a) {
   let n = t.v().crossVectors(h, u),
     c = Math.min(1.64, e) * P(s, 0.16, 0.018),
     d = t.offset(i, u, 0.24),
-    p = [1, 0.78, 0.33]
+    /** @type {Wm.RGB} */ p = [1, 0.78, 0.33]
   for (let r of [-1, 1]) {
     let l = t.offset(d, n, r * c * (r > 0 ? 1.7 : 0.77)),
       f = t.offset(d, h, r * c * 0.76).addScaledVector(n, r * 0.24 * c)
     ;(t.line(d, l, 0.049 * c, a, c * 2), t.line(d, l, 0.014 * c, p, c * 3), t.line(d, f, 0.016 * c, p, c * 2))
   }
 }
-function Ro(t, o, s, e, { key, charge, floorHit, stylized }) {
+function Ro(/** @type {Fx.HammerBrush} */ t, /** @type {Fx.HammerCue} */ o, /** @type {Wm.RGB} */ s, /** @type {number} */ e, /** @type {Fx.Hammer} */ { key, charge, floorHit, stylized }) {
   let { axis, time, last, major, block, seed, size } = o,
     position = o.contact ?? o.p,
-    m = t.t - time + (time < charge && t.t >= charge ? t.held : 0)
+    m = t.t - time + (time < /** @type {number} */ (charge) && t.t >= /** @type {number} */ (charge) ? t.held : 0)
   if (m < 0 || m > 1.35) return
   let v = s === Z || s === H,
     y = size * e,
@@ -1958,7 +1965,7 @@ function Ro(t, o, s, e, { key, charge, floorHit, stylized }) {
   )
     return
   if (o.floorPoint) {
-    let S = t.t - floorHit
+    let S = t.t - /** @type {number} */ (floorHit)
     if (S < 0) return
     let w = t.floor(o.floorPoint)
     zt(t, w, S, 2.64, s, seed, !0, e)
@@ -1991,8 +1998,8 @@ function Ro(t, o, s, e, { key, charge, floorHit, stylized }) {
       }
   }
 }
-var ho = [0.0016, 0.001, 0.009]
-function Xo(t, o, s) {
+var /** @type {Wm.RGB} */ ho = [0.0016, 0.001, 0.009]
+function Xo(/** @type {Fx.HammerBrush} */ t, /** @type {string} */ o, /** @type {number} */ s) {
   let e = t.t,
     a
   ;(o === 'world'
@@ -2014,7 +2021,7 @@ function Xo(t, o, s) {
         a * (t.reduced ? 0.33 : 1),
       ))
 }
-function Go(t, o, s, e) {
+function Go(/** @type {Fx.HammerBrush} */ t, /** @type {number} */ o, /** @type {THREE.Vector3} */ s, /** @type {Wm.RGB} */ e) {
   let a = t.t,
     i = j(a, o - 0.68, o - 0.31, o, o + 0.21)
   if (!i) return
@@ -2037,6 +2044,7 @@ function Go(t, o, s, e) {
     dt(t, s, h, e, 0.017, i, 89, 0.54),
     t.layer.disc(t.floor(s), 1.69 * i, e, i, rt, 0))
 }
+/** @param {Fx.HammerBrush} t @param {Fx.Hammer} o @param {Fx.Victim[]} [s] @param {Fx.StrikeTrack} [e] */
 function h0(t, o, s, e) {
   let a = o.stylized ? weakMap3 : weakMap2,
     i = e?.cues ?? a.get(t.track)
@@ -2045,20 +2053,20 @@ function h0(t, o, s, e) {
     { t: h, current } = t,
     { key, blockTimes } = o,
     p = Ho[key],
-    { time, p: l } = i.at(-1),
+    { time, p: l } = /** @type {Fx.HammerCue} */ (i.at(-1)),
     f = o.charge ? 0.61 + 0.39 * t.strength : 1
   e || Xo(t, key, time)
   for (let index = 1; index < (s?.length ?? 0); index++) {
-    let m = s[index],
+    let m = /** @type {Fx.Victim[]} */ (s)[index],
       v = Math.max(0, m.y - t.floorY)
     t.layer.disc(t.floor(m), 0.66 + 0.18 * v, ho, 1, lt, (m.opacity * 2.18) / (1 + v))
   }
-  if ((!tail && o.charge && key !== 'guard' && $t(t, o, p), blockTimes)) {
-    let g = j(h, 0, blockTimes[0] - 0.07, o.charge ?? blockTimes.at(-1), (o.charge ?? blockTimes.at(-1)) + 0.27),
+  if ((!tail && o.charge && key !== 'guard' && $t(t, /** @type {Fx.Hammer & {charge:number}} */ (o), p), blockTimes)) {
+    let g = j(h, 0, blockTimes[0] - 0.07, o.charge ?? /** @type {number} */ (blockTimes.at(-1)), (o.charge ?? /** @type {number} */ (blockTimes.at(-1))) + 0.27),
       m = blockTimes.findLast((v) => v <= h)
-    g && qt(t, current, g, m == null ? 1 : h - m + t.held, p, o, m)
+    g && qt(t, current, g, m == null ? 1 : h - m + t.held, p, /** @type {Fx.Guard} */ (o), m)
   }
-  if (!tail || i.at(-1).contact)
+  if (!tail || /** @type {Fx.HammerCue} */ (i.at(-1)).contact)
     switch (key) {
       case 'world':
         to(t, o, l, e ? 4.55 : void 0)
@@ -2080,13 +2088,13 @@ function h0(t, o, s, e) {
         break
       case 'spin':
       case 'surge':
-        ro(t, o, time, p)
+        ro(t, /** @type {Fx.Hammer & {charge:number}} */ (o), time, p)
         break
     }
   if (h > time)
     for (let index2 = 1; index2 < (s?.length ?? 0); index2++) {
-      let m = s[index2],
-        v = h - m.landing
+      let m = /** @type {Fx.Victim[]} */ (s)[index2],
+        v = h - /** @type {number} */ (m.landing)
       if (!(v >= 0 && v < 0.51)) continue
       let y = t.floor(m)
       if (

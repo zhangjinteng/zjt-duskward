@@ -1,4 +1,6 @@
 // 硬直、格挡与标志招式的判定。
+/** @import * as DuelTypes from './duel.ts' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { T as Ve } from '../../skills/techniques.js'
 import {
   moveWithinArena,
@@ -20,7 +22,7 @@ import { ma, Ur, move3, drawCut2 } from './clinch.js'
 
 var hv = Ha[2],
   mv = 0.6
-function vv(t, actor, n) {
+function vv(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ actor, /** @type {number} */ n) {
   let i = za.break_guard.end - mv,
     r = hv.end - 0.24,
     o = 0.56 + i + r,
@@ -42,10 +44,10 @@ function vv(t, actor, n) {
   }
   return advanceLoopingClip(actor, Ve.idle, t.tick)
 }
-function gv(actor, e, n) {
+function gv(/** @type {DuelTypes.Morrow} */ actor, /** @type {number} */ e, /** @type {number} */ n) {
   return setAnimationClip(actor, za.flourish.clip, Math.min(0.52, 0.18 + e * n))
 }
-function ju(actor, e) {
+function ju(/** @type {DuelTypes.Morrow} */ actor, /** @type {number} */ e) {
   let { end } = za.dismiss
   return setAnimationClip(actor, za.dismiss.clip, Math.min(end, Math.max(0, e)))
 }
@@ -101,19 +103,19 @@ var clip2 = 'walk_combat_loop_f_0',
       sigCd: 9,
     },
   }
-function $r(enemy, e) {
+function $r(/** @type {DuelTypes.Morrow} */ enemy, /** @type {keyof typeof zi} */ e) {
   let cond = enemy.mind.mindgame?.cond,
     a = zi[e]
   return !cond || !a || cond.offers <= 0 || cond.sprung ? !1 : cond.offers < 3 || cond.takes >= a.condTakes
 }
-function Rc(t, e) {
+function Rc(/** @type {DuelTypes.Mind['mindgame']} */ t, /** @type {keyof typeof zi} */ e) {
   return !t.respectShown && t.preciseCounters >= zi[e].respectAt - 1
 }
-function Yo(enemy) {
+function Yo(/** @type {DuelTypes.Morrow} */ enemy) {
   let mind = enemy.mind
   return !!mind.final || !!mind.decision || !!mind.verdict || (!mind.focus && enemy.health <= enemy.maxHealth * 0.1)
 }
-function Gt(t) {
+function Gt(/** @type {DuelTypes.Mind['mindgame']} */ t) {
   t.stage = t.active ? `${t.active.kind}:${t.active.stage}` : null
 }
 function xv() {
@@ -142,16 +144,16 @@ function xv() {
     active: null,
   }
 }
-function dt(enemy, lastReason = 'reset') {
+function dt(/** @type {DuelTypes.Morrow} */ enemy, lastReason = 'reset') {
   let mindgame = enemy.mind.mindgame
   mindgame && ((mindgame.bait.watch = null), mindgame.active && ((mindgame.lastReason = lastReason), (mindgame.active = null)), Gt(mindgame))
 }
-var Fn = (battle2, position, cue, a) =>
+var Fn = /** @param {{offer?:number}} [a] */ (/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ position, /** @type {string} */ cue, a) =>
   battle2.emit('morrow', position, position.x, 0, position.z, {
     cue,
     ...a,
   })
-function wv(battle2, enemy, n, a) {
+function wv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ enemy, /** @type {DuelTypes.Challenger} */ n, /** @type {number} */ a) {
   let mindgame = enemy.mind.mindgame
   if (!mindgame || Yo(enemy)) return
   let r = battle2.events.find((event) => event.kind === 'parry' && event.unit === n.id)
@@ -160,7 +162,7 @@ function wv(battle2, enemy, n, a) {
     (mindgame.preciseCounters++,
     !mindgame.respectShown && mindgame.preciseCounters >= zi[battle2.rules.tier].respectAt && (mindgame.respectPending = !0))
 }
-function yv(battle2, origin, target, a) {
+function yv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.SensedThreat|null} */ a) {
   let mind = origin.mind,
     mindgame = mind.mindgame
   if (!mindgame || battle2.result) return
@@ -171,7 +173,7 @@ function yv(battle2, origin, target, a) {
       (!watch.counted && origin.clock > watch.until && (mindgame.bait.rushes = Math.max(0, mindgame.bait.rushes - 1)),
         (mindgame.bait.watch = null))
     else if (!watch.counted) {
-      let c = a?.start >= watch.at && !a.ranged && distanceXZ(origin, target) <= 4.1,
+      let c = /** @type {number} */ (a?.start) >= watch.at && !/** @type {DuelTypes.SensedThreat} */ (a).ranged && distanceXZ(origin, target) <= 4.1,
         l =
           target.action?.id === 'dash' &&
           target.action.start >= watch.at &&
@@ -181,7 +183,7 @@ function yv(battle2, origin, target, a) {
     }
   }
 }
-function ry(battle2, target, origin, a) {
+function ry(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ target, /** @type {DuelTypes.Challenger} */ origin, /** @type {DuelTypes.SensedThreat} */ a) {
   let yaw = yawTo(origin, target),
     r = a.area || a.eta > 19,
     o = r ? [3, 5, 2, 6, 4] : [1, 7, 2, 6, 3, 5],
@@ -209,7 +211,7 @@ function ry(battle2, target, origin, a) {
   }
   return s
 }
-function ef(battle2, origin, target) {
+function ef(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let i = distanceXZ(origin, target) < 2.2 ? [1, 7, 2, 6] : [0, 1, 7],
     r = null,
     o = -1 / 0
@@ -224,7 +226,7 @@ function ef(battle2, origin, target) {
   }
   return r
 }
-function oy(battle2, origin, target) {
+function oy(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target) {
   let distance = distanceXZ(origin, target)
   for (let i of [4, 3, 5]) {
     let r = Sa(battle2, origin, target, i)
@@ -234,7 +236,7 @@ function oy(battle2, origin, target) {
   }
   return null
 }
-function kv(battle2, origin, target, a) {
+function kv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.SensedThreat|null} */ a) {
   let mind = origin.mind,
     mindgame = mind.mindgame,
     o = zi[battle2.rules.tier]
@@ -292,7 +294,7 @@ function kv(battle2, origin, target, a) {
       Fn(battle2, origin, 'signatureSlip'),
       'footwork')
 }
-function tf(battle2, origin, target, a, i) {
+function tf(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.SensedThreat|null} */ a, /** @type {DuelTypes.Selection} */ i) {
   let mind = origin.mind,
     tactics = mind.tactics,
     mindgame = mind.mindgame,
@@ -417,7 +419,7 @@ function tf(battle2, origin, target, a, i) {
   }
   return null
 }
-function Mv(t, origin, target, a, i, r) {
+function Mv(/** @type {DuelTypes.Duel} */ t, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {string} */ a, /** @type {boolean} */ i, /** @type {DuelTypes.Selection} */ r) {
   let mind = origin.mind,
     mindgame = mind.mindgame,
     c = mindgame?.active
@@ -498,7 +500,7 @@ function Mv(t, origin, target, a, i, r) {
         })
     : null
 }
-function bv(battle2, origin, target, a, i) {
+function bv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.Cast} */ a, /** @type {DuelTypes.Selection} */ i) {
   let mind = origin.mind,
     tactics = mind.tactics,
     mindgame = mind.mindgame
@@ -645,11 +647,11 @@ function bv(battle2, origin, target, a, i) {
           }),
         null)
 }
-function zv(battle2, origin, target, a, i) {
+function zv(/** @type {DuelTypes.Duel} */ battle2, /** @type {DuelTypes.Morrow} */ origin, /** @type {DuelTypes.Challenger} */ target, /** @type {DuelTypes.SensedThreat|null} */ a, /** @type {DuelTypes.Selection} */ i) {
   let mind = origin.mind,
     tactics = mind.tactics,
     mindgame = mind.mindgame,
-    c = mindgame?.active,
+    c = /** @type {DuelTypes.ScheduledFeint | null} */ (mindgame?.active),
     l = zi[battle2.rules.tier]
   if (!c || Yo(origin) || origin.health <= origin.floor)
     return (
@@ -687,7 +689,7 @@ function zv(battle2, origin, target, a, i) {
   if (c.kind === 'condition') {
     if ((Vt(origin, yaw, battle2.tick), c.stage === 'gap')) {
       if ((advanceLoopingClip(origin, Ve.idle, battle2.tick), !c.taken)) {
-        let p = a?.start >= c.gapStartClock,
+        let p = /** @type {number} */ (a?.start) >= c.gapStartClock,
           h = u >= l.obsDelay && distance <= c.startGap - 0.5 && distance <= 2.9
         ;(p || h) && ((c.taken = !0), mindgame.cond.takes++)
       }

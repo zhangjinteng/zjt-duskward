@@ -140,7 +140,7 @@ var o = e(`
   /** @type {(
    *   n: TextureNode, s: Node, t: ShaderScalar, stone: TextureNode,
    *   rock: Node, reflection: CubeTextureNode, probe: Node, eye: ShaderVec3,
-   *   p: ShaderVec3, visibility: ShaderScalar, hero: ShaderVec3, boss: ShaderVec3,
+   *   p: ShaderVec3, visibility: ShaderScalar | number, hero: ShaderVec3, boss: ShaderVec3,
    *   lightPosition: ShaderVec3, lightRgb: ShaderVec3, q0: ShaderVec4, q1: ShaderVec4,
    *   q2: ShaderVec4, contacts: ShaderScalar, heelL: ShaderVec4, toeL: ShaderVec4,
    *   heelR: ShaderVec4, toeR: ShaderVec4, headA: ShaderVec4, headB: ShaderVec4

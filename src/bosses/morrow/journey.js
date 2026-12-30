@@ -1,4 +1,10 @@
 // 从出发到对决的阶段切换和输入响应。
+/** @import * as LoadoutTypes from '../../core/loadout.ts' */
+/** @import * as CrossingTypes from './crossing.ts' */
+/** @import * as BoundariesTypes from '../../../types/boundaries.ts' */
+/** @import * as CombatTypes from '../../../types/combat.ts' */
+/** @import * as PresentationTypes from './presentation.ts' */
+/** @import * as PlatformTypes from '../../../types/platform.ts' */
 import { skillShortcut } from '../../ui/skill-description.js'
 import { seededRandom } from '../../core/random.ts'
 import { resolveTraversalClips, Rs } from './mirror-panes.js'
@@ -18,14 +24,14 @@ var gr = 155,
     flare: 6,
   },
   ba = 120,
-  Hp = (t, e, n) => t + (e - t) * n,
+  Hp = (/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) => t + (e - t) * n,
   Es = 2.65,
   dx = nn[0][1] - 6
-function Dl(t) {
+function Dl(/** @type {number} */ t) {
   let e = Math.min(t - gt.from, gt.to - t)
   return Hp(2.56, gt.outer, boundTraversalValue(1 + e / gt.flare, 0, 1))
 }
-function px(t, e, n) {
+function px(/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) {
   return (
     e >= n &&
     Math.abs(t) <= Dl(e) &&
@@ -33,7 +39,8 @@ function px(t, e, n) {
     nn.some(([a, i]) => e >= a && e <= i)
   )
 }
-function $p(weapon) {
+/** @returns {CrossingTypes.Runner} */
+function $p(/** @type {LoadoutTypes.Weapon} */ weapon) {
   return {
     weapon,
     upper: null,
@@ -48,10 +55,11 @@ function $p(weapon) {
     time: 0,
   }
 }
-function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRetry = !0 } = {}) {
+/** @param {import('../../core/progress.ts').Tier} tier @param {CrossingTypes.Cue} n @param {import('../../core/loadout.ts').Weapon} primary @returns {CrossingTypes.Traverse} */
+function Vp(tier = 'easy', /** @type {string | undefined} */ e, n = () => {}, primary = 'nodachi', i = 1, { autoRetry = !0 } = {}) {
   let player = $p(primary),
     traversal = resolveTraversalClips(primary),
-    fighter = {
+    fighter = /** @type {CrossingTypes.Traverse} */ ({
       player,
       autoRetry,
       startChase() {
@@ -66,7 +74,7 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       traversal,
       deaths: 0,
       step: Z,
-      reset: (Y) => {
+      reset: (/** @type {boolean} */ Y) => {
         Y || !C
           ? ((C = null), L(p, void 0, null))
           : (L(C.d, C.shortcut, C), C.name === 'fall' && (A(), H(0, 0, !1)))
@@ -74,7 +82,7 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       get done() {
         return fighter.stage === 'done'
       },
-    }
+    })
   if (tier === 'nightmare') return createNightmareCrossing(fighter, e, n, i)
   let l = tier === 'hard' ? Up(fighter, n, R) : null,
     u = l ? _l : 9.4,
@@ -83,21 +91,22 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
     p = l ? -68 : 0,
     h = [l ? Ll : 6.25],
     m = l ? 1.42 : 1.87,
-    v,
-    x,
-    g,
-    y,
-    w,
-    M,
-    k,
-    z,
-    P,
-    b,
-    T,
-    C = null
-  function S(checkpoint, J, E) {
+    /** @type {number} */ v,
+    /** @type {number} */ x,
+    /** @type {number} */ g,
+    /** @type {number} */ y,
+    /** @type {number} */ w,
+    /** @type {number} */ M,
+    /** @type {boolean} */ k,
+    /** @type {boolean} */ z,
+    /** @type {boolean} */ P,
+    /** @type {number} */ b,
+    /** @type {number} */ T,
+    /** @type {CrossingTypes.Checkpoint | null} */ C = null
+  /** @param {string} [E] */
+  function S(/** @type {string} */ checkpoint, /** @type {number} */ J, E) {
     if (!l) return
-    let O = {
+    let /** @type {Record<string, number>} */ O = {
       crossing: 1,
       towers: 2,
       mirrors: 2,
@@ -120,7 +129,7 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       }),
       (fighter.checkpoint = checkpoint))
   }
-  function _(Y) {
+  function _(/** @type {number} */ Y) {
     ;(l?.move(fighter.d, Y),
       (fighter.d = Y),
       (player.z = 194 - Y),
@@ -130,7 +139,8 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       (fighter.front = Math.max(fighter.front, Y - 2.2)),
       l && Y >= 91 && S('clash', 91))
   }
-  function L(Y = p, J, E) {
+  /** @param {CrossingTypes.Checkpoint | null} [E] */
+  function L(Y = p, /** @type {string | null | undefined} */ J, E) {
     ;(Object.assign(player, $p(primary)),
       Object.assign(fighter, {
         d: Y,
@@ -200,14 +210,14 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       (player.dashing = !1),
       n('lift'))
   }
-  function D(Y, J) {
+  function D(/** @type {number} */ Y, /** @type {number} */ J) {
     let E = (fighter.launch = Math.min(1, fighter.launch + Y / Es)),
       O = Es * E,
-      U = gr - fighter.takeoff,
+      U = gr - /** @type {number} */ (fighter.takeoff),
       q = ((194 - gr - 6.1) * 1.25) / u,
       Q = E + (1 - (q * Es) / U) * E * (1 - E)
-    ;(_(fighter.takeoff + U * Q),
-      (fighter.front = Math.max(fighter.front, fighter.takeoff + O * 15)),
+    ;(_(/** @type {number} */ (fighter.takeoff) + U * Q),
+      (fighter.front = Math.max(fighter.front, /** @type {number} */ (fighter.takeoff) + O * 15)),
       (fighter.wind = 0.45 + 0.47 * Math.sin(Math.PI * E)),
       (b = boundTraversalValue(b + J * Y * 3, -3.4, 3.4)),
       (player.x = b),
@@ -225,7 +235,7 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       ? fighter.route === 'towers' && Is.find(([Y]) => fighter.d >= Y - 7 && fighter.d <= Y)
       : fighter.span === 0 && fighter.d >= dx && [nn[0][1], nn[1][0]]
   }
-  function G(Y, J, E, O, U, q, Q) {
+  function G(/** @type {number} */ Y, /** @type {number} */ J, /** @type {number} */ E, /** @type {boolean | undefined} */ O, /** @type {boolean | undefined} */ U, /** @type {boolean | undefined} */ q, /** @type {boolean | undefined} */ Q) {
     if (!fighter.active && !(J || E || O || U)) return
     ;((fighter.active = !0), fighter.shattered >= 0 && (fighter.shattered += Y))
     let crossing2 = I(),
@@ -253,11 +263,11 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       (player.x += J * Y * (fighter.air ? 4.45 : ne)),
       fighter.air)
     ) {
-      let air = fighter.air
+      let air = /** @type {CrossingTypes.Jump} */ (fighter.air)
       air.time += Y
       let we = Math.min(1, air.time / air.duration)
       if (air.boost && !air.spent) {
-        if (U && air.time > 0.22) ((air.spent = air.time), l.boost(), n('dash'), (fighter.flash = 0.31))
+        if (U && air.time > 0.22) ((air.spent = air.time), /** @type {ReturnType<typeof Up>} */ (l).boost(), n('dash'), (fighter.flash = 0.31))
         else if (air.time > 1.38) return R()
       }
       ;(_(fighter.d + Y * (air.velocity - (air.crossing ? Math.max(0, E) * ne : 0))),
@@ -266,7 +276,7 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
         (player.yaw = Math.atan2(J, -air.velocity)))
       let Te = air.spent && air.time - air.spent < 0.53
       ;(Te && (player.dashing = !0),
-        setTraversalClip(player, traversal, player.dashing ? traversal.airDash : traversal.jump, Te ? air.time - air.spent : air.time, !player.dashing),
+        setTraversalClip(player, traversal, player.dashing ? traversal.airDash : traversal.jump, Te ? air.time - /** @type {number} */ (air.spent) : air.time, !player.dashing),
         we === 1 && ((fighter.air = null), (fighter.flash = 0.36)))
     } else {
       let re = g > 0 && !J && !E ? -1 : E
@@ -297,7 +307,8 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       return R()
     l && (l.run(Y, Q, ne), fighter.stage === 'clash' && ((v = g = 0), (x = fighter.d)))
   }
-  function H(Y, J, E, O, U) {
+  /** @param {boolean} [O] @param {boolean} [U] */
+  function H(/** @type {number} */ Y, /** @type {number} */ J, /** @type {boolean | undefined} */ E, O, U) {
     y += Y
     let q = Math.min(1, y / u),
       Q = h[w] - y,
@@ -334,13 +345,13 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
         (player.time = traversal.landTime),
         n('land')))
   }
-  function Z(Y, J = {}) {
+  function Z(/** @type {number} */ Y, /** @type {CrossingTypes.Input} */ J = {}) {
     let { x: E = 0, z: O = 0, jump, dodge, sprint, attack, guard } = J
     for (; Y > 0;) {
       let X = Math.min(Y, 0.016666666666666666)
       if (((player.upper = null), (fighter.clock += X), (fighter.flash = Math.max(0, fighter.flash - X * 1.75)), fighter.stage === 'run'))
         G(X, E, O, jump, dodge, sprint, guard)
-      else if (fighter.stage === 'clash') l.clash(X, E, guard, dodge)
+      else if (fighter.stage === 'clash') /** @type {ReturnType<typeof Up>} */ (l).clash(X, E, guard, dodge)
       else if (fighter.stage === 'launch') D(X, E)
       else if (fighter.stage === 'fall') H(X, E, dodge, attack, guard)
       else if (fighter.stage === 'land')
@@ -365,7 +376,7 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       ;((jump = dodge = attack = guard = !1), (Y -= X))
     }
   }
-  let N = {
+  let /** @type {Record<string, number>} */ N = {
       crossing: -14,
       towers: 12,
       mirrors: 12,
@@ -373,10 +384,10 @@ function Vp(tier = 'easy', e, n = () => {}, primary = 'nodachi', i = 1, { autoRe
       jump: 116,
       fall: gr,
     },
-    B = l ? (Object.hasOwn(N, e) ? N[e] : p) : e === 'crossing' ? 50 : e === 'jump' ? 116 : 0
-  return (L(B, e), l && Object.hasOwn(N, e) && S(e, B, e), e === 'fall' && (A(), H(0, 0, !1)), fighter)
+    B = l ? (Object.hasOwn(N, /** @type {string} */ (e)) ? N[/** @type {string} */ (e)] : p) : e === 'crossing' ? 50 : e === 'jump' ? 116 : 0
+  return (L(B, e), l && Object.hasOwn(N, /** @type {string} */ (e)) && S(/** @type {string} */ (e), B, e), e === 'fall' && (A(), H(0, 0, !1)), fighter)
 }
-var Ws = {
+var /** @type {Record<string, string>} */ Ws = {
     leap: 'Leap',
     jump: 'Jump',
     dash: '冲刺',
@@ -386,13 +397,13 @@ var Ws = {
     right: 'Steer',
     skip: 'Skip',
   },
-  Np = {
+  /** @type {Record<string, string>} */ Np = {
     left: '\u25C0',
     right: '\u25B6',
   }
-function Yp(fighter, e, n) {
-  if (!fighter || fighter.stage === 'miss' || !Ws[fighter.action]) return null
-  let action = fighter.action === 'jump' && fighter.d >= ba ? 'leap' : fighter.action,
+function Yp(/** @type {CrossingTypes.Traverse} */ fighter, /** @type {BoundariesTypes.KeyBindings} */ e, /** @type {CrossingTypes.ButtonName} */ n) {
+  if (!fighter || fighter.stage === 'miss' || !Ws[/** @type {string} */ (fighter.action)]) return null
+  let action = fighter.action === 'jump' && fighter.d >= ba ? 'leap' : /** @type {string} */ (fighter.action),
     i = action === 'leap' || action === 'skip' ? 'jump' : action,
     r = (n && Np[i]) || n?.(i) || skillShortcut(e, i)[0]
   return {
@@ -402,11 +413,11 @@ function Yp(fighter, e, n) {
     label: Ws[action],
   }
 }
-function battlePrompt(t, e, n) {
+function battlePrompt(/** @type {CrossingTypes.PromptState} */ t, /** @type {BoundariesTypes.KeyBindings} */ e, /** @type {CrossingTypes.ButtonName} */ n) {
   let { aerial, blades } = t.foe.mind,
     unit = t.unit,
     theft = blades?.theft
-  return theft && !theft.broken && !theft.next && theft.at - blades.time <= t.combat.rules.parryWindow + t.combat.tick
+  return theft && !theft.broken && !theft.next && theft.at - /** @type {{time:number}} */ (blades).time <= t.combat.rules.parryWindow + t.combat.tick
     ? {
         action: 'guard',
         id: 'guard',
@@ -435,13 +446,14 @@ function battlePrompt(t, e, n) {
           }
         : null
 }
-function Kp(t, fighter) {
+function Kp(/** @type {HTMLButtonElement} */ t, /** @type {CrossingTypes.Prompt | null} */ fighter) {
   if (((t.hidden = !fighter), !fighter || (t.dataset.action === fighter.action && t.dataset.key === fighter.key))) return
-  ;((t.dataset.action = fighter.action),
-    (t.dataset.key = fighter.key ?? ''),
-    Np[fighter.id] ? delete t.dataset.skill : (t.dataset.skill = fighter.id))
-  let [n, a] = t.children
-  ;((n.hidden = !fighter.key), (n.textContent = fighter.key ?? ''), (a.textContent = fighter.label))
+  // The early return above covers a missing prompt.
+  ;((t.dataset.action = /** @type {CrossingTypes.Prompt} */ (fighter).action),
+    (t.dataset.key = /** @type {CrossingTypes.Prompt} */ (fighter).key ?? ''),
+    Np[/** @type {CrossingTypes.Prompt} */ (fighter).id] ? delete t.dataset.skill : (t.dataset.skill = /** @type {CrossingTypes.Prompt} */ (fighter).id))
+  let [n, a] = /** @type {HTMLCollectionOf<HTMLElement>} */ (t.children)
+  ;((n.hidden = !/** @type {CrossingTypes.Prompt} */ (fighter).key), (n.textContent = /** @type {CrossingTypes.Prompt} */ (fighter).key ?? ''), (a.textContent = /** @type {CrossingTypes.Prompt} */ (fighter).label))
 }
 function Zp() {
   let map = new Map(),
@@ -453,10 +465,10 @@ function Zp() {
     reset() {
       ;(map.clear(), (e = 0))
     },
-    read(a, fighter) {
+    read(/** @type {CombatTypes.FrameInput} */ a, /** @type {CrossingTypes.Traverse} */ fighter) {
       let r = fighter.stage === 'run'
       if (((!r || fighter.clock < e) && n(), (e = fighter.clock), !a?.skills)) return a
-      let o = (u) => a.skills.some((skill) => skill.action === u),
+      let o = (/** @type {string} */ u) => /** @type {NonNullable<typeof a.skills>} */ (a.skills).some((skill) => skill.action === u),
         s = {
           ...a,
           jump: o('jump'),
@@ -482,7 +494,7 @@ function Zp() {
     },
   }
 }
-var hx = {
+var /** @type {Record<string,[number,string][]>} */ hx = {
   'hard-opening': [
     [0, 'Heh...'],
     [2.4, 'You came back.'],
@@ -540,7 +552,7 @@ var hx = {
     [20.43, ''],
   ],
 }
-function Gs(t, e) {
+function Gs(/** @type {string} */ t, /** @type {number} */ e) {
   return hx[t].findLast(([n]) => n <= e)?.[1] ?? ''
 }
 var mx = {
@@ -550,11 +562,11 @@ var mx = {
   'hard-ending-gaze': 0.085,
   'nightmare-ending': 0.081,
 }
-function Os(t) {
-  let map = new Map(),
-    map2 = new Map(),
-    set = new Set()
-  function i(f) {
+function Os(/** @type {PresentationTypes.Mixer} */ t) {
+  let /** @type {Map<string, AudioBuffer | null>} */ map = new Map(),
+    /** @type {Map<AudioBufferSourceNode, AudioParam>} */ map2 = new Map(),
+    /** @type {Set<string>} */ set = new Set()
+  function i(/** @type {string} */ f) {
     if (map.has(f) || !t.audible) return
     let d = '/app/motions/audio/morrow/' + f + '.mp3'
     ;(map.set(f, null),
@@ -568,24 +580,24 @@ function Os(t) {
         },
       ))
   }
-  function r(f) {
+  function r(/** @type {string} */ f) {
     ;(t.speech && t.levels.voices && i(f), t.levels.music && i(f.replace('-gaze', '') + '-score'))
   }
   function o() {
     for (let [f, d] of map2) {
       if (!t.voices.delete(f)) continue
-      let currentTime = t.ctx.currentTime
+      let currentTime = /** @type {AudioContext} */ (t.ctx).currentTime
       ;(d.cancelScheduledValues(currentTime), d.setTargetAtTime(0, currentTime, 0.015), f.stop(currentTime + 0.09))
     }
     ;(map2.clear(), set2.clear())
   }
-  let set2 = new Set()
-  function c(f, d, p, h, m) {
+  let /** @type {Set<string>} */ set2 = new Set()
+  function c(/** @type {string} */ f, /** @type {AudioNode} */ d, /** @type {number} */ p, /** @type {number} */ h, /** @type {number} */ m) {
     let buffer = map.get(f)
     if (!buffer || set2.has(f) || t.voices.size >= 22) return
     let x = Math.min(buffer.duration, m)
     if (h >= x) return
-    let { ctx, voices } = t,
+    let { ctx, voices } = /** @type {PresentationTypes.Mixer & {ctx: AudioContext}} */ (t),
       bufferSource = ctx.createBufferSource(),
       gain = ctx.createGain(),
       currentTime = ctx.currentTime,
@@ -608,12 +620,12 @@ function Os(t) {
       voices.add(bufferSource),
       bufferSource.start(currentTime, h, z))
   }
-  function l(f, d, p, h = 1 / 0) {
+  function l(/** @type {string} */ f, /** @type {number} */ d, /** @type {boolean} */ p, h = 1 / 0) {
     if (!p || !t.audible || d >= h) return o()
     ;(r(f),
       !(d < 0) &&
-        (t.speech && t.levels.voices && c(f, t.dialogue, 0.96, d, h),
-        t.levels.music && c(f.replace('-gaze', '') + '-score', t.music, mx[f], d, h)))
+        (t.speech && t.levels.voices && c(f, /** @type {GainNode} */ (t.dialogue), 0.96 , d, h),
+        t.levels.music && c(f.replace('-gaze', '') + '-score', /** @type {GainNode} */ (t.music), mx[/** @type {keyof typeof mx} */ (f)], d, h)))
   }
   function u() {
     if ((o(), map.clear(), t.samples)) for (let f of set) t.samples.delete(f)
@@ -630,7 +642,7 @@ var Sn = 6.9,
   Vn = 1.7475
 function Jp(t = 24) {
   let scale = t / 24,
-    a = (l) => 4.2 + l * scale,
+    a = (/** @type {number} */ l) => 4.2 + l * scale,
     i = a(14.4),
     r = Math.max(a(20.88) + 1.15, a(24) - 1.97),
     walkAt = r + 1.22,
@@ -649,7 +661,7 @@ function Jp(t = 24) {
 }
 var Bl = ['/app/motions/audio/morrow/easy-ending.mp3', '/app/motions/audio/morrow/easy-score.mp3'],
   Qp = () => new Promise((t) => setTimeout(t, 0))
-async function jp(t) {
+async function jp(/** @type {PresentationTypes.Mixer} */ t) {
   let [combined, n] = await Promise.all(Bl.map((y) => t.sampleFile(y)))
   if (!combined) return {}
   if (!n || combined.sampleRate !== n.sampleRate || Math.abs(combined.duration - n.duration) > 0.05)
@@ -657,8 +669,8 @@ async function jp(t) {
       combined,
     }
   let { length, sampleRate } = combined,
-    buffer = t.ctx.createBuffer(1, length, sampleRate),
-    buffer2 = t.ctx.createBuffer(2, length, sampleRate),
+    buffer = /** @type {AudioContext} */ (t.ctx).createBuffer(1, length, sampleRate),
+    buffer2 = /** @type {AudioContext} */ (t.ctx).createBuffer(2, length, sampleRate),
     channelData = combined.getChannelData(0),
     channelData2 = n.getChannelData(0),
     channelData3 = n.getChannelData(n.numberOfChannels - 1),
@@ -692,7 +704,7 @@ async function jp(t) {
   )
 }
 var vo = 1.16
-function Il(t, e, n) {
+function Il(/** @type {Float32Array} */ t, /** @type {number} */ e, /** @type {() => number} */ n) {
   let a = 0,
     i = 0
   for (let index = 0; index < t.length; index++) {
@@ -706,34 +718,34 @@ function Il(t, e, n) {
     t[index] = Math.tanh(o < 0 ? c : u + f)
   }
 }
-async function vx(t) {
+async function vx(/** @type {PresentationTypes.Mixer} */ t) {
   let e = 'morrow_seal',
     n = t.clips.get(e)?.[0]
   if (n) return n
   let a = 24e3,
-    buffer = t.ctx.createBuffer(2, Math.round(a * (vo + 2.2)), a),
+    buffer = /** @type {AudioContext} */ (t.ctx).createBuffer(2, Math.round(a * (vo + 2.2)), a),
     r = seededRandom(18791)
   return (Il(buffer.getChannelData(0), a, r), await Qp(), Il(buffer.getChannelData(1), a, r), t.clips.set(e, [buffer]), buffer)
 }
-function gx(t) {
+function gx(/** @type {PresentationTypes.Mixer} */ t) {
   if (!t.levels.effects) return
   let e = 'morrow_seal',
     n = t.clips.get(e)?.[0]
   if (n) return n
   let a = 24e3,
-    buffer = t.ctx.createBuffer(2, Math.round(a * (vo + 2.2)), a),
+    buffer = /** @type {AudioContext} */ (t.ctx).createBuffer(2, Math.round(a * (vo + 2.2)), a),
     r = seededRandom(18791)
   for (let index = 0; index < 2; index++) Il(buffer.getChannelData(index), a, r)
   return (t.clips.set(e, [buffer]), buffer)
 }
 var xx = () => {}
-function eh(t, e, n, { voice, music, combined }) {
+function eh(/** @type {PresentationTypes.Mixer} */ t, /** @type {number} */ e, /** @type {PresentationTypes.EndingTiming} */ n, /** @type {PresentationTypes.EndingTrack} */ { voice, music, combined }) {
   if (!t.audible || e >= n.end) return xx
   let o = gx(t),
-    { ctx, voices } = t,
+    { ctx, voices } = /** @type {PresentationTypes.Mixer & {ctx: AudioContext}} */ (t),
     currentTime = ctx.currentTime,
-    u = []
-  function f(buffer, p, h, m) {
+    /** @type {{source:AudioBufferSourceNode; gain: AudioParam}[]} */ u = []
+  function f(/** @type {AudioBuffer | null | undefined} */ buffer, /** @type {AudioNode} */ p, /** @type {number} */ h, /** @type {number} */ m) {
     if (!buffer || voices.size >= 22 || e >= m + buffer.duration) return
     let bufferSource = ctx.createBufferSource(),
       gain = ctx.createGain()
@@ -750,9 +762,9 @@ function eh(t, e, n, { voice, music, combined }) {
       }))
   }
   return (
-    t.speech && t.levels.voices && f(voice ?? (t.levels.music ? combined : null), t.dialogue, 0.95, n.voiceAt),
-    t.levels.music && f(music, t.music, 0.475, n.voiceAt),
-    f(o, t.effects, 0.29, n.seal - vo),
+    t.speech && t.levels.voices && f(voice ?? (t.levels.music ? combined : null), /** @type {GainNode} */ (t.dialogue), 0.95, n.voiceAt),
+    t.levels.music && f(music, /** @type {GainNode} */ (t.music), 0.475, n.voiceAt),
+    f(o, /** @type {GainNode} */ (t.effects), 0.29, n.seal - vo),
     () => {
       for (let { source, gain } of u) {
         if (!voices.delete(source)) continue
@@ -762,7 +774,7 @@ function eh(t, e, n, { voice, music, combined }) {
     }
   )
 }
-var El = {
+var /** @type {{easy?: never; hard:number; nightmare:number}} */ El = {
     hard: 17.8,
     nightmare: 16.5,
   },
@@ -771,8 +783,8 @@ var El = {
     hard: 0.418,
     nightmare: 0.657,
   },
-  xr = (t, e, n) => t + (e - t) * n
-function th(action, e) {
+  xr = (/** @type {number} */ t, /** @type {number} */ e, /** @type {number} */ n) => t + (e - t) * n
+function th(/** @type {CrossingTypes.Traverse} */ action, /** @type {number} */ e) {
   let n = action.tier === 'hard'
   return action.stage !== 'run' || action.deaths || !El[action.tier]
     ? {}
@@ -786,7 +798,7 @@ function th(action, e) {
           }
         : {}
 }
-function wx(t, e, n, time, i) {
+function wx(/** @type {CrossingTypes.Traverse} */ t, /** @type {number} */ e, /** @type {number} */ n, /** @type {number} */ time, /** @type {boolean} */ i) {
   let r = Math.max(e, easeTraversalRange(n, 0, 15)),
     opacity = easeTraversalRange(r, 0.18, 0.26) * (1 - easeTraversalRange(r, 0.81, 0.91)),
     rival = t.rival
@@ -812,7 +824,8 @@ function wx(t, e, n, time, i) {
           opacity,
         }
 }
-function ah(t, e, duration = El[t.tier], reduced = !1) {
+ /** @returns {CrossingTypes.Opening | null} */
+function ah(/** @type {CrossingTypes.Traverse} */ t, /** @type {number} */ e, duration = El[t.tier], reduced = !1) {
   let { tier, player, beat, t: s } = t,
     c = tier === 'hard',
     l = beat === 'rise'
@@ -835,7 +848,7 @@ function ah(t, e, duration = El[t.tier], reduced = !1) {
     w = Math.max(progress, easeTraversalRange(f, 0, 10)),
     look = c ? easeTraversalRange(w, 0.349, 0.384) * (1 - easeTraversalRange(w, 0.422, 0.536)) : 0,
     witness = c ? easeTraversalRange(w, 0.49, 0.649) : 0,
-    shadow = c ? 0 : easeTraversalRange(progress, 0.763, 0.823) * (1 - easeTraversalRange(progress, 0.881, 0.936)) * (1 - release),
+    shadow = c ? 0 : easeTraversalRange(progress, 0.763, 0.823) * (1 - easeTraversalRange(progress, 0.881, 0.936)) * (1 - +release),
     started = t.active ? (t.opening?.started ?? t.clock - e) : void 0,
     b = started == null ? 0 : t.clock - started,
     onPath = t.opening?.onPath || (release && progress < 0.18),
@@ -881,7 +894,7 @@ function ah(t, e, duration = El[t.tier], reduced = !1) {
     })
   )
 }
-function go(position, position2, n) {
+function go(/** @type {PresentationTypes.Direction} */ position, /** @type {PresentationTypes.Direction} */ position2, /** @type {number} */ n) {
   return {
     x: xr(position.x, position2.x, n),
     y: xr(position.y, position2.y, n),
@@ -891,7 +904,7 @@ function go(position, position2, n) {
     yaw: xr(position.yaw, position2.yaw, n),
   }
 }
-function yx({ progress, hero, boss: boss2 }) {
+function yx(/** @type {CrossingTypes.Opening} */ { progress, hero, boss: boss2 }) {
   let a = easeTraversalRange(progress, 0.015, 0.24),
     i = easeTraversalRange(progress, 0.24, 0.37),
     r = {
@@ -922,7 +935,7 @@ function yx({ progress, hero, boss: boss2 }) {
     }
   return go(s, c, easeTraversalRange(progress, 0.522, 0.651))
 }
-function kx({ progress, hero }) {
+function kx(/** @type {CrossingTypes.Opening} */ { progress, hero }) {
   let n = {
       x: 0,
       y: 5.18,
@@ -968,7 +981,7 @@ function kx({ progress, hero }) {
     }
   return go(s, c, easeTraversalRange(progress, 0.835, 0.957))
 }
-function nh(t, e, n, a) {
+function nh(/** @type {PlatformTypes.BattleCamera} */ t, /** @type {CrossingTypes.Traverse} */ e, /** @type {CrossingTypes.Opening | null | undefined} */ n, /** @type {number} */ a) {
   if (!n || n.done || n.reduced) return !1
   let { hero, progress } = n,
     { look } = t,
@@ -1012,7 +1025,7 @@ function nh(t, e, n, a) {
     v = Math.max(p ? m : easeTraversalRange(progress, 0.902, 0.999), easeTraversalRange(u.releaseBlend ?? 0, 0, 1)),
     x = go(h, d, v)
   ;((look.yaw = x.yaw), (look.pitch = x.pitch), (look.distance = x.distance))
-  let g = xo[n.tier]
+  let g = xo[/** @type {keyof typeof xo} */ (n.tier)]
   return (
     (u.last == null || (u.last < g && progress >= g)) &&
       ((t.boom = x.distance * (t.camera.aspect < 1 ? 1.18 : 1)), (t.focus = x.y)),
@@ -1035,20 +1048,20 @@ function nh(t, e, n, a) {
     !0
   )
 }
-function rh(t, e) {
+function rh(/** @type {PresentationTypes.Mixer} */ t, /** @type {boolean} */ e) {
   let n = Os(t),
-    a,
-    i,
-    r,
-    o,
-    s
+    /** @type {CrossingTypes.Opening | null | undefined} */ a,
+    /** @type {number} */ i,
+    /** @type {number | undefined} */ r,
+    /** @type {boolean} */ o,
+    /** @type {number} */ s
   function c() {
     ;((r = void 0), n.silence())
   }
-  function l(f) {
+  function l(/** @type {boolean} */ f) {
     ;(c(), (o = f), (i = 0), (s = 1 / 0), (a = null))
   }
-  function u(f, d, p, h, m, v) {
+  function u(/** @type {CrossingTypes.Traverse} */ f, /** @type {number} */ d, /** @type {CombatTypes.FrameInput} */ p, /** @type {number} */ h, /** @type {boolean} */ m, /** @type {boolean} */ v) {
     if (e && a?.done) return a
     let x = o && f.tier === 'hard' && !f.deaths
     m && r != null && (i += Math.max(0, h - r) * 0.001)
@@ -1056,22 +1069,22 @@ function rh(t, e) {
     if (directing && p?.jump) return (f.startChase(), l(!1), (f.opening = null), f.step(d, {}), null)
     if ((x && !e && i >= 13.98 && f.startChase(), f.step(d, e || directing ? th(f, i) : p), !o)) return null
     if (((r = m && f.active ? h : void 0), (a = ah(f, i, void 0, v)), !a || a.done)) return (c(), (o = !1), a)
-    ;((a.directing = directing), x && !e && !directing && (a.release = !0))
+    ;((/** @type {CrossingTypes.Opening} */ (a).directing = directing), x && !e && !directing && (/** @type {CrossingTypes.Opening} */ (a).release = !0))
     let y = f.tier + '-opening'
     return (
       m && n.prepare(y),
-      a.fast &&
+      /** @type {CrossingTypes.Opening} */ (a).fast &&
         !Number.isFinite(s) &&
         (s =
           (f.tier === 'hard'
             ? [4.18, 6.22, 7.91, 11.54, 13.84, 15.69]
             : [1.16, 2.76, 4.29, 5.27, 7.42, 9.62, 12.63, 15.58]
-          ).find((M) => M > i + 0.06) ?? a.duration),
-      (a.matte = 0.77 * (1 - a.release) * a.fade),
-      (a.speaking = f.active && i < Math.min(s, a.duration)),
-      (a.caption = a.speaking ? Gs(y, i) : ''),
-      n.update(y, i, m && a.speaking, Math.min(s, a.duration)),
-      a.fast && (a.matte *= 1 - easeTraversalRange(i, s - 0.5, s)),
+          ).find((M) => M > i + 0.06) ?? /** @type {CrossingTypes.Opening} */ (a).duration),
+      (/** @type {CrossingTypes.Opening} */ (a).matte = 0.77 * (1 - +/** @type {CrossingTypes.Opening} */ (a).release) * /** @type {CrossingTypes.Opening} */ (a).fade),
+      (/** @type {CrossingTypes.Opening} */ (a).speaking = f.active && i < Math.min(s, /** @type {CrossingTypes.Opening} */ (a).duration)),
+      (/** @type {CrossingTypes.Opening} */ (a).caption = /** @type {CrossingTypes.Opening} */ (a).speaking ? Gs(y, i) : ''),
+      n.update(y, i, m && /** @type {CrossingTypes.Opening} */ (a).speaking, Math.min(s, /** @type {CrossingTypes.Opening} */ (a).duration)),
+      /** @type {CrossingTypes.Opening} */ (a).fast && (/** @type {CrossingTypes.Opening} */ (a).matte *= 1 - easeTraversalRange(i, s - 0.5, s)),
       a
     )
   }

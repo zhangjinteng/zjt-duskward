@@ -1,4 +1,8 @@
+/** @import { SoundCue,Lens,CameraBase,LionContext,LionBoss,CameraBattle,Attack,Point,CueAt,Impact,Reaction,Voice,PlayingVoice } from '../../combat/lion.ts' */
+/** @import { PerspectiveCamera } from 'three' */
 // 视角控制、开场和胜利镜头。
+/** @import * as PlatformTypes from '../../../types/platform.ts' */
+/** @import * as ContractsTypes from './contracts.ts' */
 import { e as position, j as Ne, m as me } from '../../scenes/environment.js'
 import { CameraRig } from '../../rendering/camera.js'
 import { a as ei } from '../../input/pointer.js'
@@ -6,19 +10,20 @@ import { Fc as Ps, Hc as Quaternion, Ic as Vector3 } from '../../vendor/three-we
 import { clamp as clampRef, lerp as lerpRef, distanceBetween, yawTowards, angleDelta } from '../../animation/idle.ts'
 import { qo, Ae, Wo, Oo, Ho, Go, Do } from './patterns.js'
 
-var gs = class extends CameraRig {
-  constructor(camera, n) {
+var gs = class extends /** @type {new (opts:PlatformTypes.BattleCameraOptions)=>CameraBase & Pick<Lens, "lift" | "blend">} */ (CameraRig) {
+  /** @param {PerspectiveCamera} camera */
+  constructor(camera, /** @type {boolean} */ n) {
     ;(super({
       camera,
       arenaLimit: 12 + 3.8,
       actionMode: ei(),
     }),
-      n && (this.recoil = Do(this)),
+      n && (this.recoil = Do(/** @type {Lens} */ (this))),
       (this.from = new Vector3()),
       (this.rotation = new Quaternion()),
       (this.chase = new Vector3()))
   }
-  impact(t, n) {
+  impact(/** @type {PlatformTypes.CameraEvent[]} */ t, /** @type {number} */ n) {
     return this.recoil ? 0 : super.impact(t, n)
   }
   reset(high = !1) {
@@ -26,10 +31,10 @@ var gs = class extends CameraRig {
       super.reset(),
       (this.high = high),
       (this.shot = null),
-      (this.profileSide = null),
+      (this.profileSide = /** @type {number|null} */ (null)),
       (this.capture = null),
       (this.blend = 1),
-      (this.flare = 0),
+      (this.flare = /** @type {number} */ (0)),
       (this.playbackRate = 1))
   }
   get wide() {
@@ -41,7 +46,8 @@ var gs = class extends CameraRig {
   toggle() {
     this.high = !this.high
   }
-  overview(t, n) {
+  /** @param {LionContext} t */
+  overview(t, /** @type {boolean} */ n) {
     let { camera } = this,
       i = Math.max(1, 1.59 / camera.aspect)
     ;(n
@@ -49,10 +55,11 @@ var gs = class extends CameraRig {
       : (camera.position.set(0, 17.5 * 0.63 * i, 17.5 * 1.97 * i), camera.lookAt(0, 0, 17.5 * 0.14)),
       (camera.fov = 44))
   }
-  track(t, n, e, i) {
+  /** @param {LionContext} t */
+  track(t, /** @type {number} */ n, /** @type {boolean} */ e, /** @type {boolean} */ i) {
     let { camera, look } = this,
       { player, boss } = t,
-      origin = t.phase === 'exposed' ? t.sun : boss,
+      origin = t.phase === 'exposed' ? /** @type {Point} */ (t.sun) : boss,
       distance = distanceBetween(player, origin)
     if (!e) {
       let M = -yawTowards(origin, player)
@@ -77,6 +84,7 @@ var gs = class extends CameraRig {
     let b = e ? 2.75 : Math.min(distance * 0.55, 4.1)
     ;(camera.lookAt(player.x - y * b - u, v, player.z - cosine2 * b), (camera.fov = camera.aspect < 1 ? 67 : 54))
   }
+  /** @param {LionContext} t */
   profile(t) {
     let { camera } = this,
       { boss } = t,
@@ -87,7 +95,8 @@ var gs = class extends CameraRig {
       c = (this.profileSide ??= t.path < 5 ? 1 : -1)
     ;(camera.position.set(boss.x + c * i, a + 0.69, boss.z - c * i * 0.22), camera.lookAt(boss.x, a, boss.z), (camera.fov = 32))
   }
-  clearPass(t, n) {
+  /** @param {LionContext} t */
+  clearPass(t, /** @type {number} */ n) {
     let { player, boss } = t,
       { camera, look } = this,
       sine = Math.sin(look.yaw),
@@ -106,10 +115,10 @@ var gs = class extends CameraRig {
     let w = Math.max(0, this.arenaLimit - Math.hypot(position2.x, position2.z)),
       v = Math.min(w, 2.9 * this.lift)
     ;((position2.x -= sine * v), (position2.z += cosine * v), (position2.y += 4.8 * this.lift), camera.lookAt(this.eye), (camera.fov += 6 * this.lift))
-    let { offsetX, offsetY } = camera.view
+    let { offsetX, offsetY } = /** @type {NonNullable<PerspectiveCamera["view"]>} */ (camera.view)
     camera.setViewOffset(camera.aspect, 1, offsetX, offsetY + this.lift * 0.14, camera.aspect, 1)
   }
-  shotFor(t, n, e, { hunt, integrated, film, intro, phase }) {
+  shotFor(/** @type {boolean} */ t, /** @type {boolean} */ n, /** @type {boolean} */ e, /** @type {LionContext} */ { hunt, integrated, film, intro, phase }) {
     return this.high
       ? n
         ? 'span'
@@ -136,7 +145,7 @@ var gs = class extends CameraRig {
                     ? 'follow'
                     : 'duel'
   }
-  update(t, n, e = 0, i = !1, o = !1) {
+  update(/** @type {ContractsTypes.AttackContext} */ t, /** @type {number} */ n, e = 0, i = !1, o = !1) {
     let { camera } = this,
       a = t.phase === 'entry',
       c = a && t.player.z > position.end,
@@ -147,7 +156,7 @@ var gs = class extends CameraRig {
         this.rotation.copy(camera.quaternion),
         (this.fromZoom = camera.fov),
         (this.fromOffset = camera.view?.enabled ? camera.view.offsetY : 0),
-        (this.fromSky = this.flare),
+        (this.fromSky = /** @type {number} */ (this.flare)),
         (this.duration = this.high || this.shot === 'arena' || this.shot === 'span' ? 0.82 : 0.35))
       let u = this.shot === 'opening' || (this.shot === 'player' && shot === 'fight')
       ;((this.blend = !this.shot || this.reduced || u ? 1 : 0),
@@ -159,13 +168,13 @@ var gs = class extends CameraRig {
     }
     ;(camera.view?.enabled && camera.clearViewOffset(),
       shot === 'opening'
-        ? Oo(this, t)
+        ? Oo(/** @type {Lens} */ (this), /** @type {LionContext & {intro:number}} */ (t))
         : shot === 'player'
-          ? Ho(this, t, n)
+          ? Ho(/** @type {Lens} */ (this), t, n)
           : shot === 'fight'
-            ? Wo(this, t, n)
+            ? Wo(/** @type {Lens} */ (this), t, n)
             : shot === 'hunt' || shot === 'hunt-profile'
-              ? qo(this, t, n, this.side)
+              ? qo(/** @type {Lens} */ (this), t, n, this.side)
               : shot === 'profile'
                 ? this.profile(t)
                 : this.high
@@ -173,30 +182,31 @@ var gs = class extends CameraRig {
                   : a || i
                     ? this.track(t, n, a, c)
                     : this.actionMode
-                      ? (this.follow(t.battle, n), (t.integrated || t.hunt) && this.clearPass(t, n))
+                      ? (this.follow(/** @type {CameraBattle} */ (t.battle), n), (t.integrated || t.hunt) && this.clearPass(t, n))
                       : (h || camera.position.copy(this.chase),
-                        super.update(t.battle, n, o),
+                        super.update(/** @type {CameraBattle} */ (t.battle), n, o),
                         this.chase.copy(camera.position)),
-      (this.blend = Math.min(1, this.blend + n / this.duration)))
+      (this.blend = Math.min(1, this.blend + n / /** @type {number} */ (this.duration))))
     let d = Ps.smootherstep(this.blend, 0, 1)
-    if (((this.flare = t.overview = lerpRef(this.fromSky, +(shot === 'arena'), d)), d < 1)) {
+    if (((this.flare = t.overview = lerpRef(/** @type {number} */ (this.fromSky), +(shot === 'arena'), d)), d < 1)) {
       ;(camera.position.lerp(this.from, 1 - d),
         camera.quaternion.slerp(this.rotation, 1 - d),
-        (camera.fov = lerpRef(this.fromZoom, camera.fov, d)))
+        (camera.fov = lerpRef(/** @type {number} */ (this.fromZoom), camera.fov, d)))
       let u = camera.view?.enabled ? camera.view.offsetY : 0
-      camera.setViewOffset(camera.aspect, 1, 0, lerpRef(this.fromOffset, u, d), camera.aspect, 1)
+      camera.setViewOffset(camera.aspect, 1, 0, lerpRef(/** @type {number} */ (this.fromOffset), u, d), camera.aspect, 1)
     }
-    if ((Go(this, t, n), !this.recoil && !this.reduced && !this.high)) {
+    if ((Go(/** @type {Lens} */ (this), t, n), !this.recoil && !this.reduced && !this.high)) {
       let attack2 = t.battle.attack
       if (t.integrated && attack2?.id === 'hurt') {
         let f = clampRef(1 - (t.battle.clock - attack2.start) / 0.25)
-        camera.fov += attack2.knockback * 0.265 * f * f
+        camera.fov += /** @type {number} */ (attack2.knockback) * 0.265 * f * f
       }
       ;((camera.position.y += Math.sin(t.time * 135) * e), (camera.position.x += Math.sin(t.time * 192) * e))
     }
     ;(camera.updateProjectionMatrix(), camera.updateMatrixWorld())
   }
 }
+/** @param {PerspectiveCamera} s */
 function createLionCamera(s, { solo = !1 } = {}) {
   return new gs(s, solo)
 }
@@ -222,13 +232,15 @@ var El = {
       ),
     ]),
   ),
-  Wt = (s, t, gap, priority = !1, resonant = !1) => ({
+  /** @type {(s:string,t:number,gap:number,priority?:boolean,resonant?:boolean)=>SoundCue} */
+  Wt = (/** @type {string} */ s, /** @type {number} */ t, /** @type {number} */ gap, priority = !1, resonant = !1) => ({
     layers: [['lion-' + s, t, 1, 0.052]],
     gap,
     priority,
     resonant,
   })
-function Uo(s, t, gap, priority, hold) {
+/** @returns {SoundCue} */
+function Uo(/** @type {string} */ s, /** @type {number} */ t, /** @type {number} */ gap, /** @type {number} */ priority, /** @type {number} */ hold) {
   let bank = 'lion-' + s
   return {
     layers: [[bank, t, 1, 0.04]],
@@ -254,10 +266,13 @@ var $o = {
     buckle: Uo('break', 1.02, 940, 3.5, 0.49),
   },
   set2 = new Set(['stone-skip', 'fault-line', 'furrows', 'fracture']),
+  /** @type {(s:Attack)=>boolean} */
   Cl = (s) => s.family === 'paws' || s.family === 'tail' || s.kind === 'swipe' || s.kind === 'bite'
+/** @param {CueAt} s */
 function Zo(s) {
-  let t, n, e, i, o
-  function r(c, l) {
+  let /** @type {LionBoss} */ t, /** @type {Attack|null} */ n, /** @type {Impact|null|undefined} */ e, /** @type {Reaction|null} */ i, /** @type {number} */ o
+  /** @param {LionContext} l */
+  function r(/** @type {string} */ c, l) {
     let { boss, attack: attack2 } = l
     return !attack2 || (c !== 'land' && c !== 'swipe')
       ? !1
@@ -266,6 +281,7 @@ function Zo(s) {
           : Ne(attack2) || s('halo', boss, l, 1, attack2.family === 'tail' ? 1.24 : 0.95),
         !0)
   }
+  /** @param {LionContext} c */
   function a(c) {
     let { time, boss, attack: attack2, grab, battle: battle2 } = c,
       { impact, reaction } = boss
@@ -370,8 +386,8 @@ var $t = {
     duck: 0.53,
   },
 }
-function Ko(s) {
-  let { takes } = Object.values($t).find((n) => n.bank === s)
+function Ko(/** @type {string} */ s) {
+  let { takes } = /** @type {Required<Voice>} */ (Object.values($t).find((n) => n.bank === s))
   return Array.from(
     {
       length: takes,
@@ -379,9 +395,12 @@ function Ko(s) {
     (n, e) => '/app/bosses/lion/voice/' + s + '-' + String.fromCharCode(97 + e) + '.mp3',
   )
 }
+/** @param {AudioBuffer[]} s */
 function Qo(s, random = Math.random) {
-  let set3 = new Set(),
+  let set3 = /** @type {Set<AudioBuffer>} */ (new Set()),
+    /** @type {AudioBuffer | undefined} */
     e,
+    /** @type {AudioBuffer | undefined} */
     i
   function o() {
     return s.length > 1 || (s.length === 1 && e !== s[0])
@@ -399,12 +418,15 @@ function Qo(s, random = Math.random) {
     next: r,
   }
 }
-function Jo(s) {
+function Jo(/** @type {AudioContext} */ s) {
+  /** @type {PlayingVoice|null} */
   let t,
     n = 0
+  /** @param {AudioBufferSourceNode} c */
   function e(c) {
     t?.source === c && ((n = s.currentTime + 0.33), (t = null))
   }
+  /** @param {Voice} c */
   function i(c) {
     return c.priority === $t.growl.priority
       ? !t && s.currentTime >= n
@@ -414,6 +436,10 @@ function Jo(s) {
           : c.priority > t.priority || s.currentTime >= t.hold
         : !0
   }
+  /** @param {Voice} c
+   * @param {AudioBufferSourceNode} source
+   * @param {GainNode} gain
+   * @param {StereoPannerNode|null} panner */
   function o(c, source, gain, panner) {
     let currentTime = s.currentTime
     if (t) {
@@ -432,7 +458,8 @@ function Jo(s) {
       priority: c.priority,
     }
   }
-  function r(c, l) {
+  /** @param {number} c */
+  function r(c, /** @type {number} */ l) {
     if (!t) return
     let currentTime = s.currentTime
     ;(t.panner?.pan.setTargetAtTime(c, currentTime, 0.046), t.gain.gain.setTargetAtTime(t.level * l, currentTime, 0.064))

@@ -1,4 +1,9 @@
+/** @import * as E from './contracts.ts' */
+/** @typedef {ReturnType<typeof createStoneMaterials>} Stones */
+/** @typedef {InstanceType<typeof rt>} Segment */
 // 天空海面和角色几何构建。
+/** @import * as THREE from 'three' */
+/** @import * as IdleTypes from '../../animation/idle.ts' */
 import { c as Yo } from '../../effects/impact.js'
 import { seededRandom } from '../../core/random.ts'
 import {
@@ -55,7 +60,7 @@ import {
   fragmentShader2,
 } from './architecture.js'
 
-function Pa(n) {
+function Pa(/** @type {THREE.Scene} */ n) {
   let uniforms = {
       seconds: {
         value: 0,
@@ -70,14 +75,14 @@ function Pa(n) {
         value: 0,
       },
       ridges: {
-        value: null,
+        value: /** @type {THREE.Texture|null} */ (null),
       },
       ocean: {
-        value: null,
+        value: /** @type {THREE.Texture|null} */ (null),
       },
     },
-    o = []
-  function t(p, l, renderOrder, d) {
+    /** @type {THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>[]} */ o = []
+  function t(/** @type {string} */ p, /** @type {THREE.BufferGeometry} */ l, /** @type {number} */ renderOrder, /** @type {THREE.ShaderMaterialParameters} */ d) {
     let shaderMaterial = new ShaderMaterial({
         uniforms,
         toneMapped: !1,
@@ -112,7 +117,7 @@ function Pa(n) {
     }))
   let r = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),
     a = new Ys()
-  function s(p, l, wrapT) {
+  function s(/** @type {'ridges'|'ocean'} */ p, /** @type {string} */ l, /** @type {THREE.Wrapping} */ wrapT) {
     return new Promise((d) => {
       let g = '/app/lion-arena/sky-' + l + '.webp',
         texture = a.load(
@@ -131,7 +136,7 @@ function Pa(n) {
   }
   return {
     ready: i(),
-    update(p, l, h = 0, d = 0) {
+    update(/** @type {number} */ p, /** @type {THREE.Camera} */ l, h = 0, d = 0) {
       ;((uniforms.night.value = d), (uniforms.overview.value = ze.clamp(h, 0, 1)), (uniforms.seconds.value = r?.matches ? 0 : p))
     },
     dispose() {
@@ -169,12 +174,13 @@ function Ni() {
     dataTexture
   )
 }
-function Ca(n, e, o, t) {
-  let r = [],
-    a = [],
-    s = [],
+function Ca(/** @type {THREE.Group} */ n, /** @type {THREE.Vector3[]} */ e, /** @type {()=>number} */ o, /** @type {number} */ t) {
+  let /** @type {number[]} */ r = [],
+    /** @type {number[]} */ a = [],
+    /** @type {number[]} */ s = [],
+    /** @type {Parameters<typeof ga>[1]} */
     i = [],
-    p = [],
+    /** @type {number[]} */ p = [],
     l = new jt(1, 1),
     h = new jt(1),
     vector3 = new Vector3(),
@@ -183,7 +189,7 @@ function Ca(n, e, o, t) {
     vector33 = new Vector3(),
     vector34 = new Vector3(),
     y = new Vector3()
-  function v(z, P, V = 5, M = 2) {
+  function v(/** @type {THREE.Vector3[]} */ z, /** @type {number[]} */ P, V = 5, M = 2) {
     let k = r.length / 3,
       catmullRomCurve3 = new CatmullRomCurve3(z),
       A = z.length - 1,
@@ -222,7 +228,7 @@ function Ca(n, e, o, t) {
       }
     }
   }
-  function u(position2, P, angle, M = !1) {
+  function u(/** @type {THREE.Vector3} */ position2, /** @type {number} */ P, /** @type {number} */ angle, M = !1) {
     let position3 = (P < 0.31 ? h : l).attributes.position,
       F = P * (M ? 0.67 : 0.71 + o() * 0.29),
       A = P * (M ? 0.211 : 0.58 + o() * 0.65),
@@ -248,7 +254,7 @@ function Ca(n, e, o, t) {
         a.push(color.r, color.g, color.b))
     }
   }
-  function w(from, P, V) {
+  function w(/** @type {THREE.Vector3} */ from, /** @type {THREE.Vector3} */ P, /** @type {number} */ V) {
     let M = 7 + Math.floor(V * 3),
       k = TAU * o(),
       F = o() * 0.26
@@ -281,14 +287,14 @@ function Ca(n, e, o, t) {
       }
     }
   }
-  function b(position2, P) {
+  function b(/** @type {IdleTypes.PlanarPoint} */ position2, /** @type {number} */ P) {
     let angle = Math.atan2(position2.x, position2.z) + (o() - 0.5) * 0.36,
       cosine = Math.cos(angle),
       sine = Math.sin(angle),
       F = (P % 2 ? 1 : -1) * (1.045 + o() * 0.135),
       A = 0.86 + o() * 0.15,
       C = (o() - 0.33) * 0.12,
-      j = (_, L, R) => {
+      j = (/** @type {number} */ _, /** @type {number} */ L, /** @type {number} */ R) => {
         let G = _ * F + L * C
         return new Vector3(position2.x + cosine * G + sine * R, L * A, position2.z - sine * G + cosine * R)
       }
@@ -369,7 +375,7 @@ function Ca(n, e, o, t) {
         w(from2, position4, Y * 0.69))
     }
   }
-  e.forEach((z, index) => b(z.clone().divideScalar(t), index))
+  e.forEach((z, /** @type {number} */ index) => b(z.clone().divideScalar(t), index))
   for (let z of i) (z.origin.multiplyScalar(t), (z.width *= t))
   ;(l.dispose(), h.dispose())
   let bufferGeometry = new BufferGeometry()
@@ -395,7 +401,7 @@ var smoothstep = ze.smoothstep,
   Hi = 5.3 * 0.5 - 0.25,
   Zt = (12 + 0.474 * (17.5 - 12)) * Math.SQRT1_2,
   $i = [new Vector3(-Zt, 0, -Zt), new Vector3(Zt, 0, -Zt), new Vector3(Zt, 0, Zt), new Vector3(-Zt, 0, Zt)]
-function Ji(n, e, o, t) {
+function Ji(/** @type {THREE.Scene} */ n, /** @type {THREE.DataTexture} */ e, /** @type {ReturnType<typeof Ca>} */ o, /** @type {()=>number} */ t) {
   let geometry = new ge(1, 1, 2, 1).rotateX(-Math.PI / 2)
   ;(geometry.attributes.position.setY(1, 0.082), geometry.attributes.position.setY(4, 0.031), geometry.computeVertexNormals())
   let meshLambertMaterial = new MeshLambertMaterial({
@@ -404,7 +410,9 @@ function Ji(n, e, o, t) {
       side: be,
     }),
     s = () => new Color(Fa[Math.floor(t() * Fa.length)]),
+    /** @type {E.Leaf[]} */
     i = [],
+    /** @type {E.FallingLeaf[]} */
     p = [],
     l = Array.from(
       {
@@ -418,7 +426,7 @@ function Ji(n, e, o, t) {
     [h, d, g] = l,
     object3D = new Object3D(),
     color = new Color()
-  function f(patch, homeX, homeZ, P) {
+  function f(/** @type {E.LeafPatch} */ patch, /** @type {number} */ homeX, /** @type {number} */ homeZ, /** @type {number} */ P) {
     i.push({
       patch,
       x: homeX,
@@ -473,7 +481,7 @@ function Ji(n, e, o, t) {
   ;((instancedMesh.name = 'Fallen and drifting maple leaves'), (instancedMesh.receiveShadow = !0), (instancedMesh.frustumCulled = !1))
   let v = instancedMesh.instanceMatrix.setUsage(Re)
   n.add(instancedMesh)
-  function u(T, S, z, P, V, M, k, F) {
+  function u(/** @type {number} */ T, /** @type {number} */ S, /** @type {number} */ z, /** @type {number} */ P, /** @type {number} */ V, /** @type {number} */ M, /** @type {number} */ k, /** @type {number} */ F) {
     ;(object3D.position.set(S, z, P),
       object3D.scale.setScalar(Math.max(V, 1e-4)),
       object3D.rotation.set(M, k, F, 'YXZ'),
@@ -484,8 +492,8 @@ function Ji(n, e, o, t) {
     ;(u(S, position2.x, position2.y, position2.z, position2.size, 0, position2.spin, 0), instancedMesh.setColorAt(S, position2.hue))
   }),
     p.forEach((T, S) => instancedMesh.setColorAt(i.length + S, T.hue)),
-    instancedMesh.instanceColor.setUsage(Re))
-  function w(position2, S) {
+    /** @type {THREE.InstancedBufferAttribute} */ (instancedMesh.instanceColor).setUsage(Re))
+  function w(/** @type {E.Hit} */ position2, /** @type {number} */ S) {
     let z = Yo(position2)
     if (!z) return
     let P = 7.4 * z
@@ -504,7 +512,8 @@ function Ji(n, e, o, t) {
     }
   }
   let b = 0
-  function x(rustled, position2, position3, P, V) {
+  /** @param {E.Scorch|null} [P] @param {E.Hit[]|null} [V] */
+  function x(/** @type {number} */ rustled, /** @type {E.Point|null} */ position2, /** @type {E.Shade|null} */ position3, P, V) {
     if (rustled < b) for (let position4 of i) ((position4.x = position4.homeX), (position4.z = position4.homeZ), (position4.struck = -1 / 0), (position4.airborne = !0))
     if (((b = rustled), V)) for (let A of V) w(A, rustled)
     let M = P?.heat ?? 0,
@@ -521,13 +530,13 @@ function Ji(n, e, o, t) {
       let G = (rustled - C.rustled) / 0.77,
         Y = position3 && I > 17.5 - 0.1 ? I - position3.z : -10,
         X =
-          M > 0 && j * j + I * I < 144 && P.reaches(C)
+          M > 0 && j * j + I * I < 144 && /** @type {E.Scorch} */ (P).reaches(C)
             ? M
             : Y > -1.5 && Y < 5
               ? smoothstep(Y, -1.5, 0.45) *
                 (1 - smoothstep(Y, 4.4, 5)) *
-                smoothstep(Math.abs(j - position3.x) - position3.radius, 0, 0.14) *
-                position3.strength
+                smoothstep(Math.abs(j - /** @type {E.Shade} */ (position3).x) - /** @type {E.Shade} */ (position3).radius, 0, 0.14) *
+                /** @type {E.Shade} */ (position3).strength
               : 0,
         Q = rustled - C.struck,
         J = Q >= 0 && Q < 1
@@ -578,7 +587,7 @@ function Ji(n, e, o, t) {
         0.51 + 1.41 * Math.sin(angle2 * 1.55),
       )
     }
-    k && (instancedMesh.instanceColor.needsUpdate = !0)
+    k && (/** @type {THREE.InstancedBufferAttribute} */ (instancedMesh.instanceColor).needsUpdate = !0)
     let itemSize = v.itemSize
     v.clearUpdateRanges()
     for (let { first, end } of l) end > first && v.addUpdateRange(first * itemSize, (end - first) * itemSize)
@@ -586,7 +595,7 @@ function Ji(n, e, o, t) {
   }
   return x
 }
-function _a(n) {
+function _a(/** @type {THREE.Scene} */ n) {
   let e = seededRandom(15203),
     { leaf, spray } = createLeafTextures(e),
     r = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),
@@ -601,19 +610,19 @@ function _a(n) {
   return (
     p(0, null, null),
     {
-      update(l, h, d, g, m) {
+      update(/** @type {number} */ l, /** @type {E.Point} */ h, /** @type {E.Shade|null} */ d, /** @type {E.Scorch|null} */ g, /** @type {E.Hit[]} */ m) {
         ;((a.value = r?.matches ? 0 : l), p(a.value, r?.matches ? null : h, d, g, r?.matches ? null : m))
       },
     }
   )
 }
-function Ki(n, e) {
+function Ki(/** @type {THREE.Scene} */ n, /** @type {Stones} */ e) {
   let o = Nt(),
     t = seededRandom(9162),
-    r = (m, angle, f = 0) => [Math.sin(angle) * m, f, Math.cos(angle) * m],
+    r = (/** @type {number} */ m, /** @type {number} */ angle, f = 0) => [Math.sin(angle) * m, f, Math.cos(angle) * m],
     a = [0.42, 1.27, 2.32, 3.53]
   for (let m of [5.76, 9, 12, 17.02, 17.5]) {
-    let c = a.at(-1),
+    let c = /** @type {number} */ (a.at(-1)),
       f = Math.ceil((m - c) / 1.51)
     for (let index = 1; index <= f; index++) a.push(index === f ? m : c + (index * (m - c)) / f)
   }
@@ -642,7 +651,7 @@ function Ki(n, e) {
   Qt(n, o.geometry(), e.marble).name = 'Sundial paving'
   let i = Qt(n, new Tt(17.5, 17.5 - 0.08, 0.42, 288), e.joints)
   i.position.y = -0.215
-  function p(m, c, f, y) {
+  function p(/** @type {number} */ m, /** @type {number} */ c, /** @type {THREE.Material} */ f, /** @type {number} */ y) {
     let v = Qt(n, new Ds(m - c * 0.5, m + c * 0.5, 288), f)
     ;((v.rotation.x = -Math.PI / 2), (v.position.y = y))
   }
@@ -693,7 +702,7 @@ function Ki(n, e) {
     l.post(e.bright, 0, 0.023, 0, 0.169, 0.009),
     l.finish())
 }
-function ec(n, e) {
+function ec(/** @type {THREE.Scene} */ n, /** @type {Stones} */ e) {
   let o = It(n),
     t = Zo(),
     r = new ht(1, 0.032, 5, 24, Math.PI),
@@ -701,7 +710,7 @@ function ec(n, e) {
     s = TAU / a,
     i = 2 * (17.5 - 0.4) * Math.tan(s * 0.5),
     p = i / 2 - 0.36
-  function l(h) {
+  function l(/** @type {number} */ h) {
     let angle = h * s
     o.at(Math.sin(angle) * 17.5, 0, Math.cos(angle) * 17.5, angle)
   }
@@ -735,10 +744,10 @@ function ec(n, e) {
   }
   o.finish()
 }
-function ja(n, e) {
+function ja(/** @type {THREE.Scene} */ n, /** @type {Stones} */ e) {
   ;(Ki(n, e), ec(n, e))
 }
-function Ia(n) {
+function Ia(/** @type {THREE.Scene} */ n) {
   let e = wa(n),
     o = Pa(n),
     t = createStoneMaterials(),
@@ -749,7 +758,7 @@ function Ia(n) {
     ready,
     setShadowSize: e.setShadowSize,
     dispose: o.dispose,
-    update(s) {
+    update(/** @type {E.Sky} */ s) {
       ;(e.update(s),
         o.update(s.time, s.camera, s.overview, s.dark),
         a.update(s.time, s.player, s.shade, s.scorch, s.events))
@@ -767,7 +776,7 @@ var jn = new Vector3(0, 1, 0),
   Pt = new Vector3(),
   Co = new Vector3(),
   rt = class {
-    constructor(indices, o, t, r) {
+    constructor(/** @type {number[]} */ indices, /** @type {number | undefined} */ o, /** @type {number | undefined} */ t, /** @type {number | undefined} */ r) {
       ;((this.indices = indices),
         (this.pivot = new Vector3(o, t, r)),
         (this.position = new Vector3()),
@@ -776,40 +785,40 @@ var jn = new Vector3(0, 1, 0),
         (this.last = new Quaternion()),
         (this.rotation = new Quaternion()))
     }
-    at(e, o) {
+    at(/** @type {THREE.Vector3} */ e, /** @type {THREE.Vector3} */ o) {
       return o.subVectors(e, this.pivot).applyQuaternion(this.rotation).add(this.position)
     }
-    align(e) {
+    align(/** @type {THREE.Quaternion} */ e) {
       ;(this.orientation.copy(e), this.rotation.multiplyQuaternions(e, Wa))
     }
-    read(e, o, t) {
+    read(/** @type {Segment|null} */ e, /** @type {E.BodyParts[keyof E.BodyParts]} */ o, /** @type {boolean} */ t) {
       ;(e && e.at(this.pivot, this.position),
         this.physical.copy(o.quaternion).premultiply(quaternion3).normalize(),
         this.align(this.physical),
         t && this.last.copy(this.orientation))
     }
-    recover(e, o, t) {
+    recover(/** @type {Segment} */ e, /** @type {THREE.Quaternion} */ o, /** @type {number} */ t) {
       ;(quaternion2.copy(e.physical).invert().multiply(this.physical),
         this.align(quaternion2.slerp(o, t).premultiply(e.orientation)))
     }
-    bend(e, o, t, r, a) {
+    bend(/** @type {Segment} */ e, /** @type {number} */ o, /** @type {number} */ t, /** @type {number} */ r, /** @type {number} */ a) {
       ;(e.at(this.pivot, this.position), this.recover(e, quaternion.setFromEuler(euler.set(o, t, r)), a))
     }
-    aim(e, o, t, r) {
+    aim(/** @type {Segment} */ e, /** @type {THREE.Vector3Like} */ o, /** @type {THREE.Vector3} */ t, /** @type {number} */ r) {
       ;(Pt.subVectors(o, this.pivot).applyQuaternion(Wa).normalize(),
         this.recover(e, quaternion.setFromUnitVectors(Pt, t.normalize()), r))
     }
-    redirect(e, o) {
+    redirect(/** @type {THREE.Vector3} */ e, /** @type {THREE.Vector3Like} */ o) {
       this.align(quaternion.setFromUnitVectors(e, Vn.copy(o).normalize()).multiply(this.orientation))
     }
-    limit(e, o, t, r) {
+    limit(/** @type {Segment} */ e, /** @type {THREE.Vector3Like} */ o, /** @type {number} */ t, /** @type {number} */ r) {
       e.at(this.pivot, this.position)
       let a = this.last.angleTo(this.orientation)
       ;(a > r && this.align(this.last.slerp(this.orientation, r / a)),
         this.clearFloor(o, t),
         this.last.copy(this.orientation))
     }
-    clearFloor(e, o) {
+    clearFloor(/** @type {THREE.Vector3Like} */ e, /** @type {number} */ o) {
       if ((Pt.subVectors(e, this.pivot).applyQuaternion(this.rotation), this.position.y + Pt.y >= o)) return
       let t = Pt.length(),
         fraction = clamp((o - this.position.y) / t, -1, 1),
@@ -817,7 +826,7 @@ var jn = new Vector3(0, 1, 0),
       ;(Vn.set(Pt.x * a, fraction, Pt.z * a),
         this.align(quaternion.setFromUnitVectors(Pt.normalize(), Vn).multiply(this.orientation)))
     }
-    write(e, o, to2) {
+    write(/** @type {Float32Array} */ e, /** @type {E.Posture} */ o, /** @type {number} */ to2) {
       for (let indice of this.indices)
         (this.at(tt.fromArray(o.centers, indice * 3), tt),
           to2 < 1
@@ -831,6 +840,7 @@ var jn = new Vector3(0, 1, 0),
     }
   },
   en = class extends rt {
+    /** @param {ConstructorParameters<typeof rt>} e */
     constructor(...e) {
       ;(super(...e),
         (this.socket = new Vector3()),
@@ -838,7 +848,7 @@ var jn = new Vector3(0, 1, 0),
         (this.grasp = new Vector3()),
         (this.arc = new Quaternion()))
     }
-    write(e, o, t) {
+    write(/** @type {Float32Array} */ e, /** @type {E.Posture} */ o, /** @type {number} */ t) {
       let indice = this.indices[0],
         a = 8 * indice
       if (
@@ -866,7 +876,7 @@ var jn = new Vector3(0, 1, 0),
           .toArray(e, 8 * indice2),
           this.follow(e, 8 * indice2 + 4))
     }
-    follow(e, o) {
+    follow(/** @type {Float32Array} */ e, /** @type {number} */ o) {
       tt.fromArray(e, o).sub(this.socket).applyQuaternion(this.delta).add(this.grasp).toArray(e, o)
     }
   },
@@ -878,7 +888,7 @@ var jn = new Vector3(0, 1, 0),
   Ko = new Vector3(),
   Fn = new Vector3(),
   tn = class {
-    constructor(top, middle, t) {
+    constructor(/** @type {Segment} */ top, /** @type {Segment} */ middle, /** @type {Segment} */ t) {
       ;((this.top = top),
         (this.middle = middle),
         (this.end = t),
@@ -889,7 +899,7 @@ var jn = new Vector3(0, 1, 0),
         (this.plant = new Vector3()),
         (this.guide = new Vector3()))
     }
-    reach(e, o, t, to2, a, to3) {
+    reach(/** @type {Segment} */ e, /** @type {number} */ o, /** @type {number} */ t, /** @type {number} */ to2, /** @type {number} */ a, /** @type {number} */ to3) {
       let { top, middle, end, first, second, upper, lower, plant } = this
       ;(e.at(top.pivot, top.position),
         top.aim(e, middle.pivot, upper, a),
@@ -928,7 +938,7 @@ var jn = new Vector3(0, 1, 0),
         end.position.addVectors(middle.position, lower))
     }
   }
-function Ua(n) {
+function Ua(/** @type {boolean} */ n) {
   let leg = new tn(
       new rt(n ? [43, 5] : [6], -0.004, 0.984, n ? -0.102 : 0.095),
       new rt(n ? [44] : [7], -0.011, 0.55, n ? -0.137 : 0.123),
@@ -968,6 +978,7 @@ function createBodyRig() {
     vector3 = new Vector3(-0.032, 1.341, -0.004),
     vector32 = new Vector3(-0.025, 1.579, -0.004),
     limbs = [Ua(!0), Ua(!1)],
+    /** @type {[Segment,Segment|null,string][]} */
     i = [
       [waist, null, 'waist'],
       [pelvis, waist, 'pelvis'],
@@ -983,18 +994,19 @@ function createBodyRig() {
       [arm.middle, arm.top, side + 'Forearm'],
       [arm.end, arm.middle, side + 'Hand'],
     )
+  /** @type {Float32Array} */
   let p
-  function l(d, g, m, c) {
+  function l(/** @type {E.HeroBody} */ d, /** @type {THREE.Vector3Like} */ g, /** @type {Record<string,E.BodyParts[keyof E.BodyParts]>} */ m, /** @type {boolean} */ c) {
     ;(quaternion3.setFromAxisAngle(jn, -d.yaw), waist.position.copy(g).sub(d).applyQuaternion(quaternion3))
     for (let [f, y, v] of i) f.read(y, m[v], c)
   }
-  function h(d, g, to2) {
+  function h(/** @type {Float32Array} */ d, /** @type {E.Posture} */ g, /** @type {number} */ to2) {
     ;((p ??= new Float32Array(g.stride)), p.set(d))
     for (let [f] of i) f.write(p, g, to2)
     let c = g.count * 8
     for (let f of g.keys)
       (f === 'tip' || f === 'base'
-        ? limbs[1].arm.end.follow(p, c)
+        ? /** @type {InstanceType<typeof en>} */ (limbs[1].arm.end).follow(p, c)
         : (f === 'hips'
             ? tt.copy(pelvis.position)
             : f === 'chest'

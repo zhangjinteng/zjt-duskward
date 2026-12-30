@@ -13,13 +13,21 @@ var h = Object.freeze({
 })
 var S = 5,
   I = 0.8
+/**
+ * @param {HTMLAudioElement} r
+ * @param {AudioContext} audio
+ * @param {AudioNode} v
+ * @param {NonNullable<import('../../types/index.ts').MusicTrack["phrases"]>} u
+ */
 function O(r, audio, v, u) {
   let abortController = new AbortController(),
     { signal } = abortController,
     e = u.reduce((n, a) => n * a.at.length, 1),
+    /** @type {Array<{ file: string, source?: AudioBufferSourceNode | null, time?: number, done?: boolean, started?: boolean, loading?: boolean, buffer?: AudioBuffer }>} */
     f = u.map(({ file }) => ({
       file,
     })),
+    /** @type {number | undefined} */
     l,
     m = 0,
     g = !0
@@ -31,13 +39,14 @@ function O(r, audio, v, u) {
     _()
     let n = l != null && e > 1,
       a = Math.floor(Math.random() * (n ? e - 1 : e))
-    ;(n && a >= l && a++,
+    ;(n && a >= /** @type {number} */ (l) && a++,
       (l = a),
       f.forEach((p, index) => {
         let { at: A } = u[index]
         ;((p.time = A[a % A.length]), (a = Math.floor(a / A.length)), (p.done = !1), (p.started = !1))
       }))
   }
+  /** @param {(typeof f)[number]} n */
   async function s(n) {
     n.loading = !0
     try {
@@ -55,7 +64,7 @@ function O(r, audio, v, u) {
     let currentTime = r.currentTime
     ;(currentTime < m - 0.1 && k(), (m = currentTime))
     for (let a of f) {
-      let p = a.time - currentTime
+      let p = /** @type {number} */ (a.time) - currentTime
       if (a.done || a.source || a.loading || p > S) continue
       if (!a.started && p < -0.1) {
         a.done = !0
@@ -142,6 +151,12 @@ function $(r, o) {
     restore: i,
   }
 }
+/**
+ * @param {import('../../types/index.ts').AudioHost} r
+ * @param {AudioContext} audio
+ * @param {AudioNode} v
+ * @param {import('../../types/index.ts').PlayableTrack} u
+ */
 function L(r, audio, v, u) {
   let audio2 = new r.Audio()
   ;((audio2.preload = 'none'), (audio2.loop = !u.onEnded), (audio2.src = u.src ?? assetRoot + 'audio/' + u.file))
@@ -149,6 +164,7 @@ function L(r, audio, v, u) {
     gain = audio.createGain()
   ;((gain.gain.value = 0), mediaElementSource.connect(gain).connect(v))
   let f = u.phrases?.length ? O(audio2, audio, gain, u.phrases) : null,
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
     l
   function m(g = !1) {
     ;(r.clearTimeout(l),
@@ -172,6 +188,7 @@ function L(r, audio, v, u) {
     play() {
       return (u.onEnded && (audio2.onended = audio2.onerror = u.onEnded), audio2.play())
     },
+    /** @param {boolean} g */
     fadeIn(g) {
       ;(r.clearTimeout(l), gain.gain.setTargetAtTime(u.gain, audio.currentTime, g ? h.fadeOut : h.fadeIn))
     },
@@ -192,8 +209,12 @@ function L(r, audio, v, u) {
  * @returns {import('../../types/index.ts').TrackPlayer}
  */
 function j(r, o, v, u) {
+  /** @typedef {{stream: ReturnType<typeof L>, timer?: ReturnType<typeof setTimeout>, started?: Promise<void>}} TrackStart */
+  /** @type {Map<import('../../types/index.ts').PlayableTrack, ReturnType<typeof L>>} */
   let map = new Map(),
+    /** @type {ReturnType<typeof L> | null | undefined} */
     i,
+    /** @type {TrackStart | null | undefined} */
     e
   function f() {
     e && (r.clearTimeout(e.timer), e.stream.pause(), (e = null))
@@ -203,19 +224,22 @@ function j(r, o, v, u) {
     for (let c of map.values()) c.pause(rewind)
     i = null
   }
+  /** @param {ReturnType<typeof L> | null | undefined} s */
   function m(s) {
     ;(i?.fadeOut(), s?.fadeIn(!!i), (i = s), (e = null))
   }
+  /** @param {import('../../types/index.ts').PlayableTrack | null | undefined} s */
   function g(s, c = 0) {
     s && !map.has(s) && map.set(s, L(r, o, v, s))
     let stream = s ? map.get(s) : null
     if (e?.stream === stream || (f(), i === stream)) return
     if (!stream || stream.playing) return m(stream)
+    /** @type {TrackStart} */
     let x = {
       stream,
     }
     if (((e = x), i && c)) {
-      let n = (((stream.position - i.position) % c) + c) % c
+      let n = (((stream.position - /** @type {ReturnType<typeof L>} */ (i).position) % c) + c) % c
       if (n > 0.02 && n < c - 0.02) {
         ;(stream.prepare(), (x.timer = r.setTimeout(() => _(x), n * 1e3)))
         return
@@ -223,6 +247,7 @@ function j(r, o, v, u) {
     }
     _(x)
   }
+  /** @param {TrackStart} s */
   function _(s) {
     if (s !== e) return
     let stream = s.stream
@@ -253,7 +278,7 @@ function j(r, o, v, u) {
     },
   }
 }
-var M = (r) => 'music/' + r + '.mp3',
+var M = /** @param {string} r */ (r) => 'music/' + r + '.mp3',
   /** @type {(r: string, gain: number) => { file: string, gain: number }} */
   T = (r, gain) => ({
     file: M(r),

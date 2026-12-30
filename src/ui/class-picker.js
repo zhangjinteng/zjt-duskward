@@ -1,4 +1,5 @@
 // 职业预览根据首领和难度选择待展示的武器，提前准备技能图标。确认或取消时把选择权交还上级菜单。
+/** @import * as App from '../../types/index.ts' */
 import { createController, createInputBuffer } from '../input/controller.js'
 import { loadoutRules, loadoutName } from '../config/pairs.js'
 import { tierIcon } from './armory.js'
@@ -10,7 +11,8 @@ import { matchLabel, applyEvasion, createSkillButtons } from './skill-tips.js'
 import { createClassGrid } from './class-grid.js'
 import { createSkillPreview, createSkillList } from './skill-preview.js'
 
-var R = (e) => document.getElementById(e)
+var R = /** @template {import('../../types/platform.ts').ShellId} K @param {K} e */
+  (e) => document.getElementById(e)
 
 /**
  * @param {import('../../types/index.ts').Settings} e
@@ -28,38 +30,41 @@ function createArmory(e, t, i) {
     skillPreview = createSkillPreview(e, () => G, S, J, fe),
     skillList = createSkillList(e, skillPreview),
     inputBuffer = createInputBuffer(),
-    map = new Map(),
+    map = /** @type {Map<App.Weapon, App.BuildOrder>} */ (new Map()),
     b = R('editCombo'),
-    m,
-    p,
-    d,
-    g,
-    v,
-    E,
-    P,
-    F,
-    x,
-    T,
-    M,
-    W,
-    k,
-    C,
-    I,
-    G,
+    /** @type {ReturnType<typeof import('./combo-editor.js').createComboEditor>} */ m,
+    /** @type {typeof import('../skills/build.js')} */ p,
+    /** @type {App.BossCard['id']} */ d,
+    /** @type {App.Tier} */ g,
+    /** @type {typeof import('../skills/pair-preview.js').pairedSteps} */ v,
+    /** @type {typeof import('./skill-details.js').soloSkillInfo} */ E,
+    /** @type {ReturnType<typeof createController>} */ P,
+    /** @type {number} */ F,
+    /** @type {number} */ x,
+    /** @type {boolean} */ T,
+    /** @type {boolean} */ M,
+    /** @type {HTMLElement | null} */ W,
+    /** @type {HTMLElement | null} */ k,
+    /** @type {Parameters<App.Armory['open']>[2] | null} */ C,
+    /** @type {App.Equipment | null | undefined} */ I,
+    /** @type {App.ClassStage | null} */ G,
     j = () => !root.hidden
-  function X(opener = I.opener) {
+  // Selection and callbacks are installed on open and cleared together by U().
+  // Event handlers and animation frames below run only during an open picker.
+  function X(opener = /** @type {App.Equipment} */ (I).opener) {
     return map.get(opener) ?? i.read(opener)
   }
   function S() {
-    return p.skillPlan(I.opener, m.active ? m.draft : X())
+    return p.skillPlan(/** @type {App.Equipment} */ (I).opener, m.active ? m.draft : X())
   }
   function L() {
-    return orderedWeapons(I)[1]
+    return orderedWeapons(/** @type {App.Equipment} */ (I))[1]
   }
   function z() {
     let w = L()
     return w && p.skillPlan(w, X(w))
   }
+  /** @param {App.PreviewSkill} w */
   function J(w) {
     let A = L()
     if (m.active && !w.aerial) {
@@ -71,6 +76,11 @@ function createArmory(e, t, i) {
     }
     return E(w, d, g, !!A)
   }
+  /**
+   * @param {boolean} w
+   * @param {App.Binding | null} A
+   * @param {App.BookPlan} selected
+   */
   function fe(w, A, selected) {
     let $ = L()
     if (!$)
@@ -86,7 +96,7 @@ function createArmory(e, t, i) {
       return {
         selected,
       }
-    let selected2 = p.skillPlan(I.opener),
+    let selected2 = p.skillPlan(/** @type {App.Equipment} */ (I).opener),
       partner = p.skillPlan($)
     return {
       selected: selected2,
@@ -97,10 +107,10 @@ function createArmory(e, t, i) {
   function y() {
     !j() ||
       !M ||
-      (skillPreview.full && skillPreview.refresh(), m.active ? m.refresh() : skillList(I.opener, applyEvasion(S().skills, g), z()))
+      (skillPreview.full && skillPreview.refresh(), m.active ? m.refresh() : skillList(/** @type {App.Equipment} */ (I).opener, applyEvasion(S().skills, g), z()))
   }
   b.onclick = () => {
-    ;(skillPreview.stop(), m.open(I.opener, X(), !!L()))
+    ;(skillPreview.stop(), m.open(/** @type {App.Equipment} */ (I).opener, X(), !!L()))
   }
   for (let index = 0; index < 30; index++) {
     let element = document.createElement('i')
@@ -109,27 +119,31 @@ function createArmory(e, t, i) {
       (element.style.animationDuration = 3.7 + ((index * 11) % 6) + 's'),
       R('hall').append(element))
   }
+  /** @param {App.Equipment} w */
   function K(w) {
     ;(skillPreview.stop(), (I = w))
-    C.predict?.(w)
-    let opener = I.opener,
+    ;/** @type {NonNullable<typeof C>} */ (C).predict?.(w)
+    let opener = /** @type {App.Equipment} */ (I).opener,
       _ = L()
-    ;(skillButtons(opener, _), (R('watchCombo').querySelector('b').textContent = _ ? loadoutName(I) + ' demo' : '预览连招'))
-    for (let childrenItem of R('classes').children) childrenItem.toggleAttribute('data-reserve', childrenItem.value === _)
+    ;(skillButtons(opener, _), (/** @type {HTMLElement} */ (R('watchCombo').querySelector('b')).textContent = _ ? loadoutName(I) + ' demo' : '预览连招'))
+    for (let childrenItem of R('classes').children) childrenItem.toggleAttribute('data-reserve', /** @type {HTMLButtonElement} */ (childrenItem).value === _)
     ;((R('openerIcon').innerHTML = tierIcon(opener)),
       (R('weaponName').textContent = weapons[opener]),
       (R('stagePortrait').className = 'portrait ' + opener),
       y())
   }
+  /** @param {App.Weapon} weapon */
   function previewClass(weapon) {
     if (!M || !j() || !canPredictImages()) return
-    const loadout = createLoadout([weapon], weapon)
+    const loadout = /** @type {App.Equipment} */ (createLoadout([weapon], weapon))
     warmSkillArt(loadout, () => p.skillPlan(weapon, X(weapon)), 'low')
   }
+  /** @param {App.Weapon} w */
   function q(w) {
     let A = I?.sets.length === 2 && I.sets.includes(w)
-    ;(K(A ? createLoadout(I.sets, w, loadoutRules) : createLoadout([w], w)), G?.select(w))
+    ;(K(/** @type {App.Equipment} */ (A ? createLoadout(/** @type {App.Equipment} */ (I).sets, w, loadoutRules) : createLoadout([w], w))), G?.select(w))
   }
+  /** @param {PageTransitionEvent} w */
   function D(w) {
     w.persisted || (window.removeEventListener('pagehide', D), j() && U(), P?.dispose(), (W = k = null))
   }
@@ -144,23 +158,24 @@ function createArmory(e, t, i) {
       (G = null),
       (root.hidden = !0))
   }
+  /** @param {App.ArmoryAction | null} [w] */
   function V(w) {
     if (!j()) return
-    let A = I,
-      _ = w === C.fight ? G?.outfitAssets : void 0,
+    let A = /** @type {App.Equipment} */ (I),
+      _ = w === /** @type {NonNullable<typeof C>} */ (C).fight ? G?.outfitAssets : void 0,
       $ = !1
     for (let set of A.sets) {
-      if (!w || w === C.cancel || !map.has(set)) continue
+      if (!w || w === /** @type {NonNullable<typeof C>} */ (C).cancel || !map.has(set)) continue
       let build = p.resolveBuild(set, i.read(set)),
-        Ae = map.get(set)
+        Ae = /** @type {App.BuildOrder} */ (map.get(set))
       ;(Ae.classic !== build.classic || Ae.order.some((Ve, index2) => Ve !== build.order[index2])) &&
         (i.save(set, Ae), ($ = !0))
     }
     ;(U(),
-      W.prepend(r),
+      /** @type {HTMLElement} */ (W).prepend(r),
       (R('classNavigation').hidden = !0),
-      (r.querySelector('.identity').hidden = !1),
-      (W.hidden = !1),
+      (/** @type {HTMLElement} */ (r.querySelector('.identity')).hidden = !1),
+      (/** @type {HTMLElement} */ (W).hidden = !1),
       k?.focus({
         preventScroll: !0,
       }),
@@ -170,11 +185,13 @@ function createArmory(e, t, i) {
   function ee() {
     if (skillPreview.active) return skillPreview.stop()
     if (m?.active) return m.cancel()
-    V(C.cancel)
+    V(/** @type {NonNullable<typeof C>} */ (C).cancel)
   }
+  /** @param {number} w */
   function te(w) {
     G?.turn(w)
   }
+  /** @param {number} w */
   function Ee(w) {
     if (j()) {
       if (!T && !e.active) {
@@ -193,8 +210,8 @@ function createArmory(e, t, i) {
       ;((x = w), j() && (F = requestAnimationFrame(Ee)))
     }
   }
-  ;((l.onclick = () => V(C.equip)),
-    (a.onclick = () => V(C.fight)),
+  ;((l.onclick = () => V(/** @type {NonNullable<typeof C>} */ (C).equip)),
+    (a.onclick = () => V(/** @type {NonNullable<typeof C>} */ (C).fight)),
     (R('classBack').onclick = ee),
     (R('turnLeft').onclick = () => te(-1)),
     (R('turnRight').onclick = () => te(1)),
@@ -228,11 +245,15 @@ function createArmory(e, t, i) {
       if (classGrid.keydown(code)) return event.preventDefault()
       if (code === 'KeyQ' || code === 'KeyE') te(code === 'KeyQ' ? -1 : 1)
       else if (code === 'Escape') ee()
-      else if (code === 'KeyF' && !event.repeat) V(C.fight ?? C.equip)
+      else if (code === 'KeyF' && !event.repeat) V(/** @type {NonNullable<typeof C>} */ (C).fight ?? /** @type {NonNullable<typeof C>} */ (C).equip)
       else if (e.bindings.actionFor(code) === 'audio' && !event.repeat) t.toggle()
       else return
       event.preventDefault()
     }))
+  /**
+   * @param {Parameters<App.Armory['open']>[2]} w
+   * @param {App.ClassChoice} A
+   */
   async function Bn(w, A) {
     try {
       // Fetch the 3D stage alongside the editor. Bind it only after the skills
@@ -255,7 +276,7 @@ function createArmory(e, t, i) {
         (m ??= createComboEditor(
           e,
           (Oe) => {
-            ;(Oe && map.set(I.opener, Oe), y())
+            ;(Oe && map.set(/** @type {App.Equipment} */ (I).opener, Oe), y())
           },
           skillPreview,
         )),
@@ -264,7 +285,7 @@ function createArmory(e, t, i) {
         y())
       let { createClassStage } = await stage
       if (C !== w) return
-      ;((G = createClassStage(R('classStage'), A)), G.pause(T), G.select(I.opener), (R('watchCombo').disabled = !1))
+      ;((G = createClassStage(R('classStage'), A)), G.pause(T), G.select(/** @type {App.Equipment} */ (I).opener), (R('watchCombo').disabled = !1))
       classGrid.previewPage(1)
     } catch (_) {
       console.warn('职业预览暂不可用', _)
@@ -275,19 +296,19 @@ function createArmory(e, t, i) {
       return j()
     },
     get weapon() {
-      return j() && M ? I.opener : void 0
+      return j() && M ? /** @type {App.Equipment} */ (I).opener : void 0
     },
     get skills() {
       return j() && M ? S().skills : void 0
     },
     get loadout() {
-      return j() ? I : void 0
+      return j() ? /** @type {App.Equipment} */ (I) : void 0
     },
     get reserveSkills() {
       return j() && M ? z()?.skills : void 0
     },
     get voiceWeapon() {
-      return j() ? I.opener : void 0
+      return j() ? /** @type {App.Equipment} */ (I).opener : void 0
     },
     open(w, A, _) {
       if (j()) return
@@ -296,11 +317,11 @@ function createArmory(e, t, i) {
         (g = tier),
         (C = _),
         (R('watchCombo').disabled = !0),
-        (k = document.activeElement),
-        (W = r.parentElement),
+        (k = /** @type {HTMLElement | null} */ (document.activeElement)),
+        (W = /** @type {HTMLElement} */ (r.parentElement)),
         (W.hidden = !0),
         root.prepend(r),
-        (r.querySelector('.identity').hidden = !0),
+        (/** @type {HTMLElement} */ (r.querySelector('.identity')).hidden = !0),
         (R('classNavigation').hidden = !1),
         (l.hidden = !C.equip),
         (a.hidden = !C.fight),
@@ -318,7 +339,7 @@ function createArmory(e, t, i) {
         classGrid.open(weapon2, A?.opener),
         warmSkillSheets(I, 'high'),
         Bn(_, w),
-        navigator.getGamepads &&
+        /** @type {Navigator['getGamepads'] | undefined} */ (navigator.getGamepads) &&
           ((P ??= createController({
             layout: e.layout,
             onChange: y,

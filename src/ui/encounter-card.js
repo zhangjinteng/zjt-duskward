@@ -28,6 +28,7 @@ function classImage(e, t, i) {
  * @returns {(entry: Pick<import('../../types/index.ts').BossCard, "id">) => void}
  */
 function createPanorama(e) {
+  /** @type {HTMLImageElement | undefined} */
   let t
   return (i) => {
     if (t?.dataset.boss === i.id) return
@@ -53,11 +54,12 @@ function createPanorama(e) {
  * @param {(step: number) => void} t
  */
 function bindSwipe(e, t, { buttons = !1 } = {}) {
-  let position, r
+  let /** @type {{ id: number, x: number, y: number } | null | undefined} */ position,
+    /** @type {boolean | undefined} */ r
   ;(e.addEventListener('pointerdown', (event) => {
     event.isPrimary &&
       ((r = !1),
-      !(event.pointerType === 'mouse' || (!buttons && event.target.closest('button, nav, header'))) &&
+      !(event.pointerType === 'mouse' || (!buttons && /** @type {Element} */ (event.target).closest('button, nav, header'))) &&
         (position = {
           id: event.pointerId,
           x: event.clientX,

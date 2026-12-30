@@ -1,4 +1,5 @@
 // 会话协调输入、模拟、绘制和结算。暂停、后台与重开时要同步处理帧时钟、监听器和渲染资源。
+/** @import * as App from '../../types/index.ts' */
 import { createFrameLoop } from './frame-loop.ts'
 import { createFrameLimiter } from '../config/resolution.ts'
 import { createController, createInputBuffer } from '../input/controller.js'
@@ -41,6 +42,7 @@ import './assets.ts'
 import '../combat/mobility.ts'
 import '../config/rules.js'
 import './exports.ts'
+/** @type {Partial<Record<string,Required<Pick<GamepadEffectParameters,"duration" | "strongMagnitude" | "weakMagnitude">>>>} */
 var vibrationPatterns = {
   hit: {
     duration: 45,
@@ -68,6 +70,7 @@ var vibrationPatterns = {
     weakMagnitude: 0.64,
   },
 }
+/** @param {App.TouchSession} options */
 function createTouchControls({
   rig,
   actions,
@@ -82,7 +85,7 @@ function createTouchControls({
         browser,
       }),
     actionMode = rig.actionMode,
-    map = new Map(),
+    map = /** @type {Map<number, {action:App.KeyAction}>} */ (new Map()),
     h = 0,
     w = 0,
     E = !1,
@@ -101,6 +104,10 @@ function createTouchControls({
       },
     })
   controller.reset()
+  /**
+   * @param {number} m
+   * @param {App.PadInterceptor} [p]
+   */
   function y(m, p) {
     let position = controller.poll(m)
     if (!position || p?.(position)) return
@@ -128,6 +135,7 @@ function createTouchControls({
       ;(map.set(pressedItem, D), press(action, D))
     }
   }
+  /** @param {App.RumbleFrame} m */
   function g(m) {
     if (!controller.family || !running()) return
     let p
@@ -172,12 +180,14 @@ var acceptAction = () => !0,
     previousTarget: 'previous',
   })
 // 按物理键跟踪长按，短按保留按下与抬起两条记录，交给模拟步按序消费。
+/** @param {(action:App.SkillAction) => boolean} [accept] */
 function createActionBuffer(accept = acceptAction) {
-  let held = new Map(),
-    pressed = new Set(),
-    pending = [],
-    command = null,
+  let held = /** @type {Map<App.InputKey, App.SkillAction>} */ (new Map()),
+    pressed = /** @type {Set<App.SkillAction>} */ (new Set()),
+    /** @type {App.SkillEdge[]} */ pending = [],
+    /** @type {App.Target | null} */ command = null,
     tapIndex = 0
+  /** @param {App.SkillAction} s */
   function isPressed(s) {
     if (pressed.has(s)) return !0
     for (let i of held.values()) if (i === s) return !0
@@ -185,7 +195,11 @@ function createActionBuffer(accept = acceptAction) {
   }
   return {
     on: isPressed,
-    holds: (s) => held.has(s),
+    holds: /** @param {App.InputKey} s */ (s) => held.has(s),
+    /**
+     * @param {App.InputKey} s
+     * @param {App.SkillAction} action
+     */
     press(s, action) {
       return held.has(s)
         ? !1
@@ -198,6 +212,7 @@ function createActionBuffer(accept = acceptAction) {
             }),
           !0)
     },
+    /** @param {App.InputKey} s */
     release(s, cancel = !1) {
       let h = held.get(s)
       h !== void 0 &&
@@ -216,9 +231,11 @@ function createActionBuffer(accept = acceptAction) {
                 },
           ))
     },
+    /** @param {App.Target} s */
     order(s) {
       command = s
     },
+    /** @param {App.SkillAction} action */
     tap(action) {
       let i = 'tap' + tapIndex++
       ;(pressed.add(action),
@@ -247,8 +264,12 @@ function createActionBuffer(accept = acceptAction) {
     drop() {
       ;((pending = []), (command = null), held.clear(), pressed.clear())
     },
+    /**
+     * @param {App.PlanarPoint} s
+     * @returns {App.FrameInput}
+     */
     read(s) {
-      let i = {
+      let /** @type {Omit<App.FrameInput, "target"> & {target?:App.Target}} */ i = {
         ...s,
         guard: isPressed('guard'),
         attack: isPressed('attack'),
@@ -262,6 +283,7 @@ function createActionBuffer(accept = acceptAction) {
 }
 var set = new Set(['audio', 'perspective', 'menu', 'restart']),
   set2 = new Set(['forward', 'back', 'left', 'right', 'orbit']),
+  /** @type {Record<string,number>} */
   q = {
     Mouse0: 1,
     Mouse1: 4,
@@ -271,18 +293,24 @@ var set = new Set(['audio', 'perspective', 'menu', 'restart']),
   },
   ee = Object.keys(q),
   set3 = new Set(['Space', 'Enter', 'NumpadEnter'])
+/** @param {Event} event */
 function preventDefault(event) {
   event.cancelable && event.preventDefault()
 }
+/**
+ * @param {HTMLCanvasElement} t
+ * @param {App.InputRig} rig
+ * @param {App.SessionActions} actions
+ */
 function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings()) {
-  let set4 = new Set(),
+  let set4 = /** @type {Set<string>} */ (new Set()),
     actionBuffer = createActionBuffer(),
     stickElement = document.getElementById('stick'),
     dockElement = document.getElementById('dock'),
-    i = null,
-    h = null,
+    /** @type {number | null} */ i = null,
+    /** @type {number | symbol | null} */ h = null,
     w = 0,
-    position = null,
+    /** @type {{id:number, x:number, y:number, travel:number} | null} */ position = null,
     L = 0,
     y = 0,
     running = () => !actions.configuring?.() && actions.running(),
@@ -295,33 +323,43 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
       press: S,
       finish: x,
     }),
-    O = (e) => set4.has(e) || (w !== 0 && (w & q[e]) !== 0)
+    O = /** @param {string | null} e */ (e) => /** @type {ReadonlySet<string | null>} */ (set4).has(e) || (w !== 0 && (w & q[/** @type {string} */ (e)]) !== 0)
+  /** @param {string} e */
   function C(e) {
     let r = keyboardBindings.keysFor(e)
     return O(r[0]) || O(r[1])
   }
-  let I = (e, r) => Number(C(e)) - Number(C(r))
+  let I = /** @param {string} e @param {string} r */ (e, r) => Number(C(e)) - Number(C(r))
+  /** @param {App.InputKey} e */
   function x(e, r = !1) {
     actionBuffer.release(e, r)
   }
+  /**
+   * @param {App.SkillAction} e
+   * @param {App.InputKey} [r]
+   */
   function D(e, r) {
     ;(actions.unlock(), r == null ? actionBuffer.tap(e) : actionBuffer.press(r, e))
   }
+  /**
+   * @param {App.KeyAction} e
+   * @param {App.InputKey} [r]
+   */
   function S(e, r) {
     set.has(e)
-      ? actions[e]?.()
+      ? actions[/** @type {"audio" | "perspective" | "menu" | "restart"} */ (e)]?.()
       : Object.hasOwn(targetKeys, e)
-        ? actionBuffer.order(targetKeys[e])
+        ? actionBuffer.order(targetKeys[/** @type {keyof typeof targetKeys} */ (e)])
         : e === 'orbit' && m()
-          ? (p.stopPan(), actions.centerCamera())
+          ? (/** @type {NonNullable<typeof p>} */ (p).stopPan(), actions.centerCamera())
           : set2.has(e)
             ? actions.unlock()
-            : D(e, r)
+            : D(/** @type {App.SkillAction} */ (e), r)
   }
   function M() {
     ;((L = y = 0),
       (position = null),
-      (stickElement.firstElementChild.style.transform = 'none'),
+      (/** @type {HTMLElement} */ (stickElement.firstElementChild).style.transform = 'none'),
       stickElement.classList.remove('active'),
       (stickElement.style.left = stickElement.style.top = ''))
   }
@@ -337,15 +375,15 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
   ;(window.addEventListener('keydown', (event) => {
     if (actions.configuring?.() || event.defaultPrevented || event.isComposing) return
     let { code } = event
-    if (set3.has(code) && event.target.closest?.('button, a')) return
+    if (set3.has(code) && /** @type {Element} */ (event.target).closest?.('button, a')) return
     let b = keyboardBindings.actionFor(code)
     if (m()) {
       if (!b && (code === 'AltLeft' || code === 'AltRight')) {
-        ;(event.preventDefault(), event.repeat || (p.active ? p.release() : p.capture()))
+        ;(event.preventDefault(), event.repeat || (/** @type {NonNullable<typeof p>} */ (p).active ? /** @type {NonNullable<typeof p>} */ (p).release() : /** @type {NonNullable<typeof p>} */ (p).capture()))
         return
       }
       if (code === 'Tab' && !b) return B()
-      if (code === 'Escape' && p.active) return p.release()
+      if (code === 'Escape' && /** @type {NonNullable<typeof p>} */ (p).active) return /** @type {NonNullable<typeof p>} */ (p).release()
     }
     if (
       event.metaKey ||
@@ -379,6 +417,7 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
         passive: !1,
       },
     ))
+  /** @param {PointerEvent} event */
   function j(event) {
     if (event.pointerId !== position?.id) return
     let r = event.clientX - position.x,
@@ -387,12 +426,16 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
       fraction = clamp((magnitude / position.travel - 0.12) / 0.88)
     ;((L = (r / Math.max(1, magnitude)) * fraction),
       (y = (b / Math.max(1, magnitude)) * fraction),
-      (stickElement.firstElementChild.style.transform = 'translate(' + L * position.travel + 'px,' + -y * position.travel + 'px)'))
+      (/** @type {HTMLElement} */ (stickElement.firstElementChild).style.transform = 'translate(' + L * position.travel + 'px,' + -y * position.travel + 'px)'))
   }
+  /**
+   * @param {PointerEvent} event
+   * @param {boolean} r
+   */
   function W(event, r) {
     if (position || event.button !== 0 || !running()) return
     ;(event.preventDefault(),
-      event.currentTarget.setPointerCapture(event.pointerId),
+      /** @type {HTMLElement} */ (event.currentTarget).setPointerCapture(event.pointerId),
       actions.unlock(),
       r && ((stickElement.style.left = event.clientX + 'px'), (stickElement.style.top = event.clientY + 'px')),
       stickElement.classList.add('active'))
@@ -406,13 +449,17 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
       j(event))
   }
   stickElement.addEventListener('pointerdown', (event) => W(event, !1))
+  /**
+   * @param {HTMLButtonElement | null} e
+   * @param {number} [r]
+   */
   function z(e, r) {
     let skill = e?.dataset.skill
-    !skill || !running() || (i !== null && skill !== 'swap' && T(), D(skill, r))
+    !skill || !running() || (i !== null && skill !== 'swap' && T(), D(/** @type {App.SkillAction} */ (skill), r))
   }
   ;(dockElement.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !running()) return
-    let r = event.target.closest('[data-skill]')
+    let r = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (event.target).closest('[data-skill]'))
     if (!r || r.disabled) return
     event.preventDefault()
     let b = r.dataset.skill === 'swap'
@@ -426,8 +473,9 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
     z(r, event.pointerId)
   }),
     dockElement.addEventListener('click', (event) => {
-      event.detail === 0 && z(event.target.closest('[data-skill]'))
+      event.detail === 0 && z(/** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (event.target).closest('[data-skill]')))
     }))
+  /** @param {number} e */
   function f(e) {
     let r = e & ~w,
       b = w & ~e
@@ -447,7 +495,7 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
   ) {
     let e = Symbol()
     ;(t.addEventListener('mousedown', (event) => {
-      if (!(!m() || event.button > 4 || event.sourceCapabilities?.firesTouchEvents)) {
+      if (!(!m() || event.button > 4 || /** @type {MouseEvent & {sourceCapabilities?:{firesTouchEvents:boolean}}} */ (event).sourceCapabilities?.firesTouchEvents)) {
         if ((event.preventDefault(), !p.active)) return p.capture()
         ;(p.engage('mouse'), (h = e), f(event.buttons || q['Mouse' + event.button]))
       }
@@ -472,6 +520,7 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
           : D('attack', event.pointerId))
     }
   })
+  /** @param {PointerEvent} event */
   function A(event) {
     let r = event.type !== 'pointerup' && event.type !== 'pointermove'
     if (event.pointerId === i) {
@@ -484,6 +533,7 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
     }
     event.pointerId === position?.id && M()
   }
+  /** @param {PointerEvent} event */
   function X(event) {
     if (!running()) return
     let pointerId = event.pointerId
@@ -497,9 +547,9 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
     }
     j(event)
   }
-  for (let e of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture'])
+  for (let e of /** @type {const} */ (['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']))
     window.addEventListener(e, A, !0)
-  for (let e of [t, stickElement, dockElement]) {
+  for (let e of /** @type {HTMLElement[]} */ ([t, stickElement, dockElement])) {
     e.addEventListener('pointermove', X)
     for (let r of ['touchstart', 'touchend', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'])
       e.addEventListener(r, preventDefault, {
@@ -517,6 +567,7 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
     {
       clear: P,
       layout: touchControls.layout,
+      /** @param {number} e @param {App.PadInterceptor} [r] */
       poll(e, r) {
         ;(touchControls.poll(e, r), p?.pan(e, touchControls.active || rig.locked))
       },
@@ -535,6 +586,11 @@ function bindControls(t, rig, actions, keyboardBindings = createKeyboardBindings
   )
 }
 var portraitQuery = '(orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 700px)'
+/**
+ * @param {HTMLElement} t
+ * @param {() => boolean} n
+ * @param {(inert:boolean) => void} o
+ */
 function observeScreen(t, n, o) {
   let a = matchMedia(portraitQuery)
   function u() {
@@ -543,6 +599,11 @@ function observeScreen(t, n, o) {
   }
   return (a.addEventListener('change', u), u)
 }
+/**
+ * @param {App.Platform} platform
+ * @param {App.CombatSession["choice"]} choice
+ * @param {number} elapsed
+ */
 async function submitRecord(platform, choice, elapsed) {
   try {
     await platform.submit(choice, elapsed)
@@ -550,6 +611,10 @@ async function submitRecord(platform, choice, elapsed) {
     console.warn('排行榜提交失败', error)
   }
 }
+/**
+ * @param {App.ResultInput} input
+ * @returns {App.RoundSummary}
+ */
 function saveResult({ battle, elapsed, flawless, choice, records, platform }) {
   let summary = {
       won: battle.result === '胜利',
@@ -597,6 +662,11 @@ function saveResult({ battle, elapsed, flawless, choice, records, platform }) {
         }
   )
 }
+/**
+ * @param {HTMLElement} container
+ * @param {App.KeyBindings} shortcuts
+ * @param {App.PadBindings} layout
+ */
 function createTargetPrompt(container, shortcuts, layout) {
   let owner = container.ownerDocument,
     button = owner.createElement('button'),
@@ -610,7 +680,7 @@ function createTargetPrompt(container, shortcuts, layout) {
     button.setAttribute('aria-live', 'polite'),
     button.append(keyboard, tapIcon, label),
     container.append(button))
-  let prompt, h, w, edge
+  let /** @type {App.Prompt | null | undefined} */ prompt, /** @type {number} */ h, /** @type {number} */ w, /** @type {string} */ edge
   function L() {
     if (!prompt) return
     let { gamepad } = owner.documentElement.dataset,
@@ -618,6 +688,7 @@ function createTargetPrompt(container, shortcuts, layout) {
       p = gamepad ? layout.labelFor(binding, gamepad) : skillShortcut(shortcuts, binding)[0]
     ;((keyboard.textContent = p ?? ''), (keyboard.hidden = !keyboard.textContent))
   }
+  /** @param {App.Prompt | null} [g] */
   function y(g) {
     if (
       (prompt !== g &&
@@ -644,7 +715,8 @@ function createTargetPrompt(container, shortcuts, layout) {
     relabel: L,
   }
 }
-var elementById = (id) => document.getElementById(id)
+var elementById = /** @template {import('../../types/platform.ts').ShellId} K @param {K} id */
+  (id) => document.getElementById(id)
 /** @param {import('../../types/index.ts').CombatSession} options */
 function start({
   canvas,
@@ -671,12 +743,12 @@ function start({
     inputBuffer = createInputBuffer(),
     S = elementById('hud'),
     M = elementById('rotate'),
-    T,
-    P,
-    elapsed,
-    flawless,
-    W,
-    z,
+    /** @type {App.FrameInput | null} */ T,
+    /** @type {App.RoundSummary | null} */ P,
+    /** @type {number} */ elapsed,
+    /** @type {boolean} */ flawless,
+    /** @type {number} */ W,
+    /** @type {App.SessionReadout | undefined} */ z,
     f = 'loading',
     A = !1,
     enabled = !1,
@@ -757,6 +829,7 @@ function start({
         },
       }))
   }
+  /** @param {App.Tier} tier */
   function ze(tier) {
     if (f !== 'result' || A || configuring() || !P?.won || P.trial?.next !== tier) return
     let fight = createFight(
@@ -769,6 +842,7 @@ function start({
     )
     fight && (records.equip(fight, choice.loadout), music.leave(), location.replace(makeRematchUrl(location.href, fight, choice.loadout)))
   }
+  /** @param {App.SessionBattle} battle */
   function Ae(battle) {
     ;((f = 'ending'),
       N.release(),
@@ -785,6 +859,7 @@ function start({
         f === 'result' && audio.running && audio.run(!1)
       }))
   }
+  /** @param {App.GamepadInput} c */
   function Be(c) {
     if (f !== 'paused' && f !== 'result') return !1
     let k = f === 'paused'
@@ -843,7 +918,7 @@ function start({
         ;(graphics?.begin(frameLimiter.nativeMs), profile?.begin(performance.now()), (T = null))
       },
       update(delta) {
-        ;((T = T ? clearSkillTarget(T) : N.read()), encounter.step(delta, T))
+        ;((T = T ? /** @type {App.FrameInput} */ (clearSkillTarget(T)) : N.read()), encounter.step(delta, T))
         let { battle } = encounter
         if (P) {
           W += delta
@@ -901,6 +976,7 @@ function start({
     ),
     V = () => frameLoop.invalidate()
   window.addEventListener('resize', V)
+  /** @param {PageTransitionEvent} c */
   function te(c) {
     c.persisted ||
       (window.removeEventListener('pagehide', te),

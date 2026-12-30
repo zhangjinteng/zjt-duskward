@@ -1,3 +1,6 @@
+/** @import { Hazard, HazardKind, Threat, Enemy } from './warden.ts' */
+/** @import { PlanarPoint, LiveUnit } from '../../types/index.ts' */
+/** @import { Battle, Fighter } from './runtime.ts' */
 // 按时间推进危险区域的位置、范围与生效阶段。预警和伤害判定需使用同一份运动参数。
 import {
   circleArea,
@@ -7,10 +10,12 @@ import {
   inArea,
 } from './actions.ts'
 import { sinAngle, cosAngle, ha as resolveIncomingHit, distanceXZ } from './unit.js'
+/** @param {Hazard} origin @param {PlanarPoint} target */
 function z(origin, target) {
   let a = Math.min(1, distanceXZ(origin, target) / origin.radius)
   return origin.impact + (origin.end - origin.impact) * a
 }
+/** @type {Readonly<Record<HazardKind, Threat>>} */
 var threatInfo = Object.freeze({
   strike: {
     name: '锤落',
@@ -53,6 +58,15 @@ var threatInfo = Object.freeze({
     name: '逆火',
   },
 })
+/** @param {Battle} battle
+ * @param {Enemy} enemy
+ * @param {{key:string}} a
+ * @param {HazardKind} r
+ * @param {PlanarPoint} position
+ * @param {number} radius
+ * @param {number} c
+ * @param {number} impact
+ * @param {Partial<Hazard>} [o] */
 function createHazard(battle, enemy, a, r, position, radius, c, impact, o) {
   let s = {
     id: enemy.mind.serial++,
@@ -74,20 +88,22 @@ function createHazard(battle, enemy, a, r, position, radius, c, impact, o) {
   }
   return (battle.state.hazards.push(s), s)
 }
+/** @param {Hazard} position @param {number} n */
 function S(position, n) {
   if (position.type === 'lane') {
     let a = {
-      x: position.x + sinAngle(position.yaw) * position.length,
-      z: position.z + cosAngle(position.yaw) * position.length,
+      x: position.x + sinAngle(/** @type {number} */ (position.yaw)) * /** @type {number} */ (position.length),
+      z: position.z + cosAngle(/** @type {number} */ (position.yaw)) * /** @type {number} */ (position.length),
     }
     return stripArea(position, a, 2 * position.radius)
   }
   return position.type === 'nova'
-    ? outsideArea(position, position.inner)
+    ? outsideArea(position, /** @type {number} */ (position.inner))
     : position.type === 'wave'
       ? frontalArea(position, (position.radius * (n - position.impact)) / (position.end - position.impact))
       : circleArea(position, position.radius)
 }
+/** @param {Battle} battle @param {LiveUnit} fighter @param {PlanarPoint} position */
 function C(battle, fighter, position) {
   let r = Math.round(battle.capacity(fighter) * 0.065)
   ;(battle.harm(fighter, r),
@@ -100,6 +116,7 @@ function C(battle, fighter, position) {
       }),
       battle.interrupt(fighter, 1.85)))
 }
+/** @param {Hazard[]} e @param {Hazard} n @param {number} [yaw] */
 function j(e, n, yaw) {
   let { id: r, key, type, radius, inner = 0, impact, end, strike = 0 } = n,
     lanes = []
@@ -127,6 +144,7 @@ function j(e, n, yaw) {
     lanes,
   }
 }
+/** @param {Battle} battle @param {Enemy} source @param {Fighter} a @param {Hazard} r */
 function F(battle, source, a, r) {
   let i = r.type === 'wave'
   if (!r.fired && ((r.fired = !0), !r.silent)) {
@@ -150,6 +168,7 @@ function F(battle, source, a, r) {
     clearance: c.clearance ?? null,
   })
 }
+/** @param {Battle} battle @param {Enemy} target @param {Fighter} position */
 function updateHazards(battle, target, position) {
   let hazards = battle.state.hazards
   for (let index = hazards.length - 1; index >= 0; index--) {
@@ -164,7 +183,7 @@ function updateHazards(battle, target, position) {
         !hazard.spent &&
           (hazard.key === 'refuge' && ((hazard.heroX = position.x), (hazard.heroZ = position.z)),
           hazard.type === 'brand' &&
-            (target.clock < hazard.lock && ((hazard.x = position.x), (hazard.z = position.z)), (hazard.baited = distanceXZ(hazard, target) < hazard.radius)),
+            (target.clock < /** @type {number} */ (hazard.lock) && ((hazard.x = position.x), (hazard.z = position.z)), (hazard.baited = distanceXZ(hazard, target) < hazard.radius)),
           target.clock >= hazard.impact && F(battle, target, position, hazard),
           target.stun > 0 || battle.result))
       )
@@ -172,6 +191,7 @@ function updateHazards(battle, target, position) {
     }
   }
 }
+/** @param {Battle} battle @param {LiveUnit} n */
 function removeHazards(battle, n) {
   let hazards = battle.state.hazards
   for (let index = hazards.length - 1; index >= 0; index--) hazards[index].owner === n.id && hazards.splice(index, 1)
