@@ -1,1 +1,0 @@
-var n=Object.freeze({moves:["roll"],within:.15,power:20,refund:.65,energy:.05}),i=Object.freeze({...n,refund:.38});function c(e){return e==="hard"||e==="nightmare"?1.65:0}function o(e,{rangedBasicPoise:t=1}={}){let r=c(e.tier);if(!r)return{...e,evade:i};let a=Object.freeze({recharge:r,rangedBasicEnergy:.5,rangedBasicPoise:t});return{...e,solo:a,evade:n}}export{c as a,o as b};

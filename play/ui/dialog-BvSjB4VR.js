@@ -1,1 +1,0 @@
-function r(n,e){n.addEventListener("click",t=>{if(t.target!==n)return;let{top:c,bottom:l,left:i,right:o}=n.getBoundingClientRect();(t.clientX<i||t.clientX>o||t.clientY<c||t.clientY>l)&&e()})}export{r as bindBackdrop};

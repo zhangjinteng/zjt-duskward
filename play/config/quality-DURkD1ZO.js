@@ -1,1 +1,0 @@
-function s(a,e,o=globalThis){return a<6144||e==="low"||e==="medium"||o.navigator?.deviceMemory<=4||o.matchMedia?.("(pointer: coarse)").matches?"boss-albedo-compact":"boss-albedo"}export{s as bossTexture};

@@ -1,1 +1,0 @@
-function v(){let e=new Float64Array(12),t=0,r,n=1/0;function a(){t=0,r=void 0,n=1/0}function f(c,l,u="balanced"){if(!l||u==="native"||!(c>0))return a();if(e[t++]=c,t<e.length)return;t=0,e.sort();let i=(e[5]+e[6])/2,o=Math.floor(1/(58*i));n=o>=2?1/(i*(o-.5)):1/0,r=o>=2?1e3*i:void 0}return{observe:f,reset:a,ceiling:()=>n,get nativeMs(){return r}}}export{v as createFrameLimiter};
